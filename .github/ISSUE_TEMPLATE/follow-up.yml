@@ -1,0 +1,50 @@
+name: Follow-up
+description: A known defect left behind by a change (debt)
+body:
+  - type: markdown
+    attributes:
+      value: >
+        This repository is public: write nothing internal here (no internal
+        hostname, identity realm, team, model list, private repository or
+        machine path) and no personal data of a user or a colleague.
+  - type: textarea
+    id: defect
+    attributes:
+      label: Defect
+      description: What is wrong and where, as `path/to/file:line`.
+    validations:
+      required: true
+  - type: textarea
+    id: red-test
+    attributes:
+      label: Test that must go red
+      description: The test, existing or to write, that fails while the defect is present.
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options:
+        - Small (one site, under an hour)
+        - Medium (several sites, or a new test harness)
+        - Large (a design decision is needed first)
+    validations:
+      required: true
+  - type: dropdown
+    id: origin
+    attributes:
+      label: Caused or revealed
+      description: Whether the originating change introduced the defect or only exposed it.
+      options:
+        - Caused by the originating change
+        - Revealed by the originating change (present before it)
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Originating change
+      description: The pull request or commit that caused or revealed it.
+    validations:
+      required: false

@@ -1,0 +1,105 @@
+# Allow-list of the public-repository rule (`xtask public`, `xtask publish-check`).
+#
+# One entry per line; `#` starts a comment.
+#   host.example          exactly that host
+#   *.suffix.example      every sub-domain of the suffix, not the suffix itself
+#   mail:local@host       exactly that e-mail address
+#   mail:@host            every address of that domain (`mail:@*.suffix` for its sub-domains)
+# A host entry allows no e-mail address. Comparison is exact and
+# case-insensitive. A wildcard over a single label (a whole top-level domain)
+# is refused, the reserved names example, test, invalid and localhost apart.
+# Address literals of the documentation ranges (192.0.2.0/24, 198.51.100.0/24,
+# 203.0.113.0/24, 2001:db8::/32) need no entry: the rule allows them itself.
+# Add a host only when it is public and well known; the reason goes in the
+# comment above the entry. An allowed host says nothing of the path after it.
+
+# The forge hosting this repository and its host projects.
+github.com
+# GitHub's documentation, cited for markdown, actions and repository settings.
+docs.github.com
+# Raw files of public GitHub repositories, such as the devbox JSON schema.
+raw.githubusercontent.com
+# API documentation of published Rust crates.
+docs.rs
+# The Rust package registry.
+crates.io
+# The Rust standard library and language documentation.
+doc.rust-lang.org
+# RFC texts, cited for protocols and formats.
+www.rfc-editor.org
+# IETF drafts and RFC metadata.
+datatracker.ietf.org
+# NIST's computer security resource centre, cited for cryptographic standards.
+csrc.nist.gov
+# NIST's published standards (FIPS, SP).
+nvlpubs.nist.gov
+# Documentation of devbox, the tool that pins this repository's toolchain.
+www.jetify.com
+# Documentation of Task, the command runner of this repository.
+taskfile.dev
+
+# Sources cited by the pq-crypto skill, copied unchanged under .agents/skills.
+# The advisory the skill answers, where its publisher hosts it.
+media.defense.gov
+# The press release about that advisory.
+www.nsa.gov
+# A cryptographer's published analysis of the advisory.
+words.filippo.io
+# A research group's statement on a quantum lattice result.
+cirg.org
+# OWASP cheat sheets, cited for password storage.
+cheatsheetseries.owasp.org
+# Google's security blog, cited for the certificate policy of Chrome.
+blog.google
+# Public mailing list of Mozilla's certificate policy.
+groups.google.com
+# Let's Encrypt announcements, cited for its algorithm defaults.
+letsencrypt.org
+# Go release notes and the history of its GODEBUG settings.
+go.dev
+# The Go module proxy, cited for the sources of a module version.
+proxy.golang.org
+# OpenSSH release notes.
+www.openssh.org
+# Changelog of the Python `cryptography` package.
+cryptography.io
+# Microsoft's documentation, cited for the .NET libraries.
+learn.microsoft.com
+# The nginx blog, cited for post-quantum TLS.
+blog.nginx.org
+# Documentation of the AWS key management service.
+docs.aws.amazon.com
+# Documentation of the Google Cloud key management service.
+docs.cloud.google.com
+
+# Names reserved for documentation and tests by RFC 2606 and RFC 6761: the
+# only names a fixture, an example or a probe uses.
+example.com
+*.example.com
+example.org
+*.example.org
+example.net
+*.example.net
+*.example
+*.test
+*.invalid
+
+# Co-author trailer of commits written with Claude.
+mail:noreply@anthropic.com
+# Co-author trailer of commits written with Codex.
+mail:noreply@openai.com
+# Private commit addresses GitHub gives its users.
+mail:@users.noreply.github.com
+# The name of an SSH key-exchange method, which has the shape of an address;
+# the pq-crypto skill cites it.
+mail:sntrup761x25519-sha512@openssh.com
+# Addresses of the reserved documentation names above name nobody.
+mail:@example.com
+mail:@*.example.com
+mail:@example.org
+mail:@*.example.org
+mail:@example.net
+mail:@*.example.net
+mail:@*.example
+mail:@*.test
+mail:@*.invalid

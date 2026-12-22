@@ -1,0 +1,48 @@
+# Equipage
+
+Equipage is the parent component of the SocialGouv collaborative suite. A signed
+organisation profile configures the tools of the suite, so that nobody types a
+gateway address or a model name. Bridges between the tools go through open
+contracts.
+
+## Status
+
+Bootstrap. The repository holds its rules and the guards that enforce them,
+nothing else: no contract and no product code yet. The decision records come
+next.
+
+## The family
+
+Equipage integrates and configures three tools, each developed in its own
+repository:
+
+- [Alpaga](https://github.com/SocialGouv-OpenSource/alpaga), a Tchap/Matrix client;
+- [Sepia](https://github.com/SocialGouv-OpenSource/sepia), an AI agent harness;
+- [iterion](https://github.com/iterion-cloud/iterion), an AI workflow engine.
+
+## Working on it
+
+The tools are pinned by [devbox](https://github.com/jetify-com/devbox). Git is
+the one exception: it stays the machine's own, 2.43 or later, because commit
+signing depends on the machine's signing setup. Nothing else needs to be
+installed.
+
+```sh
+devbox install
+devbox run -- task          # list every command
+devbox run -- task check    # the gate, the same command CI runs
+```
+
+The gate says pass or fail: any non-zero exit is a failure. Before a first
+commit the guards read untracked files with
+`devbox run -- task check UNTRACKED=1`; the variable is read after the task
+name only, never from the environment.
+
+## Rules
+
+The rules for agents and contributors start in [AGENTS.md](AGENTS.md); the pages
+read on demand live under [docs/agents/](docs/agents/).
+
+## Licence
+
+[MIT](LICENSE).

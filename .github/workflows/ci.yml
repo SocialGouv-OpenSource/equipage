@@ -1,0 +1,46 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer run on the same pull request supersedes the one in flight. A push to
+# main has a group of its own, named by its commit: it is neither cancelled
+# nor replaced while it waits, so the commit keeps its verdict.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The job only reads: no token stays in the local git configuration.
+          persist-credentials: false
+
+      - name: Install devbox and the pinned tools
+        uses: jetify-com/devbox-install-action@05e954310554b6122a26b4880d69937f61b1eb2e # v0.16.0
+        with:
+          # The version the schema line of devbox.json names.
+          devbox-version: 0.23.1
+          # SHA-256 of the `devbox` binary inside devbox_0.23.1_linux_amd64.tar.gz,
+          # the archive of release 0.23.1 of jetify-com/devbox that the installer
+          # downloads on this runner. The action compares it with the binary it
+          # installed and fails on a mismatch. It changes with devbox-version:
+          # download the archive, check it against the checksums.txt of the
+          # release, then run `tar -xzOf <archive> devbox | sha256sum`.
+          sha256-checksum: f629fa0edd84647f9efc740d21dbc663481878ff1fe905cd845548a632bf8a60
+          # The action does not write the job token into the Nix configuration.
+          disable-nix-access-token: 'true'
+          enable-cache: 'true'
+
+      - name: Run the gate
+        run: devbox run -- task check

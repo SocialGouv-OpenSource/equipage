@@ -1,0 +1,96 @@
+# Every command of the repository, each written once.
+# The tools come from devbox: `devbox run -- task` lists the commands,
+# `devbox run -- task check` is the gate, the same command CI runs.
+#
+# The gate says pass or fail: task exits non-zero whenever a member fails,
+# whatever that member returned. A guard run directly
+# (`cargo run -q -p xtask -- <guard>`) shows its own code: 0 clean,
+# 1 violations, 2 could not judge.
+#
+# UNTRACKED, DENYLIST and TEXT are read from the command line only
+# (`task check UNTRACKED=1`). A task refuses to run while the environment
+# exports a value for one of the variables it reads, so that an exported
+# variable never changes what a guard judges.
+
+version: '3'
+
+vars:
+  # The repository guards live in the xtask crate, standard library only.
+  XTASK: cargo run -q -p xtask --
+
+tasks:
+  default:
+    desc: List every command with its description
+    silent: true
+    cmds:
+      - '{{.TASK_EXE}} --list'
+
+  check:
+    desc: 'The gate, pass or fail, in sequence: formatting, lints, tests, agent-rules tree, links, public-repository rule'
+    cmds:
+      - task: fmt:check
+      - task: lint
+      - task: test
+      - task: agents:tree
+      - task: docs:links
+      - task: public:check
+
+  fmt:
+    desc: Format the Rust sources of the workspace
+    cmds:
+      - cargo fmt --all
+
+  fmt:check:
+    desc: Fail when a Rust source is not formatted
+    cmds:
+      - cargo fmt --all -- --check
+
+  lint:
+    desc: Run clippy on every target of the workspace, warnings denied
+    cmds:
+      - cargo clippy --workspace --all-targets -- -D warnings
+
+  test:
+    desc: Run the tests of the workspace
+    cmds:
+      - cargo test --workspace
+
+  agents:tree:
+    desc: Check the agent-rules tree (budgets, imports, index links); UNTRACKED=1 includes untracked files
+    cmds:
+      - task: guard
+        vars: { GUARD: agents-tree }
+
+  docs:links:
+    desc: Check the relative links and fragments of every markdown file; UNTRACKED=1 includes untracked files
+    cmds:
+      - task: guard
+        vars: { GUARD: links }
+
+  public:check:
+    desc: Check the public-repository rule (hosts, home paths, e-mails); UNTRACKED=1 includes untracked files
+    cmds:
+      - task: guard
+        vars: { GUARD: public }
+
+  publish:check:
+    desc: 'Check every commit a push would publish against the public rule and the private deny-list; optional DENYLIST=<path>, TEXT=<file> for a text about to be posted'
+    preconditions:
+      - sh: '[ -z "${DENYLIST:-}" ]'
+        msg: 'DENYLIST is exported in the environment; it is read from the command line only: unset it, then pass DENYLIST=<path> after the task name'
+      - sh: '[ -z "${TEXT:-}" ]'
+        msg: 'TEXT is exported in the environment; it is read from the command line only: unset it, then pass TEXT=<file> after the task name'
+    cmds:
+      - '{{.XTASK}} publish-check{{if .DENYLIST}} --denylist {{shellQuote .DENYLIST}}{{end}}{{if .TEXT}} --text {{shellQuote .TEXT}}{{end}}'
+
+  guard:
+    internal: true
+    requires:
+      vars: [GUARD]
+    preconditions:
+      - sh: '[ -z "${UNTRACKED:-}" ]'
+        msg: 'UNTRACKED is exported in the environment; it is read from the command line only: unset it, then pass UNTRACKED=1 after the task name'
+      - sh: '[ -z {{shellQuote (.UNTRACKED | default "")}} ] || [ {{shellQuote (.UNTRACKED | default "")}} = 1 ]'
+        msg: 'UNTRACKED accepts only 1 (or unset); refusing to guess what another value means'
+    cmds:
+      - '{{.XTASK}} {{.GUARD}}{{if .UNTRACKED}} --untracked{{end}}'

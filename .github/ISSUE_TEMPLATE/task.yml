@@ -1,0 +1,37 @@
+name: Task
+description: A piece of work with a stated outcome
+body:
+  - type: markdown
+    attributes:
+      value: >
+        This repository is public: write nothing internal here (no internal
+        hostname, identity realm, team, model list, private repository or
+        machine path) and no personal data of a user or a colleague.
+  - type: textarea
+    id: what
+    attributes:
+      label: What
+      description: The change, stated as an outcome.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The need it answers and what happens without it.
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: Observable conditions, each one checkable by a command or a test.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this task deliberately leaves alone.
+    validations:
+      required: false

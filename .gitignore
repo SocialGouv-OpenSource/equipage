@@ -1,0 +1,14 @@
+# Build output
+/target/
+
+# Devbox state (the lock file is tracked)
+/.devbox/
+
+# Local sources of host tools, read for reference only
+/.repos/
+
+# Harness state and per-task worktrees
+/.claude/
+
+# Private local material: deny-list, scratch, drafts of public texts
+/.private/
