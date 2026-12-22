@@ -88,9 +88,12 @@ Read on 2026-12-22.
 
 - The group any stack negotiates with the organisation's gateway: no measure
   has run.
-- Which cryptographic provider Alpaga's rustls uses on each target: its lock
-  file holds `aws-lc-rs` 1.20.0 and `ring` 0.17.14; no dependency tree was
-  resolved, so whether its client offers a hybrid group at all is unknown.
+- Which cryptographic provider Alpaga's rustls installs where it has two:
+  the graph of the desktop app holds `aws-lc-rs` 1.20.0 and `ring` 0.17.14,
+  the mobile targets and the terminal client hold `aws-lc-rs` alone
+  ([the probe](0002-trust-chain-and-signed-envelope.md#probe-of-the-dependency-graph-of-alpaga)).
+  No handshake was measured, so whether its client offers a hybrid group at
+  all is unknown.
 - Whether reqwest drops an `Authorization` header on a redirect to another
   host: the two pages read are silent.
 - Redirect behaviour and transport inputs (rule 6.6) of Sepia's model

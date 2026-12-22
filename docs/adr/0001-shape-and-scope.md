@@ -38,7 +38,7 @@ which bridges between tools are built later.
 | Sepia adds no third-party package next to its credentials | Locked decision 1 of Sepia's `CLAUDE.md` | A signature verifier pulled into Sepia as a package |
 | Sepia and iterion do not link Rust | Sepia is TypeScript (`gui/`, `extensions/`) and Go (`carrier/`, `desktop/`); iterion is Go | A library as the only delivery form |
 | Alpaga takes no new dependency without prior agreement, and its lock lines for TLS and cryptography packages are reserved to its core team | `CONTRIBUTING.md` and `outils/chemins-sensibles.txt` of Alpaga; `tui/moteur/Cargo.toml` compiles the same engine sources with its own manifest, so a dependency is declared twice | A core with a wide dependency set; a second cryptographic stack |
-| Alpaga's lock already holds the library the verifier needs | `src-tauri/Cargo.lock` of Alpaga: `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0 (and `ring` 0.17.14) | Nothing; it makes one verifier affordable there. Which library each of Alpaga's targets compiles is not verified: it is the probe of lot 0 |
+| Alpaga's lock already holds the library the verifier needs | `src-tauri/Cargo.lock` of Alpaga: `aws-lc-rs` 1.20.0, `aws-lc-sys` 0.48.0 (and `ring` 0.17.14) | Nothing; it makes one verifier affordable there. The dependency graph of every target Alpaga's workflows build holds it: [the probe of lot 0](0002-trust-chain-and-signed-envelope.md#probe-of-the-dependency-graph-of-alpaga) |
 | Verification of a profile decides what a tool trusts | [decision record 0002](0002-trust-chain-and-signed-envelope.md) | Two implementations: one bundle accepted by one tool and refused by the other is a defect in the trust chain, not a cosmetic difference |
 
 Alpaga was read on 2026-12-22 on its default branch, 57 commits after tag
@@ -297,8 +297,10 @@ start "to save time": an agreement refused after the work is a rewrite.
   version M as a pinned binary in Sepia, on one shared state. The protocol
   and the reader/writer matrix of decision record 0006 exist to pay for this.
 - Every host carries a C build (`aws-lc-sys`), phones included once they are
-  built. Alpaga's lock already holds it; which of its targets compile it is
-  not verified.
+  built. Alpaga's dependency graph already holds it on every target its
+  workflows build, Android and iOS among them
+  ([the probe](0002-trust-chain-and-signed-envelope.md#probe-of-the-dependency-graph-of-alpaga));
+  nothing was compiled to prove it builds there.
 - Two agreements are outside Equipage's hands, gates A and S. Without S,
   Sepia has no adapter. Without A, Alpaga has none.
 - No daemon means no push. A tool learns of a new profile at the next import
@@ -326,7 +328,7 @@ an adapter: the hosts never stopped working without it.
 | Whether Alpaga accepts a state directory outside its own data | Alpaga's core team | If refused: one import per tool, said plainly to the user |
 | Whether a tool reads a bundle at a fixed path without a user's gesture, and the path of that file | The owner, with Alpaga's core team | Every import is a user's gesture; a placed file is imported like any other and gets no standing from its place (decision record 0005, rule 5) |
 | The form of the artefact Alpaga depends on (a pinned revision, or a published crate) | The owner and Alpaga's core team, in the dependency request | Gate A stays closed |
-| Which cryptographic library each of Alpaga's targets really compiles | The probe of lot 0 | "Not verified" stays written here |
+| Whether `aws-lc-rs` builds on each of Alpaga's targets with the two features its graph enables, and what that graph becomes with the core in it | Alpaga's own build of each target, on the branch that brings the core in (T1); a target not built there stays open | The graph is resolved and nothing is compiled: [the probe](0002-trust-chain-and-signed-envelope.md#probe-of-the-dependency-graph-of-alpaga) and the "Not verified" of decision record 0002 |
 | The shape of the core's API beyond pure functions (whether a helper drives multi-step imports) | Lot 2, in review | Not a contract: hosts depend on the contracts, the adapter on the API of the version it pins |
 | Publication of the crates on the public registry | The owner | No registry name is reserved |
 | A WebAssembly build | Reopened only by a host that can neither link Rust nor start a program | Not built; the two pure crates stay free of system calls, which keeps it possible |

@@ -75,6 +75,7 @@ after tag `v0.4.15`. Sepia: its default branch, 14 commits after tag
 | Fact | Where |
 | --- | --- |
 | Alpaga locks `aws-lc-rs` 1.20.0, and `ring` 0.17.14 beside it | `src-tauri/Cargo.lock` of Alpaga |
+| The dependency graph of every target Alpaga's workflows build holds `aws-lc-rs` 1.20.0, with the features `aws-lc-sys` and `prebuilt-nasm` and no other; `ring` is in the graph of the desktop app alone | [The probe](#probe-of-the-dependency-graph-of-alpaga) |
 | Alpaga's engine holds the signed-in account's Matrix user identifier and reads its server name; the homeserver address is stored with the session | `src-tauri/src/matrix.rs` (`user_id()`, `server_name()`), `src-tauri/src/storage.rs` (`StoredSession`) of Alpaga |
 | Alpaga's e-mail address for an account is a guess: one local part yields several candidate addresses | `email_candidates` in `src-tauri/src/matrix.rs` of Alpaga |
 | A Sepia profile holds an identifier, a name, a provider, a model, a thinking level and a classifier: nothing names a person or an organisation | `extensions/shared/profiles.ts` of Sepia (`Profile`) |
@@ -104,21 +105,82 @@ Read on 2026-12-22.
 
 **Not verified.**
 
-- No code was built or run for this record: the sizes of rule 3.8 are
-  arithmetic, and no envelope was signed or verified.
+- No code was built for this record, and the only commands run are those of
+  [the probe](#probe-of-the-dependency-graph-of-alpaga): the sizes of rule
+  3.8 are arithmetic, and no envelope was signed or verified.
 - Which form of an ES384 signature and of each public key the OpenSSL 3.5
   command line takes, hence the conversions the cross-check needs.
 - Whether `aws-lc-rs` also accepts a P-384 key wrapped as a
   `SubjectPublicKeyInfo`: its page is silent. Rule 2.1 does not depend on
   the answer.
-- Which of Alpaga's targets compile `aws-lc-rs`: the lock file was read, no
-  dependency tree was resolved.
+- That `aws-lc-rs` builds for each of Alpaga's targets:
+  [the probe](#probe-of-the-dependency-graph-of-alpaga) resolves the graph
+  cargo would build for a target and compiles nothing. A target Alpaga's
+  workflows do not name (a 32-bit phone, Windows or Linux on arm64) was not
+  resolved.
+- That the two features Alpaga's graph enables on `aws-lc-rs` are enough for
+  the verifier: in the source of 1.20.0, `ML_DSA_87`,
+  `ECDSA_P384_SHA384_FIXED`, `UnparsedPublicKey` and its `verify` carry no
+  feature condition; nothing was compiled without the default features.
+- Alpaga's graph with the core in it: the version and the features of
+  `aws-lc-rs` that cargo resolves then.
 - Whether an early allocation of code points for the composite draft was
   asked outside the history page read.
 - The FIPS 140-3 scope of the library as built by a host: nothing here
   claims a validated module.
 - The state of the in-flight work of each host: only their main branches
   were read.
+
+### Probe of the dependency graph of Alpaga
+
+Run on 2026-12-22 with cargo 1.99.0, against the state of Alpaga read above:
+commit `a79de7e52475` of its default branch. For each target, and for each
+of the packages `aws-lc-rs`, `aws-lc-sys`, `ring` and `rustls`:
+
+```sh
+cargo tree --manifest-path <manifest> --locked --target <target> \
+  -e normal -i <package> --prefix none -f '{p} [{f}]' --depth 0
+```
+
+`<manifest>` is `src-tauri/Cargo.toml` for the app and `tui/Cargo.toml` for
+the terminal client. `--locked` reads the lock file as it is and fails
+rather than change it. `-e normal` follows normal dependency edges only,
+leaving build and development dependencies out; `-e no-dev` gave the same
+lines. Normal edges also reach what a procedural macro uses on the build
+machine: without `--depth 0`, no dependent of any of the four packages is
+one, on any target. `-i` prints the package with its features when the
+graph resolved for that target holds it, and "nothing to print" when it
+does not. `CARGO_HOME` pointed at a directory that started empty, so
+nothing came from a cache. Every command exited 0.
+
+| Artefact | Targets | `aws-lc-rs` 1.20.0 and `aws-lc-sys` 0.48.0 | `ring` 0.17.14 | Features of `rustls` 0.23.49 |
+| --- | --- | --- | --- | --- |
+| The app, desktop | `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-pc-windows-msvc` | In the graph | In the graph | `aws-lc-rs`, `aws_lc_rs`, `ring`, `std`, `tls12` |
+| The app, mobile | `aarch64-linux-android`, `aarch64-apple-ios`, `aarch64-apple-ios-sim` | In the graph | Absent | `aws-lc-rs`, `aws_lc_rs`, `std`, `tls12` |
+| The terminal client | `x86_64-unknown-linux-gnu`, `aarch64-apple-darwin` | In the graph | Absent | `aws-lc-rs`, `aws_lc_rs`, `std`, `tls12` |
+
+- The targets are those Alpaga's workflows name. Its Linux and Windows jobs
+  of the desktop app name none and build for the machine they run on, taken
+  here as `x86_64-unknown-linux-gnu` and `x86_64-pc-windows-msvc`.
+- On every target `aws-lc-rs` has two features, `aws-lc-sys` and
+  `prebuilt-nasm`: neither `fips` nor `unstable`. Without `--depth 0`, the
+  same command prints who depends on it: `rustls` and `rustls-webpki`, and
+  no other package.
+- `ring` has one way in. With `-e normal,features -i rustls` and neither
+  `--depth` nor `-f`, on each of the four desktop targets, the `ring`
+  feature of `rustls` has a single dependent, `tauri-plugin-updater` 2.14.1,
+  which Alpaga's manifest declares for the desktop systems only.
+- What follows for this record: Alpaga already resolves the library of the
+  verifier on each of those targets, at the version this record takes as
+  its floor. What its graph becomes with the core in it is not verified
+  before the core is integrated.
+- On the desktop the graph holds two libraries that `rustls` can take as
+  its provider, `aws-lc-rs` and `ring`; which of them Alpaga's TLS client
+  installs there is not read
+  ([decision record 0005](0005-threat-model.md), "Not verified").
+- The probe asked about these four packages only. The graph also holds the
+  cryptography crates of Alpaga's Matrix stack, `vodozemac` among them,
+  which the verifier does not use.
 
 ## Options considered
 
