@@ -16,6 +16,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # The `default` ruleset of the repository requires a check of this name on
+  # the head commit of every push to `main`: rename the job and the rule
+  # together.
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

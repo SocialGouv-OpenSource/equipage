@@ -3,7 +3,7 @@
 | Leaf | Read it when |
 |---|---|
 | [worktrees.md](worktrees.md) | Before changing a file: creating the worktree and the branch of a task, telling whether you are in one, closing it, the git traps. |
-| [review-and-merge.md](review-and-merge.md) | Committing, pushing, opening a pull request or landing: the single lane, the identity check before any push, what a description owes, why the forge's merge buttons are not used. |
+| [review-and-merge.md](review-and-merge.md) | Committing, pushing, opening a pull request or landing: the single lane, the identity check before any push, what a description owes, what the forge's rules refuse, why its merge buttons are not used. |
 | [adversarial-review-loop.md](adversarial-review-loop.md) | Before any push: who reviews, which code counts as blocking here, the round budget, the trailers, where the journal lives. |
 | [public-repository.md](public-repository.md) | Writing anything that will be pushed or posted: what never appears, the names to use in fixtures, the three guards and their limits, what to do when something leaked. |
 | [host-repositories.md](host-repositories.md) | Touching, citing or reading Alpaga, Sepia or iterion: where each host's rules live, what Equipage may do to a host, where a host defect is filed, how host source is cloned and pinned. |

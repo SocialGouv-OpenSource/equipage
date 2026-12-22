@@ -124,7 +124,8 @@ git push --force-with-lease origin <branch>
 - `--force-with-lease` is for **your own task branch only**. It refuses when
   the remote branch holds a commit you have not seen: look at that commit, do
   not push harder.
-- Never force-push `main`, and never a branch another session works on,
+- Never force-push `main`: the forge refuses it, and lifting that rule is
+  the owner's act. Never force-push a branch another session works on
   without the owner's arbitration.
 
 ## Landing
@@ -162,12 +163,47 @@ fi
   same author, committer, signature and trailers.
 - The push is a fast-forward or it is rejected (`non-fast-forward`). A
   rejection means `main` moved: go back to step 9. Never force it.
+- The forge refuses the push as well when the commit has no successful
+  `check` ([what the forge enforces](#what-the-forge-enforces)). The recipe
+  reads the check all the same: it refuses first, and says why.
 - The forge then shows the pull request as merged, since its head commits are
-  reachable from the base branch. It marks it so **whether or not its checks
-  were green**: the recipe's reading of the checks is the only one.
+  reachable from the base branch: the merge commit it names is the head
+  itself.
 - Read back: `git fetch origin main`, then
   `git log -1 --format='%an <%ae> | %cn <%ce> | %G?' origin/main` shows the
   owner twice and `G`, and `gh pr view <number> --json state` says `MERGED`.
+
+### What the forge enforces
+
+Two rulesets of the repository back the lane. Neither lists a bypass actor,
+the owner included. An administrator can still edit a ruleset or a merge
+setting: that edit is the owner's act, or a session's on the owner's
+explicit go for it.
+
+| Ruleset | Covers | Refuses |
+| --- | --- | --- |
+| `require-signed-commits` | every branch | a push that brings a commit without a verified signature, under a signed head too |
+| `default` | `main` | its deletion; an update that is not a fast-forward; a head commit without the `check` of the forge's own CI |
+
+- The required check carries the name of the job of
+  [the CI workflow](../../../.github/workflows/ci.yml): the job and the rule
+  are renamed together.
+- A commit earns its check on another ref before `main` takes it: the branch
+  of its pull request. Pushed straight to `main`, it has none and is refused.
+- The rule reads the head of what is pushed: a branch of several commits
+  owes the check on its last one.
+- The check a commit earns is the one its own copy of the workflow defines.
+  The rule cannot tell a weakened job from the real one: a change under
+  `.github/` is read at review.
+- Read the rules back with
+  `gh api "repos/{owner}/{repo}/rules/branches/main"`.
+
+Each refusal above, and the accepted fast-forward, was read on the forge on
+2026-12-22, on probe branches:
+[what was tried and what the forge answered](https://github.com/SocialGouv-OpenSource/equipage/issues/24).
+Not probed: a red or running check, a check of that name from another
+source. On `main` itself the rules are read back, not their refusals: the
+first landing is the first proof there.
 
 ### Why the forge's buttons are not used
 
@@ -189,6 +225,13 @@ The squash, merge-commit and rebase buttons of the forge, and
 Each of them breaks the check of [Before any push](#before-any-push) on
 `main`. Auto-merge and a merge queue use the same buttons, so they are not
 used either.
+
+The forge refuses all three today. Squash and merge commit are refused by
+a repository setting. No rule names a merge method or a linear history,
+and what the signature rule answers to a commit the forge signs itself was
+not probed. Rebase stays enabled, the forge keeps one method, and the
+signature rule refuses it: "Rebase merges cannot be automatically signed".
+The reasons above hold whatever the settings become.
 
 ## After landing
 
