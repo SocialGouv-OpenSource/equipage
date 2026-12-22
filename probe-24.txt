@@ -1,0 +1,2 @@
+Rehearsal of the landing rules for issue 24.
+This file exists on probe branches only: it never reaches main.
