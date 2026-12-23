@@ -1,6 +1,6 @@
 # 0005 — Threat model
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42.
 
 This record says who may attack Equipage, what each attacker can do, which
 guard answers, and what no guard answers. MUST and MUST NOT are used as in
@@ -142,7 +142,7 @@ state is left as it was, the answer carries a code of the closed registry.
 | T1 | **A remote sender of a file.** No access to the workstation; the user imports what it sent | Send a **forged** bundle | Verification against the pinned root: both halves of the hybrid for each counted signer, the threshold read from the parent document (0002). Refuses | A defect of a young ML-DSA verifier: the P-384 half and independent vectors answer it |
 | | | **Replay** or **roll back**: an authentic, older bundle (a rollback attack) | The pair (delegation version, profile version) against the trust state; the same version under another digest refuses; a floor of the root compiled in (0002). A state missing while a configuration is applied is a conflict, never a first import (0006) | A device with no state accepts any authentic bundle that has not expired on its own clock: format version 1 has no trusted time source, and 0002, rule 6.6, says what each bound is worth on a clock set back |
 | | | Send an **expired** bundle, or keep serving a stale one (an indefinite freeze) | The signed snapshot is short-lived; the core computes `{valid, expired, superseded, revoked}` and the state × operation table of 0002 says what stops | The two windows of rule 2.3 |
-| | | Send the authentic bundle of **another organisation** | Alpaga: the identity of the signed-in account is a required input of every import and every admission, the core calls `bind(identity, delegation)` inside both, and a mismatch refuses (0002, section 4). Sepia has no identity: it shows the name and domains the root attests and records the choice as **unverified** | A Sepia user who imports another delegated organisation's bundle and types a key gives that organisation's gateway the key and the content |
+| | | Send the authentic bundle of **another organisation** | Alpaga: the identity of the signed-in account is a required input of every import, every apply and every admission, the core calls `bind(identity, delegation)` inside the three, and a mismatch refuses (0002, section 4). Sepia has no identity: it shows the name and domains the root attests and records the choice as **unverified** | A Sepia user who imports another delegated organisation's bundle and types a key gives that organisation's gateway the key and the content |
 | | | Send **malformed bytes** | Bytes not yet verified meet a size bound before any parser; no canonicalisation; a duplicate member refuses (0002) | A parser defect: fuzzing, in a sandbox |
 | T2 | **A compromised organisation signing key**, at the delegation's threshold | Sign profiles for that organisation: move the gateway among the hosts its delegation lists, change the catalogue, the roles and the notices, raise the version | Hosts are **exact** in the root-signed delegation, standby hosts included, never a DNS suffix. Nothing is sent to a changed destination before the user consents to it in that tool, since a tool sends only to what it applied (0003, rule 41; 0004, rule 8). The key is bound to its destination and checked at each site of 0004, rule 6, whose stated exception is a Sepia session already open. The name and the identity anchors shown come from the delegation, not from the profile. Data classes come from the code that sends. The profile format has no member for a secret, an administration endpoint or a command, and content a reader does not interpret reaches no host (0003, rules 6, 7 and 36). A profile lives its compiled maximum at most, whatever its signer wrote (0002, rule 1.11). The answer is a delegation re-issued by the root and a snapshot floor raised to its first pair: a new epoch, in which every profile of the old delegation is revoked whatever its number (0002) | Until the import of a bundle that carries that answer, or the snapshot's expiry, traffic to a listed host under models the attacker chose, for each user who applied and consented. A profile published without a raised floor stops no tool: its position is `superseded`. Nothing detects a signature the organisation did not make |
 | T3 | **A compromised root key**, or a key of a role the root names | One root key of three: nothing. Two of three: any delegation, for every organisation. The `snapshot` role, threshold 1 of 2 as proposed for the pilot: one key keeps a stale pair alive, stops a live one, or signs the highest snapshot version for an organisation, after which no later snapshot is accepted where that one was imported (R13). It never introduces a document | The 2-of-3 threshold, which the verifier holds as a constant of the format (0002, rule 2.2); replacement arrives only by a new version of each artefact (rule 4); the state is kept per root, so nothing of the old root is inherited; no cross-signature (0002) | Pilot custody is not ceremony-grade (R3) |
@@ -151,8 +151,11 @@ state is left as it was, the answer carries a code of the closed registry.
 | T6 | **Another process of the same user**: a script, another application, malware | Everything T5 can, with no host in the way: also each tool's key where its store is readable by the user, each tool's own configuration, a consent record, the environment of later sessions | **No guard isolates.** Rule 2 says what still holds | Rule 2, whole |
 | T7 | **Another user of a shared workstation**, without privilege | Read what is world-readable, pre-create a path, plant a symbolic link, fill a shared temporary directory | A base directory another user can write is refused. The state directory and each directory Equipage creates above it are the owner's alone; owner, mode and the absence of a link are checked on a handle, each directory opened relative to the checked handle of its parent, and a wrong one refuses, uncorrected; the temporary file and the lock live inside that directory, never in a shared one (0006, section 4). A file gets no standing from where it lies or from who placed it: it is authenticated, bound and consented to like any other. The bundle enters by standard input; the binary never holds a secret, so none is in its arguments. The environment of another user's process is behind the kernel's ptrace access check, which denies a different user without `CAP_SYS_PTRACE` | An administrator of that workstation: out of scope |
 | T8 | **A network attacker** between a tool and the gateway | **Record** traffic now to decrypt later | The key-exchange group each stack negotiates is measured and recorded (rule 6) | Rule 6.4 |
-| | | **Intercept or redirect**: a forged name answer, a redirect, a proxy | HTTPS only; the server's certificate is verified by each stack and verification is never disabled; the only destination a host may call is the one `admit()` built, compared exactly; no redirect is followed | Server authentication is classical, and is what each stack's certificate store makes it. That store and the stack's proxy settings are transport inputs, apart from the inputs of bundle verification: each host qualifies them before sending (rule 6.6). Changing them in a user's session takes T5 or T6 first |
+| | | **Intercept or redirect**: a forged name answer, a redirect, a proxy | HTTPS only; the server's certificate is verified by each stack and verification is never disabled; the only destination a host may call is the one `admit()` built or, for a host that starts the binary, the stand-in its adapter built from the answer of `org admit` once its own consent check passed (0003, rule 41), compared exactly; no redirect is followed | Server authentication is classical, and is what each stack's certificate store makes it. That store and the stack's proxy settings are transport inputs, apart from the inputs of bundle verification: each host qualifies them before sending (rule 6.6). Changing them in a user's session takes T5 or T6 first |
 | T9 | **A session writing to this repository**, by mistake | Publish an internal value in a fixture, a vector, an error example, a ticket | Physical separation: this repository holds synthetic organisations, hosts and models only; profiles and delegations stay in the private profiles repository, the deny-list outside the tracked tree, signing material offline. The three guards of [the public-repository rule](../agents/workflow/public-repository.md) | A value with no shape that is on no list |
+
+*Amended on 2026-12-23 by the owner's answers to decisions 10, 12 and 18 of
+the design page of #42.*
 
 ### 2. Consent and audit, not isolation
 
@@ -214,13 +217,16 @@ owner's go.
 | Sepia | In the confined (strict) build: mounts under which the state directory cannot be written from inside the capsule, proven by a test that tries | Where Sepia claims isolation, the state is inside the claim |
 | Sepia | A payload gate that refuses a binary whose `version --json` announces `root: "test"`, or a `root_fingerprint` other than the one that release expects: the pilot root's in the first slice, the production root's after the ceremony | T4 |
 | Sepia | Validity and the key's binding checked at each site of decision record 0004, rule 6, which states the exception of a session already open | T1, T2: expiry must reach use, not only import |
-| Alpaga | The identity of the signed-in account passed to every import and to every admission, never its stated absence; so a changed account is bound again at its first admission | T1: another organisation's bundle |
+| Alpaga | The identity of the signed-in account passed to every import, every apply and every admission, never its stated absence; so a changed account is bound again at its first admission | T1: another organisation's bundle |
 | Alpaga | One `Destination` type built by `admit()`, the only argument of the model listing, the preview, the launch and the variable that gives the engine its address; a dedicated HTTP client that follows no redirect | T8. reqwest follows up to 10 redirects by default |
 | Alpaga | The engine's permission to reach a private address set only for a resource the profile attests as private and the user consented to | A profile must not turn the engine's private-network guard off by itself |
 | Alpaga | Consent written by its engine and kept in its own store. Alpaga's threat model already names the adversary of every engine command (`docs/modele-de-menaces.md`, threat A1) and its page defences answer it: the consent command comes under them | The consent record |
 | Alpaga | Its sensitive-path list and its security pages revised in the pull request that changes what is kept or sent | Host sovereignty |
 | Both | Consent stored by the tool, under the key decision record 0003 fixes (rule 42: the root, what the delegation attests, the resource, the destination, the network position, the notice); never a flag of the binary, never the shared state, never a field of the profile | A process must not be able to consent for a person through Equipage |
 | Both | The applied record kept where a sign-out does not erase it (0006, section 10) | A state that disappeared must stay a conflict |
+
+*Amended on 2026-12-23 by the owner's answer to decision 12 of the design
+page of #42.*
 
 ### 4. How the pinned root reaches an artefact
 
@@ -249,8 +255,8 @@ carrying it.
 
 ### 5. Trust-decision inputs are not caller-selectable
 
-This rule covers the inputs of bundle verification, and of the import and
-the admission that rest on it: what decides which destination is vouched
+This rule covers the inputs of bundle verification, and of the import, the
+apply and the admission that rest on it: what decides which destination is vouched
 for. How a client then reaches that destination reads other inputs, the
 transport's, which are rule 6.6 and not this table.
 
@@ -264,11 +270,14 @@ being judged.
 | The root | The compiled constant; a type whose only constructor returns it | A root key file, a root in the bundle, a root passed by the host |
 | The clock | Read from the system by `equipage-host-std` at each decision. The entry points a host calls are that crate's, and none takes a time. The functions of `equipage-core` take the time as a value, since the core has no clock, and are public because another crate calls them: a host's code MUST NOT name them, which a guard on the adapter's sources holds in each host | A time option; a time field a page or a command can set; an adapter that calls the core with a time of its own |
 | The source of a bundle | Not an input: where a bundle lay, and who put it there, changes no decision of the first slice. There is no tier | A tier option, a tier written in the bundle, a path that grants standing |
-| The identity | The account the host's engine holds, passed as a value at every import and admission; `declared` only from the stated absence, which a host with an account never states (0002, section 4) | A page or a command that sets the identity or picks `declared`; an option of the binary that names one |
+| The identity | The account the host's engine holds, passed as a value at every import, apply and admission; `declared` only from the stated absence, which a host with an account never states (0002, section 4) | A page or a command that sets the identity or picks `declared`; an option of the binary that names one |
 | The state location | Derived from the digest of the compiled root (0006) | A state-directory option. The state home of the session's environment remains an input of the user: T6, rule 2 |
 | Threshold and required algorithms | The parent document and the constants of format v1 (0002) | Data of the document being verified |
 | Consent, data classes | The tool, after a user's gesture; the code that sends | A flag, the shared state, a field of the profile |
 | The program started | The verified store of the host that carries it | A search of `PATH` |
+
+*Amended on 2026-12-23 by the owner's answer to decision 12 of the design
+page of #42.*
 
 Test variants live in a **distinct binary** whose `version --json` announces
 `root: "test"`; a release binary announces the `kind` of the root it pins,
