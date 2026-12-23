@@ -1,0 +1,278 @@
+# Exact outcomes of the OpenSSL command lines of the conformance tools,
+# decision record 0007, section 4, rule 2. Written by
+# scripts/measure-envelope.sh; regenerate with
+# `devbox run -- task -x envelope:measure WRITE=1`, never by hand.
+# The error lines hold source line numbers: the file is bound to the
+# OpenSSL patch release recorded first, and a new pin means a new file.
+# <scratch> and <fresh> are run directories, <tid> the thread prefix of an
+# error.
+
+### openssl version
+$ openssl version
+exit=0
+stdout| OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)
+
+### the same key, default PKCS#8 form (seed and expanded key)
+$ openssl pkey -inform DER -in mldsa.p8.der -outform DER -out mldsa.seed-priv.p8.der
+exit=0
+
+### the same key, expanded key only
+$ openssl pkey -provparam ml-dsa.output_formats=priv-only -inform DER -in mldsa.p8.der -outform DER -out mldsa.priv-only.p8.der
+exit=0
+
+### the same key, PKCS#8 DER
+$ openssl pkcs8 -topk8 -nocrypt -inform DER -in es384.sec1.der -outform DER -out es384.p8.der
+exit=0
+
+### ML-DSA-87 public key, SubjectPublicKeyInfo DER
+$ openssl pkey -inform DER -in mldsa.p8.der -pubout -outform DER -out mldsa.spki.der
+exit=0
+
+### P-384 public key, SubjectPublicKeyInfo DER, uncompressed point
+$ openssl pkey -inform DER -in es384.p8.der -pubout -outform DER -out es384.spki.der
+exit=0
+
+### P-384 public key, compressed point
+$ openssl pkey -inform DER -in es384.p8.der -pubout -ec_conv_form compressed -outform DER -out es384.compressed.spki.der
+exit=0
+
+### raw ML-DSA-87 key to SubjectPublicKeyInfo, asn1parse -genconf
+$ openssl asn1parse -genconf mldsa.spki.cnf -noout -out mldsa.rebuilt.spki.der
+exit=0
+
+### raw P-384 point to SubjectPublicKeyInfo, asn1parse -genconf
+$ openssl asn1parse -genconf es384.spki.cnf -noout -out es384.rebuilt.spki.der
+exit=0
+
+### fresh scratch: ML-DSA-87 seed-only form to its public key
+$ openssl pkey -inform DER -in <fresh>/mldsa.p8.der -pubout -outform DER -out <fresh>/mldsa.spki.der
+exit=0
+
+### fresh scratch: ML-DSA-87 expanded-key form to its public key
+$ openssl pkey -inform DER -in <fresh>/mldsa.priv-only.p8.der -pubout -outform DER -out <fresh>/mldsa.priv-only.spki.der
+exit=0
+
+### fresh scratch: P-384 form to its public key
+$ openssl pkey -inform DER -in <fresh>/es384.p8.der -pubout -outform DER -out <fresh>/es384.spki.der
+exit=0
+
+### fresh scratch: P-384 key as genpkey writes it, to its public key
+$ openssl pkey -inform DER -in <fresh>/es384.sec1.der -pubout -outform DER -out <fresh>/es384.sec1.spki.der
+exit=0
+
+### a configuration that disables the seed-only input form refuses the key
+$ openssl pkey -provparam ml-dsa.input_formats=priv-only -inform DER -in <fresh>/mldsa.p8.der -pubout -outform DER -out <fresh>/refused.der
+exit=1
+stderr| Could not find private key of key from <fresh>/mldsa.p8.der
+stderr| <tid>:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result.c:160:provider=default
+
+### ML-DSA-87 sign, raw input, empty context
+$ openssl pkeyutl -sign -rawin -inkey mldsa.p8.der -keyform DER -in input.mldsa -out sig.mldsa
+exit=0
+
+### ES384 sign, raw input, SHA-384
+$ openssl pkeyutl -sign -rawin -digest sha384 -inkey es384.p8.der -keyform DER -in input.es384 -out sig.es384.der
+exit=0
+
+### ML-DSA-87 verify, public key from the fresh scratch
+$ openssl pkeyutl -verify -rawin -pubin -inkey <fresh>/mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=0
+stdout| Signature Verified Successfully
+
+### ES384 verify, signature rebuilt from R then S, key rebuilt from the raw point
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.rebuilt.spki.der -keyform DER -in input.es384 -sigfile sig.es384.rebuilt.der
+exit=0
+stdout| Signature Verified Successfully
+
+### fresh scratch control: ML-DSA-87 signed by the imported key, verified by the original public key
+$ openssl pkeyutl -sign -rawin -inkey <fresh>/mldsa.p8.der -keyform DER -in input.mldsa -out <fresh>/control.mldsa
+exit=0
+
+### fresh scratch control: ML-DSA-87, verify
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile <fresh>/control.mldsa
+exit=0
+stdout| Signature Verified Successfully
+
+### fresh scratch control: ES384 signed by the imported key
+$ openssl pkeyutl -sign -rawin -digest sha384 -inkey <fresh>/es384.p8.der -keyform DER -in input.es384 -out <fresh>/control.es384.der
+exit=0
+
+### fresh scratch control: ES384, verify
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile <fresh>/control.es384.der
+exit=0
+stdout| Signature Verified Successfully
+
+### ML-DSA-87, one input byte flipped
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa.flipped -sigfile sig.mldsa
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
+
+### ML-DSA-87, one signature byte flipped
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa.flipped
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
+
+### ES384, one input byte flipped
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384.flipped -sigfile sig.es384.der
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:703:ECDSA digest_verify_final:
+
+### ES384, one byte of R flipped, DER rebuilt
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile sig.es384.flipped.der
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:703:ECDSA digest_verify_final:
+
+### ML-DSA-87 signature verified under the other half of the signer (wrong key type)
+$ openssl pkeyutl -verify -rawin -pubin -inkey es384.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=1
+stdout| Signature Verification Failure
+
+### missing key file
+$ openssl pkeyutl -verify -rawin -pubin -inkey absent.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=1
+stderr| Could not open file or uri for loading private key of public key from absent.der: No such file or directory
+stderr| pkeyutl: Error loading key
+
+### unreadable key: bytes that are not DER
+$ openssl pkeyutl -verify -rawin -pubin -inkey garbage.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=1
+stderr| Could not find private key of public key from garbage.der
+stderr| pkeyutl: Error loading key
+
+### 2 592 bytes, the length of a raw ML-DSA-87 public key, handed as a key file
+$ openssl pkeyutl -verify -rawin -pubin -inkey fixed.pub -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=1
+stderr| Could not find private key of public key from fixed.pub
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result.c:160:provider=default
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result.c:160:provider=default
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| <tid>:error:1E08010C:DECODER routines:OSSL_DECODER_from_bio:unsupported:crypto/encode_decode/decoder_lib.c:104:No supported data to decode.  Input type: DER, Input structure: EncryptedPrivateKeyInfo
+stderr| pkeyutl: Error loading key
+
+### ML-DSA-87 signature one byte short
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa.short
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
+
+### ES384 R then S handed as DER
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile sig.es384.rs
+exit=1
+stdout| Signature Verification Failure
+
+### missing signature file
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile absent.sig
+exit=1
+stderr| Can't open signature file absent.sig
+stderr| <tid>:error:80000002:system library:BIO_new_file:No such file or directory:crypto/bio/bss_file.c:67:calling fopen(absent.sig, rb)
+stderr| <tid>:error:10000080:BIO routines:BIO_new_file:no such file:crypto/bio/bss_file.c:75:
+
+### unknown option
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa -no-such-option
+exit=1
+stderr| pkeyutl: Unknown option: -no-such-option
+stderr| pkeyutl: Use -help for summary.
+
+### unknown -pkeyopt name
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa -pkeyopt no-such-name:1
+exit=1
+stderr| pkeyutl: Can't set parameter "no-such-name:1":
+stderr| <tid>:error:03000093:digital envelope routines:default_fixup_args:command not supported:crypto/evp/ctrl_params_translate.c:585:[action:2, state:4] name=no-such-name, value=1
+
+### ML-DSA-87 with -digest, which it does not support
+$ openssl pkeyutl -verify -digest sha384 -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=1
+stderr| pkeyutl: -digest (prehash) is not supported with ML-DSA-87
+
+### ML-DSA-87 deterministic, first
+$ openssl pkeyutl -sign -rawin -inkey mldsa.p8.der -keyform DER -in input.mldsa -out det1.mldsa -pkeyopt deterministic:1
+exit=0
+
+### ML-DSA-87 deterministic, second
+$ openssl pkeyutl -sign -rawin -inkey mldsa.p8.der -keyform DER -in input.mldsa -out det2.mldsa -pkeyopt deterministic:1
+exit=0
+
+### ML-DSA-87 deterministic, imported in the fresh scratch
+$ openssl pkeyutl -sign -rawin -inkey <fresh>/mldsa.p8.der -keyform DER -in input.mldsa -out <fresh>/det.mldsa -pkeyopt deterministic:1
+exit=0
+
+### ML-DSA-87 randomised, second signature
+$ openssl pkeyutl -sign -rawin -inkey mldsa.p8.der -keyform DER -in input.mldsa -out sig2.mldsa
+exit=0
+
+### ML-DSA-87 deterministic signature verifies without the option
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile det1.mldsa
+exit=0
+stdout| Signature Verified Successfully
+
+### ES384 deterministic (RFC 6979), first
+$ openssl pkeyutl -sign -rawin -digest sha384 -inkey es384.p8.der -keyform DER -in input.es384 -out det1.es384.der -pkeyopt nonce-type:1
+exit=0
+
+### ES384 deterministic (RFC 6979), second
+$ openssl pkeyutl -sign -rawin -digest sha384 -inkey es384.p8.der -keyform DER -in input.es384 -out det2.es384.der -pkeyopt nonce-type:1
+exit=0
+
+### ES384 randomised, second signature
+$ openssl pkeyutl -sign -rawin -digest sha384 -inkey es384.p8.der -keyform DER -in input.es384 -out sig2.es384.der
+exit=0
+
+### ES384 deterministic, imported in the fresh scratch
+$ openssl pkeyutl -sign -rawin -digest sha384 -inkey <fresh>/es384.p8.der -keyform DER -in input.es384 -out <fresh>/det.es384.der -pkeyopt nonce-type:1
+exit=0
+
+### ES384 deterministic signature verifies without the option
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile det1.es384.der
+exit=0
+stdout| Signature Verified Successfully
+
+### ML-DSA-87 sign with context "equipage"
+$ openssl pkeyutl -sign -rawin -inkey mldsa.p8.der -keyform DER -in input.mldsa -out ctx.mldsa -pkeyopt context-string:equipage
+exit=0
+
+### verify it with the empty context
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile ctx.mldsa
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
+
+### verify it with the same context
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile ctx.mldsa -pkeyopt context-string:equipage
+exit=0
+stdout| Signature Verified Successfully
+
+### verify the empty-context signature with the context
+$ openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa -pkeyopt context-string:equipage
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
+
+### SHA-384 of four files, one call
+$ openssl dgst -sha384 -r payload.json abc.txt word.txt empty.cnf
+exit=0
+stdout| 93c79d5ad1ac092a758be353ab0cc4eb30f4c406f0dc35846d025937a24a4266338af08a5a5126ce08b33b514d94e436 *payload.json
+stdout| cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7 *abc.txt
+stdout| b7458d3c7659c2046ec0a87b95068206f28e7f0861d1871dd5d833cf32229eebd157f396618775405867ab3ed414a7a7 *word.txt
+stdout| 38b060a751ac96384cd9327eb1b1e36a21fdb71114be07434c0cc7bf63f6e1da274edebfe76f65fbd51ad2f14898b95b *empty.cnf
+
+### one file of the list missing
+$ openssl dgst -sha384 -r payload.json absent.json abc.txt
+exit=1
+stdout| 93c79d5ad1ac092a758be353ab0cc4eb30f4c406f0dc35846d025937a24a4266338af08a5a5126ce08b33b514d94e436 *payload.json
+stdout| cb00753f45a35e8bb5a03d699ac65007272c32ab0eded1631a8b605a43ff5bed8086072ba1e7cc2358baeca134c825a7 *abc.txt
+stderr| absent.json: No such file or directory
+stderr| <tid>:error:80000002:system library:file_ctrl:No such file or directory:crypto/bio/bss_file.c:299:calling fopen(absent.json, r)
+stderr| <tid>:error:10080002:BIO routines:file_ctrl:system lib:crypto/bio/bss_file.c:302:

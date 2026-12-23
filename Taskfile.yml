@@ -7,7 +7,7 @@
 # (`cargo run -q -p xtask -- <guard>`) shows its own code: 0 clean,
 # 1 violations, 2 could not judge.
 #
-# UNTRACKED, DENYLIST, TEXT and APPLY are read from the command line only
+# UNTRACKED, DENYLIST, TEXT, APPLY and WRITE are read from the command line only
 # (`task check UNTRACKED=1`). A task refuses to run while the environment
 # exports a value for one of the variables it reads, so that an exported
 # variable never changes what a guard judges or what a task writes.
@@ -97,6 +97,16 @@ tasks:
     desc: 'Run the command given after `--` with target/sandbox/scratch as its only writable directory and its home, after a self-check inside the sandbox; `task -x` passes its exit code through. Needs bubblewrap and user namespaces: not a member of the gate'
     cmds:
       - '{{.XTASK}} sandbox --root target/sandbox -- {{.CLI_ARGS}}'
+
+  envelope:measure:
+    desc: 'Measure, in the sandbox of the task above, the OpenSSL 3.5 command lines of the conformance tools and compare their outcomes with conformance/gen/openssl-outcomes.txt; WRITE=1 leaves a fresh outcomes file in the scratch and exits 2. `task -x` passes the exit code through: 1 on a mismatch, 2 when nothing could be judged, 125 when the sandbox refuses. Not a member of the gate'
+    preconditions:
+      - sh: '[ -z "${WRITE:-}" ]'
+        msg: 'WRITE is exported in the environment; it is read from the command line only: unset it, then pass WRITE=1 after the task name'
+      - sh: '[ -z {{shellQuote (.WRITE | default "")}} ] || [ {{shellQuote (.WRITE | default "")}} = 1 ]'
+        msg: 'WRITE accepts only 1 (or unset); refusing to guess what another value means'
+    cmds:
+      - '{{.XTASK}} sandbox --root target/sandbox -- sh {{shellQuote (print .ROOT_DIR "/scripts/measure-envelope.sh")}}{{if .WRITE}} --write{{end}}'
 
   guard:
     internal: true

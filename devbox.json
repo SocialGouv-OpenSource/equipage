@@ -1,17 +1,22 @@
 {
   "$schema": "https://raw.githubusercontent.com/jetify-com/devbox/0.23.1/.schema/devbox.schema.json",
-  "packages": [
-    "go-task@3.53.1",
-    "rustc@1.99.1",
-    "cargo@1.99.1",
-    "clippy@1.99.1",
-    "rustfmt@1.99.1",
-    "gcc@16.2.0",
-    "jq@1.8.2",
-    "gh@2.108.0",
-    "bubblewrap@0.13.1",
-    "perl@5.42.3"
-  ],
+  "packages": {
+    "go-task": "3.53.1",
+    "rustc": "1.99.1",
+    "cargo": "1.99.1",
+    "clippy": "1.99.1",
+    "rustfmt": "1.99.1",
+    "gcc": "16.2.0",
+    "jq": "1.8.2",
+    "gh": "2.108.0",
+    "bubblewrap": "0.13.1",
+    "perl": "5.42.3",
+    "openssl": "3.5.9",
+    "python": {
+      "version": "3.15.2",
+      "disable_plugin": true
+    }
+  },
   "shell": {
     "init_hook": ["echo 'equipage: run `task` to list the commands' >&2"]
   }
