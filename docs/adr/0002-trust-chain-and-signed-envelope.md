@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -925,6 +925,16 @@ organisation for this identity.
    | Wycheproof, `mldsa_87_verify_test.json` and `ecdsa_secp384r1_sha384_p1363_test.json` | Edge cases of each primitive, in the encodings of rule 1.10 |
    | NIST ACVP, `ML-DSA-sigVer-FIPS204` | ML-DSA verification |
 
+   *Amended on 2026-12-23 by the owner's answers E1 and E2, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The files are copied unchanged at a pinned upstream
+   commit, each with its source record: upstream repository, commit, path,
+   SHA-384 and licence. Of the ACVP directory, `prompt.json` and
+   `expectedResults.json` are copied. For this format the ACVP row covers
+   one case of ML-DSA-87 in pure mode with the empty context, a negative,
+   and the refusal of signatures made outside pure mode or with a context,
+   under the mapping of rule 9.4: it gives no positive case.
+
 2. The converse is a witness too: an envelope made by Equipage's signer
    verifies with OpenSSL 3.5.
 3. Each negative vector has a valid twin that differs by one field, and an
@@ -957,6 +967,26 @@ organisation for this identity.
    is not empty is run without it and MUST be refused, whatever its file
    says; a case with no `ctx`, or an empty one, keeps its `result`. The
    mapping is data of the corpus, reviewed like a vector.
+
+   *Amended on 2026-12-23 by the owner's answer E2, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The mapping extends to the ACVP file. It reads the
+   mode of a case from its test group in `prompt.json`: `signatureInterface`,
+   `preHash` on an external group and `externalMu` on an internal group,
+   each absent where it does not apply. It takes the case's `pk` as the raw
+   key of rule 2.1 and its `message` as given, both decoded from hex, and
+   joins `testPassed` from `expectedResults.json` by `tcId`. First, a case
+   of another parameter set is `unjudged`: this format verifies ML-DSA-87
+   alone. Then an ML-DSA-87 case whose `externalMu` is true gives `mu` and
+   no message: it is not run, and is `unjudged` with that reason. Every
+   other ML-DSA-87 case outside pure mode (`signatureInterface` `internal`,
+   or `preHash` `preHash`) or whose `context` is not empty is run as this
+   format verifies, through ML-DSA.Verify in pure mode with the empty
+   context over its `message`, and MUST be refused, whatever its
+   `testPassed` says; a case in pure mode with an empty context keeps its
+   `testPassed`. Both `unjudged` classes are set aside before any signature
+   is declared, each with its count pinned in the mapping (decision record
+   0007, section 4, rule 5).
 
 ### 10. Not built in the first slice
 
@@ -1065,7 +1095,7 @@ ten times before it is believed.
 | Counting by distinct signer (2.4) | Two distinct signers meet 2 of 3 | One complete, valid signer alone against a table of 2 of 3: `threshold_not_met`, the only fixture that reaches step f and the one the mutation must turn red; its twin is the positive witness. Also, each refused at an earlier step: one signer's two entries repeated; one signer and another signer's single half; a signer of role `snapshot` on a delegation. Mutation: entries counted instead of signers |
 | Table bounds (2.2) | A valid table; a root of three signers and threshold 2 | `threshold` 0; `threshold` above the number of signers; a root of threshold 1; a root of 2 of 2, then of 3 of 3, each a vector whose twin is the valid root; one key under two signers; two keys of one algorithm; no key. One mutation per bound; for the root, "exactly" turned into "at least" |
 | Encodings (1.10, 2.1) | Signatures made by OpenSSL 3.5 verify | An ES384 signature in DER; an ML-DSA key as `SubjectPublicKeyInfo`; an ML-DSA signature made with a non-empty context; a compressed point |
-| Independent vectors (9) | The corpus of rule 9.1 gives, case by case, the result its file states under the mapping of rule 9.4; the signer's envelope verifies with OpenSSL 3.5 | A Wycheproof invalid case accepted is a red gate, never an exclusion; a valid case with a non-empty `ctx` is refused. Mutation: the mapping of rule 9.4 removed, that case then disagrees with its file |
+| Independent vectors (9) | The corpus of rule 9.1 gives, case by case, the result its file states under the mapping of rule 9.4, the two `unjudged` classes of that mapping apart, each counted; the signer's envelope verifies with OpenSSL 3.5 | A Wycheproof invalid case accepted is a red gate, never an exclusion; a valid case with a non-empty `ctx` is refused. Mutation: the mapping of rule 9.4 removed, that case then disagrees with its file |
 | Exact hosts (3.2, 3.3) | A listed host and a standby host pass | A sub-domain of a listed host; its parent; a delegation entry with `*` or a leading dot. Mutation: equality turned into a suffix test |
 | Epoch (3.3, 5.2) | A first profile under a re-issued delegation is after the last one of the old | A profile signed for delegation 3 bundled with delegation 4: `chain_mismatch`; a profile without `delegation_version`: `profile_invalid`. Mutation: the comparison removed |
 | One organisation per bundle (3.9) | The three documents of one organisation | The fresh snapshot of a second organisation, with a lower floor, bundled with the first one's revoked pair: `chain_mismatch`. Mutation: the organisation of the snapshot not compared |
@@ -1087,3 +1117,7 @@ ten times before it is believed.
 
 *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
 page of #42.*
+
+*Amended on 2026-12-23 by the owner's answers E1 and E2, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md):
+the row "Independent vectors".*
