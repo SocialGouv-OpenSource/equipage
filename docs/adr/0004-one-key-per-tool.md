@@ -1,6 +1,6 @@
 # 0004 — One key per tool
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 6 and 8, by the owner's answers on #42.
 
 ## Context
 
@@ -189,8 +189,12 @@ asked for.
    not released, nothing is sent and the refusal carries a named code. A
    check made only when the key or the address is written does not satisfy
    this rule. At each site the host calls `admit()` (decision record 0003,
-   rule 41), which gives the verdict of decision record 0002, then compares
-   the binding.
+   rule 41), or, for a host that starts the binary, `org admit` followed by
+   its adapter's consent check and stand-in (same rule), which gives the
+   verdict of decision record 0002, then compares the binding.
+
+   *Amended on 2026-12-23 by the owner's answers to decisions 10 and 18 of
+   the design page of #42.*
 
    **The exception is part of the guarantee.** It holds per site, not per
    request. Inside a Sepia session that is already open, the agent's model
@@ -226,9 +230,10 @@ asked for.
    definition: the writer's order is definition first.
 8. Nothing is sent to a new destination before the user consents to it in
    that tool. A tool sends to the destination it **applied**
-   (`admit()` builds no other), so a newer profile that gives a resource
-   another destination changes nothing by being published. The timeline,
-   for each tool on its own:
+   (`admit()` builds no other, and a binary host's stand-in carries the
+   destination `org admit` answers from the applied record), so a newer
+   profile that gives a resource another destination changes nothing by
+   being published. The timeline, for each tool on its own:
 
    | Moment | The previous destination receives | The new one receives |
    |---|---|---|
@@ -245,6 +250,9 @@ asked for.
    consent the second. So a retired host stops receiving at once only when
    the floor is raised with the move; and a newer profile published by
    whoever holds an organisation key alone stops nobody's sending.
+
+   *Amended on 2026-12-23 by the owner's answer to decision 18 of the design
+   page of #42.*
 9. A key typed for a hand-entered address is bound to that address and, in
    Sepia, to its `api`. It is never released to a profile's destination
    that differs from it by the predicate across kinds stated above: the
