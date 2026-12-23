@@ -5,6 +5,7 @@
 //! cargo run -q -p xtask -- links [--untracked]
 //! cargo run -q -p xtask -- public [--untracked]
 //! cargo run -q -p xtask -- publish-check [--denylist <path>] [--text <file>]...
+//! cargo run -q -p xtask -- board-sync [--apply]
 //! ```
 //!
 //! Exit codes: 0 clean; 1 violations, one per line on standard output as
@@ -14,8 +15,14 @@
 //! Every rule is a pure function over an in-memory [`tree::Tree`]; only
 //! [`git`] talks to git and to the file system. The crate depends on the
 //! standard library alone.
+//!
+//! `board-sync` is no guard of the tree: it compares the project board with
+//! the sub-issue hierarchy over an in-memory [`board::Board`], and only
+//! [`board::RealGh`] starts `gh`. It exits 0 when the board is consistent,
+//! 1 on a finding or after a fix was written, 2 on an error.
 
 pub mod agents_tree;
+pub mod board;
 pub mod cli;
 pub mod denylist;
 pub mod git;

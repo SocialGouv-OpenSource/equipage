@@ -7,10 +7,10 @@
 # (`cargo run -q -p xtask -- <guard>`) shows its own code: 0 clean,
 # 1 violations, 2 could not judge.
 #
-# UNTRACKED, DENYLIST and TEXT are read from the command line only
+# UNTRACKED, DENYLIST, TEXT and APPLY are read from the command line only
 # (`task check UNTRACKED=1`). A task refuses to run while the environment
 # exports a value for one of the variables it reads, so that an exported
-# variable never changes what a guard judges.
+# variable never changes what a guard judges or what a task writes.
 
 version: '3'
 
@@ -82,6 +82,16 @@ tasks:
         msg: 'TEXT is exported in the environment; it is read from the command line only: unset it, then pass TEXT=<file> after the task name'
     cmds:
       - '{{.XTASK}} publish-check{{if .DENYLIST}} --denylist {{shellQuote .DENYLIST}}{{end}}{{if .TEXT}} --text {{shellQuote .TEXT}}{{end}}'
+
+  board:epics:sync:
+    desc: 'Compare the field Epic of the project board with the sub-issue parents; APPLY=1 writes the epic above. Needs the network and a token: not a member of the gate'
+    preconditions:
+      - sh: '[ -z "${APPLY:-}" ]'
+        msg: 'APPLY is exported in the environment; it is read from the command line only: unset it, then pass APPLY=1 after the task name'
+      - sh: '[ -z {{shellQuote (.APPLY | default "")}} ] || [ {{shellQuote (.APPLY | default "")}} = 1 ]'
+        msg: 'APPLY accepts only 1 (or unset); refusing to guess what another value means'
+    cmds:
+      - '{{.XTASK}} board-sync{{if .APPLY}} --apply{{end}}'
 
   guard:
     internal: true

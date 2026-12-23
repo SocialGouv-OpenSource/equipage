@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::git::{Loaded, Repo, TreeRecord, Unpublished};
 use crate::tree::{Entry, Violation, one_line};
-use crate::{agents_tree, denylist, links, public};
+use crate::{agents_tree, board, denylist, links, public};
 
 pub const EXIT_CLEAN: u8 = 0;
 pub const EXIT_VIOLATIONS: u8 = 1;
@@ -30,9 +30,14 @@ usage: xtask <command>
                                check every commit a push would publish, and each
                                text about to be posted, against the public rule
                                and the deny-list
+  board-sync [--apply]         compare the field Epic of the project board with
+                               the sub-issue parents; --apply writes the epic
+                               above on the divergent and unset items
 
 --untracked adds the files that are neither tracked nor ignored.
-exit codes: 0 clean, 1 violations (standard output), 2 usage or I/O error";
+exit codes: 0 clean, 1 violations or findings (standard output), 2 usage, I/O
+or gh error, or a board that cannot be judged; board-sync also exits 1 after
+it wrote a fix";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -49,6 +54,9 @@ pub enum Command {
     PublishCheck {
         denylist: Option<PathBuf>,
         texts: Vec<PathBuf>,
+    },
+    BoardSync {
+        apply: bool,
     },
 }
 
@@ -71,6 +79,14 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
             untracked: parse_untracked(command, rest)?,
         }),
         "publish-check" => parse_publish_check(rest),
+        "board-sync" => match rest {
+            [] => Ok(Command::BoardSync { apply: false }),
+            [flag] if flag == "--apply" => Ok(Command::BoardSync { apply: true }),
+            _ => Err(format!(
+                "board-sync accepts only `--apply`, got `{}`",
+                rest.join(" ")
+            )),
+        },
         other => Err(format!("unknown command `{other}`")),
     }
 }
@@ -155,6 +171,7 @@ fn execute(
         Command::PublishCheck { denylist, texts } => {
             publish_check(denylist.as_deref(), texts, stdout, stderr)
         }
+        Command::BoardSync { apply } => board::sync(*apply, &mut board::RealGh, stdout, stderr),
     }
 }
 
@@ -390,6 +407,18 @@ mod tests {
     }
 
     #[test]
+    fn board_sync_parses_with_and_without_apply() {
+        assert_eq!(
+            parse_args(&args(&["board-sync"])),
+            Ok(Command::BoardSync { apply: false })
+        );
+        assert_eq!(
+            parse_args(&args(&["board-sync", "--apply"])),
+            Ok(Command::BoardSync { apply: true })
+        );
+    }
+
+    #[test]
     fn publish_check_collects_one_denylist_and_every_text() {
         assert_eq!(
             parse_args(&args(&["publish-check"])),
@@ -429,6 +458,11 @@ mod tests {
             &["publish-check", "--text"],
             &["publish-check", "--denylist", "a", "--denylist", "b"],
             &["publish-check", "a.md"],
+            &["board-sync", "--untracked"],
+            &["board-sync", "--apply", "--apply"],
+            &["board-sync", "apply"],
+            &["board-sync", "--apply=0"],
+            &["board-sync", "--applyx"],
         ] {
             assert!(parse_args(&args(words)).is_err(), "{words:?}");
         }

@@ -6,11 +6,10 @@ session phases, the claim rule) is in
 finding made on the way gets one of the four outcomes of
 [debt balance](debt-balance.md#decide-at-discovery).
 
-The board is an organisation-level project named **Equipage Board**, owned by
-`SocialGouv-OpenSource` and linked to this repository only: it is reached
-from the Projects tab of the repository. Below, `<number>` is its project
-number, which `gh project list --owner SocialGouv-OpenSource` gives. A host's
-own board is never reused for Equipage work.
+The board is project 2 of the organisation `SocialGouv-OpenSource`, named
+**Equipage Board** and linked to this repository only:
+<https://github.com/orgs/SocialGouv-OpenSource/projects/2>. A host's own
+board is never reused for Equipage work.
 
 ## Fields
 
@@ -49,9 +48,8 @@ epic):
 ## Labels
 
 `epic`, `gate`, `design`, `debt:caused`, `debt:revealed`, `host:alpaga`,
-`host:sepia`. Issue types are the organisation's existing ones; none is
-created for Equipage, since a new type would appear in every repository of
-the organisation.
+`host:sepia`. Issue types are the organisation's: none is created for
+Equipage, since a new type would appear in all its repositories.
 
 Title prefixes say what an issue is: `epic:`, `gate:`, `design:` (a
 specification an epic consumes as a sub-issue), `track(<host>):`; anything
@@ -69,10 +67,10 @@ Membership is held twice, on purpose:
 
 - **Sub-issues are the authority.** They are native, they survive off the
   board, and an agent that only reads issues sees them.
-- **The `Epic` field is the projection**, because a view can group and filter
-  on a field and not on a parent. An item's `Epic` equals its parent's; the
-  epic issue carries its own option. When the two disagree, the parent wins
-  and the field is corrected.
+- **The `Epic` field is the projection**, because a view groups and filters
+  on a field, not on a parent. An item's `Epic` is the value of the nearest
+  epic above it; the epic issue carries its own option. When the two
+  disagree, the sub-issues win and the field is corrected.
 
 An epic is not claimed, so its `Status` is not a claim: `In progress` once
 anything was done, `Planned` if nothing was, `Blocked` only when a named
@@ -85,7 +83,7 @@ a lot stands. Two habits keep them true: closing a ticket updates its epic's
 A gate is a decision or an agreement that work waits for. It is a ticket
 titled `gate: <question>`, labelled `gate`, a sub-issue of its epic, in
 `Blocked`, with `Waiting on` set. Tickets that depend on it carry the native
-"blocked by" link to it (`gh issue edit <n> --add-blocked-by <gate>`).
+"blocked by" link (`gh issue edit <n> --add-blocked-by <gate>`).
 
 - `Waiting on` names a **role**, never a machine, a hostname, a team or a
   person.
@@ -114,29 +112,27 @@ an Equipage epic: both are writes on the host's issue, visible there.
    ([the public-repository rule](public-repository.md#what-the-rule-covers)).
 2. Create the issue as a sub-issue of its epic:
    `gh issue create --title '<title>' --body-file <file> --parent <epic>`.
-3. See that it is on the board; when it is not, add it with
-   `gh project item-add <number> --owner SocialGouv-OpenSource --url <issue>`.
-   Then set `Epic` (its parent's), `Status` and `Area`. A follow-up also
+3. See that it is on the board; if not, add it with
+   `gh project item-add 2 --owner SocialGouv-OpenSource --url <issue>`.
+   Then set `Epic` (its epic's), `Status` and `Area`. A follow-up also
    carries its debt label and `Refs #<anchor>`
    ([debt balance](debt-balance.md)).
-4. Check that no item is left without an epic: the view of unassigned items
-   reads 0.
+4. Check that no item is left without an epic: the `Unassigned` view reads
+   0 and [the projection check](#the-projection-check) passes.
 
 `gh project item-edit` sets one field per call, the item named by the
-address of its issue and the field by its name:
+address of its issue and the field by its name, a text field alike:
 
 ```sh
-gh project item-edit <number> --owner SocialGouv-OpenSource --url <issue> \
+gh project item-edit 2 --owner SocialGouv-OpenSource --url <issue> \
   --field 'Status' --value 'Planned'
-gh project item-edit <number> --owner SocialGouv-OpenSource --url <issue> \
-  --field 'Latest' --value '<one line>'
 ```
 
 Labels, parent and "blocked by" are properties of the issue, set with
 `gh issue edit`, not project fields. No draft item is kept on the board: an
 item is an issue, or it is not there. `--limit` defaults to 30 on the list
-commands of `gh project` and of `gh issue`: without it a long list is cut
-without a word.
+commands of `gh project` and `gh issue`: without it a long list is cut
+silently.
 
 ## The claim
 
@@ -152,7 +148,7 @@ draft pull request is a defect of the claim.
 
 The comment names the worktree relative to the repository and the branch,
 nothing else: no machine path, no session identifier, no name. Sessions act
-under one account, so an assignee cannot tell two of them apart.
+under one account, so an assignee cannot tell two apart.
 
 **Before claiming**, check that nobody holds the ticket: its status, its
 latest comments, the open pull requests that close it.
@@ -174,35 +170,70 @@ epic is not concerned: its status follows [its own rule](#epics).
 
 ## Views and built-in workflows
 
-Two views are grouped by a field: the lots by `State of play` and the work
-by `Epic`. The forge's REST API creates a view with its grouping ("Create a
-view for an organization-owned project", version 2026-03-10, read
-2026-12-22): `group_by` for the rows, `vertical_group_by` for the columns of
-a board layout, each a field given by its numeric id.
+Eight views, made and read back on 2026-12-22, beside `View 1`:
+
+| View | Layout | Filter | Column |
+|---|---|---|---|
+| 🚦 Lot state | board | `label:epic` | `State of play` |
+| 📚 Epic map | table | `label:epic` | |
+| 🎯 Work by epic | board | `-status:Done -label:epic` | `Epic` |
+| 🗂 Kanban | board | `-label:epic` | `Status` |
+| 🚀 In flight | table | `status:"In progress",Blocked -label:epic` | |
+| 📥 Triage | table | `status:Inbox` | |
+| 🧩 Unassigned | table | `no:epic`, must read 0 | |
+| 🚧 Gates | table | `label:gate -status:Done` | |
+
+A view is created through the forge's REST API ("Create a view for an
+organization-owned project", version 2026-03-10); a field is an integer id,
+in `group_by` for rows, in `vertical_group_by` for the columns of a board:
 
 ```sh
-gh api orgs/SocialGouv-OpenSource/projectsV2/<number>/fields --jq '.[] | "\(.id) \(.name)"'
-gh api --method POST orgs/SocialGouv-OpenSource/projectsV2/<number>/views \
-  -f name='<view name>' -f layout=board -F 'vertical_group_by[]=<field id>'
+gh api orgs/SocialGouv-OpenSource/projectsV2/2/fields --jq '.[] | "\(.id) \(.name)"'
+gh api --method POST orgs/SocialGouv-OpenSource/projectsV2/2/views -f name='<name>' \
+  -f layout=board -f filter='<filter>' -F 'vertical_group_by[]=<field id>'
 ```
 
 **The built-in workflows** (auto-add limited to this repository, "item
-added" to `Inbox`, auto-add of sub-issues) are the one setting made in the
-web interface, by the owner: the forge's documentation configures them
-there, and neither API reference read on that date creates, edits or
-enables one (the GraphQL one only deletes).
+added" to `Inbox`, auto-add of sub-issues) are set in the web interface, by
+the owner: neither API reference read that day creates, edits or enables one
+(the GraphQL one only deletes). Read back that day: only
+`Auto-add sub-issues to project` is enabled, the other two not yet.
 
 Every such setting is **read back** after it is made, never trusted from
-the screen or from the answer of the call that made it:
+the screen or the answer of the call that made it:
 
 ```sh
-gh api graphql -f query='query{organization(login:"SocialGouv-OpenSource"){projectV2(number:<number>){views(first:20){nodes{name layout filter groupByFields(first:3){nodes{... on ProjectV2FieldCommon{name}}} verticalGroupByFields(first:3){nodes{... on ProjectV2FieldCommon{name}}}}} workflows(first:20){nodes{name enabled}}}}}'
+gh api graphql -f query='query{organization(login:"SocialGouv-OpenSource"){projectV2(number:2){views(first:20){nodes{name layout filter groupByFields(first:3){nodes{... on ProjectV2FieldCommon{name}}} verticalGroupByFields(first:3){nodes{... on ProjectV2FieldCommon{name}}}}} workflows(first:20){nodes{name enabled}}}}}'
 ```
 
-The query stays on one line: `devbox run --` does not pass a line break
-inside an argument intact. A view whose grouping is not the expected field,
-or a workflow that is not in the expected state, is a defect of the board:
-say so to the owner.
+The query stays on one line: `devbox run --` does not keep a line break
+inside an argument. A view grouped by another field, or a workflow in
+another state, is a defect of the board: say so to the owner.
+
+## The projection check
+
+`devbox run -- task board:epics:sync` reads the board in two calls of `gh`
+and compares each item's `Epic` with its nearest ancestor epic.
+
+| Finding | Meaning |
+|---|---|
+| `DIVERGENT` | the field differs from the epic above |
+| `UNSET` | no value, under an epic |
+| `NO EPIC` | no value, and no mapped epic above |
+| `ORPHAN` | a value no epic above backs, on an open item (a closed one keeps it) |
+| `UNMAPPED` | an epic whose value is missing, names no option, or is another epic's |
+
+`APPLY=1` writes the epic above on `DIVERGENT` and `UNSET` items, one call
+an item; the other kinds need a hand, and no field definition is ever sent.
+Below an `UNMAPPED` epic, a value is not judged.
+
+Run directly, `cargo run -q -p xtask -- board-sync [--apply]` exits 0 when
+consistent, 1 on a finding or a written fix (the next run is the proof), 2
+when the board cannot be read or judged: usage, I/O, `gh`, or a state the
+error names, such as an item that is no issue of this repository, an empty
+board, a cycle, over eight ancestors. No call is retried, and the first
+write `gh` does not confirm stops the others. The task is outside the gate:
+it needs the network and a token.
 
 ## The one irreversible mistake
 
@@ -215,13 +246,12 @@ and **the field is cleared on every item that held it**. Nothing restores it.
 So, to add one option, an epic for instance:
 
 1. read every option of the field **with its id**:
-   `gh project field-list <number> --owner SocialGouv-OpenSource --limit 100 --format json`;
+   `gh project field-list 2 --owner SocialGouv-OpenSource --limit 100 --format json`;
 2. send them all back with their ids, plus the new one;
 3. read the field again, and the values of the items, and compare.
 
-`Status` options are set while the board is empty. A session that is not
-sure of step 2 does not run it: the owner adds the option in the web
-interface.
+`Status` options are set while the board is empty. A session unsure of
+step 2 does not run it: the owner adds the option in the web interface.
 
 ## The board is public
 

@@ -9,25 +9,33 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 292 mutations seen red, in two tables.
+It is a list of 458 mutations seen red, in three tables.
 
-- The first holds the 107 rows run on the sources as they stand: the rows
-  that change the code edited last, run again, and the rows written with
-  that edit.
-- The second holds the 185 rows run on an earlier state of the sources. The
+- The first holds the 166 rows of the board check, run on the sources as
+  they stand: `board.rs`, its command in `cli.rs`, its task in
+  `Taskfile.yml`.
+- The second holds the 107 rows run on the sources before the board check:
+  the rows that change the code edited last before it, run again, and the
+  rows written with that edit. Their "+N more" counts among the 265 tests
+  of that state: the 59 tests of the board check are not in it.
+- The third holds the 185 rows run on an earlier state of the sources. The
   code they change has not been edited since. Their "+N more" counts among
-  the 250 tests of that state: the 15 tests added since are not in it.
+  the 250 tests of that state: the 74 tests added since are not in it.
 
-No row describes code that has changed since the row was run. Most rows
-change the production code under `src/`; the rows of the rule `allow-list`
-that name `public-hosts.txt` change the shipped allow-list, and the rows of
-the rule `gate` change `Taskfile.yml` or the CI workflow, which
-`tests/gate.rs` reads. No row changes a test.
+No row describes code that has changed since the row was run: the board
+check adds a command to `cli.rs` and a task to `Taskfile.yml`, and edits no
+line a row of the other two tables changes. Most rows change the production
+code under `src/`; the rows of the rule `allow-list` that name
+`public-hosts.txt` change the shipped allow-list, and the rows of the rules
+`gate` and `board task` change `Taskfile.yml` or the CI workflow, which
+`tests/gate.rs` and `tests/board.rs` read. No row changes a test.
 
 It is not a coverage claim. A change that is not in the table may leave
-every test green. These did and stay unguarded, the first three on the
-sources as they stand, the others on the earlier state:
+every test green. These did and stay unguarded, the first on the sources as
+they stand, the next three on the sources before the board check, the
+others on the earlier state:
 
+- `cli.rs`: `board-sync` left out of the usage text.
 - `git.rs`: the push remote of the first branch listed, not of the branch itself.
 - `git.rs`: an error writing the revisions to git ignored.
 - `denylist.rs`: a line joined after a hyphen that follows any character, not only a letter or a digit.
@@ -40,7 +48,7 @@ sources as they stand, the others on the earlier state:
 - `tree.rs`: UTF-16 recognised from half of the units instead of a quarter.
 - `tree.rs`: UTF-16 recognised when one parity merely outnumbers the other.
 
-Of the 265 tests of the crate, 242 failed under at least one row, as its
+Of the 324 tests of the crate, 301 failed under at least one row, as its
 named test or among its "+N more". The campaign says nothing of the other
 23, which no row turned red:
 
@@ -70,7 +78,9 @@ named test or among its "+N more". The campaign says nothing of the other
 
 Nor does a row say anything about what no test of this crate exercises: git
 itself and its versions, platforms other than Linux, a repository so large
-that a guard is slow, and the pages that describe the rules.
+that a guard is slow, and the pages that describe the rules. The rows of
+the board check run against a `gh` and a forge that are doubles: they say
+what the check does with an answer, not what the forge answers.
 
 ## How the campaign runs
 
@@ -85,9 +95,14 @@ that a guard is slow, and the pages that describe the rules.
   repositories under cargo's temporary directory, an emptied environment, a
   scratch home for git. Nothing is deleted.
 - One mutation per copy. A mutation is one exact text replacement, seldom
-  two, each of which must match the copy exactly once; every mutation
+  two, each of which must match the copy exactly once; the two rows that
+  name a file outside `src/` also add that file to the copy. Every mutation
   starts from the real sources, copied afresh or restored. The whole suite
   runs with `cargo test -p xtask --no-fail-fast`.
+- A restored file gets a new modification time. Cargo rebuilds what is
+  newer than its last build: a file put back with the time of its original
+  leaves the mutant of the row before in the binary, and the next row is
+  judged on it.
 - A row counts when the named test fails and the source line its panic names
   starts an assert macro. A compile error, an `expect` or an `unwrap` that
   panics, or another test failing alone does not make a row.
@@ -117,7 +132,178 @@ test: write the test, then run the row again.
 
 ## The table
 
-### Run on the sources as they stand
+### The board check, run on the sources as they stand
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| board core | `board.rs`: a label that starts with `epic` makes an epic | `only_the_label_epic_makes_an_epic` (+1 more) |
+| board core | `board.rs`: the label `epic` matched whatever its case | `only_the_label_epic_makes_an_epic` |
+| board core | `board.rs`: any value accepted below an epic | `a_value_that_differs_from_the_epic_above_is_divergent` (+15 more) |
+| board core | `board.rs`: a divergent item keeps its own value as the fix | `a_value_that_differs_from_the_epic_above_is_divergent` (+8 more) |
+| board core | `board.rs`: an empty field below an epic accepted | `an_empty_field_below_an_epic_is_unset` (+14 more) |
+| board core | `board.rs`: an empty field with no epic above accepted | `an_empty_field_with_no_epic_above_is_no_epic_open_or_closed` (+5 more) |
+| board core | `board.rs`: an empty field accepted on a closed item | `an_empty_field_with_no_epic_above_is_no_epic_open_or_closed` |
+| board core | `board.rs`: a closed item with a value and no parent reported ORPHAN | `a_closed_item_keeps_its_value_without_a_parent` (+11 more) |
+| board core | `board.rs`: an open item with a value and no parent accepted | `a_value_without_a_parent_on_an_open_item_is_orphan` (+15 more) |
+| board core | `board.rs`: an epic without a value of its own not reported | `an_epic_without_a_value_of_its_own_is_unmapped` (+4 more) |
+| board core | `board.rs`: the value of an epic not looked up among the options | `an_epic_whose_value_names_no_option_is_unmapped` (+1 more) |
+| board core | `board.rs`: an option shared by two epics accepted | `two_epics_sharing_an_option_are_both_unmapped` (+1 more) |
+| board core | `board.rs`: a value below an unmapped epic reported ORPHAN | `an_item_below_an_unmapped_epic_is_given_no_value` |
+| board core | `board.rs`: the field of the parent read as the authority | `the_epic_is_found_through_two_levels_and_not_in_the_field_of_the_parent` (+1 more) |
+| board core | `board.rs`: only the direct parent looked at for an epic | `the_epic_is_found_through_two_levels_and_not_in_the_field_of_the_parent` (+11 more) |
+| board core | `board.rs`: the farthest epic wins | `the_nearest_epic_wins_over_an_epic_above_it` (+9 more) |
+| board core | `board.rs`: an epic below an epic judged as a ticket | `a_clean_board_has_no_finding` (+35 more) |
+| board core | `board.rs`: a parent off the board read as no parent | `parents_that_reach_no_epic_back_no_value` |
+| board core | `board.rs`: a chain that ends on a ticket read as no parent | `parents_that_reach_no_epic_back_no_value` |
+| board core | `board.rs`: closed items keeping a value not counted | `a_closed_item_keeps_its_value_without_a_parent` (+5 more) |
+| board core | `board.rs`: epics not counted | `an_epic_without_a_value_of_its_own_is_unmapped` (+7 more) |
+| board core | `board.rs`: cycle detection removed | `a_cycle_of_parents_is_an_error` |
+| board core | `board.rs`: an issue that is its own parent not seen at once | `a_cycle_of_parents_is_an_error` |
+| board core | `board.rs`: nine ancestors allowed | `eight_ancestors_are_resolved_and_a_ninth_is_an_error` |
+| board core | `board.rs`: seven ancestors allowed only | `eight_ancestors_are_resolved_and_a_ninth_is_an_error` |
+| board core | `board.rs`: the depth of a chain not bounded | `eight_ancestors_are_resolved_and_a_ninth_is_an_error` |
+| board core | `board.rs`: an issue listed twice accepted | `an_issue_or_an_option_listed_twice_is_an_error` |
+| board core | `board.rs`: two options of one name accepted | `an_issue_or_an_option_listed_twice_is_an_error` |
+| board core | `board.rs`: the findings in the order of the listing | `two_epics_sharing_an_option_are_both_unmapped` (+1 more) |
+| board core | `board.rs`: a closed epic judged as a ticket | `a_closed_epic_is_still_the_epic_of_its_items` |
+| board core | `board.rs`: an empty field accepted on a closed item below an epic | `a_closed_item_below_an_epic_is_judged_like_an_open_one` |
+| board core | `board.rs`: any value accepted on a closed item below an epic | `a_closed_item_below_an_epic_is_judged_like_an_open_one` (+1 more) |
+| board report | `board.rs`: a finding printed with its control characters | `an_escaped_name_is_read_back_as_the_forge_holds_it` (+1 more) |
+| board report | `board.rs`: a consistent board exits 1 | `a_clean_board_is_read_in_two_calls_and_exits_0_with_its_count` (+11 more) |
+| board report | `board.rs`: findings exit 0 | `each_kind_is_printed_and_the_run_exits_1_without_a_write` (+4 more) |
+| board report | `board.rs`: findings --apply cannot fix exit 0 | `the_run_after_an_apply_is_the_proof` (+1 more) |
+| board report | `board.rs`: a run that wrote its fixes exits 0 | `apply_writes_the_epic_above_on_each_divergent_or_unset_item_in_one_call_each` (+4 more) |
+| board report | `board.rs`: the kinds counted in another order | `each_kind_is_printed_and_the_run_exits_1_without_a_write` |
+| board report | `board.rs`: the epics left out of the count of items read | `a_clean_board_has_no_finding` (+7 more) |
+| board report | `board.rs`: a consistent verdict that cannot be printed still exits 0 | `a_report_that_cannot_be_printed_is_an_error_and_nothing_is_written` |
+| board report | `board.rs`: a finding that cannot be printed does not stop the run | `a_report_that_cannot_be_printed_is_an_error_and_nothing_is_written` |
+| board report | `board.rs`: an error printed with the control characters it holds | `another_failure_of_gh_is_an_error_that_says_what_gh_said` (+10 more) |
+| board report | `board.rs`: an error of the report after a write does not say what was written (the reviewed defect) | `an_error_after_a_write_names_the_writes_confirmed_and_sends_no_other` |
+| board report | `board.rs`: the issues written left out of an error that follows them | `an_error_after_a_write_names_the_writes_confirmed_and_sends_no_other` (+2 more) |
+| board report | `board.rs`: a last line that cannot be printed after the writes is not an error | `an_error_after_a_write_names_the_writes_confirmed_and_sends_no_other` |
+| board apply | `board.rs`: fixes written without --apply | `each_kind_is_printed_and_the_run_exits_1_without_a_write` (+3 more) |
+| board apply | `board.rs`: the first option of the field written | `apply_writes_the_epic_above_on_each_divergent_or_unset_item_in_one_call_each` (+3 more) |
+| board apply | `board.rs`: the first item of the board written | `apply_writes_the_epic_above_on_each_divergent_or_unset_item_in_one_call_each` (+6 more) |
+| board apply | `board.rs`: the variables of the write bound with `-F` | `apply_writes_the_epic_above_on_each_divergent_or_unset_item_in_one_call_each` (+3 more) |
+| board apply | `board.rs`: each write sent in two calls instead of one | `apply_writes_the_epic_above_on_each_divergent_or_unset_item_in_one_call_each` (+7 more) |
+| board apply | `board.rs`: an orphan given its own value as a fix, so `--apply` writes it | `apply_writes_the_epic_above_on_each_divergent_or_unset_item_in_one_call_each` (+6 more) |
+| board apply | `board.rs`: a write `gh` fails does not stop the others | `the_binary_stops_at_the_first_write_gh_fails` (+1 more) |
+| board apply | `board.rs`: a write whose answer is not its item does not stop the others | `a_write_that_does_not_answer_with_its_item_stops_the_writes` |
+| board apply | `board.rs`: a fix written not counted | `apply_writes_the_epic_above_on_each_divergent_or_unset_item_in_one_call_each` (+3 more) |
+| board apply | `board.rs`: the answer of a write not compared with its item | `a_write_that_does_not_answer_with_its_item_stops_the_writes` |
+| board apply | `board.rs`: a fix whose item is not on the board skipped | `a_plan_names_the_item_and_the_option_of_each_fix_or_is_an_error` |
+| board apply | `board.rs`: a fix whose value names no option skipped | `a_plan_names_the_item_and_the_option_of_each_fix_or_is_an_error` |
+| board apply | `board.rs`: only a failure that says "rate limit" stops the writes (the reviewed defect) | `a_gh_that_fails_during_apply_stops_the_writes_whatever_it_says` (+1 more) |
+| board apply | `board.rs`: a write whose answer is not its item sent a second time | `a_write_that_does_not_answer_with_its_item_stops_the_writes` |
+| board apply | `board.rs`: a `fixed` line that cannot be printed does not stop the writes | `an_error_after_a_write_names_the_writes_confirmed_and_sends_no_other` |
+| board apply | `board.rs`: an error of the writes without the count of the writes confirmed | `a_gh_that_fails_during_apply_stops_the_writes_whatever_it_says` (+3 more) |
+| board apply | `board.rs`: an answer that holds the item written read as its confirmation | `a_write_that_does_not_answer_with_its_item_stops_the_writes` |
+| board apply | `board.rs`: an answer that starts with the item written read as its confirmation | `a_write_that_does_not_answer_with_its_item_stops_the_writes` |
+| board apply | `board.rs`: an answer that ends with the item written read as its confirmation | `a_write_that_does_not_answer_with_its_item_stops_the_writes` |
+| board writes | `board.rs`: a mutation that redefines a field added to the sources | `the_only_write_the_sources_hold_sets_the_value_of_an_item` |
+| board writes | `board.rs`: writes of other shapes added to the sources: `gh project` subcommands, a REST call with `--method`, a write without variables | `the_only_write_the_sources_hold_sets_the_value_of_an_item` |
+| board writes | `board.rs`: a named write that redefines a field added to the sources, its API name put together at run time | `the_only_write_the_sources_hold_sets_the_value_of_an_item` |
+| board writes | `board.rs`: a second place that starts `gh`, with any arguments | `gh_is_started_at_one_place_of_the_sources` |
+| board writes | `cli.rs`: a second place that starts `gh`, the type that starts it under another name | `gh_is_started_at_one_place_of_the_sources` |
+| board writes | `board.rs`: a second place that starts a program, the type under another name and the program named at run time | `gh_is_started_at_one_place_of_the_sources` |
+| board writes | `board.rs`: a second place that starts `gh`, kept in a file outside `src/` and brought in with `include!` | `gh_is_started_at_one_place_of_the_sources` |
+| board writes | `cli.rs`: a second place that starts a program, the type under another name and the program named at run time | `gh_is_started_at_one_place_of_the_sources` |
+| board writes | `board.rs`: a second place that starts `gh`, kept in a file outside `src/` and brought in with `#[path]` | `gh_is_started_at_one_place_of_the_sources` |
+| board gh | `board.rs`: `--hostname` dropped from every call | `every_call_names_the_host_and_the_board` (+3 more) |
+| board gh | `board.rs`: the project number bound as a string | `every_call_names_the_host_and_the_board` (+1 more) |
+| board gh | `board.rs`: another project number | `every_call_names_the_host_and_the_board` (+7 more) |
+| board gh | `board.rs`: `--paginate` dropped from the listing | `the_two_reads_are_these_calls_and_the_listing_alone_is_paginated` (+4 more) |
+| board gh | `board.rs`: `--paginate` added to the first read | `the_two_reads_are_these_calls_and_the_listing_alone_is_paginated` (+4 more) |
+| board gh | `board.rs`: pages of thirty items and labels | `the_two_reads_are_these_calls_and_the_listing_alone_is_paginated` |
+| board gh | `board.rs`: the cursor not passed to the listing | `the_two_reads_are_these_calls_and_the_listing_alone_is_paginated` |
+| board gh | `board.rs`: a rate limit reported as any failure | `a_rate_limit_answer_is_named_as_such_and_never_asked_again` (+2 more) |
+| board gh | `board.rs`: a rate limit recognised in small letters only | `a_rate_limit_answer_is_named_as_such_and_never_asked_again` |
+| board gh | `board.rs`: only the primary rate limit recognised | `a_rate_limit_answer_is_named_as_such_and_never_asked_again` |
+| board gh | `board.rs`: a failed call tried a second time | `a_rate_limit_answer_is_named_as_such_and_never_asked_again` (+4 more) |
+| board gh | `board.rs`: the exit code of gh ignored | `another_failure_of_gh_is_an_error_that_says_what_gh_said` (+4 more) |
+| board gh | `board.rs`: a gh ended by a signal read as a success | `another_failure_of_gh_is_an_error_that_says_what_gh_said` (+1 more) |
+| board gh | `board.rs`: what gh said on standard error dropped | `the_binary_exits_2_on_a_rate_limit_after_one_call` (+1 more) |
+| board gh | `board.rs`: the exit code of the real gh read as 0 | `the_binary_exits_2_on_a_rate_limit_after_one_call` (+1 more) |
+| board gh | `board.rs`: another organisation | `every_call_names_the_host_and_the_board` (+7 more) |
+| board gh | `board.rs`: the real gh started without its arguments | `the_binary_reads_the_board_through_the_gh_on_its_path` (+3 more) |
+| board gh | `board.rs`: a gh that cannot start read as an empty answer | `the_binary_exits_2_when_gh_cannot_start_or_an_argument_is_unknown` |
+| board gh | `board.rs`: bytes that are not UTF-8 replaced instead of refused | `the_binary_exits_2_when_gh_prints_bytes_that_are_not_utf8` |
+| board gh | `board.rs`: the real gh inherits the standard input of the command | `the_gh_the_binary_starts_reads_nothing_from_standard_input` |
+| board gh | `board.rs`: the real gh given the arguments of the first read, whatever the request | `the_binary_reads_the_board_through_the_gh_on_its_path` (+3 more) |
+| board gh | `board.rs`: a gh ended by a signal run a second time | `another_failure_of_gh_is_an_error_that_says_what_gh_said` (+1 more) |
+| board projection | `board.rs`: the number and the state of the issue projected in the other order | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the labels of an item not projected | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the labels of an item that has no issue iterated | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the value of the field `Epic` not projected | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the repository of the parent not projected | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the count of the API not projected | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the options of a field that has none iterated | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the identifier of an option projected after its name | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board projection | `board.rs`: the title of a draft not asked for | `the_two_reads_are_these_calls_and_the_listing_alone_is_paginated` |
+| board projection | `board.rs`: the title of an item not projected | `the_projections_print_the_lines_the_check_reads` (+1 more) |
+| board head | `board.rs`: a board without its field `Epic` accepted | `a_board_without_its_project_or_its_epic_field_is_an_error` |
+| board head | `board.rs`: an answer without a project accepted | `a_board_without_its_project_or_its_epic_field_is_an_error` |
+| board head | `board.rs`: an option without a name accepted | `a_board_without_its_project_or_its_epic_field_is_an_error` |
+| board head | `board.rs`: an option without an identifier accepted | `a_board_without_its_project_or_its_epic_field_is_an_error` |
+| board head | `board.rs`: a second project line accepted | `a_board_without_its_project_or_its_epic_field_is_an_error` |
+| board head | `board.rs`: a second field line accepted | `a_board_without_its_project_or_its_epic_field_is_an_error` |
+| board head | `board.rs`: the lines of the first read not checked | `an_answer_that_stops_inside_a_line_is_cut_and_nothing_is_read_from_it` (+1 more) |
+| board head | `board.rs`: an option line accepted before the field line | `the_head_is_read_in_the_order_the_projection_prints_it` |
+| board head | `board.rs`: a field line accepted before the project line | `the_head_is_read_in_the_order_the_projection_prints_it` |
+| board head | `board.rs`: an option line accepted between the project line and the field line | `the_head_is_read_in_the_order_the_projection_prints_it` |
+| board listing | `board.rs`: a listing that stops at a page saying another follows accepted | `a_listing_cut_at_a_page_boundary_is_an_error` |
+| board listing | `board.rs`: the items read not compared with the count of the API | `a_listing_cut_at_a_page_boundary_is_an_error` |
+| board listing | `board.rs`: a page after the last accepted | `a_listing_cut_at_a_page_boundary_is_an_error` |
+| board listing | `board.rs`: a count that changes between two pages accepted | `a_listing_cut_at_a_page_boundary_is_an_error` |
+| board listing | `board.rs`: an item before the first page accepted | `a_listing_cut_at_a_page_boundary_is_an_error` |
+| board listing | `board.rs`: an output without a page read as an empty board | `a_listing_cut_at_a_page_boundary_is_an_error` |
+| board listing | `board.rs`: a board without an item reported consistent | `a_board_without_an_item_is_an_error_not_a_pass` |
+| board listing | `board.rs`: an item that is no issue read as one | `an_item_that_is_no_issue_is_an_error_that_names_what_finds_it` (+1 more) |
+| board listing | `board.rs`: an issue of another repository accepted | `an_item_the_check_cannot_judge_is_an_error` |
+| board listing | `board.rs`: a parent in another repository resolved by its number | `an_item_the_check_cannot_judge_is_an_error` |
+| board listing | `board.rs`: the labels read not compared with their count | `an_item_the_check_cannot_judge_is_an_error` (+2 more) |
+| board listing | `board.rs`: an item without an identifier accepted | `an_item_the_check_cannot_judge_is_an_error` |
+| board listing | `board.rs`: an unknown state read as open | `an_item_the_check_cannot_judge_is_an_error` |
+| board listing | `board.rs`: a closed issue read as open | `a_clean_board_is_read_in_two_calls_and_exits_0_with_its_count` (+8 more) |
+| board listing | `board.rs`: a `label` line that has no name field skipped instead of refused | `an_item_the_check_cannot_judge_is_an_error` (+1 more) |
+| board listing | `board.rs`: an unknown escape read as a backslash | `an_item_the_check_cannot_judge_is_an_error` |
+| board listing | `board.rs`: an escaped tab read as the letter t | `an_escaped_name_is_read_back_as_the_forge_holds_it` (+2 more) |
+| board listing | `board.rs`: an escaped backslash kept doubled | `an_escaped_name_is_read_back_as_the_forge_holds_it` (+1 more) |
+| board listing | `board.rs`: a second page of the same count refused | `a_board_over_several_pages_is_read_whole` (+5 more) |
+| board listing | `board.rs`: a page that does not say `true` read as the last | `a_listing_cut_at_a_page_boundary_is_an_error` |
+| board listing | `board.rs`: a count that is no number read as zero | `a_listing_cut_at_a_page_boundary_is_an_error` (+1 more) |
+| board listing | `board.rs`: a label before the first item dropped | `a_listing_cut_at_a_page_boundary_is_an_error` (+1 more) |
+| board listing | `board.rs`: an escaped line feed read as the letter n | `an_escaped_name_is_read_back_as_the_forge_holds_it` (+1 more) |
+| board listing | `board.rs`: an escaped carriage return read as the letter r | `an_escaped_name_is_read_back_as_the_forge_holds_it` |
+| board listing | `board.rs`: the title of an item that is no issue not named | `an_item_that_is_no_issue_is_an_error_that_names_what_finds_it` (+1 more) |
+| board listing | `board.rs`: the number of a pull request not named | `an_item_that_is_no_issue_is_an_error_that_names_what_finds_it` |
+| board listing | `board.rs`: the repository of a pull request not named | `an_item_that_is_no_issue_is_an_error_that_names_what_finds_it` |
+| board listing | `board.rs`: an item that is no issue named by a title it does not have | `an_item_that_is_no_issue_is_an_error_that_names_what_finds_it` |
+| board listing | `board.rs`: a title accepted on the line of an issue | `an_item_the_check_cannot_judge_is_an_error` |
+| board listing | `board.rs`: a number with a sign or a leading zero read as a number | `a_number_with_a_sign_or_a_leading_zero_is_no_number` |
+| board listing | `board.rs`: the number of an issue read without that check | `a_number_with_a_sign_or_a_leading_zero_is_no_number` |
+| board listing | `board.rs`: the number of a parent read without that check | `a_number_with_a_sign_or_a_leading_zero_is_no_number` |
+| board listing | `board.rs`: the count of labels read without that check | `a_number_with_a_sign_or_a_leading_zero_is_no_number` |
+| board listing | `board.rs`: the count of a page read without that check | `a_number_with_a_sign_or_a_leading_zero_is_no_number` |
+| board listing | `board.rs`: a label line read into the item of the page before | `a_label_line_belongs_to_the_item_of_its_own_page` |
+| board listing | `board.rs`: the labels of an item not counted when the next item starts | `an_item_the_check_cannot_judge_is_an_error` |
+| board listing | `board.rs`: the labels of the last item not counted | `the_last_item_of_the_listing_has_as_many_labels_as_it_says` |
+| board listing | `board.rs`: an answer that stops inside a line read as a whole one | `an_answer_that_stops_inside_a_line_is_cut_and_nothing_is_read_from_it` |
+| board listing | `board.rs`: the lines of the listing not checked | `an_answer_that_stops_inside_a_line_is_cut_and_nothing_is_read_from_it` (+1 more) |
+| board listing | `board.rs`: a carriage return accepted in a line | `a_carriage_return_is_no_part_of_a_line_end` |
+| board listing | `board.rs`: a label with an empty name accepted | `a_label_without_a_name_is_an_error` |
+| command line | `cli.rs`: any single argument of board-sync read as --apply | `an_unknown_or_incomplete_argument_is_an_error` (+1 more) |
+| command line | `cli.rs`: --apply parsed and not passed on | `the_binary_writes_only_with_apply` (+1 more) |
+| command line | `cli.rs`: board-sync always applies | `the_binary_writes_only_with_apply` (+1 more) |
+| command line | `cli.rs`: board-sync without a flag applies | `board_sync_parses_with_and_without_apply` (+2 more) |
+| command line | `cli.rs`: an argument that starts with `--apply` read as `--apply` | `an_unknown_or_incomplete_argument_is_an_error` |
+| board task | `Taskfile.yml`: a value of APPLY other than 1 accepted | `the_task_adds_apply_only_for_apply_1_on_its_command_line` |
+| board task | `Taskfile.yml`: an exported APPLY accepted | `the_task_adds_apply_only_for_apply_1_on_its_command_line` |
+| board task | `Taskfile.yml`: the task always applies | `the_task_adds_apply_only_for_apply_1_on_its_command_line` |
+| board task | `Taskfile.yml`: the task never applies | `the_task_adds_apply_only_for_apply_1_on_its_command_line` |
+| board task | `Taskfile.yml`: `board:epics:sync` made a member of `check` | `the_task_is_not_a_member_of_the_gate` (+3 more) |
+
+### Run on the sources before the board check
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |

@@ -8,7 +8,7 @@
 | [public-repository.md](public-repository.md) | Writing anything that will be pushed or posted: what never appears, the names to use in fixtures, the three guards and their limits, what to do when something leaked. |
 | [host-repositories.md](host-repositories.md) | Touching, citing or reading Alpaga, Sepia or iterion: where each host's rules live, what Equipage may do to a host, where a host defect is filed, how host source is cloned and pinned. |
 | [debt-balance.md](debt-balance.md) | A finding outside the pull request, a follow-up ticket, closing a lot: the four outcomes, `debt:caused` and `debt:revealed`, the closure rule. |
-| [board.md](board.md) | Adding or claiming a ticket, creating an epic or a gate, tracking work in a host, changing a field: fields and their options, the claim, views and built-in workflows, the one irreversible mistake. |
+| [board.md](board.md) | Adding or claiming a ticket, creating an epic or a gate, tracking work in a host, changing a field: fields and their options, the claim, views and built-in workflows, the projection check, the one irreversible mistake. |
 
 The work-tracking contract and the session phases are in the root
 [AGENTS.md](../../../AGENTS.md#work-tracking); how a change is proven is in
