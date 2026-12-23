@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -92,9 +92,15 @@ values still live in three places and break together at the next move.
    vectors published from that crate.
 3. The registry of error codes is closed. A host MUST NOT match it with a
    catch-all that maps an unknown code to success or to a default.
-4. Every host passes the same conformance vectors through its **real
-   binding**: the in-process call for Alpaga, the started binary for Sepia.
+4. Every host passes the same conformance vectors, those of every
+   operation the binding matrix of decision record 0007 assigns to its
+   binding, through its **real binding**: the in-process call for Alpaga,
+   the started binary for Sepia. The cells that matrix leaves not assigned
+   are named, each with its reason, in decision record 0002, rule 9.3.
    A vector passed through a double proves nothing about the host.
+
+   *Amended on 2026-12-23 by the owner's answer to decision 10 of the design
+   page of #42.*
 5. A contract is frozen before the code that implements it, and only to the
    extent the first slice consumes it, plus its rules of evolution. The
    records that freeze them:
@@ -106,7 +112,10 @@ values still live in three places and break together at the next move.
    | One key per tool | [decision record 0004](0004-one-key-per-tool.md) |
    | Threat model | [decision record 0005](0005-threat-model.md) |
    | Shared state | [decision record 0006](0006-shared-state-protocol.md) |
-   | The command surface (`equipage.cli/1`) | Section 3 of this record for its verbs and refusals; its schema is frozen in lot 1, with the transport of the applied record and of the identity input (decision record 0002) |
+   | The command surface (`equipage.cli/1`) | Section 3 of this record for its verbs and refusals; its schema is frozen in lot 1, with the transport of the applied record, an inherited descriptor, and the identity input, which the binary always states absent (decision record 0002) |
+
+   *Amended on 2026-12-23 by the owner's answers to decisions 10 and 13 of
+   the design page of #42.*
 
 ### 2. A Rust core without I/O
 
@@ -120,10 +129,13 @@ values still live in three places and break together at the next move.
    | Reading a profile bundle | The host: a file the user imports, whoever put it on the workstation; standard input for the binary | The exact bytes |
    | Time | `equipage-host-std`, which reads the system clock at each decision. A host's own code never supplies a time (decision record 0005, rule 5) | A time value: the core holds no clock, so its functions take one |
    | Shared state | `equipage-host-std`, the same code in process and in the binary (decision record 0006) | The previous state in, the next state out |
-   | HTTP to the gateway | The host's own client | Nothing is sent by the core; it builds the only destination a host may call (`admit()`, decision record 0003, rule 41) |
+   | HTTP to the gateway | The host's own client | Nothing is sent by the core; it builds the only destination a host that links it may call (`admit()`, decision record 0003, rule 41). A host that starts the binary calls only the stand-in its adapter builds from the answer of `org admit`, after its own consent check (same rule) |
    | The key | The host's own store (decision record 0004) | Never the key |
-   | Consent | The host's own store | The core computes what must be consented to (decision record 0003, rule 42); the host records it. No flag of the binary grants consent |
-   | Identity | The host: the account it holds, or the stated absence of one | The core calls `bind` inside an import and inside `admit()` (decision record 0002, section 4) |
+   | Consent | The host's own store | The core computes what must be consented to (decision record 0003, rule 42); the host records it, and a host that starts the binary compares it in its adapter (decision record 0003, rule 41). No flag of the binary grants consent |
+   | Identity | The host: the account it holds, or the stated absence of one | The core calls `bind` inside an import, inside an apply and inside `admit()` (decision record 0002, section 4) |
+
+   *Amended on 2026-12-23 by the owner's answers to decisions 10, 12 and 18
+   of the design page of #42.*
 
 3. Signature verification has **one implementation**: a private module of
    `equipage-core`. Inside the graph of an application, `equipage-core` is
@@ -137,12 +149,22 @@ values still live in three places and break together at the next move.
 
 1. `equipage-cli` builds the binary `equipage`: the core, `equipage-host-std`
    and an argument parser. It adds no behaviour of its own.
-2. Verbs of the first slice: `org import -`, `org status`, `resolve`,
-   `version --json`. Each writes one JSON document to standard output; every
-   refusal carries a code of the closed registry. `version --json` carries
+2. Verbs of the first slice: `org import -`, `org status <org-id>`,
+   `resolve <org-id>`, `org admit <resource>`, `org apply <org-id>`,
+   `version --json`. The operand `<org-id>` names the organisation, and the
+   state layer checks it whatever the caller checked (decision record 0006,
+   section 2, point 4). `org admit` reads the applied record and no
+   consent, runs the first six checks of decision record 0003, rule 41, and
+   answers with the destination's description and the record's entry for
+   the resource; `org apply` is how a tool applies a generation (decision
+   record 0002, rule 5.7). Each writes one JSON document to standard
+   output; every refusal carries a code of the closed registry. `version --json` carries
    two members about the root the binary pins: `root`, the `kind` of the
    compiled root document (`test`, `pilot` or `production`, decision record
    0002, rule 3.1), and `root_fingerprint`.
+
+   *Amended on 2026-12-23 by the owner's answers to decisions 10, 11 and 12
+   of the design page of #42.*
 3. The binary MUST NOT connect to anything and MUST NOT read or write a
    secret store. It links no HTTP client and no secret-store client.
 4. A **release build** is every build but the test binary, whichever root
@@ -346,11 +368,11 @@ run unpiped and their exit code read at once
 | --- | --- | --- |
 | The core does no I/O | `equipage-contract` and `equipage-core` compile for `aarch64-linux-android` and `aarch64-apple-ios` in Equipage's CI, apart from any application | A call planted in `equipage-core` for each class (file, socket, environment, process, clock) turns the gate red; so does a dependency added outside the closed set. Clippy's `disallowed-methods` and `disallowed-types` take one path per entry and cannot ban a module, so the dependency check is a separate guard, each seen red alone |
 | One owner per contract | The enumeration of error codes and its published registry are compared in both directions | One code removed on either side turns the comparison red, each side in turn |
-| One verifier | Every vector yields the same verdict and the same code through the in-process binding and through the binary; in an application's graph only `equipage-core` depends on a cryptographic library | A mutation of the verifier turns both bindings red on the same vector; a cryptographic dependency added to another crate of the graph turns the dependency check red |
+| One verifier | Every vector the matrix of decision record 0007 assigns to both bindings yields the same verdict and the same code through the in-process binding and through the binary; in an application's graph only `equipage-core` depends on a cryptographic library | A mutation of the verifier turns both bindings red on the same vector; a cryptographic dependency added to another crate of the graph turns the dependency check red |
 | No host branch in the core | The Sepia and Alpaga adapters consume the same resolved view | A host's name introduced in `equipage-core` is refused by a guard that reads its sources (to be written with lot 2, and seen red on a planted name) |
 | The binary reaches nothing and holds no secret | Every verb runs under a trace that counts connections, after a successful import on the same installation: zero | A connection planted in one verb turns the trace red; an HTTP or secret-store crate added to the binary's graph turns the dependency check red |
 | No root or clock option in a release build | `version --json` of the test binary announces `root: "test"`; the release binary of the first slice announces `root: "pilot"` and the pilot root's fingerprint | The test option given to the release binary is a usage refusal; compiling the option into a release build turns a test red |
-| No time from a host | Every vector yields the same verdict through the binary and through the in-process conformance harness, a test target outside the application's graph | A host adapter that names a time-taking function of `equipage-core` turns the guard on its sources red, seen on a planted call (decision record 0005) |
+| No time from a host | Every vector of an operation the matrix of decision record 0007 assigns to both bindings yields the same verdict through the binary and through the in-process conformance harness, a test target outside the application's graph; a vector of an operation assigned to one of them runs through that one alone, and a binary host's consent check through its adapter's own witness (decision record 0003, rule 41) | A host adapter that names a time-taking function of `equipage-core` turns the guard on its sources red, seen on a planted call (decision record 0005) |
 | Nothing resident | After each verb, no process started by it remains and no socket listens | A verb made to leave a child behind turns the witness red |
 | Never started at a host's start-up | Sepia's egress check starts its GUI server under a trace and counts no start of the binary | The check's own self-test plants one start and must fail on it |
 | A host works without Equipage | Each host's own gate is green with no profile present, and its manual settings are still offered | A profile-only code path that removes the manual entry fails the host's own tests |
