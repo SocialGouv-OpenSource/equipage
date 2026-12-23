@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -552,12 +552,16 @@ organisation for this identity.
 | An authenticated e-mail address (no host of the first slice) | Its domain | `verified` when byte-equal to an entry of `email_domains`; otherwise `identity_mismatch` |
 | No identity (Sepia, the binary on its own) | Nothing | `declared`: the tool shows the delegation's `name`, `email_domains` and `matrix_servers`, the user chooses, and the choice is recorded and displayed as **not verified** |
 
-1. The identity is a **required input** of an import (rule 5.4) and of every
-   admission (`admit()`, decision record 0003, rule 41). It has two forms, an
-   identity or its stated absence, and no default: a host does not sequence
-   a call to `bind`, the core makes it inside both operations. `declared` is
-   the answer to the stated absence alone. The binary has no identity and
-   always states the absence.
+1. The identity is a **required input** of an import (rule 5.4), of an
+   apply, when a tool applies a generation (rule 5.7), and of every
+   admission (`admit()`, decision record 0003, rule 41). It has two forms,
+   an identity or its stated absence, and no default: a host does not
+   sequence a call to `bind`, the core makes it inside these three
+   operations. `declared` is the answer to the stated absence alone. The
+   binary has no identity and always states the absence.
+
+   *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
+   page of #42.*
 2. A host that has an identity MUST pass it, and MUST NOT offer a way past
    `identity_mismatch`. An adapter of such a host that states the absence
    is a defect, and that adapter's own witness is what catches it
@@ -665,10 +669,13 @@ organisation for this identity.
    Any change to its members is a new `applied_format`.
 
    **Root equality comes first.** Wherever a record is handed in (an
-   import, an applied verdict, an admission), its `root` is compared with
-   the fingerprint of the compiled root before any other member is used,
-   and a difference is `root_mismatch`. The check needs no generation, so
-   it holds on the path that has none (rule 6.3, last row).
+   import, an apply, an applied verdict, an admission), its `root` is
+   compared with the fingerprint of the compiled root before any other
+   member is used, and a difference is `root_mismatch`. The check needs no
+   generation, so it holds on the path that has none (rule 6.3, last row).
+
+   *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
+   page of #42.*
 8. **The revocation import.** *Proposed for the owner's acceptance: the
    approved plan does not fix it.* The last row of rule 4's first group
    refuses a bundle whose own pair is under its snapshot's floor, and a
@@ -745,16 +752,20 @@ organisation for this identity.
    publishes it.
 
    A tool MUST obtain the applied verdict at every point where its own code
-   selects the destination; calling `admit()` (0003, rule 41) is how. Those
-   points are listed per host in decision record 0004, rule 6. "Signalled"
-   means visible wherever the tool shows the organisation, with the state,
-   its cause and `valid_until`. Between two verdicts the last `valid_until`
-   is the one of the applied record, and a tool MUST refuse a send after it
-   at each such point. A tool with no applied record has no organisation
+   selects the destination; calling `admit()` (0003, rule 41), or
+   `org admit` for a host that starts the binary, is how. Those points are
+   listed per host in decision record 0004, rule 6. "Signalled" means
+   visible wherever the tool shows the organisation, with the state, its
+   cause and `valid_until`. Between two verdicts the last `valid_until` is
+   the one of the applied record, and a tool MUST refuse a send after it at
+   each such point. A tool with no applied record has no organisation
    destination to send to. "Not cut" is the exception that decision record
    0004, rule 6, states for a Sepia session already open, which has no
    such point until it is resumed, starts a delegated agent or ends. It is
    not a permission to skip a later point of selection.
+
+   *Amended on 2026-12-23 by the owner's answer to decision 10 of the design
+   page of #42.*
 4. **Durations and thresholds.** The first row is the answer to "how long
    does a workstation with no new import continue". Every value is a
    **proposal for the pilot**, for the owner to set at acceptance:
@@ -931,6 +942,14 @@ organisation for this identity.
    record orders the checks, has two twins in place of one: each differs
    from it by one field and is a negative vector of one fault, with its own
    valid twin.
+
+   *Amended on 2026-12-23 by the owner's answer to decision 10 of the design
+   page of #42, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   section 3, rule 6:* The owner's answer C1 empties these cells of the
+   matrix of decision record 0007: `endpoint.canonical`, `endpoint.equal`,
+   `bind` and `consent.cover` through the binary, `cli.surface` through a
+   host's harness; each names its reason there.
 4. A case of a foreign corpus keeps the result its file states, with one
    mapping. The Wycheproof ML-DSA file carries a `ctx` member on some cases,
    and holds valid signatures made with a non-empty context. This format
@@ -971,10 +990,13 @@ final spelling is fixed. Reading errors reuse the codes of 0003, rule 9.
 | `signer_table_invalid` | Rule 2.2, with the bound broken |
 | `document_invalid` | A root, delegation, snapshot or release payload outside its closed schema, a `schema` that is not its kind's, a time that is not a date, or an `issued_at` that is not earlier than `expires_at` |
 | `chain_mismatch`, `host_not_delegated` | Rules 3.3 and 3.9 |
-| `identity_mismatch` | Section 4: at an import and at an admission |
+| `identity_mismatch` | Section 4: at an import, at an apply and at an admission |
 | `not_yet_valid`, `expired`, `below_root_floor`, `lifetime_exceeded`, `revoked`, `version_fork`, `rollback` | Rule 5.4; `lifetime_exceeded` also rule 1.11; `expired` and `revoked` also refuse a send (rule 6.3) |
 | `applied_record_invalid` | Rule 5.7 |
 | `clock_regressed` | Rule 6.1 |
+
+*Amended on 2026-12-23 by the owner's answer to decision 12 of the design
+page of #42.*
 
 ## Consequences
 
@@ -1019,7 +1041,7 @@ algorithm, later, as a clean second version.
 | Rule 5.8, the revocation import: proposed, not decided | The owner, at acceptance; witnessed before the first revocation drill |
 | Whether each consumer records the root fingerprint in its own repository and compares it at build time | The owner, with each host (0005) |
 | How an organisation proves a domain or a Matrix server before the root issues its delegation; whether two delegations may share an anchor | The owner, before a second organisation |
-| How the applied record and the identity input are handed to the binary: a transport, which selects nothing and only adds refusals | The `equipage.cli/1` contract, in lot 1 |
+| The value of the bound of the applied record's transport to the binary (a proposal of 262 144 bytes): the transport itself, an inherited descriptor, and the identity, always stated absent, are answered by the owner on #42 (decisions 10c and 13) | The ticket that writes the schema of the applied record, which computes the worst case |
 | Whether the signer raises `floor` to the new pair at every profile change, so that every superseded pair is revoked within one snapshot lifetime (rule 6.8). It trades the state `superseded` for a shorter bound | The owner, at acceptance |
 | Whether the snapshot's version gets an epoch, as the profile's has. Today one key of role `snapshot` can sign the highest version for an organisation; where that snapshot was imported no later one is accepted, and the organisation stops there at its expiry until the root changes (0005, R13) | The owner, at acceptance |
 | The bounds of rule 1.11 marked as proposed | The owner, at acceptance |
@@ -1047,7 +1069,7 @@ ten times before it is believed.
 | Exact hosts (3.2, 3.3) | A listed host and a standby host pass | A sub-domain of a listed host; its parent; a delegation entry with `*` or a leading dot. Mutation: equality turned into a suffix test |
 | Epoch (3.3, 5.2) | A first profile under a re-issued delegation is after the last one of the old | A profile signed for delegation 3 bundled with delegation 4: `chain_mismatch`; a profile without `delegation_version`: `profile_invalid`. Mutation: the comparison removed |
 | One organisation per bundle (3.9) | The three documents of one organisation | The fresh snapshot of a second organisation, with a lower floor, bundled with the first one's revoked pair: `chain_mismatch`. Mutation: the organisation of the snapshot not compared |
-| Identity (4) | Alpaga imports the bundle of its account's organisation; Sepia records `declared` | Another organisation's bundle through Alpaga's real binding: `identity_mismatch`, nothing created, files unchanged; the account changes: the next admission is refused. Mutation, in Alpaga's adapter: the identity replaced by its stated absence, and the first witness turns red. Rule 4.4 is not witnessed by a test: it is checked in review of Alpaga's adapter |
+| Identity (4) | Alpaga imports the bundle of its account's organisation; Sepia records `declared` | Another organisation's bundle through Alpaga's real binding: `identity_mismatch`, nothing created, files unchanged; the account changes: the next admission is refused; another organisation's identity handed to the apply entry point through Alpaga's real binding: `identity_mismatch`, no applied record returned and the tool's files unchanged. Mutation, in Alpaga's adapter: the identity replaced by its stated absence, and the first witness turns red. Mutation of the core: the call to `bind` removed from the apply, and the apply witness turns red. Rule 4.4 is not witnessed by a test: it is checked in review of Alpaga's adapter |
 | Time checks of an import (5.4) | A current bundle is imported | An `issued_at` one hour ahead of the time: `not_yet_valid`; a snapshot of ten years: `lifetime_exceeded`; each document expired in turn: `expired`. One mutation per check, each on its own fixture |
 | Order (5.4) | A later bundle replaces the current one; a renewal changes no value and asks no consent; the same documents with re-made signatures and added white space answer `unchanged` | An older pair; a later pair with an older snapshot; the same version under another digest; the state removed while a tool holds an applied record (0006): an older bundle is `rollback`, the applied one, re-signed, is published. Mutation: `unchanged` judged on the bundle's bytes |
 | A stored generation is read whatever its dates (3.9) | The stored snapshot has expired; a renewal is imported and published, on the same installation | The stored bundle with one signature byte changed: the load refuses. Mutation: the time checks of rule 5.4 run on the stored generation, and the renewal can no longer be published |
@@ -1062,3 +1084,6 @@ ten times before it is believed.
 | Exit (8) | A build that pins the production root imports a production bundle as a first import | The same build given a pilot bundle: `root_mismatch`, the pilot's directory untouched; a pilot build after its last snapshot expires: sends refused |
 | Root equality first (5.7, 8.5) | A record made under the compiled root gives its applied verdict and sends | An applied record made under the pilot root and not expired, handed to a build that carries another root, with no generation under that root, then with one: `root_mismatch` each time, and the fake gateway, which received from the pilot build on that installation, receives nothing. Mutation: the root comparison removed from the path with no generation |
 | Release (8.6) | None today: the manifest is not defined (rule 3.5). The record that defines it owes, at least: a manifest verified by the pinned version and by OpenSSL 3.5 | Owed by that record, at least: a manifest with one `release` signer; a changed artefact digest; a job that verifies with the binary it received |
+
+*Amended on 2026-12-23 by the owner's answer to decision 12 of the design
+page of #42.*
