@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -352,13 +352,18 @@ the binary and for one made in process.
    of decision record 0003, even though a newer core published it: the
    state format and the profile schema are two axes.
 5. A tool that reads in order to apply records the position it read, and
-   reads again immediately before its own writes: when the position has
-   changed it starts its preview again instead of applying what it showed.
+   hands it to the apply entry point (`org apply` through the binary),
+   which reads again immediately before the tool's own writes: when the
+   position has changed the apply is refused, and the tool starts its
+   preview again instead of applying what it showed.
    This closes the window between the preview and the second read, and no
    other. A publication that lands after the second read is not seen: the
    tool applies the generation it previewed, which was current at that
    read, and ends behind the shared state, in the ordinary class `ahead`
    of section 10, reported at its next read.
+
+   *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
+   page of #42.*
 6. **The light read.** A host may read `generation.json` by its own code,
    without starting the binary, for one purpose: to compare `bundle_sha384`
    with the hint of its applied record. The only answers are "the same
@@ -669,7 +674,7 @@ every format (section 3, point 6).
 | Question | Who answers | Until then |
 | --- | --- | --- |
 | What a tool in `state_conflict`, or shut out by an unsupported or corrupt state, does with the configuration it already applied | The owner, at acceptance of the "No verdict" row of decision record 0002, rule 6.3 | That row: it applies nothing new, erases nothing, sends only until the `valid_until` of its applied record, and reports the refusal wherever it reports the organisation's status |
-| How an applied record and the identity input are handed to the binary at an import (neither is an option that selects anything: each only adds refusals) | The `equipage.cli/1` contract, in lot 1 | No host stores a record it computed itself |
+| The value of the bound of the inherited descriptor that hands an applied record to the binary (a proposal of 262 144 bytes). The transport itself, that descriptor, and the identity input, which the binary always states absent, are answered by the owner on #42 (decisions 10c and 13); neither selects anything, each only adds refusals | The ticket that writes the schema of the applied record, which computes the worst case; a worst case above the bound reopens decision 13 | No host stores a record it computed itself |
 | Whether Alpaga keeps its applied record outside the account store that its sign-out removes (section 10). The record names an organisation and no account | Alpaga's core team, with its personal-data page | If refused: after a sign-out Alpaga holds no applied record, a state that disappeared is a first import there, and Alpaga says so |
 | Whether the directories above the base are judged too: whoever can write one of them can replace the base itself | Lot 2, in review, with the decision on the effective user below | Not judged: section 4, point 4 |
 | The repair of an unreadable generation: which verb, on which surface, and what it records | The owner | Removal by hand, documented as such |
