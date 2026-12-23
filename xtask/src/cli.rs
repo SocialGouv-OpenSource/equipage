@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use crate::git::{Loaded, Repo, TreeRecord, Unpublished};
 use crate::tree::{Entry, Violation, one_line};
-use crate::{agents_tree, board, denylist, links, public};
+use crate::{agents_tree, board, denylist, links, public, sandbox, sandbox_probe};
 
 pub const EXIT_CLEAN: u8 = 0;
 pub const EXIT_VIOLATIONS: u8 = 1;
@@ -33,11 +33,22 @@ usage: xtask <command>
   board-sync [--apply]         compare the field Epic of the project board with
                                the sub-issue parents; --apply writes the epic
                                above on the divergent and unset items
+  sandbox --root <dir> -- <command> [<argument>]...
+                               run a command in bubblewrap with <dir>/scratch as
+                               its home and its only writable directory of the
+                               host, after a self-check inside the sandbox; the
+                               working directory is bound read-only; exits with the
+                               command's code, or 125 when the sandbox fails, with
+                               `sandbox: refused` when the command never started
+  sandbox-probe <scratch> <scratch id> <decoy> <decoy id> <real home> <namespaces>
+                <filters> <perl> -- <command>...
+                               the self-check `sandbox` runs inside the sandbox;
+                               it reports on its standard input
 
 --untracked adds the files that are neither tracked nor ignored.
 exit codes: 0 clean, 1 violations or findings (standard output), 2 usage, I/O
 or gh error, or a board that cannot be judged; board-sync also exits 1 after
-it wrote a fix";
+it wrote a fix; sandbox exits as above, 125 on its own usage error too";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
@@ -57,6 +68,14 @@ pub enum Command {
     },
     BoardSync {
         apply: bool,
+    },
+    Sandbox {
+        root: PathBuf,
+        command: Vec<String>,
+    },
+    SandboxProbe {
+        expected: sandbox_probe::Expected,
+        command: Vec<String>,
     },
 }
 
@@ -87,7 +106,61 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
                 rest.join(" ")
             )),
         },
+        "sandbox" => parse_sandbox(rest),
+        "sandbox-probe" => match rest {
+            [
+                scratch,
+                scratch_id,
+                decoy,
+                decoy_id,
+                real_home,
+                namespaces,
+                filters,
+                perl,
+                separator,
+                command @ ..,
+            ] if separator == "--" && !command.is_empty() => Ok(Command::SandboxProbe {
+                expected: sandbox_probe::Expected {
+                    scratch: scratch.clone(),
+                    scratch_id: scratch_id.clone(),
+                    decoy: decoy.clone(),
+                    decoy_id: decoy_id.clone(),
+                    real_home: real_home.clone(),
+                    namespaces: namespaces.clone(),
+                    filters: filters.clone(),
+                    perl: perl.clone(),
+                },
+                command: command.to_vec(),
+            }),
+            _ => Err(format!(
+                "sandbox-probe expects `<scratch> <scratch id> <decoy> <decoy id> <real home> <namespaces> <filters> <perl> -- <command>...`, got `{}`",
+                rest.join(" ")
+            )),
+        },
         other => Err(format!("unknown command `{other}`")),
+    }
+}
+
+/// `--root <dir> -- <command>...`: the root first, the command after `--`,
+/// taken word for word.
+fn parse_sandbox(rest: &[String]) -> Result<Command, String> {
+    match rest {
+        [flag, root, separator, command @ ..] if flag == "--root" && separator == "--" => {
+            if root.is_empty() {
+                return Err("sandbox: --root needs a directory".to_string());
+            }
+            if command.is_empty() {
+                return Err("sandbox: no command after `--`".to_string());
+            }
+            Ok(Command::Sandbox {
+                root: PathBuf::from(root),
+                command: command.to_vec(),
+            })
+        }
+        _ => Err(format!(
+            "sandbox expects `--root <dir> -- <command>...`, got `{}`",
+            rest.join(" ")
+        )),
     }
 }
 
@@ -132,15 +205,24 @@ pub fn run(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) -> u
         Err(message) => {
             // Nothing more can be said when standard error itself is closed.
             let _ = writeln!(stderr, "xtask: error: {message}\n\n{USAGE}");
-            return EXIT_ERROR;
+            return exit_code_of_error(args);
         }
     };
     match execute(&command, stdout, stderr) {
         Ok(code) => code,
         Err(message) => {
             let _ = writeln!(stderr, "xtask: error: {message}");
-            EXIT_ERROR
+            exit_code_of_error(args)
         }
+    }
+}
+
+/// The code of an error: [`sandbox::EXIT_SANDBOX`] for `sandbox`, whose own
+/// codes are the command's, [`EXIT_ERROR`] for every other command.
+fn exit_code_of_error(args: &[String]) -> u8 {
+    match args.first().map(String::as_str) {
+        Some("sandbox") => sandbox::EXIT_SANDBOX,
+        _ => EXIT_ERROR,
     }
 }
 
@@ -172,7 +254,46 @@ fn execute(
             publish_check(denylist.as_deref(), texts, stdout, stderr)
         }
         Command::BoardSync { apply } => board::sync(*apply, &mut board::RealGh, stdout, stderr),
+        Command::Sandbox { root, command } => run_sandbox(root, command),
+        Command::SandboxProbe { expected, command } => sandbox_probe::run(expected, command),
     }
+}
+
+/// Runs the sandbox with the caller's home as the real home, the caller's
+/// working directory bound read-only, this binary as the probe, the tools of
+/// the devbox profile of the project devbox names, and the caller's `PATH`
+/// for the command alone. Its exit code is the command's; a code above 255
+/// cannot be one.
+fn run_sandbox(root: &Path, command: &[String]) -> Result<u8, String> {
+    let real_home = std::env::var_os("HOME")
+        .filter(|home| !home.is_empty())
+        .ok_or("sandbox: HOME is not set: the real home to protect is unknown")?;
+    let path = std::env::var_os("PATH")
+        .filter(|path| !path.is_empty())
+        .ok_or("sandbox: PATH is not set")?;
+    let project = std::env::var_os(sandbox::PROJECT_ROOT)
+        .filter(|project| !project.is_empty())
+        .ok_or_else(|| {
+            format!(
+                "sandbox: {} is not set: run through `devbox run`, whose profile holds the tools",
+                sandbox::PROJECT_ROOT
+            )
+        })?;
+    let tree = std::env::current_dir()
+        .map_err(|error| format!("sandbox: cannot read the current directory: {error}"))?;
+    let probe = std::env::current_exe()
+        .map_err(|error| format!("sandbox: cannot find this program: {error}"))?;
+    let command: Vec<std::ffi::OsString> = command.iter().map(Into::into).collect();
+    let code = sandbox::run(
+        root,
+        Path::new(&real_home),
+        &tree,
+        &probe,
+        Path::new(&project),
+        &path,
+        &command,
+    )?;
+    u8::try_from(code).map_err(|_| format!("sandbox: the command ended with code {code}"))
 }
 
 /// The repository holding the current directory.
@@ -416,6 +537,144 @@ mod tests {
             parse_args(&args(&["board-sync", "--apply"])),
             Ok(Command::BoardSync { apply: true })
         );
+    }
+
+    #[test]
+    fn sandbox_takes_its_root_then_the_command_word_for_word() {
+        assert_eq!(
+            parse_args(&args(&[
+                "sandbox",
+                "--root",
+                "target/sandbox",
+                "--",
+                "sh",
+                "-c",
+                "a b"
+            ])),
+            Ok(Command::Sandbox {
+                root: PathBuf::from("target/sandbox"),
+                command: args(&["sh", "-c", "a b"]),
+            })
+        );
+        assert_eq!(
+            parse_args(&args(&["sandbox", "--root", "r", "--", "--root"])),
+            Ok(Command::Sandbox {
+                root: PathBuf::from("r"),
+                command: args(&["--root"]),
+            })
+        );
+        for refused in [
+            &["sandbox"][..],
+            &["sandbox", "--root", "r", "--"],
+            &["sandbox", "--root", "", "--", "true"],
+            &["sandbox", "--root", "r", "true"],
+            &["sandbox", "--", "true"],
+            &["sandbox", "-r", "r", "--", "true"],
+        ] {
+            assert!(parse_args(&args(refused)).is_err(), "{refused:?}");
+        }
+    }
+
+    #[test]
+    fn a_sandbox_error_exits_125_and_another_command_2() {
+        let (mut out, mut err) = (Vec::new(), Vec::new());
+        assert_eq!(
+            run(&args(&["sandbox", "--root", "r", "--"]), &mut out, &mut err),
+            125
+        );
+        assert_eq!(
+            run(&args(&["sandbox-probe", "s", "--"]), &mut out, &mut err),
+            EXIT_ERROR
+        );
+        assert_eq!(
+            run(&args(&["links", "--x"]), &mut out, &mut err),
+            EXIT_ERROR
+        );
+    }
+
+    #[test]
+    fn sandbox_probe_takes_eight_words_then_the_command() {
+        assert_eq!(
+            parse_args(&args(&[
+                "sandbox-probe",
+                "s",
+                "1:2",
+                "d",
+                "1:3",
+                "h",
+                "net:[1]",
+                "0",
+                "/nix/store/p/bin/perl",
+                "--",
+                "sh",
+                "-c",
+                "a b"
+            ])),
+            Ok(Command::SandboxProbe {
+                expected: sandbox_probe::Expected {
+                    scratch: "s".to_string(),
+                    scratch_id: "1:2".to_string(),
+                    decoy: "d".to_string(),
+                    decoy_id: "1:3".to_string(),
+                    real_home: "h".to_string(),
+                    namespaces: "net:[1]".to_string(),
+                    filters: "0".to_string(),
+                    perl: "/nix/store/p/bin/perl".to_string(),
+                },
+                command: args(&["sh", "-c", "a b"]),
+            })
+        );
+        for refused in [
+            &[
+                "sandbox-probe",
+                "s",
+                "1:2",
+                "d",
+                "1:3",
+                "h",
+                "n",
+                "0",
+                "p",
+                "--",
+            ][..],
+            &[
+                "sandbox-probe",
+                "s",
+                "1:2",
+                "d",
+                "1:3",
+                "h",
+                "n",
+                "0",
+                "--",
+                "true",
+            ],
+            &[
+                "sandbox-probe",
+                "s",
+                "1:2",
+                "d",
+                "1:3",
+                "h",
+                "n",
+                "--",
+                "true",
+            ],
+            &[
+                "sandbox-probe",
+                "s",
+                "1:2",
+                "d",
+                "1:3",
+                "h",
+                "n",
+                "0",
+                "true",
+            ],
+            &["sandbox-probe", "s", "d", "h", "n", "0", "--", "true"],
+        ] {
+            assert!(parse_args(&args(refused)).is_err(), "{refused:?}");
+        }
     }
 
     #[test]

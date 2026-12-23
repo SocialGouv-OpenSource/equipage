@@ -8,7 +8,9 @@
     "rustfmt@1.99.1",
     "gcc@16.2.0",
     "jq@1.8.2",
-    "gh@2.108.0"
+    "gh@2.108.0",
+    "bubblewrap@0.13.1",
+    "perl@5.42.3"
   ],
   "shell": {
     "init_hook": ["echo 'equipage: run `task` to list the commands' >&2"]

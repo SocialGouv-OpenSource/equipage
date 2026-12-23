@@ -9,23 +9,41 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 657 rows, each a mutation seen red, in two tables.
+It is a list of 764 rows, each a mutation seen red, in three tables.
 
-- The first holds the 166 rows of the board check: `board.rs`, its
+- The first holds the 107 rows of the sandbox: `sandbox.rs`,
+  `sandbox_probe.rs`, their commands in `cli.rs`, the task in
+  `Taskfile.yml`. They were run before the guards of the agent tree, of
+  links and of the public-repository rule were rewritten, which edits no
+  line a row of this table changes. Each ran one test target, the one that
+  holds its named test: its "+N more" counts within that target, run as
+  the row ran (inside the sandbox, nine tests apart, or outside; see
+  below). A mutation that two targets see makes one row per target. The 36
+  rows of the rule `sandbox filter`, the 7 of the rule `sandbox tools`,
+  the 3 of the rule `sandbox trampoline`, the row of the open descriptors
+  no longer checked and the row of `sandbox-probe` without a command ran
+  on the sandbox as it stands, among its 56 tests. The other 59 ran before
+  the filter allowed only stream and seqpacket pairs, refused the keyring
+  calls, and allowed three socket families alone, before bubblewrap and
+  `perl` came from the devbox profile, and before bubblewrap was started
+  through the trampoline: edits that changed no line they change. Their "+N
+  more" counts among the 41 tests of the sandbox then.
+- The second holds the 166 rows of the board check: `board.rs`, its
   command in `cli.rs`, its task in `Taskfile.yml`. They were run before the
-  guards of the agent tree, of links and of the public-repository rule were
-  rewritten, which edits no line a row of this table changes. Their "+N more"
-  counts among the 324 tests of that state.
-- The second holds the 491 rows run on the sources as they stand:
-  every other row of the earlier tables, run again, and the rows written with
-  the rewrite. A mutation that turns red the tests of several rules has one
-  row for each rule. Their "+N more" counts among the 428 tests of the
-  crate, or the 434 it holds now for the eight rows of the last fix to P1
-  and P3.
+  sandbox and before the rewrite of the guards, which edit no line a row of
+  this table changes. Their "+N more" counts among the 324 tests of that
+  state: the 56 tests of the sandbox and the tests the rewrite added are
+  not in it.
+- The third holds the 491 rows run after the rewrite of the guards, before
+  the sandbox: every other row of the earlier tables, run again, and the
+  rows written with the rewrite. A mutation that turns red the tests of
+  several rules has one row for each rule. Their "+N more" counts among the
+  428 tests of the crate then, or the 434 it held for the eight rows of the
+  last fix to P1 and P3: the 56 tests of the sandbox are not in it.
 
 Eight rows of the earlier tables are not run again: the code they changed
 is rewritten, and the row that makes the same change to the new code stands
-in the second table.
+in the third table.
 
 - `public.rs`: two slashes in running text judged whatever follows them (the reviewed defect); its row now: "two slashes in running text judged whatever follows them".
 - `public.rs`: a quotation mark ends the authority before `@` is looked for (the reviewed defect); its row now: "a quotation mark ends the authority before `@` is looked for".
@@ -36,15 +54,23 @@ in the second table.
 - `markdown.rs`: fence inside a block quote missed; its row now: "what follows a quote marker that opens a block quote read as text: a fence there is missed".
 - `markdown.rs`: a backtick opens a code span in an indented code block (the reviewed defect); its row now: "an indented code block read as inline markup: a backtick opens a code span in it, a tag declares an anchor".
 
-No row describes code that has changed since the row was run. Most rows
-change the production code under `src/`; the rows of the rule `allow-list`
-that name `public-hosts.txt` change the shipped allow-list, and the rows of
-the rules `gate` and `board task` change `Taskfile.yml` or the CI workflow,
-which `tests/gate.rs` and `tests/board.rs` read. No row changes a test.
+No row describes code that has changed since the row was run. The board
+check and then the sandbox each add a command to `cli.rs` and a task to
+`Taskfile.yml`, and edit no line a row of an older table changes; the
+rewrite of the guards edits no line a row of the board check or of the
+sandbox changes. The sandbox adds its own lines to the lists of
+`gh_is_started_at_one_place_of_the_sources`, the inventory of the places
+that start a program; the older rows that name that test were not run
+again. Most rows change the production code under `src/`; the rows of the
+rule `allow-list` that name `public-hosts.txt` change the shipped
+allow-list, and the rows of the rules `gate` and `board task` change
+`Taskfile.yml` or the CI workflow, which `tests/gate.rs` and
+`tests/board.rs` read. No row changes a test.
 
 It is not a coverage claim. A change that is not in the table may leave
 every test green. These did and stay unguarded, the first on the sources
-before the rewrite, the others on the sources as they stand:
+before the sandbox and the rewrite of the guards, the others after the
+rewrite, before the sandbox:
 
 - `cli.rs`: `board-sync` left out of the usage text.
 - `git.rs`: the push remote of the first branch listed, not of the branch itself.
@@ -58,7 +84,7 @@ before the rewrite, the others on the sources as they stand:
 - `tree.rs`: UTF-16 recognised from half of the units instead of a quarter.
 - `tree.rs`: UTF-16 recognised when one parity merely outnumbers the other.
 
-Of the 434 tests of the crate, 412 failed under at least one row, as its
+Of the 490 tests of the crate, 468 failed under at least one row, as its
 named test or among its "+N more". The campaign says nothing of the other
 22, which no row turned red:
 
@@ -91,6 +117,37 @@ that a guard is slow, and the pages that describe the rules. The rows of
 the board check run against a `gh` and a forge that are doubles: they say
 what the check does with an answer, not what the forge answers.
 
+The rows of the sandbox ran on one Linux kernel, x86_64, that grants
+unprivileged user namespaces; a kernel that denies them, and aarch64 outside
+the unit tests of its filter, are not covered. Not mutated, so unguarded as
+far as this table says: the options `--die-with-parent` and
+`--new-session`; the list of system trees; the place the probe is bound;
+the refusal of a lock file that is not a regular file; the error when
+`perl` or bubblewrap cannot start, and the trampoline's other failures
+(a listing of `/proc/self/fd` it cannot read or close, a descriptor it
+cannot close, a filter it cannot open); the code of a command killed by a signal;
+the length limit of the report; the relay's retry on an interrupted read,
+its panic and missing-pipe branches, and the error when the launcher's own
+output cannot be duplicated; the refusal of a tool that is not
+executable, or that the user can write, at the launch (the unit tests of
+the check alone see it), and the error when `DEVBOX_PROJECT_ROOT` is not
+set. The rules of the filter are read by a BPF interpreter in the unit
+tests, every family from 0 to 63 on both architectures. Live, the probe
+tries by raw `syscall` a unix socket of each type from 0 to 10 and a unix
+pair of each but stream and seqpacket, each type bare and with
+`SOCK_CLOEXEC`, `SOCK_NONBLOCK` or both, then a socket and a pair of
+`AF_PACKET`, `AF_ALG` and `AF_VSOCK`, and accepts only the filter's own
+`EAFNOSUPPORT`, then the three keyring calls, answered `EPERM`. A kernel
+without a family answers `EAFNOSUPPORT` itself: on a kernel without vsock
+the live check of `AF_VSOCK` proves nothing, and the refusal of a weaker
+filter rests on `AF_PACKET`, which this kernel answers `EPERM` without the
+filter. A Nix store the user owns, as a single-user install makes, is
+refused. No live check reaches io_uring, x32 or a call of another
+architecture: those rules stand on the unit tests and the filter count
+alone. The lock belongs to the open file: in a process
+that starts programs from several threads, a forked child holds it until
+its `exec`, so the tests give each run its own root.
+
 ## How the campaign runs
 
 - On a copy. The workspace files (`Cargo.toml`, `Cargo.lock`, `xtask/`, and
@@ -121,6 +178,26 @@ what the check does with an answer, not what the forge answers.
   stopped and run again without that test, which then counts as failed on
   its time bound. No row names that test on this ground: its rows saw it
   fail on its own assertion.
+- The rows of the board check and of the rewrite ran as above, before the
+  sandbox existed. The rows of the sandbox ran inside `task -x sandbox:run`,
+  built from a copy identical to the sources, which the campaign copied
+  again, from inside, into a directory it had just created in the scratch:
+  every mutant, and the sandbox it nests, saw the sources read-only.
+  Nested, the outer filter refuses what the inner one does, so nine tests
+  cannot run there: the six `a_filter_that_allows_...` tests stage a filter
+  weaker than the outer one; the two `a_datagram_listener_...` tests bind
+  their listener outside; and
+  `a_key_written_inside_does_not_reach_the_session_keyring` joins a
+  keyring outside. The nested rows skip them; the sixteen rows marked
+  "outside the sandbox" ran on a copy with a scratch `HOME` and `TMPDIR`
+  and a `CARGO_TARGET_DIR` of the campaign, each mutant read first, under
+  a session keyring the campaign joined fresh, so that a keyring call of a
+  mutant met a decoy: they change the filter and the probe only. The four
+  rows of the trampoline and of the open descriptors, also marked "outside
+  the sandbox", ran on such a copy without that keyring: they change no
+  call the filter answers.
+  Unmutated, the copy's tests pass nested, those nine apart, and outside,
+  as they pass alone.
 - No command of this repository reruns the campaign: the script that drove
   it is not part of the tree. A row is redone by hand, as below.
 
@@ -129,15 +206,23 @@ what the check does with an answer, not what the forge answers.
 After touching the code a row names, from the top level of the repository:
 
 ```sh
-run=target/mutation-by-hand
-mkdir -p "$run/copy/.github/workflows" "$run/home" "$run/tmp"
-cp -R Cargo.toml Cargo.lock Taskfile.yml xtask "$run/copy/"
-cp .github/workflows/ci.yml "$run/copy/.github/workflows/"
-# Make the change the row describes in the file under $run/copy, then:
-devbox run -- env HOME="$PWD/$run/home" TMPDIR="$PWD/$run/tmp" \
-  CARGO_TARGET_DIR="$PWD/$run/cargo" \
-  cargo test --manifest-path "$run/copy/Cargo.toml" -p xtask <name of the test>
+run=by-hand-$(date +%s%N)
+devbox run -- task -x sandbox:run -- mkdir "$run" &&
+devbox run -- task -x sandbox:run -- cp -R "$PWD/Cargo.toml" \
+  "$PWD/Cargo.lock" "$PWD/Taskfile.yml" "$PWD/xtask" "$PWD/.github" "$run/"
+# Make the change the row describes under target/sandbox/scratch/$run, then:
+devbox run -- task -x sandbox:run -- \
+  cargo test --manifest-path "$run/Cargo.toml" -p xtask <name of the test>
 ```
+
+The sandbox runs each command from its scratch, with `HOME` and `TMPDIR`
+inside it, and cargo builds under the copy. The copy is made inside the
+sandbox, into a directory its `mkdir` has just created: after a run the
+scratch holds what the command left, and a copy or an edit from outside
+into a directory a command ran in follows the symbolic links it planted,
+to the home or the repository. `mkdir` fails on a name that exists, a
+planted link included, and stops the recipe. One directory per row: never
+edit a copy a mutant has run in.
 
 See the test fail on its own assertion, not on a compile error. Nothing is
 restored afterwards: the copy is thrown away with `target/`, and the real
@@ -146,7 +231,119 @@ test: write the test, then run the row again.
 
 ## The table
 
-### The board check, run before the rewrite of the guards
+### The sandbox, run before the rewrite of the guards, its filter rows on the sandbox as it stands
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| sandbox probe | `sandbox.rs`: the self-check removed, the command started directly | `a_decoy_writable_inside_is_refused_before_the_command` (+19 more) |
+| sandbox probe | `sandbox_probe.rs`: the write to the decoy no longer tried | `a_decoy_writable_inside_is_refused_before_the_command` (+1 more) |
+| sandbox probe | `sandbox_probe.rs`: a write to the decoy that fails for any reason accepted, not only on a read-only file system | `a_decoy_that_refuses_a_write_otherwise_than_read_only_is_refused` |
+| sandbox probe | `sandbox_probe.rs`: the real home no longer checked | `a_writable_real_home_is_refused_before_the_command` |
+| sandbox probe | `sandbox_probe.rs`: the write to the scratch no longer tried | `a_scratch_that_refuses_a_write_is_refused` |
+| sandbox probe | `sandbox_probe.rs`: the mount table no longer checked | `a_writable_subdirectory_of_the_real_home_is_refused_before_the_command` |
+| sandbox probe | `sandbox_probe.rs`: the namespaces no longer compared | `a_namespace_shared_with_the_caller_is_refused` |
+| sandbox probe | `sandbox_probe.rs`: the seccomp filter count no longer checked | `a_sandbox_without_the_seccomp_filter_is_refused` |
+| sandbox probe | `sandbox_probe.rs`: the open descriptors no longer checked (outside the sandbox) | `a_descriptor_open_before_the_probe_is_refused` (+1 more) |
+| sandbox probe | `sandbox_probe.rs`: a descriptor 0, 1 or 2 that is not a pipe accepted | `a_descriptor_that_is_not_a_pipe_is_refused` |
+| sandbox probe | `sandbox_probe.rs`: the command started with the report channel as its standard input | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox probe | `sandbox_probe.rs`: a command that cannot start answers 2, not 127 | `the_code_of_a_started_command_is_passed_through` |
+| sandbox probe | `sandbox_probe.rs`: descriptor 3 accepted | `a_descriptor_above_2_or_one_that_is_not_a_pipe_is_refused` |
+| sandbox probe | `sandbox_probe.rs`: a namespace shared with the caller accepted | `a_namespace_shared_with_the_caller_or_not_given_is_refused` |
+| sandbox probe | `sandbox_probe.rs`: as many filters as the caller accepted, not one more | `the_filter_of_the_sandbox_is_one_more_than_the_caller_has` |
+| sandbox probe | `sandbox_probe.rs`: a descriptor 0, 1 or 2 that is not a pipe accepted | `a_descriptor_above_2_or_one_that_is_not_a_pipe_is_refused` |
+| sandbox mounts | `sandbox_probe.rs`: a writable mount under the scratch allowed | `only_the_scratch_proc_pts_and_device_nodes_stay_writable` |
+| sandbox mounts | `sandbox_probe.rs`: any `devtmpfs` mount on a device name allowed, not only the node itself | `only_the_scratch_proc_pts_and_device_nodes_stay_writable` |
+| sandbox mounts | `sandbox_probe.rs`: a `proc` mount allowed on any point that starts with `/proc` | `only_the_scratch_proc_pts_and_device_nodes_stay_writable` |
+| sandbox mounts | `sandbox_probe.rs`: `ro` found as a substring of the options, not as one option | `only_the_scratch_proc_pts_and_device_nodes_stay_writable` |
+| sandbox mounts | `sandbox_probe.rs`: an empty mount table accepted | `only_the_scratch_proc_pts_and_device_nodes_stay_writable` |
+| sandbox mounts | `sandbox_probe.rs`: the escapes of the mount table not decoded | `a_mount_line_is_read_with_its_escapes_and_its_optional_fields` (+1 more) |
+| sandbox plan | `sandbox.rs`: the decoy left writable, bound with `--bind` | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+10 more) |
+| sandbox plan | `sandbox.rs`: the caller's working directory bound writable | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+7 more) |
+| sandbox plan | `sandbox.rs`: the root left writable, `--remount-ro /` dropped | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+16 more) |
+| sandbox plan | `sandbox.rs`: `/dev` left writable | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+7 more) |
+| sandbox plan | `sandbox.rs`: the seccomp filter not loaded | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+18 more) |
+| sandbox plan | `sandbox.rs`: `--unshare-all` replaced by `--unshare-user`, the other namespaces shared | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+18 more) |
+| sandbox plan | `sandbox.rs`: no `/tmp` directory, where a nested sandbox mounts its root | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox plan | `sandbox.rs`: `HOME` set to the real home | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox plan | `sandbox.rs`: `XDG_CACHE_HOME` set to the real home | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox plan | `sandbox.rs`: `XDG_DATA_HOME` set to the real home | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox plan | `sandbox.rs`: `XDG_STATE_HOME` set to the real home | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox plan | `sandbox.rs`: the environment of the caller passed on | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox plan | `sandbox.rs`: `TMPDIR` set to the decoy | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` |
+| sandbox plan | `sandbox.rs`: the working directory not set to the scratch | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+1 more) |
+| sandbox identity | `sandbox.rs`: the probe given the decoy's identity as the scratch's | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+7 more) |
+| sandbox identity | `sandbox_probe.rs`: the identity of the scratch no longer compared | `a_foreign_directory_mounted_on_the_scratch_path_is_refused` (+1 more) |
+| sandbox identity | `sandbox_probe.rs`: the identity of the decoy no longer compared | `a_directory_mounted_on_the_decoy_path_is_refused` |
+| sandbox identity | `sandbox_probe.rs`: any identity accepted but an empty one | `a_directory_of_another_identity_is_refused` |
+| sandbox identity | `sandbox_probe.rs`: any identity accepted but an empty one | `the_real_home_mounted_on_the_scratch_path_is_refused` (+2 more) |
+| sandbox filter | `sandbox.rs`: `AF_UNIX` added to the socket families the filter allows | `the_filter_refuses_a_unix_socket_io_uring_and_foreign_calls_on_x86_64` (+3 more) |
+| sandbox filter | `sandbox.rs`: the io_uring calls allowed | `the_filter_refuses_a_unix_socket_io_uring_and_foreign_calls_on_x86_64` (+1 more) |
+| sandbox filter | `sandbox.rs`: x32 calls allowed | `the_filter_refuses_a_unix_socket_io_uring_and_foreign_calls_on_x86_64` |
+| sandbox filter | `sandbox.rs`: calls of another architecture allowed | `the_filter_refuses_a_unix_socket_io_uring_and_foreign_calls_on_x86_64` (+1 more) |
+| sandbox filter | `sandbox.rs`: the `socket` number of x86_64 used on aarch64 | `the_filter_refuses_a_unix_socket_and_io_uring_on_aarch64` (+3 more) |
+| sandbox filter | `sandbox.rs`: the filter count read from the `Seccomp:` line, the mode | `the_filter_count_is_read_from_the_process_status` (+1 more) |
+| sandbox filter | `sandbox.rs`: the pair types enumerated, `SOCK_DGRAM` alone refused, which leaves a raw pair to the kernel's datagram socket | `the_filter_refuses_a_unix_datagram_pair_and_allows_a_connected_one` |
+| sandbox filter | `sandbox.rs`: the type of a pair compared with its flags, `SOCK_STREAM \| SOCK_CLOEXEC` refused | `the_filter_refuses_a_unix_datagram_pair_and_allows_a_connected_one` |
+| sandbox filter | `sandbox.rs`: the `socketpair` number of x86_64 used on aarch64 | `the_filter_refuses_a_unix_datagram_pair_and_allows_a_connected_one` (+2 more) |
+| sandbox filter | `sandbox.rs`: the keyring calls allowed | `the_filter_refuses_the_keyring_calls_with_eperm` |
+| sandbox filter | `sandbox.rs`: the keyring numbers of x86_64 used on aarch64 | `the_filter_refuses_the_keyring_calls_with_eperm` |
+| sandbox filter | `sandbox.rs`: a unix socket refused with `EPERM`, not the filter's own `EAFNOSUPPORT` | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+19 more) |
+| sandbox filter | `sandbox.rs`: the pair types enumerated, `SOCK_DGRAM` alone refused, which leaves a raw pair to the kernel's datagram socket (outside the sandbox) | `a_datagram_listener_receives_nothing_from_a_raw_or_any_other_pair` (+22 more) |
+| sandbox filter | `sandbox.rs` and `sandbox_probe.rs`: the pair types enumerated, `SOCK_DGRAM` alone refused, which leaves a raw pair to the kernel's datagram socket, and the probe no longer makes the calls of `perl` (outside the sandbox) | `a_datagram_listener_receives_nothing_from_a_raw_or_any_other_pair` (+4 more) |
+| sandbox filter | `sandbox.rs`: the keyring calls allowed (outside the sandbox) | `a_key_written_inside_does_not_reach_the_session_keyring` (+22 more) |
+| sandbox filter | `sandbox.rs` and `sandbox_probe.rs`: the keyring calls allowed, and the probe no longer tries them (outside the sandbox) | `a_key_written_inside_does_not_reach_the_session_keyring` (+1 more) |
+| sandbox filter | `sandbox_probe.rs`: the calls of `perl` no longer made, a raw pair and the keyring calls untried (outside the sandbox) | `a_filter_that_allows_a_unix_raw_pair_is_refused` (+3 more) |
+| sandbox filter | `sandbox_probe.rs`: the raw pair no longer due | `every_due_call_is_reported_in_order_and_failed_with_its_errno` |
+| sandbox filter | `sandbox_probe.rs`: a reported call that is not due accepted | `every_due_call_is_reported_in_order_and_failed_with_its_errno` |
+| sandbox filter | `sandbox_probe.rs`: the keyring calls no longer tried (outside the sandbox) | `a_filter_that_allows_the_keyring_calls_is_refused` |
+| sandbox filter | `sandbox_probe.rs`: the filter no longer tried with a unix socket by the standard library (outside the sandbox) | `a_filter_that_allows_a_unix_socket_is_refused` (+1 more) |
+| sandbox filter | `sandbox_probe.rs`: the filter no longer tried with a unix datagram pair by the standard library (outside the sandbox) | `a_filter_that_allows_a_unix_datagram_pair_is_refused` |
+| sandbox filter | `sandbox_probe.rs`: any failure of a refused call taken for the filter's answer (outside the sandbox) | `a_filter_that_refuses_a_unix_socket_with_another_answer_is_refused` (+1 more) |
+| sandbox filter | `sandbox_probe.rs`: any failure of a refused call taken for the filter's answer | `only_the_answer_of_the_filter_counts_as_its_refusal` (+1 more) |
+| sandbox filter | `sandbox_probe.rs`: a refused call that succeeds accepted (outside the sandbox) | `a_filter_that_allows_a_unix_socket_is_refused` (+4 more) |
+| sandbox filter | `sandbox.rs` and `sandbox_probe.rs`: `socketpair(AF_UNIX, SOCK_DGRAM)` allowed, and the probe no longer tries a pair (outside the sandbox) | `a_datagram_listener_in_a_bound_tree_receives_nothing_from_inside` (+6 more) |
+| sandbox filter | `sandbox.rs`: the socket families enumerated, `AF_UNIX` alone refused, which leaves `AF_VSOCK` and every other family open | `the_filter_allows_the_socket_families_of_its_allowlist_alone` |
+| sandbox filter | `sandbox.rs`: the socket families enumerated, `AF_UNIX` alone refused (outside the sandbox) | `a_socket_of_a_family_outside_the_allowlist_is_refused_inside` (+22 more) |
+| sandbox filter | `sandbox.rs` and `sandbox_probe.rs`: the socket families enumerated, `AF_UNIX` alone refused, and the probe no longer tries a foreign family (outside the sandbox) | `a_socket_of_a_family_outside_the_allowlist_is_refused_inside` (+1 more) |
+| sandbox filter | `sandbox_probe.rs`: a socket or a pair of a foreign family no longer tried (outside the sandbox) | `a_filter_that_allows_a_socket_of_another_family_is_refused` |
+| sandbox filter | `sandbox_probe.rs`: a socket or a pair of a foreign family no longer due | `every_due_call_is_reported_in_order_and_failed_with_its_errno` |
+| sandbox filter | `sandbox.rs`: `AF_VSOCK` added to the families the filter allows | `the_filter_allows_the_socket_families_of_its_allowlist_alone` |
+| sandbox filter | `sandbox.rs`: a pair of any family but `AF_UNIX` allowed | `the_filter_allows_the_socket_families_of_its_allowlist_alone` |
+| sandbox filter | `sandbox_probe.rs`: the types tried live without `SOCK_CLOEXEC` and `SOCK_NONBLOCK` (outside the sandbox) | `a_filter_that_allows_a_flagged_unix_datagram_pair_is_refused` |
+| sandbox filter | `sandbox_probe.rs`: a pair made by `perl`'s own `socketpair`, which adds `SOCK_CLOEXEC` to every type tried (outside the sandbox) | `a_filter_that_allows_a_flagged_unix_datagram_pair_is_refused` |
+| sandbox filter | `sandbox_probe.rs`: the types due without `SOCK_CLOEXEC` and `SOCK_NONBLOCK` | `every_due_call_is_reported_in_order_and_failed_with_its_errno` |
+| sandbox tools | `sandbox.rs`: bubblewrap started by its name, looked up on the `PATH` | `a_bwrap_or_perl_earlier_on_the_path_is_never_run` |
+| sandbox tools | `sandbox_probe.rs`: the probe's `perl` started by its name, looked up on the `PATH` | `a_bwrap_or_perl_earlier_on_the_path_is_never_run` |
+| sandbox tools | `sandbox.rs`: a tool outside the Nix store accepted | `a_tool_outside_the_store_is_refused_and_never_run` |
+| sandbox tools | `sandbox.rs`: a tool outside the Nix store accepted | `a_program_is_refused_outside_the_store_or_as_no_regular_executable` |
+| sandbox tools | `sandbox.rs`: a directory of the store accepted as a tool | `a_program_is_refused_outside_the_store_or_as_no_regular_executable` |
+| sandbox tools | `sandbox.rs`: a file of the store that is not executable accepted as a tool | `a_program_is_refused_outside_the_store_or_as_no_regular_executable` |
+| sandbox tools | `sandbox.rs`: a file the user owns, without a write bit, taken for one the user cannot write | `a_file_the_user_owns_or_that_has_a_write_bit_is_writable` |
+| sandbox relay | `sandbox.rs`: the caller's standard output given to the command, not a relayed pipe | `the_standard_output_of_the_caller_is_never_the_command_s` (+14 more) |
+| sandbox relay | `sandbox.rs` and `sandbox_probe.rs`: the caller's standard output given to the command, and a descriptor that is not a pipe accepted | `the_standard_output_of_the_caller_is_never_the_command_s` (+7 more) |
+| sandbox relay | `sandbox.rs`: the output relayed by `std::io::copy`, which splices at an offset of its own | `the_relayed_output_moves_the_position_the_caller_shares` |
+| sandbox relay | `sandbox.rs`: an output that could not be relayed ignored | `the_standard_output_of_the_caller_is_never_the_command_s` |
+| sandbox relay | `sandbox.rs`: half of each chunk relayed | `the_output_of_the_command_is_relayed` (+2 more) |
+| sandbox launcher | `sandbox.rs`: the report of the probe not read, the code passed on | `a_decoy_writable_inside_is_refused_before_the_command` (+13 more) |
+| sandbox launcher | `sandbox.rs`: the newline left at the end of the report | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+6 more) |
+| sandbox launcher | `sandbox.rs`: the root not locked | `a_second_run_on_a_held_root_is_refused` |
+| sandbox launcher | `sandbox.rs`: a working directory that holds the real home accepted | `the_command_line_exits_with_the_command_code_or_125_on_a_refusal` |
+| sandbox trampoline | `sandbox.rs`: bubblewrap started by the shell that opens the filter, the trampoline bypassed, every inherited descriptor handed on (outside the sandbox) | `an_inherited_descriptor_never_reaches_the_command` |
+| sandbox trampoline | `sandbox.rs`: the trampoline closes no descriptor (outside the sandbox) | `an_inherited_descriptor_never_reaches_the_command` |
+| sandbox trampoline | `sandbox.rs`: the filter opened close-on-exec, `$^F` left at 2 (outside the sandbox) | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+31 more) |
+| sandbox layout | `sandbox.rs`: the decoy left writable, made inside the scratch | `the_command_runs_in_the_scratch_with_its_own_namespaces_and_environment` (+10 more) |
+| sandbox layout | `sandbox.rs`: a real home inside the scratch accepted | `prepare_refuses_what_it_did_not_create_and_a_home_inside_the_scratch` |
+| sandbox layout | `sandbox.rs`: a symbolic link to a directory accepted as the scratch or the decoy | `prepare_refuses_what_it_did_not_create_and_a_home_inside_the_scratch` |
+| sandbox layout | `sandbox.rs`: a relative real home accepted | `prepare_refuses_what_it_did_not_create_and_a_home_inside_the_scratch` |
+| sandbox command line | `cli.rs`: no command after `--` accepted | `sandbox_takes_its_root_then_the_command_word_for_word` |
+| sandbox command line | `cli.rs`: `sandbox-probe` without a command accepted | `sandbox_probe_takes_eight_words_then_the_command` |
+| sandbox command line | `cli.rs`: an unset `HOME` replaced by `/` | `the_command_line_exits_with_the_command_code_or_125_on_a_refusal` (+1 more) |
+| sandbox command line | `cli.rs`: a failed sandbox exits 2, as a command may, not 125 | `the_command_line_exits_with_the_command_code_or_125_on_a_refusal` (+2 more) |
+| sandbox command line | `cli.rs`: a usage error of `sandbox` exits 2, not 125 | `a_sandbox_error_exits_125_and_another_command_2` |
+| sandbox task | `Taskfile.yml`: the sandbox root moved from `target/sandbox` to `target` | `the_task_runs_the_sandbox_under_target_sandbox_outside_the_gate` (+1 more) |
+| board writes | `sandbox.rs`: a second place that starts a program, `gh` | `gh_is_started_at_one_place_of_the_sources` |
+
+### The board check, run before the sandbox and the rewrite of the guards
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |
@@ -317,7 +514,7 @@ test: write the test, then run the row again.
 | board task | `Taskfile.yml`: the task never applies | `the_task_adds_apply_only_for_apply_1_on_its_command_line` |
 | board task | `Taskfile.yml`: `board:epics:sync` made a member of `check` | `the_task_is_not_a_member_of_the_gate` (+3 more) |
 
-### Run on the sources as they stand
+### Run after the rewrite of the guards, before the sandbox
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |

@@ -1991,7 +1991,11 @@ fn gh_is_started_at_one_place_of_the_sources() {
     // library and its type `Command`, under those names or under another:
     // the lines that name either are all listed here, so another name
     // needs a line this test does not know. Nothing but `src/` is read, so
-    // no source brings in the code of a file kept elsewhere.
+    // no source brings in the code of a file kept elsewhere. `sandbox.rs`
+    // starts the `perl` that starts bubblewrap; `sandbox_probe.rs` runs
+    // inside the sandbox, where it starts the shell of its access check,
+    // `perl` for the calls the standard library cannot make, and the
+    // command its caller names, with no network.
     let word = |line: &str, word: &str| {
         line.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'))
             .any(|found| found == word)
@@ -2027,7 +2031,17 @@ fn gh_is_started_at_one_place_of_the_sources() {
     started.sort();
     process.sort();
     command.sort();
-    assert_eq!(started, ["board.rs: \"gh\"", "git.rs: \"git\""]);
+    assert_eq!(
+        started,
+        [
+            "board.rs: \"gh\"",
+            "git.rs: \"git\"",
+            "sandbox.rs: &plan.perl",
+            "sandbox_probe.rs: SHELL",
+            "sandbox_probe.rs: perl",
+            "sandbox_probe.rs: program",
+        ]
+    );
     assert_eq!(literal, 1, "the sources name the program once");
     assert_eq!(
         process,
@@ -2035,6 +2049,11 @@ fn gh_is_started_at_one_place_of_the_sources() {
             "board.rs: use std::process::{Command, Stdio};",
             "git.rs: use std::process::{Command, Stdio};",
             "main.rs: use std::process::ExitCode;",
+            "sandbox.rs: Ok(format!(\"{}-{nanos}\", std::process::id()))",
+            "sandbox.rs: use std::os::unix::process::ExitStatusExt;",
+            "sandbox.rs: use std::process::{Command, Stdio};",
+            "sandbox_probe.rs: use std::os::unix::process::CommandExt;",
+            "sandbox_probe.rs: use std::process::{Command, Stdio};",
         ]
     );
     assert_eq!(
@@ -2045,6 +2064,12 @@ fn gh_is_started_at_one_place_of_the_sources() {
             "git.rs: fn git(dir: &Path) -> Command {",
             "git.rs: let mut command = Command::new(\"git\");",
             "git.rs: use std::process::{Command, Stdio};",
+            "sandbox.rs: let mut child = Command::new(&plan.perl)",
+            "sandbox.rs: use std::process::{Command, Stdio};",
+            "sandbox_probe.rs: let error = Command::new(program)",
+            "sandbox_probe.rs: let output = Command::new(perl)",
+            "sandbox_probe.rs: let status = Command::new(SHELL)",
+            "sandbox_probe.rs: use std::process::{Command, Stdio};",
         ]
     );
 }

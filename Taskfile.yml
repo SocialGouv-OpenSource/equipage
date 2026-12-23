@@ -93,6 +93,11 @@ tasks:
     cmds:
       - '{{.XTASK}} board-sync{{if .APPLY}} --apply{{end}}'
 
+  sandbox:run:
+    desc: 'Run the command given after `--` with target/sandbox/scratch as its only writable directory and its home, after a self-check inside the sandbox; `task -x` passes its exit code through. Needs bubblewrap and user namespaces: not a member of the gate'
+    cmds:
+      - '{{.XTASK}} sandbox --root target/sandbox -- {{.CLI_ARGS}}'
+
   guard:
     internal: true
     requires:

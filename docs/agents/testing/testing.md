@@ -1,8 +1,8 @@
 # Testing — the proof discipline
 
 "Verified" means demonstrated: the command, its exit code, what it printed.
-This page says which proof a change owes, how a test earns trust, and what a
-test may touch.
+This page says which proof a change owes, how a test earns trust, what it
+may touch.
 
 ## Two layers
 
@@ -11,18 +11,18 @@ test may touch.
 | **Deterministic** | the real code paths, on synthetic inputs: invented organisations and hosts, test signing keys, fake host endpoints | free | in the gate, locally and in CI |
 | **Live** | what a real host install does, or what a real profile from the private repository resolves to | a real install, private data | by hand, **never in public CI** |
 
-The deterministic layer is the reflex. Today it holds the tests of the
-repository guards; contracts, core and host bindings join it as their lots
-land. A behaviour that can be reached without a real host or a real profile
-belongs there: moving it to the live layer because that was quicker to write
-is how a suite stops being run.
+The deterministic layer is the reflex. It holds the tests of the
+repository guards; contracts, core and host bindings join as their lots
+land. A behaviour reachable without a real host or a real profile
+belongs there: moved to the live layer as quicker to write,
+it stops being run.
 
-The live layer cannot run in public CI: a real profile is private, and its
-values would end in public logs; a real host install is somebody's machine.
-So it leaves no trace unless the session writes one. In the pull request,
+The live layer cannot run in public CI: a real profile is private, its
+values would reach public logs; a real host install is somebody's machine.
+It leaves no trace unless the session writes one. In the pull request,
 **say which live target ran** (which host, at which tag, on what kind of
 install) **or write "not re-proven"** with what is missing. Silence reads as
-"proven" to every later reader, which is the one thing it never means.
+"proven", the one thing it never means.
 
 ## What a session owes
 
@@ -48,7 +48,7 @@ By what it touched:
 6. **A live target fails**: it is a finding, not a chore. It is never relaxed
    until it passes: file it ([debt balance](../workflow/debt-balance.md)).
 
-More tests is not more proof. A test exercises a **site**; what it claims is a
+More tests is not more proof. A test exercises a **site**; it claims a
 **guarantee**. Count honestly: "N guards seen refusing N examples" is not "N
 guards proven".
 
@@ -68,21 +68,20 @@ guarantee:
 6. **Green again.**
 
 Only then is it "fixed and tested", and **the commit says what was
-mutated**, for example:
+mutated**:
 
 ```
 Mutation: the threshold comparison in the verifier turned from >= to >;
 threshold_not_met_is_refused went red on its assertion; restored.
 ```
 
-Without the budget to mutate, say so in the same place: **"fixed, not
-verified by mutation"**. That sentence is honest and actionable; a silent
-green is neither.
+Without the budget to mutate, say so there: **"fixed, not verified by
+mutation"**. That is honest and actionable; a silent green is neither.
 
-Three refinements, each of which changes the verdict:
+Three refinements, each changing the verdict:
 
 - **Mutate toward the forbidden alternative**, not toward nothing. Deleting a
-  check proves the check is present; turning "both signatures" into "either
+  check proves it is present; turning "both signatures" into "either
   signature", with a fixture where either would be wrong, proves the choice.
 - **One fixture per branch.** Each mutation reddens its own test and only its
   own; a mutation that breaks the build falsifies nothing.
@@ -98,21 +97,20 @@ Three refinements, each of which changes the verdict:
   the state written. Read back what was written, with the reader a host
   would use.
 - **The assertion that runs before the asynchronous effect.** It checks a
-  state the effect has not reached yet, and passes. Wait on a condition,
+  state the effect has not reached, and passes. Wait on a condition,
   never on a delay.
 - **The test that is never collected**: a module not declared, a file outside
   what cargo compiles, a test behind a feature the gate does not enable, an
   `#[ignore]` left in. `cargo test -- --list` shows what is collected; a
   deliberately false assertion must fail.
-- **Two guards that cover each other.** Each looks tested, and removing
-  either changes nothing because the other still refuses. One scenario per
-  guard, built so that this guard alone stands between the input and
-  acceptance.
+- **Two guards that cover each other.** Each looks tested; removing
+  either changes nothing, the other still refuses. One scenario per
+  guard, where it alone stands between the input and acceptance.
 
 ## Run the command of the gate
 
 Before announcing green, run **the gate's own command**, not a neighbour,
-from the root of the worktree. The log stays under the worktree's own
+from the worktree root. The log stays under the worktree's own
 `target/`, which git ignores and no other session shares:
 
 ```sh
@@ -122,22 +120,21 @@ devbox run -- task check > "$log" 2>&1; echo "exit=$?"
 ```
 
 - **Never pipe a gate command** into `head`, `tail` or `grep`. The exit code
-  read is then the pipe's last command, and `head` closing early kills the
-  run. Redirect to a file, read the exit code at once, filter the file
-  afterwards.
+  read is the last command's, and `head` closing early kills the run.
+  Redirect to a file, read the exit code at once, filter it then.
 - **The gate says pass or fail.** Zero is green; `task` answers one non-zero
-  code whenever a member fails, whatever that member returned. A guard run
+  code whenever a member fails, whatever it returned. A guard run
   directly, `devbox run -- cargo run -q -p xtask -- <guard>`, shows its own
   code ([the guards](../workflow/public-repository.md#the-three-guards)).
 - **`task check` is an aggregate**: formatting, lints, tests, the tree guard,
   links, the public-repository rule. Running four of its members proves
   nothing about the other two. [Taskfile.yml](../../../Taskfile.yml) is its
-  definition; read it instead of remembering it.
+  definition: read it, do not recall it.
 - **The guards read the files git tracks.** A file not yet added is invisible
   to them: `devbox run -- task check UNTRACKED=1` includes it. The variable
   is read after the task name only: a guard task refuses to run while the
-  environment exports it, so an exported variable never changes what the
-  gate judges.
+  environment exports it, so an export never changes what the gate
+  judges.
 - **CI runs this same command.** A local run comes before CI and does not
   replace it: another machine sees what this one hides. Green is read on the
   head commit of the pull request.
@@ -146,8 +143,8 @@ devbox run -- task check > "$log" 2>&1; echo "exit=$?"
 
 ## A test stays in its scratch
 
-Equipage exists to write the configuration of other tools. A test that
-escapes its scratch rewrites the configuration of the person running it.
+Equipage writes the configuration of other tools: a test that escapes its
+scratch rewrites that of the person running it.
 
 - **A test never touches the home directory or a real host configuration.**
   It never resolves a real state or configuration directory, never reads a
@@ -156,23 +153,22 @@ escapes its scratch rewrites the configuration of the person running it.
   is bytes, a clock is a value, a resolved configuration is a return value.
   Most tests need no file.
 - **When a file is needed**, it lives in a directory the test created, under
-  the temporary directory the test framework provides. For an integration
-  test, cargo sets `CARGO_TARGET_TMPDIR` for that purpose.
+  the test framework's temporary directory: for an integration test,
+  cargo's `CARGO_TARGET_TMPDIR`.
 - **A child process gets its world from the test**: its working directory,
-  `HOME`, the `XDG_*` variables and its temporary directory all point into
+  `HOME`, the `XDG_*` variables and its temporary directory point into
   the scratch, set explicitly on the command. An inherited environment is a
   path to the real home.
 - **A test deletes only what it created**, under that temporary directory,
-  and it is better to delete nothing: the tests of this repository delete
-  nothing. Cargo creates that directory and never empties it, so the scratch
-  of every run stays until `cargo clean` reclaims it with the rest of
-  `target/`. A test never deletes a path that came from elsewhere: the
+  and preferably nothing, as the tests here do. Cargo never empties it: the
+  scratch of every run stays until `cargo clean` reclaims `target/`. A test
+  never deletes a path that came from elsewhere: the
   output or the working directory of a child, an error message, an
   environment variable, a configuration value. Such a path can be the home
   directory.
 - **A guard before a destructive act is fatal.** Check the path first:
   absolute, resolved through its symbolic links, strictly under the
-  directory the test owns. A failed check stops the test. A guard that
+  directory the test owns. A failed check stops the test; a guard that
   reports and continues has protected nothing.
 
 ## Mutation tools and fuzzing run in a sandbox
@@ -182,15 +178,53 @@ a sandbox, a container or a dedicated user, **never with write access to the
 real home directory**. The sandbox is never switched off to get a test
 through.
 
-Read a mutant before running it. One that touches a working directory, a
-path, `HOME`, a temporary-directory variable or a clean-up step is a deletion
-risk: it can turn "remove the scratch" into "remove what the variable now
-points at".
+Read a mutant before running it: one that touches a working directory, a
+path, `HOME`, a temporary-directory variable or a clean-up step can turn
+"remove the scratch" into "remove what the variable now points at".
+
+The sandbox here is `devbox run -- task -x sandbox:run -- <command>`, with
+the copy a campaign mutates under `target/sandbox/scratch`. `-x` passes the
+command's exit code through; without it task answers 201. A command that
+holds a `$` goes in a script file in the scratch: `devbox run` expands
+variables before the sandbox sees them.
+
+Bubblewrap starts the command on an empty read-only root, with the system
+directories, the working directory and the decoy `target/sandbox/decoy`
+bound read-only. Of the file system, the command writes exactly: the
+scratch, its working directory, with `HOME` and `TMPDIR`; bubblewrap's
+device nodes, `/proc` and `/dev/pts`; its output and error, pipes the
+launcher relays. Every namespace is new, the environment keeps `PATH`, the
+devbox project root and variables into the scratch. Bubblewrap and the
+probe's `perl` come from the devbox profile, as Nix store files the user
+cannot write, never from `PATH`. A seccomp filter refuses io_uring, keyring
+calls (keyrings have no namespace) and every socket family but `AF_INET`,
+`AF_INET6` and `AF_NETLINK`, which the network namespace confines, and a
+unix stream or seqpacket pair: a read-only mount stops a write, not a
+datagram to a socket file, and `AF_VSOCK` has no namespace. One run at a
+time holds a root.
+
+First, the probe in the same sandbox proves the seven facts listed atop [its
+source](../../../xtask/src/sandbox_probe.rs), such as: the filter answers
+each socket and pair it refuses, flags included, with its own error, a
+keyring call with `EPERM`; descriptors 0 to 2 alone are open, all pipes; the
+decoy and the scratch are the directories prepared, by device and inode. The
+rules on io_uring, x32 and other architectures rest on unit tests alone. On
+a refusal the task exits 125 with `sandbox: refused:`; the command never
+starts.
+
+After a run the scratch holds what the command left, symbolic links
+included: from outside, write only into a directory a sandboxed `mkdir` has
+just created ([by hand](../../../xtask/MUTATIONS.md#redo-a-row-by-hand)).
+
+It and the gate, which runs its tests, need unprivileged user
+namespaces: a machine that denies them (Ubuntu's AppArmor setting
+`kernel.apparmor_restrict_unprivileged_userns`, on by default in 24.04)
+refuses every run and fails the gate. CI lifts that setting for its job.
 
 ## A flaky test is worse than none
 
-It makes a real regression indistinguishable from noise, and teaches every
-reader to rerun instead of reading.
+It makes a real regression indistinguishable from noise, and teaches readers
+to rerun instead of reading.
 
 - **Run a suite ten times before believing it**, new or changed (`$log` as
   set above):
@@ -203,8 +237,7 @@ reader to rerun instead of reading.
 
 - **A failure that depends on the machine is recorded and explained**, never
   relaxed: no lengthened delay, no retry, no assertion widened until it
-  passes.
-  Find the cause; the usual ones are an order nothing guarantees, a delay
+  passes. Find the cause; the usual ones are an order nothing guarantees, a delay
   standing in for a condition, and state shared between two tests.
 - **"First wins" is a fact only when the order is one.** A test does not
   rebuild a fact from the order of concurrent events or of two lines in a

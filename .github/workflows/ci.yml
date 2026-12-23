@@ -45,5 +45,12 @@ jobs:
           disable-nix-access-token: 'true'
           enable-cache: 'true'
 
+      # The mutation sandbox runs bubblewrap without privilege, which needs
+      # unprivileged user namespaces; Ubuntu 24.04 restricts them through
+      # AppArmor. The runner is disposable: the restriction is lifted for this
+      # job only, so that the gate tests the sandbox here as it does locally.
+      - name: Allow unprivileged user namespaces for the mutation sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       - name: Run the gate
         run: devbox run -- task check
