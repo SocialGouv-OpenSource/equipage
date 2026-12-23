@@ -1991,7 +1991,8 @@ fn gh_is_started_at_one_place_of_the_sources() {
     // library and its type `Command`, under those names or under another:
     // the lines that name either are all listed here, so another name
     // needs a line this test does not know. Nothing but `src/` is read, so
-    // no source brings in the code of a file kept elsewhere. `sandbox.rs`
+    // no source brings in the code of a file kept elsewhere. `deps.rs`
+    // starts the `cargo` that prints the dependency listings. `sandbox.rs`
     // starts the `perl` that starts bubblewrap; `sandbox_probe.rs` runs
     // inside the sandbox, where it starts the shell of its access check,
     // `perl` for the calls the standard library cannot make, and the
@@ -2035,6 +2036,7 @@ fn gh_is_started_at_one_place_of_the_sources() {
         started,
         [
             "board.rs: \"gh\"",
+            "deps.rs: \"cargo\"",
             "git.rs: \"git\"",
             "sandbox.rs: &plan.perl",
             "sandbox_probe.rs: SHELL",
@@ -2047,6 +2049,7 @@ fn gh_is_started_at_one_place_of_the_sources() {
         process,
         [
             "board.rs: use std::process::{Command, Stdio};",
+            "deps.rs: use std::process::{Command, Stdio};",
             "git.rs: use std::process::{Command, Stdio};",
             "main.rs: use std::process::ExitCode;",
             "sandbox.rs: Ok(format!(\"{}-{nanos}\", std::process::id()))",
@@ -2061,6 +2064,8 @@ fn gh_is_started_at_one_place_of_the_sources() {
         [
             "board.rs: let output = Command::new(\"gh\")",
             "board.rs: use std::process::{Command, Stdio};",
+            "deps.rs: let output = Command::new(\"cargo\")",
+            "deps.rs: use std::process::{Command, Stdio};",
             "git.rs: fn git(dir: &Path) -> Command {",
             "git.rs: let mut command = Command::new(\"git\");",
             "git.rs: use std::process::{Command, Stdio};",

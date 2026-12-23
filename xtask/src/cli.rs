@@ -6,7 +6,9 @@ use std::path::{Path, PathBuf};
 
 use crate::git::{Loaded, Repo, TreeRecord, Unpublished};
 use crate::tree::{Entry, Violation, one_line};
-use crate::{agents_tree, board, denylist, links, public, sandbox, sandbox_probe};
+use crate::{
+    agents_tree, board, contract_sources, denylist, deps, links, public, sandbox, sandbox_probe,
+};
 
 pub const EXIT_CLEAN: u8 = 0;
 pub const EXIT_VIOLATIONS: u8 = 1;
@@ -26,6 +28,13 @@ usage: xtask <command>
   agents-tree [--untracked]    check the agent-rules tree (A1..A6)
   links [--untracked]          check relative links and fragments of markdown files (L1, L2)
   public [--untracked]         check the public-repository rule (P1..P3)
+  contract-sources [--untracked]
+                               check the sources of the contract crate: no_std,
+                               no catch-all, no runtime type, no host wording (C1..C7)
+  deps [--write-listings]      measure the dependency set of the contract crate
+                               with cargo and compare it with its deps.allow
+                               (D1..D9); --write-listings also writes the
+                               normalised listings beside it
   publish-check [--denylist <path>] [--text <file>]...
                                check every commit a push would publish, and each
                                text about to be posted, against the public rule
@@ -62,6 +71,12 @@ pub enum Command {
     Public {
         untracked: bool,
     },
+    ContractSources {
+        untracked: bool,
+    },
+    Deps {
+        write_listings: bool,
+    },
     PublishCheck {
         denylist: Option<PathBuf>,
         texts: Vec<PathBuf>,
@@ -97,6 +112,21 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
         "public" => Ok(Command::Public {
             untracked: parse_untracked(command, rest)?,
         }),
+        "contract-sources" => Ok(Command::ContractSources {
+            untracked: parse_untracked(command, rest)?,
+        }),
+        "deps" => match rest {
+            [] => Ok(Command::Deps {
+                write_listings: false,
+            }),
+            [flag] if flag == "--write-listings" => Ok(Command::Deps {
+                write_listings: true,
+            }),
+            _ => Err(format!(
+                "deps accepts only `--write-listings`, got `{}`",
+                rest.join(" ")
+            )),
+        },
         "publish-check" => parse_publish_check(rest),
         "board-sync" => match rest {
             [] => Ok(Command::BoardSync { apply: false }),
@@ -250,6 +280,22 @@ fn execute(
             let found = public::check(&loaded.tree)?;
             report("public", &found, &scope, stdout, stderr)
         }
+        Command::ContractSources { untracked } => {
+            let (loaded, scope) = load(*untracked, stderr)?;
+            let found = contract_sources::check(&loaded.tree)?;
+            let judged = loaded
+                .tree
+                .entries()
+                .iter()
+                .filter(|entry| entry.path.starts_with(contract_sources::CRATE_DIR))
+                .count();
+            let scope = format!(
+                "{judged} file(s) under {} among the {scope}",
+                contract_sources::CRATE_DIR
+            );
+            report("contract-sources", &found, &scope, stdout, stderr)
+        }
+        Command::Deps { write_listings } => run_deps(*write_listings, stdout, stderr),
         Command::PublishCheck { denylist, texts } => {
             publish_check(denylist.as_deref(), texts, stdout, stderr)
         }
@@ -294,6 +340,43 @@ fn run_sandbox(root: &Path, command: &[String]) -> Result<u8, String> {
         &command,
     )?;
     u8::try_from(code).map_err(|_| format!("sandbox: the command ended with code {code}"))
+}
+
+/// Measures the dependency set of the contract crate from the workspace of
+/// the current directory, and writes the normalised listings first when
+/// asked: they are written only from a measure that holds no path.
+fn run_deps(
+    write_listings: bool,
+    stdout: &mut dyn Write,
+    stderr: &mut dyn Write,
+) -> Result<u8, String> {
+    let dir = std::env::current_dir()
+        .map_err(|error| format!("cannot read the current directory: {error}"))?;
+    let mut cargo = deps::RealCargo { dir };
+    let mut read = |path: &Path| {
+        std::fs::read_to_string(path)
+            .map_err(|error| format!("cannot read {}: {error}", path.display()))
+    };
+    let measure = deps::measure(&mut cargo, &mut read)?;
+    if write_listings {
+        let files = deps::listings_to_write(&measure)?;
+        let dir = measure.workspace_root.join(deps::LISTINGS_DIR);
+        std::fs::create_dir_all(&dir)
+            .map_err(|error| format!("cannot create {}: {error}", dir.display()))?;
+        for (path, text) in files {
+            let full = measure.workspace_root.join(&path);
+            std::fs::write(&full, text)
+                .map_err(|error| format!("cannot write {}: {error}", full.display()))?;
+            writeln!(stderr, "note: wrote {path}").map_err(output_error)?;
+        }
+    }
+    let scope = format!(
+        "{} measured entries of {} over {} listings",
+        measure.judged,
+        deps::CRATE,
+        deps::LISTINGS.len()
+    );
+    report("deps", &measure.violations, &scope, stdout, stderr)
 }
 
 /// The repository holding the current directory.
@@ -525,6 +608,37 @@ mod tests {
             parse_args(&args(&["public", "--untracked"])),
             Ok(Command::Public { untracked: true })
         );
+        assert_eq!(
+            parse_args(&args(&["contract-sources"])),
+            Ok(Command::ContractSources { untracked: false })
+        );
+        assert_eq!(
+            parse_args(&args(&["contract-sources", "--untracked"])),
+            Ok(Command::ContractSources { untracked: true })
+        );
+    }
+
+    #[test]
+    fn deps_parses_with_and_without_write_listings() {
+        assert_eq!(
+            parse_args(&args(&["deps"])),
+            Ok(Command::Deps {
+                write_listings: false
+            })
+        );
+        assert_eq!(
+            parse_args(&args(&["deps", "--write-listings"])),
+            Ok(Command::Deps {
+                write_listings: true
+            })
+        );
+        for refused in [
+            &["deps", "--untracked"][..],
+            &["deps", "--write-listings", "--write-listings"],
+            &["deps", "x"],
+        ] {
+            assert!(parse_args(&args(refused)).is_err(), "{refused:?}");
+        }
     }
 
     #[test]

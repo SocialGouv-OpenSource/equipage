@@ -326,6 +326,42 @@ fn a_violation_exits_1_with_one_line_on_stdout_and_a_count_on_stderr() {
 }
 
 #[test]
+fn contract_sources_names_its_rule_and_exits_1_through_the_binary() {
+    let scratch = Scratch::new("contract-sources");
+    scratch.write_clean_tree();
+    scratch.write(
+        "crates/equipage-contract/src/lib.rs",
+        "#![no_std]\nextern crate alloc;\npub mod wire;\n",
+    );
+    scratch.write(
+        "crates/equipage-contract/src/wire.rs",
+        "pub struct WireEndpoint;\n",
+    );
+    scratch.commit_all("first");
+    let run = scratch.xtask(&["contract-sources"]);
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        run.stderr,
+        "contract-sources: ok (2 file(s) under crates/equipage-contract/ among the 8 tracked files of repo)\n"
+    );
+    scratch.write(
+        "crates/equipage-contract/src/wire.rs",
+        "pub struct WireEndpoint;\n\npub struct Destination;\n",
+    );
+    scratch.commit_all("second");
+    let run = scratch.xtask(&["contract-sources"]);
+    assert_eq!(run.code, Some(1), "{}", run.stderr);
+    assert_eq!(
+        run.stdout,
+        "crates/equipage-contract/src/wire.rs:3: C4: a type named `Destination`: the runtime type is written in lot 2, with the function that builds it\n"
+    );
+    assert_eq!(
+        run.stderr,
+        "contract-sources: 1 violation(s) (2 file(s) under crates/equipage-contract/ among the 8 tracked files of repo)\n"
+    );
+}
+
+#[test]
 fn an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never() {
     let scratch = Scratch::new("untracked");
     scratch.write_clean_tree();

@@ -4,6 +4,8 @@
 //! cargo run -q -p xtask -- agents-tree [--untracked]
 //! cargo run -q -p xtask -- links [--untracked]
 //! cargo run -q -p xtask -- public [--untracked]
+//! cargo run -q -p xtask -- contract-sources [--untracked]
+//! cargo run -q -p xtask -- deps [--write-listings]
 //! cargo run -q -p xtask -- publish-check [--denylist <path>] [--text <file>]...
 //! cargo run -q -p xtask -- board-sync [--apply]
 //! cargo run -q -p xtask -- sandbox --root <dir> -- <command> [<argument>]...
@@ -16,6 +18,11 @@
 //! Every rule is a pure function over an in-memory [`tree::Tree`]; only
 //! [`git`] talks to git and to the file system. The crate depends on the
 //! standard library alone.
+//!
+//! `deps` is the one guard that does not read the tree git lists: it asks
+//! `cargo` for the dependency listings of the contract crate, and only
+//! [`deps::RealCargo`] starts `cargo`; its rules are pure functions over
+//! what `cargo` printed ([`deps`]).
 //!
 //! `board-sync` is no guard of the tree: it compares the project board with
 //! the sub-issue hierarchy over an in-memory [`board::Board`], and only
@@ -30,8 +37,11 @@
 pub mod agents_tree;
 pub mod board;
 pub mod cli;
+pub mod contract_sources;
 pub mod denylist;
+pub mod deps;
 pub mod git;
+pub mod json;
 pub mod links;
 pub mod markdown;
 pub mod public;

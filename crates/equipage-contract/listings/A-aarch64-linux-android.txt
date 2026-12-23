@@ -1,0 +1,16 @@
+0|equipage-contract v0.0.0 (workspace)|MIT|
+1|serde v1.0.230|MIT OR Apache-2.0|alloc,derive,serde_derive
+2|serde_core v1.0.230|MIT OR Apache-2.0|alloc,result
+2|serde_derive v1.0.230 (proc-macro)|MIT OR Apache-2.0|default
+3|proc-macro2 v1.0.107|MIT OR Apache-2.0|proc-macro
+4|unicode-ident v1.0.27|(MIT OR Apache-2.0) AND Unicode-3.0|
+3|quote v1.0.47|MIT OR Apache-2.0|proc-macro
+4|proc-macro2 v1.0.107|MIT OR Apache-2.0|proc-macro
+5|unicode-ident v1.0.27|(MIT OR Apache-2.0) AND Unicode-3.0|
+3|syn v3.0.10|MIT OR Apache-2.0|clone-impls,derive,parsing,printing,proc-macro
+4|proc-macro2 v1.0.107|MIT OR Apache-2.0|proc-macro
+5|unicode-ident v1.0.27|(MIT OR Apache-2.0) AND Unicode-3.0|
+4|quote v1.0.47|MIT OR Apache-2.0|proc-macro
+5|proc-macro2 v1.0.107|MIT OR Apache-2.0|proc-macro
+6|unicode-ident v1.0.27|(MIT OR Apache-2.0) AND Unicode-3.0|
+4|unicode-ident v1.0.27|(MIT OR Apache-2.0) AND Unicode-3.0|

@@ -1,0 +1,16 @@
+# The dependency set of equipage-contract, a contract of decision record
+# 0001, section 6, measured as decision record 0007, section 1, says.
+# One line per resolved package and context:
+#   name|licence|context|targets|features
+# `linked`: compiled for a host's target and linked, with its targets;
+# `build`: compiled on the build machine only (a procedural macro and what
+# it pulls in), taken over every platform. `xtask deps` compares this file
+# with the listings in both directions; an addition is argued as a change
+# to record 0001, never slipped into a pull request.
+serde|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|alloc,derive,serde_derive
+serde_core|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|alloc,result
+serde_derive|MIT OR Apache-2.0|build|all|default
+proc-macro2|MIT OR Apache-2.0|build|all|proc-macro
+quote|MIT OR Apache-2.0|build|all|proc-macro
+syn|MIT OR Apache-2.0|build|all|clone-impls,derive,parsing,printing,proc-macro
+unicode-ident|(MIT OR Apache-2.0) AND Unicode-3.0|build|all|

@@ -1,0 +1,13 @@
+[package]
+name = "equipage-contract"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The contracts of Equipage: wire types, identifiers, error codes and schemas"
+
+[dependencies]
+serde = { version = "1", default-features = false, features = ["derive", "alloc"] }
+
+[lints]
+workspace = true

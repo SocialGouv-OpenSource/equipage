@@ -9,14 +9,89 @@ use std::fs;
 use std::path::Path;
 
 /// The members of the gate, in the order they run.
-const MEMBERS: [&str; 6] = [
+const MEMBERS: [&str; 8] = [
     "fmt:check",
     "lint",
     "test",
     "agents:tree",
     "docs:links",
     "public:check",
+    "deps:check",
+    "contract:sources",
 ];
+
+/// What each member of the gate, and the internal task the guards share,
+/// holds besides its description: every line, indentation relative to the
+/// task. A member that runs something else, a `status:` that skips it, a
+/// precondition that stops it, all change these lines.
+const BODIES: [(&str, &[&str]); 10] = [
+    (
+        "check",
+        &[
+            "cmds:",
+            "  - task: fmt:check",
+            "  - task: lint",
+            "  - task: test",
+            "  - task: agents:tree",
+            "  - task: docs:links",
+            "  - task: public:check",
+            "  - task: deps:check",
+            "  - task: contract:sources",
+        ],
+    ),
+    ("fmt:check", &["cmds:", "  - cargo fmt --all -- --check"]),
+    (
+        "lint",
+        &[
+            "cmds:",
+            "  - cargo clippy --workspace --all-targets -- -D warnings",
+        ],
+    ),
+    ("test", &["cmds:", "  - cargo test --workspace"]),
+    (
+        "agents:tree",
+        &[
+            "cmds:",
+            "  - task: guard",
+            "    vars: { GUARD: agents-tree }",
+        ],
+    ),
+    (
+        "docs:links",
+        &["cmds:", "  - task: guard", "    vars: { GUARD: links }"],
+    ),
+    (
+        "public:check",
+        &["cmds:", "  - task: guard", "    vars: { GUARD: public }"],
+    ),
+    ("deps:check", &["cmds:", "  - '{{.XTASK}} deps'"]),
+    (
+        "contract:sources",
+        &[
+            "cmds:",
+            "  - task: guard",
+            "    vars: { GUARD: contract-sources }",
+        ],
+    ),
+    (
+        "guard",
+        &[
+            "internal: true",
+            "requires:",
+            "  vars: [GUARD]",
+            "preconditions:",
+            "  - sh: '[ -z \"${UNTRACKED:-}\" ]'",
+            "    msg: 'UNTRACKED is exported in the environment; it is read from the command line only: unset it, then pass UNTRACKED=1 after the task name'",
+            "  - sh: '[ -z {{shellQuote (.UNTRACKED | default \"\")}} ] || [ {{shellQuote (.UNTRACKED | default \"\")}} = 1 ]'",
+            "    msg: 'UNTRACKED accepts only 1 (or unset); refusing to guess what another value means'",
+            "cmds:",
+            "  - '{{.XTASK}} {{.GUARD}}{{if .UNTRACKED}} --untracked{{end}}'",
+        ],
+    ),
+];
+
+/// The command the guards are run with.
+const XTASK: &str = "XTASK: cargo run -q -p xtask --";
 
 fn repository_file(path: &str) -> String {
     let full = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join(path);
@@ -71,6 +146,35 @@ fn check_members(taskfile: &str) -> Result<Vec<String>, String> {
         .collect()
 }
 
+/// The lines of the task `name` but its description, indentation relative
+/// to the task's keys.
+fn task_body(taskfile: &str, name: &str) -> Result<Vec<String>, String> {
+    let lines: Vec<(usize, &str)> = meaningful(taskfile).collect();
+    let tasks = nested(&lines, 0, "tasks:")?;
+    let task = nested(&tasks, 2, &format!("{name}:"))?;
+    Ok(task
+        .into_iter()
+        .filter(|&(indent, body)| !(indent == 4 && body.starts_with("desc:")))
+        .map(|(indent, body)| format!("{}{body}", " ".repeat(indent.saturating_sub(4))))
+        .collect())
+}
+
+/// Checks every task of [`BODIES`] and the variable the guards run with.
+fn gate_tasks_run_their_guards(taskfile: &str) -> Result<(), String> {
+    for (name, expected) in BODIES {
+        let body = task_body(taskfile, name)?;
+        if body != expected {
+            return Err(format!("`{name}` holds {body:?}, expected {expected:?}"));
+        }
+    }
+    let lines: Vec<(usize, &str)> = meaningful(taskfile).collect();
+    let vars = nested(&lines, 0, "vars:")?;
+    if vars != [(2, XTASK)] {
+        return Err(format!("`vars` holds {vars:?}, expected `{XTASK}`"));
+    }
+    Ok(())
+}
+
 /// Every command a step of the workflow runs: the value of each `run:` key,
 /// or the lines of its block when the value is `|` or `>`.
 fn run_commands(workflow: &str) -> Vec<String> {
@@ -107,9 +211,63 @@ fn runs_the_gate_through_devbox(command: &str) -> bool {
     }
 }
 
-/// Checks that the workflow runs the gate exactly once, through devbox, and
-/// runs no build tool outside devbox.
+/// The keys that can keep a job or a step green without running it.
+/// `needs:` too: a prerequisite skipped on a pull request skips the job
+/// that needs it, and a skipped job may not block the merge.
+const SKIPPING_KEYS: [&str; 3] = ["if:", "continue-on-error:", "needs:"];
+
+/// Checks that the job `check`, the one the repository's ruleset requires,
+/// runs the gate in exactly one of its steps, and that neither the job nor
+/// that step carries a key that skips them or ignores their failure.
+fn the_gate_job_runs_unconditionally(workflow: &str) -> Result<(), String> {
+    let lines: Vec<(usize, &str)> = meaningful(workflow).collect();
+    let jobs = nested(&lines, 0, "jobs:")?;
+    let job = nested(&jobs, 2, "check:")?;
+    let skips = |body: &str| SKIPPING_KEYS.iter().any(|key| body.starts_with(key));
+    if let Some((_, body)) = job
+        .iter()
+        .find(|&&(indent, body)| indent == 4 && skips(body))
+    {
+        return Err(format!("the job `check` holds `{body}`"));
+    }
+    let steps = nested(&job, 4, "steps:")?;
+    let mut starts: Vec<usize> = steps
+        .iter()
+        .enumerate()
+        .filter(|(_, (indent, body))| *indent == 6 && body.starts_with("- "))
+        .map(|(at, _)| at)
+        .collect();
+    starts.push(steps.len());
+    let mut gate_steps = 0;
+    for pair in starts.windows(2) {
+        let step = &steps[pair[0]..pair[1]];
+        let text: String = step.iter().map(|(_, body)| format!("{body}\n")).collect();
+        if !run_commands(&text)
+            .iter()
+            .any(|command| runs_the_gate_through_devbox(command))
+        {
+            continue;
+        }
+        gate_steps += 1;
+        for (at, &(indent, body)) in step.iter().enumerate() {
+            let key = if at == 0 { &body[2..] } else { body };
+            if (at == 0 || indent == 8) && skips(key) {
+                return Err(format!("the step that runs the gate holds `{key}`"));
+            }
+        }
+    }
+    if gate_steps != 1 {
+        return Err(format!(
+            "the job `check` has {gate_steps} step(s) that run the gate, expected 1"
+        ));
+    }
+    Ok(())
+}
+
+/// Checks that the workflow runs the gate exactly once, through devbox,
+/// unconditionally, and runs no build tool outside devbox.
 fn ci_runs_the_gate(workflow: &str) -> Result<(), String> {
+    the_gate_job_runs_unconditionally(workflow)?;
     let commands = run_commands(workflow);
     let gates = commands
         .iter()
@@ -140,7 +298,7 @@ fn member_line(member: &str) -> String {
 }
 
 #[test]
-fn check_runs_its_six_members_in_order() {
+fn check_runs_its_members_in_order() {
     assert_eq!(
         check_members(&repository_file("Taskfile.yml")),
         Ok(members())
@@ -172,13 +330,16 @@ fn the_reader_sees_members_reordered_added_or_replaced() {
         let swapped = format!("{}{}", member_line(pair[1]), member_line(pair[0]));
         assert!(taskfile.contains(&in_order), "{pair:?}");
         let reordered = taskfile.replacen(&in_order, &swapped, 1);
-        let read = check_members(&reordered).expect("six plain members");
+        let read = check_members(&reordered).expect("plain members");
         assert_ne!(read, members(), "{pair:?}");
-        assert_eq!(read.len(), 6, "{pair:?}");
+        assert_eq!(read.len(), MEMBERS.len(), "{pair:?}");
     }
-    let last = member_line("public:check");
+    let last = member_line(MEMBERS[MEMBERS.len() - 1]);
     let added = taskfile.replacen(&last, &format!("{last}{}", member_line("extra")), 1);
-    assert_eq!(check_members(&added).map(|read| read.len()), Ok(7));
+    assert_eq!(
+        check_members(&added).map(|read| read.len()),
+        Ok(MEMBERS.len() + 1)
+    );
     for replacement in [
         "      - echo skipped\n",
         "      - task: {{.MEMBER}}\n",
@@ -207,6 +368,42 @@ fn the_reader_sees_members_reordered_added_or_replaced() {
         check_members(&emptied),
         Err("no `cmds:` at indentation 4".to_string())
     );
+}
+
+#[test]
+fn the_gate_tasks_run_their_guards() {
+    assert_eq!(
+        gate_tasks_run_their_guards(&repository_file("Taskfile.yml")),
+        Ok(())
+    );
+}
+
+#[test]
+fn the_reader_sees_a_gate_task_that_runs_something_else() {
+    let taskfile = repository_file("Taskfile.yml");
+    for (from, to) in [
+        ("      - '{{.XTASK}} deps'\n", "      - 'true'\n"),
+        (
+            "      - '{{.XTASK}} deps'\n",
+            "      - '{{.XTASK}} deps || true'\n",
+        ),
+        (
+            "        vars: { GUARD: contract-sources }\n",
+            "        vars: { GUARD: links }\n",
+        ),
+        ("  deps:check:\n", "  deps:check:\n    status: [true]\n"),
+        (
+            "      - '{{.XTASK}} {{.GUARD}}{{if .UNTRACKED}} --untracked{{end}}'\n",
+            "      - 'true'\n",
+        ),
+        ("  XTASK: cargo run -q -p xtask --\n", "  XTASK: true\n"),
+        ("  check:\n", "  check:\n    status: [true]\n"),
+        ("  check:\n", "  check:\n    preconditions: [false]\n"),
+    ] {
+        assert_eq!(taskfile.matches(from).count(), 1, "{from}");
+        let changed = taskfile.replacen(from, to, 1);
+        assert!(gate_tasks_run_their_guards(&changed).is_err(), "{to}");
+    }
 }
 
 #[test]
@@ -248,6 +445,50 @@ fn the_reader_sees_a_ci_command_that_is_not_the_gate_through_devbox() {
         ci_runs_the_gate(&block),
         Err("`task lint` runs outside devbox".to_string())
     );
+    for (from, to) in [
+        (
+            "      - name: Run the gate\n",
+            "      - name: Run the gate\n        if: ${{ false }}\n",
+        ),
+        (
+            "      - name: Run the gate\n",
+            "      - name: Run the gate\n        continue-on-error: true\n",
+        ),
+        (
+            "      - name: Run the gate\n",
+            "      - if: ${{ false }}\n        name: Run the gate\n",
+        ),
+        (
+            "    runs-on: ubuntu-24.04\n",
+            "    runs-on: ubuntu-24.04\n    if: ${{ false }}\n",
+        ),
+        (
+            "    runs-on: ubuntu-24.04\n",
+            "    runs-on: ubuntu-24.04\n    continue-on-error: true\n",
+        ),
+        (
+            "    runs-on: ubuntu-24.04\n",
+            "    runs-on: ubuntu-24.04\n    needs: prerequisite\n",
+        ),
+    ] {
+        assert_eq!(workflow.matches(from).count(), 1, "{from}");
+        let changed = workflow.replacen(from, to, 1);
+        assert!(ci_runs_the_gate(&changed).is_err(), "{to}");
+    }
+    // The gate moved out of `check` into a job of its own.
+    let step = "\n      - name: Run the gate\n        run: devbox run -- task check\n";
+    assert_eq!(workflow.matches(step).count(), 1);
+    let moved = format!(
+        "{}\n  other:\n    runs-on: ubuntu-24.04\n    steps:{step}",
+        workflow.replacen(step, "\n", 1)
+    );
+    assert_eq!(
+        ci_runs_the_gate(&moved),
+        Err("the job `check` has 0 step(s) that run the gate, expected 1".to_string())
+    );
+    // A second job beside `check` that runs the gate too.
+    let beside = format!("{workflow}\n  other:\n    runs-on: ubuntu-24.04\n    steps:{step}");
+    assert!(ci_runs_the_gate(&beside).is_err());
     let flagged = workflow.replacen(&gate, "devbox run -- task --exit-code check", 1);
     assert_eq!(ci_runs_the_gate(&flagged), Ok(()));
 }

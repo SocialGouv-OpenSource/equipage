@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 764 rows, each a mutation seen red, in three tables.
+It is a list of 830 rows, each a mutation seen red, in four tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -40,6 +40,20 @@ It is a list of 764 rows, each a mutation seen red, in three tables.
   several rules has one row for each rule. Their "+N more" counts among the
   428 tests of the crate then, or the 434 it held for the eight rows of the
   last fix to P1 and P3: the 56 tests of the sandbox are not in it.
+- The fourth holds the 66 rows of the guards of the contract crate:
+  `deps.rs`, its JSON reader `json.rs`, `contract_sources.rs`, the command of `contract-sources` in
+  `cli.rs`, their tasks and `check` in `Taskfile.yml`, and the gate job of
+  the CI workflow. They ran on the code as it stands, each inside
+  `task -x sandbox:run`, on a copy whose workspace drops the contract crate
+  (its `serde` is not in the scratch's empty cargo home, and no row needs
+  it). Each ran one test target, the one that holds its named test: `--lib`,
+  `--test deps`, `--test gate` or `--test cli`, and its "+N more" counts
+  within that target. A row of `deps` whose named test went red on `red`, the helper
+  that asserts exit 1, saw the guard pass the broken miniature.
+
+The test the two `gate` rows of the third table name was called
+`check_runs_its_six_members_in_order` when they ran; it took its present
+name when `check` grew to eight members, with the same assertion.
 
 Eight rows of the earlier tables are not run again: the code they changed
 is rewritten, and the row that makes the same change to the new code stands
@@ -209,20 +223,30 @@ After touching the code a row names, from the top level of the repository:
 run=by-hand-$(date +%s%N)
 devbox run -- task -x sandbox:run -- mkdir "$run" &&
 devbox run -- task -x sandbox:run -- cp -R "$PWD/Cargo.toml" \
-  "$PWD/Cargo.lock" "$PWD/Taskfile.yml" "$PWD/xtask" "$PWD/.github" "$run/"
+  "$PWD/Cargo.lock" "$PWD/Taskfile.yml" "$PWD/xtask" "$PWD/.github" "$run/" &&
+devbox run -- task -x sandbox:run -- perl -0pi -e \
+  's/members = \[[^]]*\]/members = ["xtask"]/' "$run/Cargo.toml"
 # Make the change the row describes under target/sandbox/scratch/$run, then:
 devbox run -- task -x sandbox:run -- \
   cargo test --manifest-path "$run/Cargo.toml" -p xtask <name of the test>
 ```
 
 The sandbox runs each command from its scratch, with `HOME` and `TMPDIR`
-inside it, and cargo builds under the copy. The copy is made inside the
+inside it, and cargo builds under the copy. The copy's workspace holds
+`xtask` alone: the contract crate needs `serde`, which the scratch's empty
+cargo home cannot fetch, and no row reads it. The copy is made inside the
 sandbox, into a directory its `mkdir` has just created: after a run the
 scratch holds what the command left, and a copy or an edit from outside
 into a directory a command ran in follows the symbolic links it planted,
 to the home or the repository. `mkdir` fails on a name that exists, a
 planted link included, and stops the recipe. One directory per row: never
 edit a copy a mutant has run in.
+
+`task` passes the words after `--` on with each run of white space
+inside an argument collapsed to one space: an edit that relies on
+indentation writes it as a count (`/^ {4}runs-on/`, `" " x 4`), or it
+changes nothing and the test stays green for that reason alone. Compare
+the copy with the original before running the test.
 
 See the test fail on its own assertion, not on a compile error. Nothing is
 restored afterwards: the copy is thrown away with `target/`, and the real
@@ -870,8 +894,8 @@ test: write the test, then run the row again.
 | deny-list | `denylist.rs`: ambiguous trailing comment accepted as part of the entry | `a_trailing_comment_is_refused_without_printing_the_entry` |
 | deny-list | `denylist.rs`: file names not scanned | `an_entry_in_a_file_name_is_reported` (+3 more) |
 | deny-list | `denylist.rs`: texts about to be posted not scanned | `an_entry_in_a_text_about_to_be_posted_is_reported` (+1 more) |
-| gate | `Taskfile.yml`: one member removed from `check` | `check_runs_its_six_members_in_order` (+2 more) |
-| gate | `Taskfile.yml`: two members of `check` swapped | `check_runs_its_six_members_in_order` (+2 more) |
+| gate | `Taskfile.yml`: one member removed from `check` | `check_runs_its_members_in_order` (+2 more) |
+| gate | `Taskfile.yml`: two members of `check` swapped | `check_runs_its_members_in_order` (+2 more) |
 | gate | `ci.yml`: the gate run outside devbox | `ci_runs_the_gate_through_devbox` (+1 more) |
 | loader | `git.rs`: merge-conflict de-duplication removed (the reviewer's surviving mutation) | `a_path_in_a_merge_conflict_is_listed_once` |
 | loader | `git.rs`: submodule skip removed (the reviewer's surviving mutation) | `publish_check_notes_a_submodule_and_reads_the_rest` |
@@ -1009,3 +1033,74 @@ test: write the test, then run the row again.
 | publish-check | `cli.rs`: public rule on the commit message narrowed to P1 (the reviewer's surviving mutation) | `publish_check_applies_the_three_rules_and_the_deny_list_to_a_commit_message` |
 | publish-check | `cli.rs`: deny-list not applied to the commit message | `publish_check_applies_the_three_rules_and_the_deny_list_to_a_commit_message` |
 | publish-check | `cli.rs`: a submodule noted again for every commit that holds it | `publish_check_notes_a_submodule_and_reads_the_rest` |
+
+### The guards of the contract crate, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| D1 | `deps.rs`: a package measured and not listed no longer reported (D1 dropped) | `a_package_added_is_red` (+5 more) |
+| D1 | `deps.rs`: D1 judged for `linked` only: an unlisted `build` package passes | `a_line_removed_is_red` (+2 more) |
+| D2 | `deps.rs`: a listed line no longer looked for in the measure (D2 dropped) | `a_line_listed_and_not_measured_is_red` (+1 more) |
+| D3 | `deps.rs`: the licence no longer compared (D3 dropped) | `a_licence_changed_is_red` |
+| D5 | `deps.rs`: any identifier accepted as a licence: the list is no longer closed | `a_licence_outside_the_closed_list_is_red` |
+| D4 | `deps.rs`: the features no longer compared (D4 dropped) | `a_feature_added_is_red` |
+| D1 | `deps.rs`: a measured package matched by name alone: its context and target no longer compared | `a_package_moved_from_build_to_linked_is_red` |
+| D1 | `deps.rs`: the listing of the CI runner taken for every target | `a_dependency_for_one_phone_target_is_red_on_that_target_alone` (+1 more) |
+| D1 | `deps.rs`: the build set read from the listing of the runner target, not from `A(all)` | `a_dependency_a_macro_takes_on_one_build_platform_is_red_on_any_machine` |
+| D1 | `deps.rs`: listing B ignored: a package reached through a build edge only is not measured | `a_build_dependency_of_a_transitive_package_is_red` |
+| D7 | `deps.rs`: the features of the contract crate no longer judged | `a_feature_table_in_the_contract_crate_is_red` |
+| D7 | `deps.rs`: a development dependency looked for under a kind cargo never prints | `a_development_dependency_of_the_contract_crate_is_red` |
+| D7 | `deps.rs`: a build script looked for under a target kind cargo never prints | `a_build_script_of_the_contract_crate_is_red` |
+| D8 | `deps.rs`: `equipage-conformance` no longer recognised in the graph | `equipage_conformance_in_the_graph_is_red` |
+| D6 | `deps.rs`: every parenthesised path normalised to `(workspace)` | `a_path_outside_the_workspace_is_red_and_never_written` |
+| D6 | `deps.rs`: listings written while one still holds a path | `a_path_outside_the_workspace_is_red_and_never_written` |
+| deps exit 2 | `deps.rs`: a non-zero exit of `cargo` read as a success | `a_failing_cargo_is_exit_2_never_a_pass` |
+| deps exit 2 | `deps.rs`: an empty listing accepted as a listing of nothing | `a_malformed_line_or_listing_is_an_error` (+1 more) |
+| C1 | `contract_sources.rs`: `#![no_std]` no longer looked for | `c1_no_std_missing_is_red` (+1 more) |
+| C2 | `contract_sources.rs`: `std` no longer refused in the code | `c2_a_std_path_is_red` |
+| C2 | `contract_sources.rs`: line comments read as code | `c2_std_in_a_comment_or_a_literal_is_no_path` (+20 more) |
+| C3 | `contract_sources.rs`: `serde(other)`, `serde(default)` and `serde(flatten)` no longer refused | `c3_a_catch_all_serde_attribute_is_red` |
+| C3 | `contract_sources.rs`: only the first argument of a `serde` attribute read | `c3_a_catch_all_serde_attribute_is_red` |
+| C3 | `contract_sources.rs`: `non_exhaustive` and `Default` no longer refused | `c3_non_exhaustive_and_default_are_red` (+1 more) |
+| C4 | `contract_sources.rs`: `Destination` left out of the refused type names | `c4_a_type_named_destination_is_red` |
+| C4 | `contract_sources.rs`: `Endpoint` left out of the refused type names | `c4_a_type_named_endpoint_is_red` |
+| C5 | `contract_sources.rs`: host names no longer refused | `c5_a_host_name_is_red_in_any_case_and_inside_an_identifier` (+2 more) |
+| C5 | `contract_sources.rs`: an identifier no longer split where a lower-case letter meets an upper-case one | `c5_a_host_name_is_red_in_any_case_and_inside_an_identifier` (+2 more) |
+| C6 | `contract_sources.rs`: host words no longer refused | `c6_a_listed_host_word_is_red` (+1 more) |
+| C6 | `contract_sources.rs`: a host word matched as a substring, not bounded | `c6_a_listed_host_word_is_red` |
+| C7 | `contract_sources.rs`: "tamper-proof" no longer refused | `c7_tamper_proof_is_red` |
+| C7 | `contract_sources.rs`: "secure store" no longer refused | `c7_secure_store_is_red` |
+| C7 | `contract_sources.rs`: the two words of a wording joined only on one line | `c7_secure_store_is_red` |
+| gate | `Taskfile.yml`: `deps:check` removed from `check` | `check_runs_its_members_in_order` (+3 more) |
+| gate | `Taskfile.yml`: `contract:sources` removed from `check` | `check_runs_its_members_in_order` (+3 more) |
+| D7 | `deps.rs`: any name accepted as the direct dependency | `a_second_direct_dependency_of_the_contract_crate_is_red` |
+| D7 | `deps.rs`: the features asked of `serde` no longer compared | `the_direct_dependency_asked_for_another_feature_is_red` |
+| D7 | `deps.rs`: a `[features]` header no longer read from the manifest text | `an_empty_feature_table_in_the_contract_crate_is_red` (+1 more) |
+| D9 | `deps.rs`: a name measured twice with two different lines no longer reported | `one_name_measured_twice_in_one_context_is_red` |
+| C1 | `contract_sources.rs`: `#![no_std]` accepted anywhere in the text of `lib.rs` | `c1_no_std_inside_a_macro_or_after_an_item_is_inert_and_red` |
+| C8 | `contract_sources.rs`: `include!` no longer refused | `c8_include_is_red` (+1 more) |
+| C8 | `contract_sources.rs`: the `path` attribute no longer refused | `c8_a_path_attribute_is_red` |
+| C8 | `contract_sources.rs`: a `path` attribute inside `cfg_attr` missed | `c8_a_path_attribute_is_red` |
+| C8 | `contract_sources.rs`: a file under `src/` that is not a `.rs` file no longer refused | `c8_a_file_under_src_that_is_not_rust_is_red` |
+| C3 | `contract_sources.rs`: `IgnoredAny` left out of the refused identifiers | `c3_ignored_any_is_red` |
+| C5 | `contract_sources.rs`: the whole run no longer compared, its camel-case parts alone | `c5_a_host_name_in_mixed_case_is_red_as_a_whole_run` (+3 more) |
+| gate | `Taskfile.yml`: `deps:check` runs `true` instead of its guard | `the_gate_tasks_run_their_guards` (+1 more) |
+| gate | `Taskfile.yml`: `contract:sources` runs the guard `links` | `the_gate_tasks_run_their_guards` (+1 more) |
+| C1..C8 | `cli.rs`: the violations of `contract-sources` dropped before the report | `contract_sources_names_its_rule_and_exits_1_through_the_binary` |
+| C5 | `contract_sources.rs`: a host name reported once per word, not once per line | `c5_a_host_name_is_red_in_any_case_and_inside_an_identifier` |
+| C8 | `contract_sources.rs`: `include` refused only when `!` follows it: an alias passes | `c8_an_aliased_include_is_red` |
+| C8 | `contract_sources.rs`: a symbolic link read as the text of its target | `c8_a_symbolic_link_in_the_crate_is_red` |
+| gate | `Taskfile.yml`: `status: [true]` added to `check`: the whole gate is skipped | `the_gate_tasks_run_their_guards` |
+| gate | `ci.yml`: `continue-on-error: true` on the step that runs the gate | `ci_runs_the_gate_through_devbox` (+1 more) |
+| gate | `ci.yml`: `if: ${{ false }}` on the job `check` | `ci_runs_the_gate_through_devbox` (+1 more) |
+| D7 | `deps.rs`: a single-quoted table name no longer unquoted | `a_features_table_is_read_from_the_manifest_text_even_empty` |
+| D9 | `deps.rs`: one name of two versions on two targets no longer reported | `one_name_of_two_versions_on_two_targets_is_red` |
+| C5 | `contract_sources.rs`: only each part and the whole run compared, no join of parts | `c5_a_host_name_spread_over_camel_case_parts_is_red` (+1 more) |
+| gate | `ci.yml`: the step that runs the gate moved out of `check` into a job of its own | `ci_runs_the_gate_through_devbox` (+1 more) |
+| C6 | `contract_sources.rs`: every host word looked for in the line alone: no camel-case join compared | `c6_a_listed_host_word_is_red_in_any_case` |
+| C6 | `contract_sources.rs`: host words compared in the case they are listed in | `c6_a_listed_host_word_is_red_in_any_case` (+1 more) |
+| gate | `ci.yml`: `needs:` on the job `check`: a skipped prerequisite skips it | `ci_runs_the_gate_through_devbox` (+1 more) |
+| deps exit 2 | `deps.rs`: a second line for one package and context accepted | `two_lines_for_one_package_and_context_are_exit_2` |
+| json | `json.rs`: a member present twice read as its first value, no longer refused | `a_member_is_found_once_or_refused` |
+| json | `json.rs`: text after the value no longer refused | `text_outside_the_grammar_is_an_error` |
+| json | `json.rs`: a control character no longer ends the plain run of a string, so it is read into the string | `text_outside_the_grammar_is_an_error` |
