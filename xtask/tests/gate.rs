@@ -9,7 +9,7 @@ use std::fs;
 use std::path::Path;
 
 /// The members of the gate, in the order they run.
-const MEMBERS: [&str; 8] = [
+const MEMBERS: [&str; 9] = [
     "fmt:check",
     "lint",
     "test",
@@ -18,13 +18,14 @@ const MEMBERS: [&str; 8] = [
     "public:check",
     "deps:check",
     "contract:sources",
+    "contract:cross",
 ];
 
 /// What each member of the gate, and the internal task the guards share,
 /// holds besides its description: every line, indentation relative to the
 /// task. A member that runs something else, a `status:` that skips it, a
 /// precondition that stops it, all change these lines.
-const BODIES: [(&str, &[&str]); 10] = [
+const BODIES: [(&str, &[&str]); 11] = [
     (
         "check",
         &[
@@ -37,6 +38,7 @@ const BODIES: [(&str, &[&str]); 10] = [
             "  - task: public:check",
             "  - task: deps:check",
             "  - task: contract:sources",
+            "  - task: contract:cross",
         ],
     ),
     ("fmt:check", &["cmds:", "  - cargo fmt --all -- --check"]),
@@ -71,6 +73,14 @@ const BODIES: [(&str, &[&str]); 10] = [
             "cmds:",
             "  - task: guard",
             "    vars: { GUARD: contract-sources }",
+        ],
+    ),
+    (
+        "contract:cross",
+        &[
+            "cmds:",
+            "  - for: [aarch64-linux-android, aarch64-apple-ios]",
+            "    cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract",
         ],
     ),
     (
@@ -392,6 +402,22 @@ fn the_reader_sees_a_gate_task_that_runs_something_else() {
             "        vars: { GUARD: links }\n",
         ),
         ("  deps:check:\n", "  deps:check:\n    status: [true]\n"),
+        (
+            "      - for: [aarch64-linux-android, aarch64-apple-ios]\n",
+            "      - for: [aarch64-linux-android]\n",
+        ),
+        (
+            "      - for: [aarch64-linux-android, aarch64-apple-ios]\n",
+            "      - for: [aarch64-apple-ios]\n",
+        ),
+        (
+            "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract\n",
+            "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract || true\n",
+        ),
+        (
+            "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract\n",
+            "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract\n        ignore_error: true\n",
+        ),
         (
             "      - '{{.XTASK}} {{.GUARD}}{{if .UNTRACKED}} --untracked{{end}}'\n",
             "      - 'true'\n",

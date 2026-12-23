@@ -127,8 +127,8 @@ devbox run -- task check > "$log" 2>&1; echo "exit=$?"
   directly, `devbox run -- cargo run -q -p xtask -- <guard>`, shows its own
   code ([the guards](../workflow/public-repository.md#the-three-guards)).
 - **`task check` is an aggregate**: formatting, lints, tests, tree guard,
-  links, public rule, contract crate set and sources. Some members prove
-  nothing of the others. [Taskfile.yml](../../../Taskfile.yml) is its
+  links, public rule, contract crate set, sources, phone builds. One member
+  proves nothing of another. [Taskfile.yml](../../../Taskfile.yml) is its
   definition: read it, do not recall it.
 - **The guards read the files git tracks.** A file not yet added is invisible
   to them: `devbox run -- task check UNTRACKED=1` includes it. The variable

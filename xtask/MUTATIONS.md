@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 830 rows, each a mutation seen red, in four tables.
+It is a list of 834 rows, each a mutation seen red, in five tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -50,6 +50,12 @@ It is a list of 830 rows, each a mutation seen red, in four tables.
   `--test deps`, `--test gate` or `--test cli`, and its "+N more" counts
   within that target. A row of `deps` whose named test went red on `red`, the helper
   that asserts exit 1, saw the guard pass the broken miniature.
+- The fifth holds the 4 rows of `contract:cross`, the build of the contract
+  crate for the two phone targets: its task in `Taskfile.yml`. They ran as
+  the fourth did, each inside `task -x sandbox:run`, one copy per row and an
+  unmutated copy whose `--test contract_cross` and `--test gate` passed.
+  Each mutation ran both targets, so it has one row for each; the three
+  tests of `contract_cross.rs` each failed under at least one row.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -245,7 +251,9 @@ edit a copy a mutant has run in.
 `task` passes the words after `--` on with each run of white space
 inside an argument collapsed to one space: an edit that relies on
 indentation writes it as a count (`/^ {4}runs-on/`, `" " x 4`), or it
-changes nothing and the test stays green for that reason alone. Compare
+changes nothing and the test stays green for that reason alone. A `$`
+in an argument is expanded by a shell on the way: `$1` in a replacement
+arrives empty, so a capture is kept with a lookbehind instead. Compare
 the copy with the original before running the test.
 
 See the test fail on its own assertion, not on a compile error. Nothing is
@@ -1104,3 +1112,12 @@ test: write the test, then run the row again.
 | json | `json.rs`: a member present twice read as its first value, no longer refused | `a_member_is_found_once_or_refused` |
 | json | `json.rs`: text after the value no longer refused | `text_outside_the_grammar_is_an_error` |
 | json | `json.rs`: a control character no longer ends the plain run of a string, so it is read into the string | `text_outside_the_grammar_is_an_error` |
+
+### The build of the contract crate for the phone targets, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| cross | `Taskfile.yml`: `aarch64-apple-ios` dropped from the list of `contract:cross` | `a_miniature_refused_for_ios_only_is_red` (+1 more) |
+| gate | `Taskfile.yml`: `aarch64-apple-ios` dropped from the list of `contract:cross` | `the_gate_tasks_run_their_guards` (+1 more) |
+| cross | `Taskfile.yml`: `ignore_error: true` on the build of `contract:cross`: its exit status ignored | `a_miniature_refused_for_android_only_is_red` (+1 more) |
+| gate | `Taskfile.yml`: `ignore_error: true` on the build of `contract:cross`: its exit status ignored | `the_gate_tasks_run_their_guards` |

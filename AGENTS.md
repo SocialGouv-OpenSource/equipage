@@ -24,8 +24,9 @@ start. **The owner** is the person who owns this repository and arbitrates.
   machine's, 2.43 or later: commit signing depends on the machine's own
   signing setup.
 - `task check` is the gate, and CI runs that same command: format, lints,
-  tests, tree guard, links, public rule, contract crate guards. Run it
-  whole before a push, unpiped, and read its exit code: non-zero is a failure
+  tests, tree guard, links, public rule, contract crate guards and phone
+  builds. Run it whole before a push, unpiped, and read its exit code:
+  non-zero is a failure
   ([the gate](docs/agents/testing/testing.md#run-the-command-of-the-gate)).
 - `task publish:check` is owed locally before every push and before any text
   is posted to the forge. It never passes without the private deny-list,

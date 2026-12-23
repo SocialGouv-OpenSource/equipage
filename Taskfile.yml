@@ -26,7 +26,7 @@ tasks:
       - '{{.TASK_EXE}} --list'
 
   check:
-    desc: 'The gate, pass or fail, in sequence: formatting, lints, tests, agent-rules tree, links, public-repository rule, dependency set and sources of the contract crate'
+    desc: 'The gate, pass or fail, in sequence: formatting, lints, tests, agent-rules tree, links, public-repository rule, dependency set and sources of the contract crate, its build for the phone targets'
     cmds:
       - task: fmt:check
       - task: lint
@@ -36,6 +36,7 @@ tasks:
       - task: public:check
       - task: deps:check
       - task: contract:sources
+      - task: contract:cross
 
   fmt:
     desc: Format the Rust sources of the workspace
@@ -90,6 +91,12 @@ tasks:
     cmds:
       - task: guard
         vars: { GUARD: contract-sources }
+
+  contract:cross:
+    desc: 'Build the contract crate for each phone target of the list, with the standard library the devbox toolchain carries for it; the first build that fails stops the task'
+    cmds:
+      - for: [aarch64-linux-android, aarch64-apple-ios]
+        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract
 
   publish:check:
     desc: 'Check every commit a push would publish against the public rule and the private deny-list; optional DENYLIST=<path>, TEXT=<file> for a text about to be posted'
