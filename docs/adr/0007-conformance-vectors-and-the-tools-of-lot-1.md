@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets".
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -109,7 +109,8 @@ Each line below names the ticket that measures it.
   `aarch64-linux-android` and `aarch64-apple-ios`: #44.
 - What the Wycheproof and ACVP files of 0002 rule 9.1 hold today: their
   licences, the hosts their text cites, the cases outside pure mode or with
-  a non-empty context, their counts: #55, step 1.
+  a non-empty context, their counts: read by #55, step 1, whose report is
+  on the ticket.
 - The wall time of each new member of the gate, cold and warm, on the CI
   runner: #41 for the unit costs; #53, #54 and #55 for what each adds.
 
@@ -669,6 +670,13 @@ it, and no ticket that uses OpenSSL starts before #41 lands.
    converted is `unjudged`, with its reason in the reviewed mapping and a
    pinned count. The conversion from R and S to DER is part of the oracle:
    the pull request says that agreement holds on converted input.
+
+   *Amended on 2026-12-23 by the owner's answer E2, recorded under "What
+   stays open":* the mapping of 0002 rule 9.4 sets two classes of ACVP
+   cases aside before any signature is declared, so rule 3 does not apply
+   to them: a case of another parameter set than ML-DSA-87, and a case that
+   gives no message. Each is `unjudged` with that reason and a pinned
+   count, beside the two reasons above.
 6. **Isolation.** Every subprocess MUST start with fixed arguments, no
    shell, standard input closed, and an environment that holds only a
    scratch home, a scratch temporary directory and an empty OpenSSL
@@ -869,6 +877,11 @@ it, and no ticket that uses OpenSSL starts before #41 lands.
    131 072 bytes that record 0002 sets. A ticket that passes 8 MB stops on
    a gate with its numbers. The budget bounds storage, not time.
 
+   *Amended on 2026-12-23 by the owner's answer E1, recorded under "What
+   stays open":* #55, which copies 6 133 100 bytes of corpora, states the
+   weight of the whole tree against 8 MB as well, and so does every later
+   pull request that adds to `conformance/`.
+
 ## Annex
 
 [The traceability annex](0007-annex-traceability.md) gives one line per
@@ -950,11 +963,35 @@ decision 11, and 0001 rule 1.4, which points to the cells C1 empties. The
 operations, bindings, matrix and runner clause this record gained by these
 answers amend its own section 3, as its status line says.
 
-*These block a start.*
-
-| Point | Question | Who answers | Until then |
-| --- | --- | --- | --- |
-| E1 | Whether the Wycheproof and ACVP files are copied unchanged into this MIT tree, with their licence files and the hosts their text cites entering the allow-list as reviewed entries | The owner, on the report of step 1 of #55 | No foreign file is committed; step 1 reads them in a scratch and reports |
+**E1 and E2 are answered.** The owner answered them on 2026-12-23, on the
+report of step 1 of #55, each on its recommended option. E1: the files are
+copied unchanged at a pinned upstream commit, each with its source record
+(upstream repository, commit, path, SHA-384, licence). From Wycheproof come
+the two files of 0002 rule 9.1 and the repository's `LICENSE` (Apache-2.0).
+From ACVP-Server come `prompt.json` and `expectedResults.json` of
+`ML-DSA-sigVer-FIPS204`, with the whole "License" section of its README
+copied verbatim, so that the NIST notice stays intact as it asks, since
+that repository has no licence file; its source record gives the digests
+of the README and of the copied section. The other three files of that directory are not copied: `internalProjection.json`
+holds private keys the verifier never needs, and `registration.json` and
+`validation.json` hold no case. The two hosts the copied text cites,
+`eprint.iacr.org` in the ML-DSA file and `www.apache.org` in Wycheproof's
+licence, enter the allow-list of the public guard as exact entries,
+reviewed in the pull request that copies them. The copied files weigh
+6 133 100 bytes, the NIST notice apart, of the 8 MB of `conformance/`
+(section 6): the pull request that copies them, and every later one that
+adds to that tree, states the weight of the whole tree against that bound.
+E2: the principle of 0002 rule 9.4 extends to the ACVP file, as the
+sentence that rule receives says. ACVP thereby keeps one ML-DSA-87 case
+with its file result, a negative, and has 44 signatures made outside pure
+mode or with a context refused, nine of them valid in their own mode. Its
+15 `externalMu` cases, which give no message, and its 120 cases of
+ML-DSA-44 and ML-DSA-65, which this format never verifies, are `unjudged`,
+each count pinned in the mapping and set aside before any signature is
+declared; the owner answered the second class on the same day. The
+answers amend section 4 rule 5, section 6 rule 9 and one Verification row
+of this record, and 0002 rules 9.1 and 9.4 and its row "Independent
+vectors", as each status line says.
 
 *These block a freeze or the close of the lot.*
 
@@ -963,7 +1000,6 @@ answers amend its own section 3, as its status line says.
 | A5 | In which crate the runtime `Endpoint` and its constructor live: `equipage-core` beside `Destination` and `admit()` (one sentence in 0003 rule 19 on what "type of the contract" covers, and 0001 rule 1.2 read as covering wire forms), or `equipage-contract` (the core row of 0001 section 6 changes, and the source guard of #43 is amended in lot 2) | The owner | Lot 1 writes wire types either way; #50 and #51 cannot freeze; the first ticket of lot 2 does not start |
 | B1 | Which code answers each refusal the records leave unnamed: the usage refusal; the key-binding mismatch of 0004 rule 6; an invalid organisation identifier at the state layer; a missing or non-string header member; a signature of another length; a malformed bundle `root`; an unknown major of the view; a generation file over its bound. Each answer adds a row to the code table of the record that owns the guard | The owner | The four code entries without a name wait; the vectors of these refusals are `blocked`; #47, #52, #56 and #60 cannot freeze; the three code counts are recomputed after the answer |
 | B2 | The names of the detail vocabularies: rule names under `profile_invalid` and `envelope_invalid`, bounds under `signer_table_invalid`, document kinds, `reports[].kind` | The owner, name by name | Every unconfirmed name is `provisional`; #47 and every `detail` expectation cannot freeze |
-| E2 | How the ACVP cases outside pure mode or with a non-empty context are mapped: by the principle of 0002 rule 9.4 (run as this format verifies, expected refused), which extends that rule to the ACVP file, or left out | The owner, if step 1 of #55 shows such cases | The mapping of #55 cannot freeze |
 | E3 | When the `url` crate and Node's `URL` are checked against the endpoint positives: in lots 4 and 5 with the parser each client ships, or in lot 1 | The owner | Lot 1 fixes the expected strings; the row "One constructor" of record 0003 cannot close at #62 |
 | W1 | Whether vectors entered and not seen red are debt of lot 1, or an obligation of lot 2's definition of done ("every lot 1 vector seen red on its entry", with the count pinned by layer) | The owner | The [debt balance](../agents/workflow/debt-balance.md) of #62 is not written |
 
@@ -1028,7 +1064,10 @@ Commands are run unpiped and their exit code read at once
 | A contract is `frozen` only when nothing of it is open (section 6) | The state each row of `registry/contracts.json` computes (#48) | Computed `frozen` with, in turn and alone: an `x-provisional` property, a blocked vector, an unconfirmed code, an `open` cell, a schema it names that does not exist; a reduction that names nothing open |
 | Green means every assigned vector ran (section 3, rule 8) | The seven clauses in `conformance/README.md`; `bindings.json` in its format (#45) | Not witnessed in lot 1: no runner drives a core. Lot 2 owes a runner that skips an assigned vector, or counts a double, seen red |
 | No mutation writes outside its scratch (section 6) | `sandbox:run` checks its mounts, descriptors and filter at each start (#41) | On decoys alone, each in turn: the self-check removed; the decoy left writable; a writable mount added beside the scratch; a caller's descriptor on a decoy file handed to the command as its standard output; no test and no mutation attempts a write to the real home |
-| The gate stays within its budgets (section 6, rules 8 and 9) | The cold and warm wall time each of #53, #54 and #55 states; the weight of `conformance/` #54 states | No test: a measure over a budget stops its ticket on a gate |
+| The gate stays within its budgets (section 6, rules 8 and 9) | The cold and warm wall time each of #53, #54 and #55 states; the weight of `conformance/` that #54, #55 and every later addition state | No test: a measure over a budget stops its ticket on a gate |
+
+*Amended on 2026-12-23 by the owner's answer E1: the row "The gate stays
+within its budgets".*
 
 Nothing of this record runs against a real host or a real profile: the live
 layer is not concerned ([two layers](../agents/testing/testing.md#two-layers)).
