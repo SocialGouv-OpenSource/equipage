@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Proposed (awaiting the owner's acceptance) — 2026-12-22
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of

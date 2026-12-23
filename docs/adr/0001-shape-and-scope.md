@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Proposed (awaiting the owner's acceptance) — 2026-12-22
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are

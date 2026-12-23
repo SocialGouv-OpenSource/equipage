@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Proposed (awaiting the owner's acceptance) — 2026-12-22
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the

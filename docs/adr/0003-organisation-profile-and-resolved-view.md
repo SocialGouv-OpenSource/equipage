@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Proposed (awaiting the owner's acceptance) — 2026-12-22
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort

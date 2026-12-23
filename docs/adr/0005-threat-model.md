@@ -1,6 +1,6 @@
 # 0005 — Threat model
 
-Status: Proposed (awaiting the owner's acceptance) — 2026-12-22
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
 
 This record says who may attack Equipage, what each attacker can do, which
 guard answers, and what no guard answers. MUST and MUST NOT are used as in
