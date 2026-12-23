@@ -183,7 +183,7 @@ explicit go for it.
 | Ruleset | Covers | Refuses |
 | --- | --- | --- |
 | `require-signed-commits` | every branch | a push that brings a commit without a verified signature, under a signed head too |
-| `default` | `main` | its deletion; an update that is not a fast-forward; a head commit without the `check` of the forge's own CI |
+| `default` | `main` | its deletion; an update that is not a fast-forward; a merge commit; a head commit without the `check` of the forge's own CI |
 
 - The required check carries the name of the job of
   [the CI workflow](../../../.github/workflows/ci.yml): the job and the rule
@@ -201,9 +201,9 @@ explicit go for it.
 Each refusal above, and the accepted fast-forward, was read on the forge on
 2026-12-22, on probe branches:
 [what was tried and what the forge answered](https://github.com/SocialGouv-OpenSource/equipage/issues/24).
-Not probed: a red or running check, a check of that name from another
-source. On `main` itself the rules are read back, not their refusals: the
-first landing is the first proof there.
+Not probed: a merge commit, a red or running check, a check of that name
+from another source. On `main` itself the rules are read back, and the
+fast-forward of the first landings was accepted; no refusal was tried there.
 
 ### Why the forge's buttons are not used
 
@@ -227,11 +227,11 @@ Each of them breaks the check of [Before any push](#before-any-push) on
 used either.
 
 The forge refuses all three today. Squash and merge commit are refused by
-a repository setting. No rule names a merge method or a linear history,
+a repository setting; `default` requires a linear history too, which
+refuses a merge commit whatever the setting becomes. No rule names squash,
 and what the signature rule answers to a commit the forge signs itself was
 not probed. Rebase stays enabled, the forge keeps one method, and the
 signature rule refuses it: "Rebase merges cannot be automatically signed".
-The reasons above hold whatever the settings become.
 
 ## After landing
 
