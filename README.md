@@ -7,9 +7,9 @@ contracts.
 
 ## Status
 
-Bootstrap. The repository holds its rules and the guards that enforce them,
-nothing else: no contract and no product code yet. The decision records come
-next.
+Bootstrap. The repository holds its rules, the guards that enforce them and
+its [decision records](docs/adr/README.md): no contract and no product code
+yet.
 
 ## The family
 
