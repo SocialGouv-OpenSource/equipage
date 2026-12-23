@@ -37,14 +37,16 @@ require:
 
 - the byte budgets (6400 for AGENTS.md, 1536 for CLAUDE.md, 2560 per index,
   12288 per page) and nothing but markdown in this tree;
-- a bare `@AGENTS.md` line in CLAUDE.md;
+- a bare `@AGENTS.md` line in CLAUDE.md, outside code, comments, raw HTML
+  and link definitions;
 - a link to every page from the index of its own directory, one a reader
   sees: outside code and raw HTML, its text holding a letter or a digit;
 - no symbolic link;
 - the three roots present;
-- no other `@path` import in AGENTS.md or CLAUDE.md outside code and HTML
-  comments: an import loads a whole file past the budgets. A fence opened in
-  a list item or a block quote and never closed reads as code to the end of
-  the file, so an import written after it is not seen.
+- no other `@path` import in AGENTS.md or CLAUDE.md outside fenced code,
+  code spans and HTML comments: an import loads a whole file past the
+  budgets. A fence or a comment left open in a list item or a block quote
+  ends with it: an import after it is seen. After such a fence, nothing a
+  rule requires counts.
 
 Raising a budget is a reviewed edit of the guard, never a way around it.

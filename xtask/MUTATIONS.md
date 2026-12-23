@@ -9,31 +9,42 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 458 mutations seen red, in three tables.
+It is a list of 657 rows, each a mutation seen red, in two tables.
 
-- The first holds the 166 rows of the board check, run on the sources as
-  they stand: `board.rs`, its command in `cli.rs`, its task in
-  `Taskfile.yml`.
-- The second holds the 107 rows run on the sources before the board check:
-  the rows that change the code edited last before it, run again, and the
-  rows written with that edit. Their "+N more" counts among the 265 tests
-  of that state: the 59 tests of the board check are not in it.
-- The third holds the 185 rows run on an earlier state of the sources. The
-  code they change has not been edited since. Their "+N more" counts among
-  the 250 tests of that state: the 74 tests added since are not in it.
+- The first holds the 166 rows of the board check: `board.rs`, its
+  command in `cli.rs`, its task in `Taskfile.yml`. They were run before the
+  guards of the agent tree, of links and of the public-repository rule were
+  rewritten, which edits no line a row of this table changes. Their "+N more"
+  counts among the 324 tests of that state.
+- The second holds the 491 rows run on the sources as they stand:
+  every other row of the earlier tables, run again, and the rows written with
+  the rewrite. A mutation that turns red the tests of several rules has one
+  row for each rule. Their "+N more" counts among the 428 tests of the
+  crate, or the 434 it holds now for the eight rows of the last fix to P1
+  and P3.
 
-No row describes code that has changed since the row was run: the board
-check adds a command to `cli.rs` and a task to `Taskfile.yml`, and edits no
-line a row of the other two tables changes. Most rows change the production
-code under `src/`; the rows of the rule `allow-list` that name
-`public-hosts.txt` change the shipped allow-list, and the rows of the rules
-`gate` and `board task` change `Taskfile.yml` or the CI workflow, which
-`tests/gate.rs` and `tests/board.rs` read. No row changes a test.
+Eight rows of the earlier tables are not run again: the code they changed
+is rewritten, and the row that makes the same change to the new code stands
+in the second table.
+
+- `public.rs`: two slashes in running text judged whatever follows them (the reviewed defect); its row now: "two slashes in running text judged whatever follows them".
+- `public.rs`: a quotation mark ends the authority before `@` is looked for (the reviewed defect); its row now: "a quotation mark ends the authority before `@` is looked for".
+- `agents_tree.rs`: code spans no longer masked; its row now: "code spans kept in what every reading shows as prose".
+- `markdown.rs`: a fence opens at any indentation (the reviewed defect); its row now: "a fence, a comment or a list item opens at any indentation".
+- `markdown.rs`: headings inside fenced blocks become anchors; its row now: "fence handling dropped (no line opens a fence)".
+- `markdown.rs`: fence on the first line of a list item missed; its row now: "what follows a list marker on its line read as text: a fence there is missed".
+- `markdown.rs`: fence inside a block quote missed; its row now: "what follows a quote marker that opens a block quote read as text: a fence there is missed".
+- `markdown.rs`: a backtick opens a code span in an indented code block (the reviewed defect); its row now: "an indented code block read as inline markup: a backtick opens a code span in it, a tag declares an anchor".
+
+No row describes code that has changed since the row was run. Most rows
+change the production code under `src/`; the rows of the rule `allow-list`
+that name `public-hosts.txt` change the shipped allow-list, and the rows of
+the rules `gate` and `board task` change `Taskfile.yml` or the CI workflow,
+which `tests/gate.rs` and `tests/board.rs` read. No row changes a test.
 
 It is not a coverage claim. A change that is not in the table may leave
-every test green. These did and stay unguarded, the first on the sources as
-they stand, the next three on the sources before the board check, the
-others on the earlier state:
+every test green. These did and stay unguarded, the first on the sources
+before the rewrite, the others on the sources as they stand:
 
 - `cli.rs`: `board-sync` left out of the usage text.
 - `git.rs`: the push remote of the first branch listed, not of the branch itself.
@@ -44,19 +55,18 @@ others on the earlier state:
 - `denylist.rs`: one character removed from the hyphen-like list.
 - `markdown.rs`: one tag removed from the block-level list.
 - `markdown.rs`: an ordered list marker of any length.
-- `markdown.rs`: a tab always worth four columns.
 - `tree.rs`: UTF-16 recognised from half of the units instead of a quarter.
 - `tree.rs`: UTF-16 recognised when one parity merely outnumbers the other.
 
-Of the 324 tests of the crate, 301 failed under at least one row, as its
+Of the 434 tests of the crate, 412 failed under at least one row, as its
 named test or among its "+N more". The campaign says nothing of the other
-23, which no row turned red:
+22, which no row turned red:
 
 - `a_blob_header_must_answer_the_request`
 - `a_clean_report_prints_nothing_on_standard_output_and_exits_0`
 - `a_clean_tree_and_clean_texts_pass`
-- `a_footnote_definition_is_not_a_link`
 - `a_link_in_prose_is_found_with_its_line`
+- `a_link_inside_an_html_comment_is_ignored`
 - `a_malformed_allow_list_entry_is_an_error_naming_its_line`
 - `a_truncated_or_malformed_listing_is_an_error`
 - `a_violation_prints_path_line_rule_and_detail`
@@ -64,7 +74,6 @@ named test or among its "+N more". The campaign says nothing of the other
 - `allow_list_comments_and_blank_lines_are_not_entries`
 - `brackets_followed_by_parentheses_are_not_always_a_link`
 - `bytes_that_are_not_utf8_are_read_around`
-- `destinations_accept_titles_angle_brackets_and_nested_parentheses`
 - `each_guard_parses_with_and_without_untracked`
 - `help_prints_the_usage_and_exits_0`
 - `index_records_keep_paths_with_spaces_tabs_and_newlines`
@@ -107,6 +116,11 @@ what the check does with an answer, not what the forge answers.
   starts an assert macro. A compile error, an `expect` or an `unwrap` that
   panics, or another test failing alone does not make a row.
 - "+N more" counts the other tests the same mutation turned red.
+- A suite that runs past four minutes, as the long-line test of P1 does
+  under a mutation that makes a reader scan again from each character, is
+  stopped and run again without that test, which then counts as failed on
+  its time bound. No row names that test on this ground: its rows saw it
+  fail on its own assertion.
 - No command of this repository reruns the campaign: the script that drove
   it is not part of the tree. A row is redone by hand, as below.
 
@@ -132,7 +146,7 @@ test: write the test, then run the row again.
 
 ## The table
 
-### The board check, run on the sources as they stand
+### The board check, run before the rewrite of the guards
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |
@@ -303,56 +317,277 @@ test: write the test, then run the row again.
 | board task | `Taskfile.yml`: the task never applies | `the_task_adds_apply_only_for_apply_1_on_its_command_line` |
 | board task | `Taskfile.yml`: `board:epics:sync` made a member of `check` | `the_task_is_not_a_member_of_the_gate` (+3 more) |
 
-### Run on the sources before the board check
+### Run on the sources as they stand
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |
-| P1 | `public.rs`: two slashes in running text judged whatever follows them (the reviewed defect) | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
-| P1 | `public.rs`: two slashes in running text never judged | `p1_a_scheme_relative_url_is_judged_after_an_opening` (+1 more) |
-| P1 | `public.rs`: after an opening, `//` judged only before an address | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
-| P1 | `public.rs`: scheme-relative `//host` never judged | `p1_a_scheme_relative_url_is_judged_after_an_opening` (+1 more) |
-| P1 | `public.rs`: `//` judged wherever it stands | `p1_a_scheme_relative_url_is_judged_after_an_opening` (+13 more) |
-| P1 | `public.rs`: in running text, any text after the colon read as a port | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
-| P1 | `public.rs`: in running text, a colon without a port accepted | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
+| A1 | `agents_tree.rs`: budget comparison off by one (`> limit + 1`) | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` (+4 more) |
+| A1 | `agents_tree.rs`: budget comparison `>` flipped to `>=` | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` (+4 more) |
+| A1 | `agents_tree.rs`: AGENTS.md budget raised by one byte | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` |
+| A1 | `agents_tree.rs`: CLAUDE.md budget raised by one byte | `a1_claude_md_at_its_budget_passes_and_one_byte_over_is_reported` |
+| A1 | `agents_tree.rs`: index budget raised by one byte | `a1_an_index_at_its_budget_passes_and_one_byte_over_is_reported` (+1 more) |
+| A1 | `agents_tree.rs`: page budget raised by one byte | `a1_a_page_at_its_budget_passes_and_one_byte_over_is_reported` |
+| A1 | `agents_tree.rs`: an index gets the page budget | `a1_an_index_at_its_budget_passes_and_one_byte_over_is_reported` (+1 more) |
+| A1 | `agents_tree.rs`: any file type under docs/agents accepted as a page | `a1_a_file_that_is_not_markdown_under_docs_agents_is_reported` |
+| A1 | `agents_tree.rs`: directory test turned into a prefix test (`docs/agents-archive` governed) | `a1_budgets_do_not_reach_outside_the_tree` |
+| A1 | `agents_tree.rs`: budget check skipped | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` (+5 more) |
+| A2 | `markdown.rs`: a closing fence read behind any indentation and any number of quote markers, in both readings (the reviewed defect) | `a2_an_import_line_in_a_raw_html_block_is_reported` (+7 more) |
+| A2 | `markdown.rs`: what every reading shows as prose taken from the container reading alone | `a2_an_import_line_one_reading_alone_shows_is_reported` (+1 more) |
+| A2 | `markdown.rs`: what every reading shows as prose taken from the marker reading alone | `a2_an_import_line_one_reading_alone_shows_is_reported` (+1 more) |
+| A2 | `markdown.rs`: code spans kept in what every reading shows as prose | `a2_an_import_inside_a_code_span_is_reported` |
+| A2 | `markdown.rs`: the lines of a raw HTML block kept in what every reading shows as prose (the reviewed defect) | `a2_an_import_line_in_a_raw_html_block_is_reported` (+3 more) |
+| A2 | `agents_tree.rs`: the import line looked for in what any reading shows as prose | `a2_an_import_line_one_reading_alone_shows_is_reported` (+5 more) |
+| A2 | `markdown.rs`: fence handling dropped (no line opens a fence) | `a2_an_import_inside_a_fenced_code_block_is_reported` (+38 more) |
+| A2 | `agents_tree.rs`: masking of code and comments dropped | `a2_an_import_inside_a_fenced_code_block_is_reported` (+8 more) |
+| A2 | `agents_tree.rs`: exact line match turned into a substring test | `a2_an_import_that_is_not_the_whole_line_is_reported` |
+| A2 | `agents_tree.rs`: import check skipped | `a2_a_claude_md_without_the_import_is_reported` (+10 more) |
+| A2 | `markdown.rs`: a line between angle brackets opens a raw HTML block whatever it holds, and a `>` in an attribute value ends its tag (the reviewed defect) | `a2_an_import_line_under_a_line_that_resembles_a_tag_is_accepted` (+5 more) |
+| A2 | `markdown.rs`: the lines of a block of raw text kept in what every reading shows as prose | `a2_an_import_line_in_a_block_of_raw_text_is_reported` (+1 more) |
+| A2 | `markdown.rs`: a reference definition kept in what every reading shows as prose (the reviewed defect) | `a2_an_import_line_that_a_definition_takes_is_reported` (+2 more) |
+| A2 | `markdown.rs`: the lines of a definition left in the text of their paragraph: in its heading, in its code spans (the reviewed defects) | `a2_an_import_line_that_a_definition_takes_is_reported` (+6 more) |
+| A2 | `agents_tree.rs`: the message of A2 names code blocks and comments alone (the reviewed defect) | `a2_the_message_names_what_the_import_line_stands_outside_of` |
+| A3 | `markdown.rs`: a link the container reading alone calls navigable counts | `a3_a_link_one_reading_alone_shows_does_not_count` (+1 more) |
+| A3 | `markdown.rs`: a link the marker reading alone shows keeps its navigability | `a3_a_link_one_reading_alone_shows_does_not_count` (+1 more) |
+| A3 | `markdown.rs`: a comment opened at the start of a line and never closed leaves the rest navigable | `a_link_in_indented_code_or_raw_html_is_checked_and_not_navigable` (+4 more) |
+| A3 | `markdown.rs`: indentation counted from the margin inside a list item | `a3_a_link_in_an_indented_code_block_does_not_count` (+8 more) |
+| A3 | `markdown.rs`: an indented line after a heading read as its continuation | `each_line_is_placed_in_its_containers` (+1 more) |
+| A3 | `markdown.rs`: a link in indented code or raw HTML navigable | `a3_a_link_in_an_indented_code_block_does_not_count` (+7 more) |
+| A3 | `markdown.rs`: raw HTML blocks not recognised | `a3_a_link_in_a_raw_html_block_does_not_count` (+21 more) |
+| A3 | `markdown.rs`: a raw HTML block no longer ends at a blank line | `a3_a_link_in_a_raw_html_block_does_not_count` (+6 more) |
+| A3 | `markdown.rs`: an inline tag alone on its line opens a block inside a paragraph | `a_link_in_indented_code_or_raw_html_is_checked_and_not_navigable` (+3 more) |
+| A3 | `markdown.rs`: indented code blocks not recognised | `a3_a_link_in_an_indented_code_block_does_not_count` (+7 more) |
+| A3 | `markdown.rs`: an indented line always code, even inside a paragraph | `each_line_is_placed_in_its_containers` (+1 more) |
+| A3 | `markdown.rs`: a link text judged on white space alone (the reviewed defect) | `a3_a_link_whose_text_shows_nothing_does_not_count` (+1 more) |
+| A3 | `markdown.rs`: a reference counts whatever its text shows | `a3_a_link_whose_text_shows_nothing_does_not_count` (+1 more) |
+| A3 | `agents_tree.rs`: a deeper index looked for in its parent's index, not in the root index (the reviewer's surviving mutation) | `a3_an_index_two_levels_deep_is_linked_from_the_root_index` (+1 more) |
+| A3 | `agents_tree.rs`: index check skipped | `a3_a_page_missing_from_the_index_of_its_directory_is_reported` (+17 more) |
+| A3 | `agents_tree.rs`: a link from the root index counts for any page | `a3_a_link_from_another_index_does_not_count` (+54 more) |
+| A3 | `agents_tree.rs`: images, empty texts and unused definitions count as links | `a3_a_link_nobody_can_follow_does_not_count` (+5 more) |
+| A3 | `agents_tree.rs`: root-relative links count | `a3_a_link_to_a_page_of_the_same_name_elsewhere_does_not_count` |
+| A3 | `agents_tree.rs`: sub-directory indexes no longer checked | `a3_a_sub_directory_index_missing_from_the_root_index_is_reported` (+1 more) |
+| A3 | `agents_tree.rs`: a page whose directory has no index passes | `a3_a_page_whose_directory_has_no_index_is_reported` |
+| A3 | `agents_tree.rs`: a link written as a directory counts | `a3_a_link_nobody_can_follow_does_not_count` |
+| A3 | `markdown.rs`: closing tag of a verbatim block matched with regard to case | `a3_a_link_in_a_raw_html_block_does_not_count` |
+| A3 | `markdown.rs`: the letters of a character reference read as link text | `a_link_text_shows_something_when_a_letter_or_a_digit_is_left` (+1 more) |
+| A3 | `markdown.rs`: a link in indented code or raw HTML navigable (the reviewed defect) | `a3_a_link_in_an_indented_code_block_does_not_count` (+7 more) |
+| A3 | `markdown.rs`: a line between angle brackets opens a raw HTML block whatever it holds, and a `>` in an attribute value ends its tag (the reviewed defect) | `a3_a_link_under_a_tag_whose_attribute_holds_an_angle_bracket_does_not_count` (+5 more) |
+| A3 | `markdown.rs`: a definition read on any line of a paragraph (the reviewed defect) | `a3_a_definition_written_inside_a_paragraph_does_not_count` (+3 more) |
+| A3 | `markdown.rs`: an inline link read when its title or its closing parenthesis is missing (the reviewed defect) | `a3_a_link_that_does_not_close_does_not_count` (+2 more) |
+| A4 | `agents_tree.rs`: symlink check skipped | `a4_a_symbolic_link_at_agents_md_is_reported` (+4 more) |
+| A4 | `agents_tree.rs`: AGENTS.md no longer governed | `a4_a_symbolic_link_at_agents_md_is_reported` (+1 more) |
+| A4 | `agents_tree.rs`: CLAUDE.md no longer governed | `a4_a_symbolic_link_at_claude_md_is_reported` (+1 more) |
+| A4 | `agents_tree.rs`: docs/agents no longer governed | `a4_a_symbolic_link_among_the_pages_is_reported` (+6 more) |
+| A4 | `git.rs`: loader ignores git mode 120000 | `a_link_recorded_by_git_is_reported_by_a4_even_when_checked_out_as_a_file` |
+| A4 | `git.rs`: loader follows links instead of recording them | `an_untracked_link_is_reported_by_a4` (+1 more) |
+| A4 | `git.rs`: commit loader ignores git mode 120000 | `an_allow_list_that_is_a_link_is_an_error_in_the_working_tree_and_in_the_commit` |
+| A5 | `agents_tree.rs`: required-file check skipped | `a5_a_missing_agents_md_is_reported` (+2 more) |
+| A5 | `agents_tree.rs`: AGENTS.md no longer required | `a5_a_missing_agents_md_is_reported` |
+| A5 | `agents_tree.rs`: CLAUDE.md no longer required | `a5_a_missing_claude_md_is_reported` |
+| A5 | `agents_tree.rs`: root index no longer required | `a5_a_missing_root_index_is_reported` |
+| A6 | `markdown.rs`: what any reading shows as prose taken from the container reading alone | `a6_an_import_one_reading_alone_shows_is_reported` (+1 more) |
+| A6 | `markdown.rs`: what any reading shows as prose taken from the marker reading alone | `a6_an_import_one_reading_alone_shows_is_reported` (+4 more) |
+| A6 | `markdown.rs`: a fence left open runs to the end of the file, whatever its container | `a6_an_import_after_a_fence_left_open_in_a_list_item_is_reported` (+22 more) |
+| A6 | `markdown.rs`: a block quote goes on without its marker: a fence left open never ends with its block quote | `a6_an_import_after_a_fence_left_open_in_a_block_quote_is_reported` (+9 more) |
+| A6 | `markdown.rs`: a list item goes on whatever the indentation: a fence left open never ends with its list item | `a6_an_import_after_a_fence_left_open_in_a_list_item_is_reported` (+23 more) |
+| A6 | `markdown.rs`: a comment left open in a list item or a block quote runs to the next `-->` of the source (the reviewed defect) | `a6_an_import_after_a_container_ends_a_comment_or_a_quote_is_reported` (+1 more) |
+| A6 | `markdown.rs`: an ordered marker other than 1 opens a list item right under a line of a paragraph (the reviewed defect) | `a6_an_import_under_a_marker_that_opens_no_list_item_is_reported` (+4 more) |
+| A6 | `markdown.rs`: a fence, a comment or a list item opens two columns in at most | `a6_an_import_after_a_closed_fence_under_a_marker_that_opens_no_item_is_reported` (+1 more) |
+| A6 | `agents_tree.rs`: an import looked for in what every reading shows as prose | `a6_an_import_one_reading_alone_shows_is_reported` (+4 more) |
+| A6 | `markdown.rs`: a raw HTML block takes the lines that have left its containers (the reviewed defect) | `a_raw_html_block_ends_with_its_container` (+3 more) |
+| A6 | `agents_tree.rs`: imports searched in code and comments too | `a6_an_at_sign_that_imports_nothing_is_accepted` (+7 more) |
+| A6 | `agents_tree.rs`: A6 not checked (the reviewed defect) | `a6_an_import_besides_the_one_line_of_claude_md_is_reported_at_its_line` (+12 more) |
+| A6 | `agents_tree.rs`: AGENTS.md not checked for imports | `a6_any_import_in_agents_md_is_reported` (+10 more) |
+| A6 | `agents_tree.rs`: every `@AGENTS.md` line accepted, in both files | `a6_an_import_besides_the_one_line_of_claude_md_is_reported_at_its_line` (+1 more) |
+| A6 | `agents_tree.rs`: an e-mail address read as an import | `a6_an_at_sign_that_imports_nothing_is_accepted` |
+| A6 | `markdown.rs`: a line between angle brackets opens a raw HTML block whatever it holds, and a `>` in an attribute value ends its tag (the reviewed defect) | `a6_an_import_after_a_fence_under_a_line_that_resembles_a_tag_is_reported` (+5 more) |
+| A6 | `markdown.rs`: the comments written inside a raw HTML block not blanked (the reviewed defect) | `a6_an_import_in_a_comment_inside_a_raw_html_block_is_accepted` (+4 more) |
+| A6 | `markdown.rs`: what `script`, `style` or `textarea` opens read as HTML: its comments blanked, its tags read | `a6_an_import_in_a_comment_inside_a_raw_html_block_is_accepted` (+3 more) |
+| A6 | `markdown.rs`: the lines of a definition left in the text of their paragraph: in its heading, in its code spans (the reviewed defects) | `a6_an_import_after_a_definition_whose_title_holds_a_backtick_is_reported` (+6 more) |
+| L1 | `markdown.rs`: the links of the container reading alone | `l1_a_broken_link_one_reading_alone_shows_is_reported` (+2 more) |
+| L1 | `markdown.rs`: the links of the marker reading alone | `l1_a_broken_link_one_reading_alone_shows_is_reported` (+13 more) |
+| L1 | `markdown.rs`: fenced blocks no longer masked for link extraction | `a_link_inside_a_backtick_fence_is_ignored` (+31 more) |
+| L1 | `markdown.rs`: the line that leaves the container of a fence read as its last line of code | `l1_a_broken_link_after_a_fence_left_open_in_a_list_item_is_reported` (+15 more) |
+| L1 | `markdown.rs`: a comment that never closes hides the rest of the page | `a_comment_that_never_closes_hides_nothing` (+2 more) |
+| L1 | `markdown.rs`: HTML comment handling dropped | `l1_a_broken_link_inside_code_or_a_comment_is_ignored` (+3 more) |
+| L1 | `markdown.rs`: code spans no longer masked | `l1_a_broken_link_inside_code_or_a_comment_is_ignored` (+9 more) |
+| L1 | `markdown.rs`: a fence, a comment or a list item opens at any indentation | `a_fence_opens_only_at_an_indentation_of_three_or_less_in_its_container` (+7 more) |
+| L1 | `markdown.rs`: a definition searched at the start of the line, not of its content | `a_definition_in_a_list_item_or_a_block_quote_is_read` (+2 more) |
+| L1 | `markdown.rs`: reference definitions no longer checked | `l1_a_broken_reference_definition_is_reported_at_its_line` (+12 more) |
+| L1 | `markdown.rs`: a destination on the next line not read (the reviewed defect) | `a_definition_whose_destination_is_on_the_next_line_is_read` (+3 more) |
+| L1 | `markdown.rs`: a definition read at any indentation | `a_definition_in_a_list_item_or_a_block_quote_is_read` |
+| L1 | `markdown.rs`: an inline destination after a line break not read | `an_inline_destination_may_start_after_one_line_break` (+1 more) |
+| L1 | `markdown.rs`: `%2F` decoded to a separator (the reviewed defect) | `an_escaped_slash_separates_nothing` (+1 more) |
+| L1 | `links.rs`: the content of a symbolic link read for links (the reviewer's surviving mutation) | `l1_a_symbolic_link_named_like_markdown_is_not_read_for_links` |
+| L1 | `links.rs`: missing target accepted | `l1_a_link_to_a_file_that_is_not_listed_is_reported` (+23 more) |
+| L1 | `tree.rs`: directory test turned into a prefix test | `l1_a_link_to_a_directory_without_a_listed_file_is_reported` (+2 more) |
+| L1 | `links.rs`: trailing slash accepted on a file | `l1_a_trailing_slash_is_satisfied_by_a_directory_only` |
+| L1 | `links.rs`: link leaving the repository accepted | `l1_a_link_leaving_the_repository_is_reported` |
+| L1 | `links.rs`: empty target accepted | `l1_an_empty_target_is_reported` |
+| L1 | `markdown.rs`: links resolved from the top level instead of the file's directory | `l1_a_target_is_resolved_from_the_directory_of_its_file` (+73 more) |
+| L1 | `markdown.rs`: external links read as paths | `l1_an_external_link_and_a_mailto_are_not_checked` (+2 more) |
+| L1 | `markdown.rs`: percent-decoding dropped | `l1_a_path_with_a_space_is_reached_by_escape_or_angle_brackets` (+3 more) |
+| L1 | `links.rs`: every file read as markdown | `l1_only_markdown_files_are_read_for_links` |
+| L1 | `links.rs`: link check skipped | `l1_a_link_to_a_file_that_is_not_listed_is_reported` (+39 more) |
+| L1 | `markdown.rs`: a leading slash read from the directory of the file | `l1_a_leading_slash_is_read_from_the_top_level` (+1 more) |
+| L1 | `markdown.rs`: query string kept in the path | `resolve_decodes_percent_escapes_and_drops_the_query` |
+| L1 | `markdown.rs`: an unclosed comment hides the rest of the page (the reviewed defect) | `a_comment_that_never_closes_hides_nothing` |
+| L1 | `markdown.rs`: a line between angle brackets opens a raw HTML block whatever it holds, and a `>` in an attribute value ends its tag (the reviewed defect) | `l1_a_broken_link_after_a_fence_under_a_line_that_resembles_a_tag_is_reported` (+5 more) |
+| L1 | `markdown.rs`: the comments written inside a raw HTML block not blanked (the reviewed defect) | `l1_a_broken_link_in_a_comment_inside_a_raw_html_block_is_ignored` (+4 more) |
+| L1 | `markdown.rs`: a definition read on any line of a paragraph (the reviewed defect) | `l1_a_definition_written_inside_a_paragraph_is_text` (+3 more) |
+| L1 | `markdown.rs`: an inline link read when its title or its closing parenthesis is missing (the reviewed defect) | `l1_a_link_that_does_not_close_is_no_link` (+2 more) |
+| L1 | `markdown.rs`: an inline link closed after the end of its paragraph or of its heading | `l1_a_link_that_does_not_close_is_no_link` (+2 more) |
+| L1 | `markdown.rs`: a destination read with a parenthesis left open | `l1_a_link_that_does_not_close_is_no_link` (+1 more) |
+| L2 | `markdown.rs`: the anchors of the container reading alone | `l2_a_heading_one_reading_alone_shows_is_not_a_target` (+1 more) |
+| L2 | `markdown.rs`: the anchors of the marker reading alone | `l2_a_heading_one_reading_alone_shows_is_not_a_target` (+1 more) |
+| L2 | `markdown.rs`: a hyphen alone under a line of a paragraph underlines no heading (the reviewed defect) | `a_marker_that_does_not_interrupt_a_paragraph_opens_no_list_item` (+3 more) |
+| L2 | `markdown.rs`: an underline that has left the containers of the paragraph makes it a heading | `a_heading_in_a_list_item_or_a_block_quote_is_an_anchor` (+1 more) |
+| L2 | `markdown.rs`: the text of a heading read from the start of its line, not of its content (the reviewed defect) | `l2_a_heading_written_in_a_list_item_is_a_target` (+1 more) |
+| L2 | `links.rs`: a fragment checked against the content of a symbolic link (the reviewer's surviving mutation) | `l2_a_fragment_on_a_symbolic_link_is_not_checked` |
+| L2 | `links.rs`: fragment check skipped | `l2_a_fragment_matching_no_heading_of_the_target_is_reported` (+13 more) |
+| L2 | `links.rs`: exact anchor match turned into a substring test | `l2_a_fragment_is_matched_whole_and_in_lower_case` |
+| L2 | `links.rs`: fragment matched against the linking page | `l2_a_fragment_is_matched_against_the_target_not_the_linking_page` (+6 more) |
+| L2 | `markdown.rs`: duplicate headings no longer suffixed | `l2_duplicate_headings_are_reached_by_their_suffix` (+2 more) |
+| L2 | `markdown.rs`: anchors no longer lower-cased | `l2_a_fragment_is_matched_whole_and_in_lower_case` (+32 more) |
+| L2 | `markdown.rs`: punctuation kept in anchors | `l2_a_heading_with_inline_code_and_punctuation_is_reached_by_its_text` (+5 more) |
+| L2 | `markdown.rs`: heading markup no longer removed | `a_heading_with_inline_code_or_punctuation_keeps_only_its_text` (+3 more) |
+| L2 | `links.rs`: fragment checked on any file type | `l2_a_fragment_on_a_file_that_is_not_markdown_is_not_checked` |
+| L2 | `links.rs`: bare fragments no longer checked | `l2_a_bare_fragment_matching_no_heading_of_the_page_is_reported` (+10 more) |
+| L2 | `markdown.rs`: spaces dropped instead of hyphenated | `slug_follows_the_published_rule` (+13 more) |
+| L2 | `markdown.rs`: fragment no longer percent-decoded | `resolve_decodes_percent_escapes_and_drops_the_query` |
+| L2 | `markdown.rs`: explicit HTML anchors no longer offered | `an_explicit_html_anchor_is_offered` (+5 more) |
+| L2 | `markdown.rs`: an indented code block read as inline markup: a backtick opens a code span in it, a tag declares an anchor (the reviewed defects) | `l2_an_anchor_is_declared_by_a_tag_a_browser_reads` (+2 more) |
+| L2 | `markdown.rs`: a line between angle brackets opens a raw HTML block whatever it holds, and a `>` in an attribute value ends its tag (the reviewed defect) | `l2_a_heading_under_a_line_that_resembles_a_tag_is_a_target` (+5 more) |
+| L2 | `markdown.rs`: explicit anchors read between any `<` and the next `>` of a line, whatever the line (the reviewed defect) | `l2_an_anchor_is_declared_by_a_tag_a_browser_reads` (+2 more) |
+| L2 | `markdown.rs`: an escaped `<` opens a tag that declares an anchor | `l2_an_anchor_is_declared_by_a_tag_a_browser_reads` (+1 more) |
+| L2 | `markdown.rs`: in a heading and in a link text, what stands between `<` and `>` after a name is dropped as a tag (the reviewed defect) | `l2_a_heading_keeps_the_text_that_only_resembles_a_tag` (+1 more) |
+| L2 | `markdown.rs`: the comments written inside a raw HTML block not blanked (the reviewed defect) | `l2_an_anchor_declared_in_a_comment_inside_a_raw_html_block_is_no_target` (+4 more) |
+| L2 | `markdown.rs`: what `script`, `style` or `textarea` opens read as HTML: its comments blanked, its tags read | `l2_an_anchor_is_declared_by_a_tag_a_browser_reads` (+3 more) |
+| L2 | `markdown.rs`: the lines of a definition left in the text of their paragraph: in its heading, in its code spans (the reviewed defects) | `l2_a_heading_under_reference_definitions_is_a_target` (+6 more) |
+| P1 | `public.rs`: what the opening quotation marks hold not read on its own: a quoted host is judged only when the whole word is a dotted name (the reviewed defect) | `p1_a_quoted_host_is_judged_whatever_follows_its_closing_mark` (+4 more) |
+| P1 | `public.rs`: where the quoted host and the word around it differ, the word is the host (the reviewed defect) | `p1_a_quoted_host_and_the_word_around_it_are_both_read` (+1 more) |
+| P1 | `public.rs`: where the quoted host and the word around it differ, the quoted host is the host | `p1_a_quoted_host_and_the_word_around_it_are_both_read` (+1 more) |
+| P1 | `public.rs`: the word a shell makes of a quoted authority not read: a host partly quoted is not judged | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+2 more) |
+| P1 | `public.rs`: quotation marks that open an authority end it, whatever follows them | `p1_a_host_quoted_right_after_its_scheme_is_judged` (+9 more) |
+| P1 | `public.rs`: an authority that names no host read past its opening quotation marks | `p1_quotation_marks_after_a_scheme_name_no_host_unless_a_host_follows` (+4 more) |
+| P1 | `public.rs`: between quotation marks, user information read as the host | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+2 more) |
+| P1 | `public.rs`: quotation marks read only at the start of an authority, not after its user information (the reviewed defect) | `p1_marks_that_open_the_host_after_user_information_are_read` |
+| P1 | `public.rs`: a quotation mark anywhere in an authority read as opening a host | `p1_an_at_sign_after_a_quotation_mark_makes_the_host_ambiguous` |
+| P1 | `public.rs`: a brace closed before it is opened accepted in a label (the reviewed defect) | `p1_a_brace_closed_before_it_is_opened_starts_no_host` |
+| P1 | `public.rs`: the backslash of an escaped quotation mark ends the authority (the reviewed defect) | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` |
+| P1 | `public.rs`: backslash no longer ends the host | `p1_a_slash_or_a_backslash_ends_the_host_before_an_at_sign` (+2 more) |
+| P1 | `public.rs`: a quotation mark escaped by more than one backslash is no mark | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+1 more) |
+| P1 | `public.rs`: only the double quotation mark is read when escaped | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` |
+| P1 | `public.rs`: an escaped quotation mark is no mark | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+1 more) |
+| P1 | `public.rs`: a hyphen refused in a label of the word a shell makes | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+5 more) |
+| P1 | `public.rs`: an underscore refused in a label of the word a shell makes | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+1 more) |
+| P1 | `public.rs`: a letter outside ASCII refused in a label of the word a shell makes | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+1 more) |
+| P1 | `public.rs`: `$` refused in a label of the word a shell makes | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+2 more) |
+| P1 | `public.rs`: `{` refused in a label of the word a shell makes | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+2 more) |
+| P1 | `public.rs`: `}` refused in a label of the word a shell makes | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` (+2 more) |
+| P1 | `public.rs`: a quoted host that starts with a format is no host (the reviewed defect) | `p1_a_quoted_host_is_compared_as_written` |
+| P1 | `public.rs`: a quoted host that starts with a pattern is no host (the reviewed defect) | `p1_a_quoted_host_is_compared_as_written` |
+| P1 | `public.rs`: a quoted host that starts with an underscore is no host | `p1_a_quoted_host_is_compared_as_written` |
+| P1 | `public.rs`: a quoted host that starts with a variable is no host (the reviewed defect) | `p1_a_quoted_host_is_compared_as_written` |
+| P1 | `public.rs`: a quoted host that starts with a placeholder is no host (the reviewed defect) | `p1_a_quoted_host_is_compared_as_written` |
+| P1 | `public.rs`: what the opening quotation marks hold is a host whatever it starts with | `p1_quotation_marks_after_a_scheme_name_no_host_unless_a_host_follows` (+3 more) |
+| P1 | `public.rs`: what the opening quotation marks hold is a host without a dot | `p1_quotation_marks_after_a_scheme_name_no_host_unless_a_host_follows` (+3 more) |
+| P1 | `public.rs`: the colon of a variable read as the colon of a port (the reviewed defect) | `p1_a_quoted_host_is_compared_as_written` |
+| P1 | `public.rs`: between quotation marks, anything between brackets read as an address literal | `p1_quotation_marks_after_a_scheme_name_no_host_unless_a_host_follows` |
+| P1 | `public.rs`: in the word a shell makes, anything between brackets read as an IPv6 literal | `p1_quotation_marks_after_a_scheme_name_no_host_unless_a_host_follows` |
+| P1 | `public.rs`: `"` removed from the quotation marks | `p1_a_host_quoted_right_after_its_scheme_is_judged` (+15 more) |
+| P1 | `public.rs`: `'` removed from the quotation marks | `p1_a_host_quoted_right_after_its_scheme_is_judged` (+9 more) |
+| P1 | `public.rs`: the backtick removed from the quotation marks | `p1_a_host_quoted_right_after_its_scheme_is_judged` (+4 more) |
+| P1 | `public.rs`: in running text, two slashes judged through quotation marks (the reviewed defect) | `p1_a_quoted_word_after_two_slashes_in_running_text_names_no_host` (+1 more) |
+| P1 | `public.rs`: two slashes after a colon that ends no scheme not judged (the reviewed defect) | `p1_two_slashes_after_what_is_no_scheme_are_judged_before_an_address` |
+| P1 | `public.rs`: two slashes after a comma not judged (the reviewed defect) | `p1_two_slashes_after_what_is_no_scheme_are_judged_before_an_address` |
+| P1 | `public.rs`: two slashes after a backtick not judged (the reviewed defect) | `p1_two_slashes_after_what_is_no_scheme_are_judged_before_an_address` |
+| P1 | `public.rs`: two slashes after `<` not judged when no `>` closes it | `p1_two_slashes_after_an_angle_bracket_nothing_closes_are_judged_before_an_address` |
+| P1 | `public.rs`: `<` opens the scheme-relative form whatever follows (the reviewed defect) | `p1_two_slashes_after_an_angle_bracket_nothing_closes_are_judged_before_an_address` (+1 more) |
+| P1 | `public.rs`: after `<`, `//` judged only before an address | `p1_a_scheme_relative_destination_in_angle_brackets_is_judged` (+2 more) |
+| P1 | `public.rs`: the two slashes of a URL judged a second time without their scheme | `p1_two_slashes_after_what_is_no_scheme_are_judged_before_an_address` (+10 more) |
+| P1 | `public.rs`: two slashes in running text judged whatever follows them | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` (+5 more) |
+| P1 | `public.rs`: two slashes in running text never judged | `p1_a_scheme_relative_url_is_judged_after_an_opening` (+3 more) |
+| P1 | `public.rs`: after an opening, `//` judged only before an address | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` (+2 more) |
+| P1 | `public.rs`: scheme-relative `//host` never judged | `p1_a_scheme_relative_url_is_judged_after_an_opening` (+6 more) |
+| P1 | `public.rs`: `//` judged wherever it stands | `p1_a_scheme_relative_url_is_judged_after_an_opening` (+27 more) |
+| P1 | `public.rs`: an authority that lists several hosts judged as one string (the reviewed defect) | `p1_every_host_of_an_authority_is_judged` |
+| P1 | `public.rs`: a wildcard covers any text before its suffix (the reviewed defect) | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` (+2 more) |
+| P1 | `public.rs`: a wildcard does not cover a pattern written with `*` | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: a wildcard allows a host made of its suffix alone | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: only the first URL of a line judged | `p1_every_url_of_a_line_is_judged` (+1 more) |
+| P1 | `public.rs`: an empty authority reported as a host | `p1_only_an_empty_authority_names_no_host` (+12 more) |
+| P1 | `public.rs`: a quotation mark ends the authority before `@` is looked for | `p1_an_at_sign_after_a_quotation_mark_makes_the_host_ambiguous` |
+| P1 | `public.rs`: an ambiguous host read as its first reading | `p1_an_at_sign_after_a_quotation_mark_makes_the_host_ambiguous` |
+| P1 | `public.rs`: user information taken for the host | `p1_a_url_with_user_information_is_judged_on_its_real_host` (+3 more) |
+| P1 | `public.rs`: slash no longer ends the host | `p1_the_host_is_read_before_the_port_the_path_the_query_and_the_fragment` (+45 more) |
+| P1 | `public.rs`: a host split by its quotation marks reported as a host that its closing punctuation changes | `p1_a_quoted_host_and_the_word_around_it_are_both_read` |
+| P1 | `public.rs`: the backslashes of an escaped quotation mark kept in the host it ends | `p1_quotation_marks_after_a_scheme_name_no_host_unless_a_host_follows` (+1 more) |
 | P1 | `public.rs`: in running text, a version number read as a host | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
 | P1 | `public.rs`: in running text, an IPv4 literal not read | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
+| P1 | `public.rs`: in running text, a single label read as a host | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` (+6 more) |
+| P1 | `public.rs`: in running text, an empty label accepted in a name | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` (+3 more) |
+| P1 | `public.rs`: in running text, an underscore or a hyphen refused in a label | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
+| P1 | `public.rs`: in running text, any text after the colon read as a port | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
+| P1 | `public.rs`: in running text, a colon without a port accepted | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
 | P1 | `public.rs`: in running text, an IPv6 literal not read | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
 | P1 | `public.rs`: in running text, anything between brackets read as an IPv6 literal | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
-| P1 | `public.rs`: in running text, a single label read as a host | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
-| P1 | `public.rs`: in running text, an empty label accepted in a name | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
 | P1 | `public.rs`: in running text, the punctuation after a host kept in it | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
 | P1 | `public.rs`: in running text, the punctuation after a port kept in it | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
 | P1 | `public.rs`: in running text, a closing bracket or quotation mark kept in the host | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
-| P1 | `public.rs`: in running text, an underscore or a hyphen refused in a label | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
-| P1 | `public.rs`: trailing punctuation kept in the host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` (+2 more) |
-| P1 | `public.rs`: port kept in the host | `p1_the_host_is_read_before_the_port_the_path_the_query_and_the_fragment` (+4 more) |
-| P1 | `public.rs`: IPv6 literal handling dropped | `p1_an_ip_literal_is_refused_unless_listed` (+3 more) |
-| P1 | `public.rs`: slash no longer ends the host | `p1_the_host_is_read_before_the_port_the_path_the_query_and_the_fragment` (+35 more) |
-| P1 | `public.rs`: backslash no longer ends the host | `p1_a_slash_or_a_backslash_ends_the_host_before_an_at_sign` (+2 more) |
+| P1 | `public.rs`: trailing punctuation kept in the host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` (+4 more) |
+| P1 | `public.rs`: port kept in the host | `p1_the_host_is_read_before_the_port_the_path_the_query_and_the_fragment` (+11 more) |
+| P1 | `public.rs`: IPv6 literal handling dropped | `p1_an_ip_literal_is_refused_unless_listed` (+6 more) |
 | P1 | `public.rs`: a backslash after the scheme not read as a slash | `p1_two_slashes_or_backslashes_in_any_mix_start_an_authority` (+1 more) |
 | P1 | `public.rs`: an escaped slash counted as two separators | `p1_two_slashes_or_backslashes_in_any_mix_start_an_authority` (+1 more) |
 | P1 | `public.rs`: a web scheme needs two slashes | `p1_a_web_scheme_is_read_after_any_number_of_slashes` |
 | P1 | `public.rs`: every scheme read after any number of slashes | `p1_a_web_scheme_is_read_after_any_number_of_slashes` (+2 more) |
-| P1 | `public.rs`: `.` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` (+2 more) |
-| P1 | `public.rs`: `,` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` (+1 more) |
+| P1 | `public.rs`: `.` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` (+5 more) |
+| P1 | `public.rs`: `,` removed from the punctuation that follows a host | `p1_two_slashes_in_running_text_are_judged_only_before_an_address` |
 | P1 | `public.rs`: `;` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` |
 | P1 | `public.rs`: `!` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` |
 | P1 | `public.rs`: `*` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` |
 | P1 | `public.rs`: `_` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` |
-| P1 | `public.rs`: `]` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` |
-| P1 | `public.rs`: `}` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` |
+| P1 | `public.rs`: `]` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` (+1 more) |
+| P1 | `public.rs`: `}` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` (+1 more) |
 | P1 | `public.rs`: `\|` removed from the punctuation that follows a host | `p1_a_url_followed_by_punctuation_or_a_closing_bracket_keeps_its_host` |
-| P1 | `public.rs`: only eight network schemes judged (the reviewed defect) | `p1_every_scheme_is_judged` (+4 more) |
-| P1 | `public.rs`: a drive letter read as a scheme | `p1_a_drive_letter_is_not_a_scheme` (+1 more) |
+| P1 | `public.rs`: only eight network schemes judged (the reviewed defect) | `p1_every_scheme_is_judged` (+7 more) |
+| P1 | `public.rs`: a drive letter read as a scheme | `p1_a_drive_letter_is_not_a_scheme` (+2 more) |
 | P1 | `public.rs`: scheme compared with regard to case | `p1_a_web_scheme_is_read_after_any_number_of_slashes` |
-| P1 | `public.rs`: only the first URL of a line judged | `p1_every_url_of_a_line_is_judged` |
-| P1 | `public.rs`: a quotation mark ends the authority before `@` is looked for (the reviewed defect) | `p1_an_at_sign_after_a_quotation_mark_makes_the_host_ambiguous` |
-| P1 | `public.rs`: an ambiguous host read as its first reading | `p1_an_at_sign_after_a_quotation_mark_makes_the_host_ambiguous` |
-| P1 | `public.rs`: an empty authority reported as a host | `p1_only_an_empty_authority_names_no_host` (+3 more) |
-| P1 | `public.rs`: reported host keeps its case | `hosts_and_addresses_are_reported_in_lower_case` (+2 more) |
-| P1 | `public.rs`: host check skipped | `p1_a_url_whose_host_is_not_listed_is_reported_with_its_line` (+26 more) |
-| P1 | `public.rs`: user information taken for the host | `p1_a_url_with_user_information_is_judged_on_its_real_host` (+1 more) |
+| P1 | `public.rs`: reported host keeps its case | `hosts_and_addresses_are_reported_in_lower_case` (+7 more) |
+| P1 | `public.rs`: host check skipped | `p1_a_url_whose_host_is_not_listed_is_reported_with_its_line` (+35 more) |
 | P1 | `public.rs`: host read after the first `@` instead of the last | `p1_a_url_with_user_information_is_judged_on_its_real_host` |
+| P1 | `public.rs`: documentation address ranges not allowed by the rule | `p1_an_address_of_a_documentation_range_is_allowed_by_the_rule_itself` (+2 more) |
+| P1 | `public.rs`: first documentation range widened to a /16 | `p1_an_address_of_a_documentation_range_is_allowed_by_the_rule_itself` |
+| P1 | `public.rs`: IPv6 documentation range widened to a /16 | `p1_an_address_of_a_documentation_range_is_allowed_by_the_rule_itself` |
+| P1 | `public.rs`: exact host match turned into a suffix test | `p1_a_host_that_only_ends_with_an_allowed_host_is_refused` (+3 more) |
+| P1 | `public.rs`: exact host match turned into a prefix test | `p1_a_host_that_only_starts_with_an_allowed_host_is_refused` (+2 more) |
+| P1 | `public.rs`: `*.suffix` allows the suffix itself and any host ending with it | `p1_a_wildcard_allows_sub_domains_and_not_the_suffix_itself` (+3 more) |
+| P1 | `public.rs`: host no longer lower-cased before comparison | `the_allow_list_itself_compares_without_regard_to_case` |
+| P1 | `public.rs`: allow-list entries no longer lower-cased | `the_allow_list_itself_compares_without_regard_to_case` (+1 more) |
+| P1 | `public.rs`: exemption widened to any file of that name | `p1_p3_the_allow_list_file_is_exempt_from_hosts_and_mail_only` |
+| P1 | `public.rs`: whether a run of backslashes escapes a quotation mark scanned again from each of its backslashes, where the ends of the authorities are found | `p1_a_long_line_is_read_in_one_pass` |
+| P1 | `public.rs`: a quoted host before an `@` judged alone, whatever host follows the `@` (the reviewed defect) | `p1_a_quoted_host_before_an_at_sign_is_judged_with_the_host_after_it` (+1 more) |
+| P1 | `public.rs`: the host after the `@` looked for before the closing bracket that stands before the `@` | `p1_a_quoted_host_before_an_at_sign_is_judged_with_the_host_after_it` |
+| P1 | `public.rs`: an `@` after any quoted run names a host, the prefix of source code included | `p1_a_quoted_host_before_an_at_sign_is_judged_with_the_host_after_it` |
+| P1 | `public.rs`: the word a shell makes read past the bracket that closes it (the reviewer's surviving mutation) | `p1_a_host_partly_quoted_is_judged_as_its_unquoted_form` |
+| P1 | `public.rs`: the backslashes that escape a quotation mark read again from each of them (the reviewed quadratic scan) | `p1_a_long_line_is_read_in_one_pass` (+3 more) |
+| P1 | `public.rs`: the `>` that closes a `<//` searched again from each `<//` (the reviewed quadratic scan) | `p1_a_long_line_is_read_in_one_pass` |
+| P1 | `public.rs`: a format directive that fills a label refused under a wildcard (the reviewed defect) | `p1_a_format_directive_that_fills_a_label_is_covered_by_a_wildcard` (+1 more) |
+| P1 | `public.rs`: `%` admitted among the characters of a label under a wildcard: a percent escape covered | `p1_a_format_directive_that_fills_a_label_is_covered_by_a_wildcard` (+2 more) |
+| P1 | `public.rs`: a digit read as the letter of a format directive | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: a format directive followed by other text in its label covered | `p1_a_format_directive_that_fills_a_label_is_covered_by_a_wildcard` (+1 more) |
+| P1 | `public.rs`: a `$` with no position before it read as the position of a format directive | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: any text before `$` read as the position of a format directive | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: `%{}` read as a format directive | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: any text between the braces of a format directive | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: a format directive whose brace nothing closes | `a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text` |
+| P1 | `public.rs`: a host that a wildcard ends without covering it reported as any unknown host | `p1_a_host_that_a_wildcard_ends_without_covering_it_is_reported_with_the_wildcard` |
+| P1 | `public.rs`: the joined word after quoted user information read only up to its first `)` or `>`, never after its last `@` (the reviewed defect) | `p1_a_closing_bracket_before_an_at_sign_after_quoted_user_information_is_ambiguous` |
+| P1 | `public.rs`: the `}` that closes a JSON object kept in the joined word when its braces are checked (the reviewed defect) | `p1_the_brace_that_closes_a_json_object_is_not_part_of_the_host` |
+| P1 | `public.rs`: the joined word not cut at a shell operator glued to it (the reviewed defect) | `p1_a_shell_operator_glued_to_a_quoted_authority_ends_its_word` |
+| P1 | `public.rs`: the joined word cut at a shell operator even when an `@` or a dot follows it | `p1_a_shell_operator_glued_to_a_quoted_authority_ends_its_word` |
+| P1 | `public.rs`: an authority not ended where the slashes of the next URL start, each escaped mark after a web scheme read to the end of the line (the reviewed quadratic scan) | `p1_escaped_marks_after_web_schemes_are_read_in_linear_work` |
+| P1 | `public.rs`: the backslashes that escape a quotation mark read as the end of an authority | `p1_the_ends_of_authorities_match_a_walk_from_each_start` (+4 more) |
 | P2 | `public.rs`: a slash escaped as JSON writes it read as a backslash (the reviewed defect) | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
 | P2 | `public.rs`: an escaped slash read as a backslash then a slash | `p2_a_home_path_is_reported_in_each_of_its_spellings` (+2 more) |
 | P2 | `public.rs`: the `~name` shorthand not read before an escaped slash | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
@@ -363,6 +598,46 @@ test: write the test, then run the row again.
 | P2 | `public.rs`: home-path check skipped | `p2_a_path_under_a_linux_home_is_reported` (+11 more) |
 | P2 | `public.rs`: Linux home root no longer searched | `p2_a_path_under_a_linux_home_is_reported` (+13 more) |
 | P2 | `public.rs`: macOS home root no longer searched | `p2_a_path_under_a_macos_home_is_reported` (+3 more) |
+| P2 | `public.rs`: a path glued to a flag read as a relative path (the reviewed defect) | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
+| P2 | `public.rs`: `var/home` and `export/home` no longer roots | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
+| P2 | `public.rs`: `mnt/<x>/Users` no longer a root | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
+| P2 | `public.rs`: the home of root no longer a root | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
+| P2 | `public.rs`: the home of root reported with nothing under it | `p2_a_path_that_only_resembles_a_home_path_is_not_reported` |
+| P2 | `public.rs`: `users` after backslashes compared with regard to case | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
+| P2 | `public.rs`: a home root reported wherever it stands in a path | `p2_a_path_that_only_resembles_a_home_path_is_not_reported` (+3 more) |
+| P2 | `public.rs`: allow-list file exempt from P2 too | `p1_p3_the_allow_list_file_is_exempt_from_hosts_and_mail_only` |
+| P2 | `public.rs`: placeholders reported as home paths | `p2_a_placeholder_or_a_relative_path_names_nobody` (+1 more) |
+| P3 | `public.rs`: `%40` and `&#64;` not read as `@` | `p3_an_encoded_at_sign_is_read_as_an_at_sign` |
+| P3 | `public.rs`: an `xn--` top-level domain not a domain | `p3_a_punycode_top_level_domain_is_a_domain` |
+| P3 | `public.rs`: a quoted local part not read | `p3_a_quoted_local_part_is_read` |
+| P3 | `public.rs`: any letter after a backslash dropped from the local part (the reviewed defect) | `p3_a_letter_after_a_backslash_belongs_to_the_name_unless_it_is_an_escape` |
+| P3 | `public.rs`: the letter of `\n` kept in the local part | `p2_p3_the_letter_of_an_escape_sequence_is_not_part_of_a_name` (+1 more) |
+| P3 | `public.rs`: allow-list file no longer exempt | `p1_p3_the_allow_list_file_is_exempt_from_hosts_and_mail_only` |
+| P3 | `public.rs`: e-mail check skipped | `p3_an_address_whose_domain_is_not_listed_is_reported` (+15 more) |
+| P3 | `public.rs`: an exact address allows its whole domain | `p3_an_exact_address_does_not_allow_its_whole_domain` (+2 more) |
+| P3 | `public.rs`: host entries allow mailboxes | `p3_a_host_entry_allows_no_mailbox` (+1 more) |
+| P3 | `public.rs`: missing allow-list read as an empty one | `a_tree_without_its_allow_list_is_an_error_not_a_pass` (+1 more) |
+| P3 | `public.rs`: address no longer lower-cased before comparison | `the_allow_list_itself_compares_without_regard_to_case` |
+| P3 | `public.rs`: version pins reported as addresses | `p3_an_at_sign_that_is_not_an_address_is_ignored` (+2 more) |
+| P3 | `public.rs`: a symbolic link accepted as allow-list | `an_allow_list_that_is_a_symbolic_link_is_an_error` (+1 more) |
+| P3 | `public.rs`: exact domain match turned into a suffix test | `p3_a_domain_entry_allows_that_domain_exactly` (+2 more) |
+| P3 | `public.rs`: a `;` searched up to the end of the line from each `%` and `&` (the reviewed quadratic scan) | `p3_character_references_are_read_in_linear_work` |
+| allow-list | `public.rs`: a wildcard over a top-level domain accepted (the reviewed defect) | `a_wildcard_over_a_whole_top_level_domain_is_refused_by_line` (+1 more) |
+| allow-list | `public.rs`: reserved names refused as wildcard suffix | `a_wildcard_over_a_whole_top_level_domain_is_refused_by_line` (+54 more) |
+| allow-list | `public-hosts.txt`: `*.test` removed | `the_shipped_allow_list_accepts_every_reserved_fixture_name` |
+| allow-list | `public-hosts.txt`: `*.example.org` removed (the reviewed defect) | `the_shipped_allow_list_accepts_every_reserved_fixture_name` |
+| allow-list | `public-hosts.txt`: `mail:@*.test` removed | `the_shipped_allow_list_accepts_every_reserved_fixture_name` |
+| allow-list | `public-hosts.txt`: one host cited by the copied skill removed | `the_shipped_allow_list_accepts_the_hosts_its_tree_cites` |
+| allow-list | `public-hosts.txt`: one address widened to its whole domain | `the_shipped_allow_list_stays_narrow` |
+| command line | `cli.rs`: an I/O error exits 0 | `the_public_guard_without_its_allow_list_is_an_error` (+16 more) |
+| command line | `cli.rs`: a usage error exits 0 | `a_usage_error_exits_2_with_the_usage_on_standard_error` (+2 more) |
+| command line | `cli.rs`: violations exit 0 | `a_report_prints_violations_then_a_count_and_exits_1` (+20 more) |
+| command line | `cli.rs`: report write error ignored (the reviewer's surviving mutation) | `a_report_that_cannot_be_written_is_an_error_not_a_verdict` |
+| command line | `main.rs`: a non-UTF-8 argument exits 0 (the reviewer's surviving mutation) | `an_argument_that_is_not_utf8_is_a_usage_error` |
+| command line | `cli.rs`: an empty listing reported as a pass (the reviewed defect) | `a_listing_without_any_file_is_an_error_not_a_pass` |
+| command line | `cli.rs`: the scope line does not name the repository (the reviewed defect) | `every_guard_passes_on_a_clean_tree_from_a_sub_directory` (+8 more) |
+| command line | `git.rs`: the scope line names the repository by its absolute path | `every_guard_passes_on_a_clean_tree_from_a_sub_directory` (+14 more) |
+| command line | `cli.rs`: any single argument accepted as --untracked | `an_unknown_or_incomplete_argument_is_an_error` (+1 more) |
 | deny-list | `denylist.rs`: only the plain view scanned: a wrap behind a marker not put back together (the reviewed defect) | `an_entry_wrapped_inside_a_block_quote_is_reported_where_it_starts` (+8 more) |
 | deny-list | `denylist.rs`: `>` removed from the markers skipped at the start of a wrapped line | `an_entry_wrapped_inside_a_block_quote_is_reported_where_it_starts` (+2 more) |
 | deny-list | `denylist.rs`: `/` removed from the markers skipped at the start of a wrapped line | `an_entry_wrapped_inside_a_slash_comment_is_reported_where_it_starts` |
@@ -389,6 +664,125 @@ test: write the test, then run the row again.
 | deny-list | `denylist.rs`: content scan skipped | `an_entry_in_a_file_is_reported_by_number_without_the_entry` (+36 more) |
 | deny-list | `denylist.rs`: text and entries no longer lower-cased | `matching_ignores_case_and_needs_no_word_boundary` (+20 more) |
 | deny-list | `denylist.rs`: an entry found twice in a file name reported twice | `an_entry_in_a_file_name_is_reported` (+3 more) |
+| deny-list | `denylist.rs`: leading byte-order mark kept in the first entry | `a_leading_byte_order_mark_is_not_part_of_the_first_entry` (+1 more) |
+| deny-list | `denylist.rs`: an entry with a control or invisible character accepted | `an_entry_holding_a_control_or_invisible_character_is_refused_by_line` (+1 more) |
+| deny-list | `cli.rs`: missing deny-list replaced by a default | `publish_check_never_passes_without_a_usable_deny_list` |
+| deny-list | `cli.rs`: public rules not applied to the committed files | `publish_check_reads_the_commit_not_the_working_tree` (+4 more) |
+| deny-list | `denylist.rs`: empty deny-list accepted | `an_empty_deny_list_is_an_error_not_a_pass` (+1 more) |
+| deny-list | `denylist.rs`: report prints the entry | `the_deny_list_never_prints_its_entries` (+37 more) |
+| deny-list | `denylist.rs`: ambiguous trailing comment accepted as part of the entry | `a_trailing_comment_is_refused_without_printing_the_entry` |
+| deny-list | `denylist.rs`: file names not scanned | `an_entry_in_a_file_name_is_reported` (+3 more) |
+| deny-list | `denylist.rs`: texts about to be posted not scanned | `an_entry_in_a_text_about_to_be_posted_is_reported` (+1 more) |
+| gate | `Taskfile.yml`: one member removed from `check` | `check_runs_its_six_members_in_order` (+2 more) |
+| gate | `Taskfile.yml`: two members of `check` swapped | `check_runs_its_six_members_in_order` (+2 more) |
+| gate | `ci.yml`: the gate run outside devbox | `ci_runs_the_gate_through_devbox` (+1 more) |
+| loader | `git.rs`: merge-conflict de-duplication removed (the reviewer's surviving mutation) | `a_path_in_a_merge_conflict_is_listed_once` |
+| loader | `git.rs`: submodule skip removed (the reviewer's surviving mutation) | `publish_check_notes_a_submodule_and_reads_the_rest` |
+| loader | `git.rs`: git children inherit `GIT_DIR` and its kin (the reviewed defect) | `a_repository_named_by_the_environment_is_not_the_one_judged` |
+| loader | `git.rs`: --untracked ignored | `an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never` (+3 more) |
+| loader | `git.rs`: untracked files always listed | `an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never` (+1 more) |
+| loader | `git.rs`: ignored files listed | `an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never` |
+| loader | `git.rs`: `-z` dropped from the tracked listing | `a_path_with_a_space_or_a_letter_outside_ascii_is_listed_whole` (+12 more) |
+| loader | `git.rs`: top level replaced by the current directory | `every_guard_passes_on_a_clean_tree_from_a_sub_directory` (+1 more) |
+| loader | `git.rs`: commit listing no longer recursive | `publish_check_reads_the_commit_not_the_working_tree` (+16 more) |
+| loader | `git.rs`: git children inherit `GIT_DIR` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
+| loader | `git.rs`: git children inherit `GIT_WORK_TREE` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
+| loader | `git.rs`: git children inherit `GIT_INDEX_FILE` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
+| loader | `git.rs`: git children inherit `GIT_OBJECT_DIRECTORY` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
+| loader | `git.rs`: git children inherit `GIT_COMMON_DIR` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
+| markdown scanner | `markdown.rs`: a closing fence that has left its containers taken behind any number of quote markers | `the_marker_reading_closes_a_fence_behind_the_quote_markers_of_its_opener` |
+| markdown scanner | `markdown.rs`: a closing fence taken at any column once the containers are set aside | `the_marker_reading_closes_a_fence_behind_the_quote_markers_of_its_opener` |
+| markdown scanner | `markdown.rs`: a closing fence taken at any indentation inside its containers | `a_closing_fence_stands_in_the_containers_of_its_opener` (+2 more) |
+| markdown scanner | `markdown.rs`: a closing fence refused three columns in | `a_closing_fence_stands_in_the_containers_of_its_opener` (+1 more) |
+| markdown scanner | `markdown.rs`: a closing fence that has left its containers measured from the margin, not from where the containers of its opener end | `the_marker_reading_closes_a_fence_behind_the_quote_markers_of_its_opener` |
+| markdown scanner | `markdown.rs`: a closing fence that has left its list item refused behind the quote marker of its opener | `the_marker_reading_closes_a_fence_behind_the_quote_markers_of_its_opener` |
+| markdown scanner | `markdown.rs`: the closing marker looked for before the line is known to stay in its containers | `a_fence_marker_outside_the_container_closes_nothing` |
+| markdown scanner | `markdown.rs`: a shorter fence closes a longer one | `a_fence_closes_only_on_a_fence_at_least_as_long` |
+| markdown scanner | `markdown.rs`: a fence closed by the other fence character | `a_tilde_fence_is_not_closed_by_backticks` |
+| markdown scanner | `markdown.rs`: fenced blocks kept in the view that hides blocks only | `mask_keeps_length_and_line_breaks` |
+| markdown scanner | `markdown.rs`: a comment closes only after `<!--`: `<!-->` and `<!--->` stay open | `the_shortest_comments_are_closed` |
+| markdown scanner | `markdown.rs`: a code span and a comment written in a paragraph searched to the end of the source (the reviewed defect) | `a_code_span_ends_in_its_paragraph` (+9 more) |
+| markdown scanner | `markdown.rs`: a code span never runs over two lines | `a_code_span_running_over_two_lines_is_ignored` (+9 more) |
+| markdown scanner | `markdown.rs`: an escaped backtick opens a code span | `an_escaped_backtick_opens_no_code_span` |
+| markdown scanner | `markdown.rs`: an empty marker opens a list item right under a line of a paragraph (the reviewed defect) | `a_marker_that_does_not_interrupt_a_paragraph_opens_no_list_item` |
+| markdown scanner | `markdown.rs`: no list marker interrupts a paragraph | `a_marker_that_interrupts_a_paragraph_opens_a_list_item` (+5 more) |
+| markdown scanner | `markdown.rs`: a marker after a lazy line read as text of the paragraph, as under a line that stays in its containers | `a_marker_that_interrupts_a_paragraph_opens_a_list_item` (+2 more) |
+| markdown scanner | `markdown.rs`: the number 1 written with leading zeros does not start a list | `a_marker_that_interrupts_a_paragraph_opens_a_list_item` |
+| markdown scanner | `markdown.rs`: what follows a list marker on its line read as text: a fence there is missed | `a_fence_under_a_list_item_or_a_quote_is_a_fence` (+18 more) |
+| markdown scanner | `markdown.rs`: an empty list item stays open past the blank line after it | `an_empty_list_item_ends_at_the_blank_line_after_it` (+1 more) |
+| markdown scanner | `markdown.rs`: every list item ends at a blank line | `a_fence_left_open_ends_with_its_list_item` (+16 more) |
+| markdown scanner | `markdown.rs`: a list item opened by a marker alone stays empty whatever follows | `a_list_item_that_holds_a_line_does_not_end_at_a_blank_line` |
+| markdown scanner | `markdown.rs`: a list item with text on its line counted as empty | `a_fence_left_open_ends_with_its_list_item` (+14 more) |
+| markdown scanner | `markdown.rs`: a line at the column of the content of the item leaves it | `a_fence_in_a_list_item_runs_over_what_the_item_holds` (+30 more) |
+| markdown scanner | `markdown.rs`: a line is placed in the outermost container alone | `a_fence_left_open_ends_with_its_list_item` (+7 more) |
+| markdown scanner | `markdown.rs`: five columns after a list marker all belong to it | `a_link_in_indented_code_or_raw_html_is_checked_and_not_navigable` |
+| markdown scanner | `markdown.rs`: a line of a paragraph written left of its list item closes the item (the reviewed defect) | `a_lazy_line_keeps_its_list_item_open` |
+| markdown scanner | `markdown.rs`: a block quote written right inside a list item not read (the reviewed defect) | `a_block_quote_is_read_after_a_list_marker` (+1 more) |
+| markdown scanner | `markdown.rs`: what follows a quote marker that opens a block quote read as text: a fence there is missed | `a_fence_under_a_list_item_or_a_quote_is_a_fence` (+15 more) |
+| markdown scanner | `markdown.rs`: a quote marker read after any number of spaces | `a_fence_left_open_ends_with_its_block_quote` |
+| markdown scanner | `markdown.rs`: a nested block quote goes on while the first marker is there | `a_fence_left_open_ends_with_its_block_quote` (+4 more) |
+| markdown scanner | `markdown.rs`: a blank line without the marker stays in the block quote | `a_fence_left_open_ends_with_its_block_quote` |
+| markdown scanner | `markdown.rs`: after a quote marker the column starts again from zero and the space of the marker is not taken (the reviewed defect) | `a_tab_after_a_quote_marker_is_measured_where_it_stands` (+3 more) |
+| markdown scanner | `markdown.rs`: a tab always worth four columns | `a_tab_after_a_quote_marker_is_measured_where_it_stands` |
+| markdown scanner | `markdown.rs`: a tab worth one column | `a_fence_in_a_list_item_runs_over_what_the_item_holds` (+2 more) |
+| markdown scanner | `markdown.rs`: the space after a quote marker counted in the indentation of the line | `each_line_is_placed_in_its_containers` (+2 more) |
+| markdown scanner | `markdown.rs`: a rule drawn with bullets opens list items | `a_rule_drawn_with_bullets_opens_no_list_item` (+3 more) |
+| markdown scanner | `markdown.rs`: `* * *` draws no rule | `a_rule_drawn_with_bullets_opens_no_list_item` (+1 more) |
+| markdown scanner | `markdown.rs`: `- - -` draws no rule | `a_rule_drawn_with_bullets_opens_no_list_item` (+3 more) |
+| markdown scanner | `markdown.rs`: `+ + +` draws a rule | `bullets_that_draw_no_rule_open_list_items` |
+| markdown scanner | `markdown.rs`: two bullets draw a rule | `bullets_that_draw_no_rule_open_list_items` |
+| markdown scanner | `markdown.rs`: three bullets draw a rule whatever stands between them | `bullets_that_draw_no_rule_open_list_items` |
+| markdown scanner | `markdown.rs`: a processing instruction opens no raw HTML block (the reviewed limit) | `a_raw_html_block_ends_as_its_opening_says` |
+| markdown scanner | `markdown.rs`: CDATA opens no raw HTML block (the reviewed limit) | `a_raw_html_block_ends_as_its_opening_says` |
+| markdown scanner | `markdown.rs`: a declaration opens no raw HTML block (the reviewed limit) | `a_raw_html_block_ends_as_its_opening_says` |
+| markdown scanner | `markdown.rs`: `<!` opens a declaration whatever follows it | `a_raw_html_block_ends_as_its_opening_says` |
+| markdown scanner | `markdown.rs`: the closing tag of `pre` alone on its line opens no raw HTML block | `a_raw_html_block_ends_as_its_opening_says` |
+| markdown scanner | `markdown.rs`: a block that closes on its opening line runs on | `a_raw_html_block_ends_as_its_opening_says` |
+| markdown scanner | `markdown.rs`: a line of any white space is blank, a form feed included (the reviewed defect) | `a_blank_line_holds_spaces_and_tabs_only` |
+| markdown scanner | `markdown.rs`: a carriage return alone ends no line (the reviewed defect) | `a_carriage_return_alone_ends_a_line` |
+| markdown scanner | `markdown.rs`: images navigable | `an_image_or_an_empty_text_is_a_link_nobody_can_follow` (+1 more) |
+| markdown scanner | `markdown.rs`: unused reference definitions navigable | `a_reference_definition_is_a_link_navigable_when_its_label_is_used` (+3 more) |
+| markdown scanner | `markdown.rs`: a lone backtick hides prose up to the end of the page | `a_lone_backtick_does_not_hide_the_links_after_it` (+6 more) |
+| markdown scanner | `markdown.rs`: a verbatim block ended by the closing tag of `pre` alone | `a_raw_html_block_ends_as_its_opening_says` (+3 more) |
+| markdown scanner | `markdown.rs`: a verbatim block ended by a tag whose name only starts with a verbatim one | `a_raw_html_block_ends_as_its_opening_says` |
+| markdown scanner | `markdown.rs`: an indented code block read as inline markup: a backtick opens a code span in it, a tag declares an anchor (the reviewed defects) | `a_code_span_ends_in_its_paragraph` (+2 more) |
+| markdown scanner | `markdown.rs`: an attribute of a tag read without white space before it | `a_tag_is_read_as_commonmark_spells_it` |
+| markdown scanner | `markdown.rs`: a closing tag read with attributes | `a_tag_is_read_as_commonmark_spells_it` (+1 more) |
+| markdown scanner | `markdown.rs`: a closing tag read with a `/` before its `>` | `a_tag_is_read_as_commonmark_spells_it` |
+| markdown scanner | `markdown.rs`: a tag whose `=` no value follows read as a tag | `a_tag_is_read_as_commonmark_spells_it` (+1 more) |
+| markdown scanner | `markdown.rs`: an attribute value written without quotation marks may hold `=` | `a_tag_is_read_as_commonmark_spells_it` |
+| markdown scanner | `markdown.rs`: an attribute name may start with a digit | `a_tag_is_read_as_commonmark_spells_it` (+3 more) |
+| markdown scanner | `markdown.rs`: a tag never runs over two lines | `a_tag_is_read_as_commonmark_spells_it` (+2 more) |
+| markdown scanner | `markdown.rs`: no white space read before the `=` of an attribute | `a_tag_is_read_as_commonmark_spells_it` |
+| markdown scanner | `markdown.rs`: no white space read after the `=` of an attribute | `a_tag_is_read_as_commonmark_spells_it` |
+| markdown scanner | `markdown.rs`: a backslash escapes a `<` in a raw HTML block too | `an_explicit_anchor_is_declared_by_a_tag_a_browser_reads` |
+| markdown scanner | `markdown.rs`: a heading read as no inline markup | `an_explicit_anchor_is_declared_by_a_tag_a_browser_reads` |
+| markdown scanner | `markdown.rs`: each line of a raw HTML block read alone: a tag never runs over two | `an_explicit_anchor_is_declared_by_a_tag_a_browser_reads` |
+| markdown scanner | `markdown.rs`: the text after a definition read as the rest of the paragraph before it | `a_definition_is_no_prose_a_rule_may_require` (+1 more) |
+| markdown scanner | `markdown.rs`: a comment of a raw HTML block searched to the end of the source | `a_comment_inside_a_raw_html_block_is_blanked` (+2 more) |
+| markdown scanner | `markdown.rs`: a comment runs from a raw HTML block into the next one | `a_comment_inside_a_raw_html_block_is_blanked` |
+| markdown scanner | `markdown.rs`: a link in a block of raw text navigable | `a_block_of_raw_text_holds_no_comment_and_no_tag` (+1 more) |
+| markdown scanner | `markdown.rs`: a link written in a reference definition navigable | `a_definition_is_read_where_a_paragraph_starts` |
+| markdown scanner | `markdown.rs`: a paragraph made of definitions is underlined: the line after it starts no paragraph | `definitions_are_no_text_of_a_heading` |
+| markdown scanner | `markdown.rs`: a title glued to the destination of a definition read as its title | `a_definition_ends_with_its_destination_or_with_its_title` |
+| markdown scanner | `markdown.rs`: a definition read with text after its title | `a_definition_ends_with_its_destination_or_with_its_title` |
+| markdown scanner | `markdown.rs`: a definition read with text after its destination | `a_definition_ends_with_its_destination_or_with_its_title` |
+| markdown scanner | `markdown.rs`: a definition whose next line starts as a title and goes on as text is none | `a_definition_ends_with_its_destination_or_with_its_title` |
+| markdown scanner | `markdown.rs`: an escaped `]` closes the label of a definition | `a_definition_ends_with_its_destination_or_with_its_title` |
+| markdown scanner | `markdown.rs`: a footnote definition read as a link | `a_footnote_definition_is_not_a_link` |
+| markdown scanner | `markdown.rs`: an inline link closes on the line of its bracket | `an_inline_destination_may_start_after_one_line_break` (+3 more) |
+| markdown scanner | `markdown.rs`: an inline link written outside a span closes anywhere after it | `an_inline_link_closes_in_the_text_that_holds_it` |
+| markdown scanner | `markdown.rs`: a title glued to the destination of an inline link read as its title | `an_inline_link_closes_in_the_text_that_holds_it` |
+| markdown scanner | `markdown.rs`: two links written at the same place taken for one whatever their destinations | `destinations_accept_titles_angle_brackets_and_nested_parentheses` (+1 more) |
+| public | `public.rs`: a file holding a NUL byte skipped (the reviewed defect) | `a_file_holding_a_nul_byte_is_scanned_like_any_other` (+2 more) |
+| public | `tree.rs`: a NUL byte no longer a line break | `a_nul_byte_is_a_line_break_in_every_reading` (+2 more) |
+| public | `tree.rs`: UTF-16 never decoded | `a_utf16_file_is_decoded_before_the_three_rules` (+6 more) |
+| public | `tree.rs`: little-endian UTF-16 recognised by its byte-order mark only | `utf16_without_a_byte_order_mark_is_recognised_by_its_nul_pattern` (+2 more) |
+| public | `tree.rs`: big-endian UTF-16 recognised by its byte-order mark only | `utf16_without_a_byte_order_mark_is_recognised_by_its_nul_pattern` (+1 more) |
+| public | `tree.rs`: big-endian byte-order mark not recognised | `utf16_with_a_byte_order_mark_has_a_decoded_reading` |
+| public | `tree.rs`: a file guessed UTF-16 loses its UTF-8 reading | `a_wrong_guess_of_utf16_never_removes_the_utf8_reading` (+3 more) |
+| public | `public.rs`: a finding reported once per occurrence instead of once per line | `a_finding_repeated_on_a_line_is_reported_once` |
+| public | `tree.rs`: any file holding a NUL byte at an odd offset read as UTF-16 | `a_file_with_few_or_scattered_nul_bytes_is_not_utf16` (+1 more) |
 | publish-check | `git.rs`: a local branch used as upstream bounds the commits (the reviewed defect) | `publish_check_judges_a_commit_that_sits_only_on_a_local_upstream` |
 | publish-check | `git.rs`: a branch without upstream judged whole, whatever its remote holds (the reviewed defect) | `publish_check_judges_only_the_new_commit_of_a_branch_created_without_tracking` (+2 more) |
 | publish-check | `git.rs`: the references of the remote ignored, every reachable commit judged | `publish_check_judges_the_commits_its_remote_lacks_and_no_other` (+4 more) |
@@ -411,161 +805,6 @@ test: write the test, then run the row again.
 | publish-check | `cli.rs`: a file judged again in every commit that holds it | `publish_check_reports_a_file_once_however_many_commits_hold_it` (+1 more) |
 | publish-check | `cli.rs`: a remote name printed with its control characters | `a_commit_range_is_worded_with_its_count_and_its_remote` |
 | publish-check | `git.rs`: the author read in place of the committer | `publish_check_applies_the_deny_list_alone_to_the_identities_of_a_commit` (+3 more) |
-| command line | `cli.rs`: an I/O error exits 0 | `the_public_guard_without_its_allow_list_is_an_error` (+12 more) |
-| command line | `cli.rs`: a usage error exits 0 | `a_usage_error_exits_2_with_the_usage_on_standard_error` (+1 more) |
-| command line | `cli.rs`: violations exit 0 | `a_report_prints_violations_then_a_count_and_exits_1` (+20 more) |
-
-### Run on an earlier state of the sources
-
-| rule | mutation applied | test that went red |
-| --- | --- | --- |
-| A1 | `agents_tree.rs`: budget comparison off by one (`> limit + 1`) | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` (+4 more) |
-| A1 | `agents_tree.rs`: budget comparison `>` flipped to `>=` | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` (+4 more) |
-| A1 | `agents_tree.rs`: AGENTS.md budget raised by one byte | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` |
-| A1 | `agents_tree.rs`: CLAUDE.md budget raised by one byte | `a1_claude_md_at_its_budget_passes_and_one_byte_over_is_reported` |
-| A1 | `agents_tree.rs`: index budget raised by one byte | `a1_an_index_at_its_budget_passes_and_one_byte_over_is_reported` (+1 more) |
-| A1 | `agents_tree.rs`: page budget raised by one byte | `a1_a_page_at_its_budget_passes_and_one_byte_over_is_reported` |
-| A1 | `agents_tree.rs`: an index gets the page budget | `a1_an_index_at_its_budget_passes_and_one_byte_over_is_reported` (+1 more) |
-| A1 | `agents_tree.rs`: any file type under docs/agents accepted as a page | `a1_a_file_that_is_not_markdown_under_docs_agents_is_reported` |
-| A1 | `agents_tree.rs`: directory test turned into a prefix test (`docs/agents-archive` governed) | `a1_budgets_do_not_reach_outside_the_tree` |
-| A1 | `agents_tree.rs`: budget check skipped | `a1_agents_md_at_its_budget_passes_and_one_byte_over_is_reported` (+5 more) |
-| A2 | `agents_tree.rs`: exact line match turned into a substring test | `a2_an_import_that_is_not_the_whole_line_is_reported` |
-| A2 | `agents_tree.rs`: masking of code and comments dropped | `a2_an_import_inside_a_fenced_code_block_is_reported` (+2 more) |
-| A2 | `agents_tree.rs`: code spans no longer masked | `a2_an_import_inside_a_code_span_is_reported` |
-| A2 | `agents_tree.rs`: import check skipped | `a2_a_claude_md_without_the_import_is_reported` (+4 more) |
-| A2 | `markdown.rs`: HTML comment handling dropped | `a2_an_import_inside_an_html_comment_is_reported` (+7 more) |
-| A2 | `markdown.rs`: fence handling dropped (no line opens a fence) | `a2_an_import_inside_a_fenced_code_block_is_reported` (+13 more) |
-| A3 | `markdown.rs`: a link in indented code or raw HTML navigable (the reviewed defect) | `a3_a_link_in_an_indented_code_block_does_not_count` (+2 more) |
-| A3 | `markdown.rs`: a link text judged on white space alone (the reviewed defect) | `a3_a_link_whose_text_shows_nothing_does_not_count` |
-| A3 | `markdown.rs`: raw HTML blocks not recognised | `a3_a_link_in_a_raw_html_block_does_not_count` (+2 more) |
-| A3 | `markdown.rs`: indented code blocks not recognised | `a3_a_link_in_an_indented_code_block_does_not_count` (+2 more) |
-| A3 | `markdown.rs`: an indented line always code, even inside a paragraph | `a3_a_link_in_an_indented_code_block_does_not_count` (+1 more) |
-| A3 | `markdown.rs`: a reference counts whatever its text shows | `a3_a_link_whose_text_shows_nothing_does_not_count` (+1 more) |
-| A3 | `markdown.rs`: a comment opened at the start of a line and never closed leaves the rest navigable | `a3_a_link_in_a_raw_html_block_does_not_count` (+2 more) |
-| A3 | `markdown.rs`: an inline tag alone on its line opens a block inside a paragraph | `a3_a_link_in_a_raw_html_block_does_not_count` (+1 more) |
-| A3 | `markdown.rs`: a raw HTML block no longer ends at a blank line | `a3_a_link_in_a_raw_html_block_does_not_count` (+2 more) |
-| A3 | `markdown.rs`: indentation counted from the margin inside a list item | `a3_a_link_in_an_indented_code_block_does_not_count` (+3 more) |
-| A3 | `markdown.rs`: an indented line after a heading read as its continuation | `each_line_is_placed_in_its_containers` (+1 more) |
-| A3 | `agents_tree.rs`: a deeper index looked for in its parent's index, not in the root index (the reviewer's surviving mutation) | `a3_an_index_two_levels_deep_is_linked_from_the_root_index` (+1 more) |
-| A3 | `agents_tree.rs`: index check skipped | `a3_a_page_missing_from_the_index_of_its_directory_is_reported` (+12 more) |
-| A3 | `agents_tree.rs`: a link from the root index counts for any page | `a3_a_link_from_another_index_does_not_count` (+32 more) |
-| A3 | `agents_tree.rs`: images, empty texts and unused definitions count as links | `a3_a_link_nobody_can_follow_does_not_count` (+3 more) |
-| A3 | `agents_tree.rs`: root-relative links count | `a3_a_link_to_a_page_of_the_same_name_elsewhere_does_not_count` |
-| A3 | `agents_tree.rs`: sub-directory indexes no longer checked | `a3_a_sub_directory_index_missing_from_the_root_index_is_reported` (+1 more) |
-| A3 | `agents_tree.rs`: a page whose directory has no index passes | `a3_a_page_whose_directory_has_no_index_is_reported` |
-| A3 | `agents_tree.rs`: a link written as a directory counts | `a3_a_link_nobody_can_follow_does_not_count` |
-| A3 | `markdown.rs`: closing tag of a verbatim block matched with regard to case | `a3_a_link_in_a_raw_html_block_does_not_count` |
-| A3 | `markdown.rs`: the letters of a character reference read as link text | `a_link_text_shows_something_when_a_letter_or_a_digit_is_left` (+1 more) |
-| A4 | `agents_tree.rs`: symlink check skipped | `a4_a_symbolic_link_at_agents_md_is_reported` (+4 more) |
-| A4 | `agents_tree.rs`: AGENTS.md no longer governed | `a4_a_symbolic_link_at_agents_md_is_reported` (+1 more) |
-| A4 | `agents_tree.rs`: CLAUDE.md no longer governed | `a4_a_symbolic_link_at_claude_md_is_reported` (+1 more) |
-| A4 | `agents_tree.rs`: docs/agents no longer governed | `a4_a_symbolic_link_among_the_pages_is_reported` (+6 more) |
-| A4 | `git.rs`: loader ignores git mode 120000 | `a_link_recorded_by_git_is_reported_by_a4_even_when_checked_out_as_a_file` |
-| A4 | `git.rs`: loader follows links instead of recording them | `an_untracked_link_is_reported_by_a4` (+1 more) |
-| A4 | `git.rs`: commit loader ignores git mode 120000 | `an_allow_list_that_is_a_link_is_an_error_in_the_working_tree_and_in_the_commit` |
-| A5 | `agents_tree.rs`: required-file check skipped | `a5_a_missing_agents_md_is_reported` (+2 more) |
-| A5 | `agents_tree.rs`: AGENTS.md no longer required | `a5_a_missing_agents_md_is_reported` |
-| A5 | `agents_tree.rs`: CLAUDE.md no longer required | `a5_a_missing_claude_md_is_reported` |
-| A5 | `agents_tree.rs`: root index no longer required | `a5_a_missing_root_index_is_reported` |
-| A6 | `agents_tree.rs`: A6 not checked (the reviewed defect) | `a6_an_import_besides_the_one_line_of_claude_md_is_reported_at_its_line` (+2 more) |
-| A6 | `agents_tree.rs`: AGENTS.md not checked for imports | `a6_any_import_in_agents_md_is_reported` |
-| A6 | `agents_tree.rs`: every `@AGENTS.md` line accepted, in both files | `a6_an_import_besides_the_one_line_of_claude_md_is_reported_at_its_line` (+1 more) |
-| A6 | `agents_tree.rs`: imports searched in code and comments too | `a6_an_at_sign_that_imports_nothing_is_accepted` |
-| A6 | `agents_tree.rs`: an e-mail address read as an import | `a6_an_at_sign_that_imports_nothing_is_accepted` |
-| L1 | `markdown.rs`: a destination on the next line not read (the reviewed defect) | `a_definition_whose_destination_is_on_the_next_line_is_read` (+1 more) |
-| L1 | `markdown.rs`: a definition searched at the start of the line, not of its content | `a_definition_in_a_list_item_or_a_block_quote_is_read` (+2 more) |
-| L1 | `markdown.rs`: a definition read at any indentation | `a_definition_in_a_list_item_or_a_block_quote_is_read` |
-| L1 | `markdown.rs`: an inline destination after a line break not read | `an_inline_destination_may_start_after_one_line_break` (+1 more) |
-| L1 | `markdown.rs`: an unclosed comment hides the rest of the page (the reviewed defect) | `a_comment_that_never_closes_hides_nothing` (+2 more) |
-| L1 | `markdown.rs`: a fence opens at any indentation (the reviewed defect) | `a_fence_opens_only_at_an_indentation_of_three_or_less_in_its_container` (+1 more) |
-| L1 | `markdown.rs`: `%2F` decoded to a separator (the reviewed defect) | `an_escaped_slash_separates_nothing` (+1 more) |
-| L1 | `links.rs`: the content of a symbolic link read for links (the reviewer's surviving mutation) | `l1_a_symbolic_link_named_like_markdown_is_not_read_for_links` |
-| L1 | `links.rs`: missing target accepted | `l1_a_link_to_a_file_that_is_not_listed_is_reported` (+14 more) |
-| L1 | `tree.rs`: directory test turned into a prefix test | `l1_a_link_to_a_directory_without_a_listed_file_is_reported` (+2 more) |
-| L1 | `links.rs`: trailing slash accepted on a file | `l1_a_trailing_slash_is_satisfied_by_a_directory_only` |
-| L1 | `links.rs`: link leaving the repository accepted | `l1_a_link_leaving_the_repository_is_reported` |
-| L1 | `links.rs`: empty target accepted | `l1_an_empty_target_is_reported` |
-| L1 | `markdown.rs`: links resolved from the top level instead of the file's directory | `l1_a_target_is_resolved_from_the_directory_of_its_file` (+50 more) |
-| L1 | `markdown.rs`: fenced blocks no longer masked for link extraction | `a_link_inside_a_backtick_fence_is_ignored` (+13 more) |
-| L1 | `markdown.rs`: code spans no longer masked | `l1_a_broken_link_inside_code_or_a_comment_is_ignored` (+6 more) |
-| L1 | `markdown.rs`: external links read as paths | `l1_an_external_link_and_a_mailto_are_not_checked` (+2 more) |
-| L1 | `markdown.rs`: percent-decoding dropped | `l1_a_path_with_a_space_is_reached_by_escape_or_angle_brackets` (+3 more) |
-| L1 | `markdown.rs`: reference definitions no longer checked | `l1_a_broken_reference_definition_is_reported_at_its_line` (+7 more) |
-| L1 | `links.rs`: every file read as markdown | `l1_only_markdown_files_are_read_for_links` |
-| L1 | `links.rs`: link check skipped | `l1_a_link_to_a_file_that_is_not_listed_is_reported` (+23 more) |
-| L1 | `markdown.rs`: a leading slash read from the directory of the file | `l1_a_leading_slash_is_read_from_the_top_level` (+1 more) |
-| L1 | `markdown.rs`: query string kept in the path | `resolve_decodes_percent_escapes_and_drops_the_query` |
-| L2 | `links.rs`: a fragment checked against the content of a symbolic link (the reviewer's surviving mutation) | `l2_a_fragment_on_a_symbolic_link_is_not_checked` |
-| L2 | `links.rs`: fragment check skipped | `l2_a_fragment_matching_no_heading_of_the_target_is_reported` (+6 more) |
-| L2 | `links.rs`: exact anchor match turned into a substring test | `l2_a_fragment_is_matched_whole_and_in_lower_case` |
-| L2 | `links.rs`: fragment matched against the linking page | `l2_a_fragment_is_matched_against_the_target_not_the_linking_page` (+6 more) |
-| L2 | `markdown.rs`: duplicate headings no longer suffixed | `l2_duplicate_headings_are_reached_by_their_suffix` (+2 more) |
-| L2 | `markdown.rs`: anchors no longer lower-cased | `l2_a_fragment_is_matched_whole_and_in_lower_case` (+19 more) |
-| L2 | `markdown.rs`: punctuation kept in anchors | `l2_a_heading_with_inline_code_and_punctuation_is_reached_by_its_text` (+3 more) |
-| L2 | `markdown.rs`: heading markup no longer removed | `a_heading_with_inline_code_or_punctuation_keeps_only_its_text` |
-| L2 | `markdown.rs`: headings inside fenced blocks become anchors | `l2_a_heading_inside_a_fence_is_not_a_target` (+1 more) |
-| L2 | `links.rs`: fragment checked on any file type | `l2_a_fragment_on_a_file_that_is_not_markdown_is_not_checked` |
-| L2 | `links.rs`: bare fragments no longer checked | `l2_a_bare_fragment_matching_no_heading_of_the_page_is_reported` (+3 more) |
-| L2 | `markdown.rs`: spaces dropped instead of hyphenated | `slug_follows_the_published_rule` (+9 more) |
-| L2 | `markdown.rs`: fragment no longer percent-decoded | `resolve_decodes_percent_escapes_and_drops_the_query` |
-| L2 | `markdown.rs`: explicit HTML anchors no longer offered | `an_explicit_html_anchor_is_offered` |
-| P1 | `public.rs`: documentation address ranges not allowed by the rule | `p1_an_address_of_a_documentation_range_is_allowed_by_the_rule_itself` (+1 more) |
-| P1 | `public.rs`: first documentation range widened to a /16 | `p1_an_address_of_a_documentation_range_is_allowed_by_the_rule_itself` |
-| P1 | `public.rs`: IPv6 documentation range widened to a /16 | `p1_an_address_of_a_documentation_range_is_allowed_by_the_rule_itself` |
-| P1 | `public.rs`: exact host match turned into a suffix test | `p1_a_host_that_only_ends_with_an_allowed_host_is_refused` (+3 more) |
-| P1 | `public.rs`: exact host match turned into a prefix test | `p1_a_host_that_only_starts_with_an_allowed_host_is_refused` (+1 more) |
-| P1 | `public.rs`: `*.suffix` allows the suffix itself and any host ending with it | `p1_a_wildcard_allows_sub_domains_and_not_the_suffix_itself` (+1 more) |
-| P1 | `public.rs`: host no longer lower-cased before comparison | `the_allow_list_itself_compares_without_regard_to_case` |
-| P1 | `public.rs`: allow-list entries no longer lower-cased | `the_allow_list_itself_compares_without_regard_to_case` (+1 more) |
-| P1 | `public.rs`: exemption widened to any file of that name | `p1_p3_the_allow_list_file_is_exempt_from_hosts_and_mail_only` |
-| P2 | `public.rs`: a path glued to a flag read as a relative path (the reviewed defect) | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
-| P2 | `public.rs`: `var/home` and `export/home` no longer roots | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
-| P2 | `public.rs`: `mnt/<x>/Users` no longer a root | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
-| P2 | `public.rs`: the home of root no longer a root | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
-| P2 | `public.rs`: the home of root reported with nothing under it | `p2_a_path_that_only_resembles_a_home_path_is_not_reported` |
-| P2 | `public.rs`: `users` after backslashes compared with regard to case | `p2_a_home_path_is_reported_in_each_of_its_spellings` |
-| P2 | `public.rs`: a home root reported wherever it stands in a path | `p2_a_path_that_only_resembles_a_home_path_is_not_reported` (+3 more) |
-| P2 | `public.rs`: allow-list file exempt from P2 too | `p1_p3_the_allow_list_file_is_exempt_from_hosts_and_mail_only` |
-| P2 | `public.rs`: placeholders reported as home paths | `p2_a_placeholder_or_a_relative_path_names_nobody` (+1 more) |
-| P3 | `public.rs`: `%40` and `&#64;` not read as `@` | `p3_an_encoded_at_sign_is_read_as_an_at_sign` |
-| P3 | `public.rs`: an `xn--` top-level domain not a domain | `p3_a_punycode_top_level_domain_is_a_domain` |
-| P3 | `public.rs`: a quoted local part not read | `p3_a_quoted_local_part_is_read` |
-| P3 | `public.rs`: any letter after a backslash dropped from the local part (the reviewed defect) | `p3_a_letter_after_a_backslash_belongs_to_the_name_unless_it_is_an_escape` |
-| P3 | `public.rs`: the letter of `\n` kept in the local part | `p2_p3_the_letter_of_an_escape_sequence_is_not_part_of_a_name` (+1 more) |
-| P3 | `public.rs`: allow-list file no longer exempt | `p1_p3_the_allow_list_file_is_exempt_from_hosts_and_mail_only` |
-| P3 | `public.rs`: e-mail check skipped | `p3_an_address_whose_domain_is_not_listed_is_reported` (+15 more) |
-| P3 | `public.rs`: an exact address allows its whole domain | `p3_an_exact_address_does_not_allow_its_whole_domain` (+2 more) |
-| P3 | `public.rs`: host entries allow mailboxes | `p3_a_host_entry_allows_no_mailbox` (+1 more) |
-| P3 | `public.rs`: missing allow-list read as an empty one | `a_tree_without_its_allow_list_is_an_error_not_a_pass` (+1 more) |
-| P3 | `public.rs`: address no longer lower-cased before comparison | `the_allow_list_itself_compares_without_regard_to_case` |
-| P3 | `public.rs`: version pins reported as addresses | `p3_an_at_sign_that_is_not_an_address_is_ignored` (+2 more) |
-| P3 | `public.rs`: a symbolic link accepted as allow-list | `an_allow_list_that_is_a_symbolic_link_is_an_error` (+1 more) |
-| P3 | `public.rs`: exact domain match turned into a suffix test | `p3_a_domain_entry_allows_that_domain_exactly` (+2 more) |
-| public | `public.rs`: a file holding a NUL byte skipped (the reviewed defect) | `a_file_holding_a_nul_byte_is_scanned_like_any_other` (+2 more) |
-| public | `tree.rs`: a NUL byte no longer a line break | `a_nul_byte_is_a_line_break_in_every_reading` (+2 more) |
-| public | `tree.rs`: UTF-16 never decoded | `a_utf16_file_is_decoded_before_the_three_rules` (+6 more) |
-| public | `tree.rs`: little-endian UTF-16 recognised by its byte-order mark only | `utf16_without_a_byte_order_mark_is_recognised_by_its_nul_pattern` (+2 more) |
-| public | `tree.rs`: big-endian UTF-16 recognised by its byte-order mark only | `utf16_without_a_byte_order_mark_is_recognised_by_its_nul_pattern` (+1 more) |
-| public | `tree.rs`: big-endian byte-order mark not recognised | `utf16_with_a_byte_order_mark_has_a_decoded_reading` |
-| public | `tree.rs`: a file guessed UTF-16 loses its UTF-8 reading | `a_wrong_guess_of_utf16_never_removes_the_utf8_reading` (+3 more) |
-| public | `public.rs`: a finding reported once per occurrence instead of once per line | `a_finding_repeated_on_a_line_is_reported_once` |
-| public | `tree.rs`: any file holding a NUL byte at an odd offset read as UTF-16 | `a_file_with_few_or_scattered_nul_bytes_is_not_utf16` (+1 more) |
-| allow-list | `public.rs`: a wildcard over a top-level domain accepted (the reviewed defect) | `a_wildcard_over_a_whole_top_level_domain_is_refused_by_line` (+1 more) |
-| allow-list | `public.rs`: reserved names refused as wildcard suffix | `a_wildcard_over_a_whole_top_level_domain_is_refused_by_line` (+36 more) |
-| allow-list | `public-hosts.txt`: `*.test` removed | `the_shipped_allow_list_accepts_every_reserved_fixture_name` |
-| allow-list | `public-hosts.txt`: `*.example.org` removed (the reviewed defect) | `the_shipped_allow_list_accepts_every_reserved_fixture_name` |
-| allow-list | `public-hosts.txt`: `mail:@*.test` removed | `the_shipped_allow_list_accepts_every_reserved_fixture_name` |
-| allow-list | `public-hosts.txt`: one host cited by the copied skill removed | `the_shipped_allow_list_accepts_the_hosts_its_tree_cites` |
-| allow-list | `public-hosts.txt`: one address widened to its whole domain | `the_shipped_allow_list_stays_narrow` |
-| deny-list | `denylist.rs`: leading byte-order mark kept in the first entry | `a_leading_byte_order_mark_is_not_part_of_the_first_entry` (+1 more) |
-| deny-list | `denylist.rs`: an entry with a control or invisible character accepted | `an_entry_holding_a_control_or_invisible_character_is_refused_by_line` (+1 more) |
-| deny-list | `cli.rs`: missing deny-list replaced by a default | `publish_check_never_passes_without_a_usable_deny_list` |
-| deny-list | `cli.rs`: public rules not applied to the committed files | `publish_check_reads_the_commit_not_the_working_tree` (+3 more) |
-| deny-list | `denylist.rs`: empty deny-list accepted | `an_empty_deny_list_is_an_error_not_a_pass` (+1 more) |
-| deny-list | `denylist.rs`: report prints the entry | `the_deny_list_never_prints_its_entries` (+24 more) |
-| deny-list | `denylist.rs`: ambiguous trailing comment accepted as part of the entry | `a_trailing_comment_is_refused_without_printing_the_entry` |
-| deny-list | `denylist.rs`: file names not scanned | `an_entry_in_a_file_name_is_reported` (+2 more) |
-| deny-list | `denylist.rs`: texts about to be posted not scanned | `an_entry_in_a_text_about_to_be_posted_is_reported` (+1 more) |
 | publish-check | `cli.rs`: a posted text gets the deny-list only (the reviewed defect) | `publish_check_applies_the_three_rules_and_the_deny_list_to_each_text` (+1 more) |
 | publish-check | `cli.rs`: a posted text not matched against the deny-list | `publish_check_applies_the_three_rules_and_the_deny_list_to_each_text` |
 | publish-check | `cli.rs`: identities not judged (the reviewed defect) | `publish_check_applies_the_deny_list_alone_to_the_identities_of_a_commit` |
@@ -573,34 +812,3 @@ test: write the test, then run the row again.
 | publish-check | `cli.rs`: public rule on the commit message narrowed to P1 (the reviewer's surviving mutation) | `publish_check_applies_the_three_rules_and_the_deny_list_to_a_commit_message` |
 | publish-check | `cli.rs`: deny-list not applied to the commit message | `publish_check_applies_the_three_rules_and_the_deny_list_to_a_commit_message` |
 | publish-check | `cli.rs`: a submodule noted again for every commit that holds it | `publish_check_notes_a_submodule_and_reads_the_rest` |
-| loader | `git.rs`: merge-conflict de-duplication removed (the reviewer's surviving mutation) | `a_path_in_a_merge_conflict_is_listed_once` |
-| loader | `git.rs`: submodule skip removed (the reviewer's surviving mutation) | `publish_check_notes_a_submodule_and_reads_the_rest` |
-| loader | `git.rs`: git children inherit `GIT_DIR` and its kin (the reviewed defect) | `a_repository_named_by_the_environment_is_not_the_one_judged` |
-| loader | `git.rs`: --untracked ignored | `an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never` (+3 more) |
-| loader | `git.rs`: untracked files always listed | `an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never` (+1 more) |
-| loader | `git.rs`: ignored files listed | `an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never` |
-| loader | `git.rs`: `-z` dropped from the tracked listing | `a_path_with_a_space_or_a_letter_outside_ascii_is_listed_whole` (+12 more) |
-| loader | `git.rs`: top level replaced by the current directory | `every_guard_passes_on_a_clean_tree_from_a_sub_directory` (+1 more) |
-| loader | `git.rs`: commit listing no longer recursive | `publish_check_reads_the_commit_not_the_working_tree` (+12 more) |
-| loader | `git.rs`: git children inherit `GIT_DIR` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
-| loader | `git.rs`: git children inherit `GIT_WORK_TREE` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
-| loader | `git.rs`: git children inherit `GIT_INDEX_FILE` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
-| loader | `git.rs`: git children inherit `GIT_OBJECT_DIRECTORY` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
-| loader | `git.rs`: git children inherit `GIT_COMMON_DIR` | `a_repository_named_by_the_environment_is_not_the_one_judged` |
-| command line | `cli.rs`: report write error ignored (the reviewer's surviving mutation) | `a_report_that_cannot_be_written_is_an_error_not_a_verdict` |
-| command line | `main.rs`: a non-UTF-8 argument exits 0 (the reviewer's surviving mutation) | `an_argument_that_is_not_utf8_is_a_usage_error` |
-| command line | `cli.rs`: an empty listing reported as a pass (the reviewed defect) | `a_listing_without_any_file_is_an_error_not_a_pass` |
-| command line | `cli.rs`: the scope line does not name the repository (the reviewed defect) | `every_guard_passes_on_a_clean_tree_from_a_sub_directory` (+8 more) |
-| command line | `git.rs`: the scope line names the repository by its absolute path | `every_guard_passes_on_a_clean_tree_from_a_sub_directory` (+12 more) |
-| command line | `cli.rs`: any single argument accepted as --untracked | `an_unknown_or_incomplete_argument_is_an_error` (+1 more) |
-| markdown scanner | `markdown.rs`: a shorter fence closes a longer one | `a_fence_closes_only_on_a_fence_at_least_as_long` |
-| markdown scanner | `markdown.rs`: fence on the first line of a list item missed | `a_fence_under_a_list_item_or_a_quote_is_a_fence` (+5 more) |
-| markdown scanner | `markdown.rs`: fence inside a block quote missed | `a_fence_under_a_list_item_or_a_quote_is_a_fence` (+4 more) |
-| markdown scanner | `markdown.rs`: a lone backtick hides prose up to the end of the page | `a_lone_backtick_does_not_hide_the_links_after_it` (+3 more) |
-| markdown scanner | `markdown.rs`: an escaped backtick opens a code span | `an_escaped_backtick_opens_no_code_span` |
-| markdown scanner | `markdown.rs`: images navigable | `an_image_or_an_empty_text_is_a_link_nobody_can_follow` (+1 more) |
-| markdown scanner | `markdown.rs`: unused reference definitions navigable | `a_reference_definition_is_a_link_navigable_when_its_label_is_used` (+3 more) |
-| markdown scanner | `markdown.rs`: a fence closed by the other fence character | `a_tilde_fence_is_not_closed_by_backticks` |
-| gate | `Taskfile.yml`: one member removed from `check` | `check_runs_its_six_members_in_order` (+2 more) |
-| gate | `Taskfile.yml`: two members of `check` swapped | `check_runs_its_six_members_in_order` (+2 more) |
-| gate | `ci.yml`: the gate run outside devbox | `ci_runs_the_gate_through_devbox` (+1 more) |

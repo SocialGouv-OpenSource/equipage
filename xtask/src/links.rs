@@ -225,6 +225,133 @@ mod tests {
     }
 
     #[test]
+    fn l1_a_broken_link_after_a_fence_left_open_in_a_list_item_is_reported() {
+        // The fence ends with the item, in a block quote too.
+        for (text, line) in [
+            ("- step\n\n  ```sh\n  run\n\nSee [x](gone.md).\n", 6),
+            ("- step\n\n  ```sh\n  run\n- then [x](gone.md)\n", 5),
+            ("> ```\n> quoted\n\nSee [x](gone.md).\n", 4),
+        ] {
+            let broken = tree(&[("README.md", text)]);
+            assert_eq!(found(&broken), one("README.md", line, "L1"), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn l1_a_broken_link_after_a_closed_fence_under_a_marker_that_opens_no_item_is_reported() {
+        // The marker is text of the paragraph above it: an ordered marker
+        // other than 1, the underline of a heading. The code stands left of
+        // the fence.
+        for text in [
+            "It was released as version\n2. Then:\n   ```\ncode\n```\n\nSee [x](gone.md).\n",
+            "Title\n-\n  ```\ncode\n```\n\nSee [x](gone.md).\n",
+        ] {
+            let broken = tree(&[("README.md", text)]);
+            assert_eq!(found(&broken), one("README.md", 7, "L1"), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn l1_a_broken_link_inside_a_closed_fence_no_list_item_holds_is_ignored() {
+        // The code stands left of the fence, under a rule drawn with bullets.
+        let text = "- - -\n  ```md\n[x](gone.md)\n```\n\nSee [the guide](guide.md).\n";
+        let clean = tree(&[("README.md", text), ("guide.md", "# Guide\n")]);
+        assert_eq!(found(&clean), NONE);
+    }
+
+    #[test]
+    fn l2_a_heading_one_reading_alone_shows_is_not_a_target() {
+        // After a fence left open in a list item, then after a fence whose
+        // closing marker stands left of its item.
+        for (text, line) in [
+            ("- ```\n  code\n\n# Usage\n\nSee [a](#usage).\n", 6),
+            (
+                "- step\n  ```\ncode\n```\n\n# Usage\n\nSee [a](#usage).\n",
+                8,
+            ),
+        ] {
+            let broken = tree(&[("README.md", text)]);
+            assert_eq!(found(&broken), one("README.md", line, "L2"), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn l1_a_broken_link_one_reading_alone_shows_is_reported() {
+        // After a fence left open in a list item, which the container
+        // reading ends with the item; after a fence whose closing marker
+        // stands left of its item, which the marker reading closes there.
+        for (text, line) in [
+            ("- step\n\n  ```sh\n  run\n\nSee [x](gone.md).\n", 6),
+            ("- step\n  ```\ncode\n```\n\nSee [x](gone.md).\n", 6),
+        ] {
+            let broken = tree(&[("README.md", text)]);
+            assert_eq!(found(&broken), one("README.md", line, "L1"), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn l1_a_broken_link_under_a_marker_that_opens_no_list_item_is_reported() {
+        // The fence stands four columns in, or on the line of the marker.
+        for (text, line) in [
+            ("# Page\n\nTitle\n-\n    ```\n  [x](gone.md)\n", 6),
+            ("# Page\n\nIntro\n2. ```sh\n   [x](gone.md)\n", 5),
+        ] {
+            let broken = tree(&[("README.md", text)]);
+            assert_eq!(found(&broken), one("README.md", line, "L1"), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn l1_a_broken_link_after_an_example_that_shows_a_fence_is_reported() {
+        // The inner closing marker stands four columns in: it closes
+        // nothing, and the link follows the example.
+        let text = "# Page\n\n```markdown\n1.  Run the gate:\n\n    ```sh\n    task check\n    ```\n```\n\n[x](gone.md)\n";
+        let broken = tree(&[("README.md", text)]);
+        assert_eq!(found(&broken), one("README.md", 11, "L1"));
+        // Inside the example it is code.
+        let inside = "# Page\n\n```md\n    ```\n[x](gone.md)\n```\n";
+        assert_eq!(found(&tree(&[("README.md", inside)])), NONE);
+    }
+
+    #[test]
+    fn l2_a_heading_after_an_example_that_shows_a_fence_is_a_target() {
+        // A quoted fence, a fence in a list item, a docstring.
+        for example in [
+            "```markdown\n> ```\n> task check\n> ```\n```\n",
+            "```md\n1. Run the gate:\n\n    ```sh\n    task check\n    ```\n```\n",
+            "```python\ndef f():\n    \"\"\"Example:\n\n    ```\n    f()\n    ```\n    \"\"\"\n```\n",
+        ] {
+            let text = format!("# Page\n\n{example}\n## After\n\n[back](#after)\n");
+            let clean = tree(&[("README.md", text.as_str())]);
+            assert_eq!(found(&clean), NONE, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn l2_a_heading_written_in_a_list_item_is_a_target() {
+        let text = "See [the gate](#the-gate).\n\n- ## The gate\n\n  Run `task check`.\n";
+        assert_eq!(found(&tree(&[("README.md", text)])), NONE);
+        // Four columns in the item it is code.
+        let code = "See [the gate](#the-gate).\n\n- step\n\n      ## The gate\n";
+        assert_eq!(
+            found(&tree(&[("README.md", code)])),
+            one("README.md", 1, "L2")
+        );
+    }
+
+    #[test]
+    fn l1_a_broken_link_inside_a_closed_fence_of_a_list_item_is_ignored() {
+        for text in [
+            "- step\n\n  ```md\n  [x](gone.md)\n\n  [y](gone.md)\n  ```\n\nSee [the guide](guide.md).\n",
+            "> ```md\n> [x](gone.md)\n>\n> [y](gone.md)\n> ```\n\nSee [the guide](guide.md).\n",
+            "- step\n\n  ```md\n  [x](gone.md)\n",
+        ] {
+            let clean = tree(&[("README.md", text), ("guide.md", "# Guide\n")]);
+            assert_eq!(found(&clean), NONE, "{text:?}");
+        }
+    }
+
+    #[test]
     fn l1_an_external_link_and_a_mailto_are_not_checked() {
         let clean = tree(&[(
             "README.md",
@@ -402,5 +529,143 @@ mod tests {
     fn l2_crlf_headings_are_matched() {
         let clean = tree(&[("README.md", "# One Two\r\n\r\n[a](#one-two)\r\n")]);
         assert_eq!(found(&clean), NONE);
+    }
+
+    #[test]
+    fn l2_a_heading_under_a_line_that_resembles_a_tag_is_a_target() {
+        let text = "# Page\n\n[usage](#usage)\n\n<path/to/file>\n## Usage\n";
+        assert_eq!(found(&tree(&[("README.md", text)])), NONE);
+        // Under a whole tag it is a line of raw HTML.
+        let raw = "# Page\n\n[usage](#usage)\n\n<br>\n## Usage\n";
+        assert_eq!(
+            found(&tree(&[("README.md", raw)])),
+            one("README.md", 3, "L2")
+        );
+    }
+
+    #[test]
+    fn l1_a_broken_link_after_a_fence_under_a_line_that_resembles_a_tag_is_reported() {
+        let text = "# Page\n\n<owner/repo>\n```sh\ngit clone\n\ncd repo\n```\n\n[x](gone.md)\n";
+        assert_eq!(
+            found(&tree(&[("README.md", text)])),
+            one("README.md", 10, "L1")
+        );
+        let inside = "# Page\n\n<owner/repo>\n```sh\n\n[x](gone.md)\n```\n";
+        assert_eq!(found(&tree(&[("README.md", inside)])), NONE);
+    }
+
+    #[test]
+    fn l1_a_broken_link_in_a_comment_inside_a_raw_html_block_is_ignored() {
+        let text = "# Page\n\n<p align=\"center\">\n<!-- [old logo](docs/gone.md) -->\n</p>\n";
+        assert_eq!(found(&tree(&[("README.md", text)])), NONE);
+        let after = "# Page\n\n<p align=\"center\">\n<!-- old --> [logo](docs/gone.md)\n</p>\n";
+        assert_eq!(
+            found(&tree(&[("README.md", after)])),
+            one("README.md", 4, "L1")
+        );
+    }
+
+    #[test]
+    fn l2_an_anchor_declared_in_a_comment_inside_a_raw_html_block_is_no_target() {
+        let hidden = "# Page\n\n[old](#old)\n\n<div>\n<!-- <a id=\"old\"></a> -->\n</div>\n";
+        assert_eq!(
+            found(&tree(&[("README.md", hidden)])),
+            one("README.md", 3, "L2")
+        );
+        let shown = "# Page\n\n[old](#old)\n\n<div>\n<a id=\"old\"></a>\n</div>\n";
+        assert_eq!(found(&tree(&[("README.md", shown)])), NONE);
+    }
+
+    #[test]
+    fn l2_an_anchor_is_declared_by_a_tag_a_browser_reads() {
+        // Shown as code, written as a comparison, escaped, held by a block
+        // of raw text.
+        for body in [
+            "    <a id=\"top\"></a>\n",
+            "If a < b and id=\"top\" then c > d.\n",
+            "\\<a id=\"top\">\n",
+            "<script>\nlet a = '<a id=\"top\">';\n</script>\n",
+        ] {
+            let text = format!("# Page\n\n[top](#top)\n\n{body}");
+            assert_eq!(
+                found(&tree(&[("README.md", text.as_str())])),
+                one("README.md", 3, "L2"),
+                "{text:?}"
+            );
+        }
+        for body in [
+            "<a id=\"top\"></a>\n",
+            "See <b and id=\"top\" then c > d.\n",
+            "<a id=top></a>\n",
+            "Go <a\n  id='top'></a> up.\n",
+        ] {
+            let text = format!("# Page\n\n[top](#top)\n\n{body}");
+            assert_eq!(
+                found(&tree(&[("README.md", text.as_str())])),
+                NONE,
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn l2_a_heading_keeps_the_text_that_only_resembles_a_tag() {
+        let kept = "# Use <step 1> now\n\n[a](#use-step-1-now)\n";
+        assert_eq!(found(&tree(&[("README.md", kept)])), NONE);
+        // A tag is no text of the heading.
+        let dropped = "# Use <step one> now\n\n[a](#use--now)\n[b](#use-step-one-now)\n";
+        assert_eq!(
+            found(&tree(&[("README.md", dropped)])),
+            one("README.md", 4, "L2")
+        );
+    }
+
+    #[test]
+    fn l2_a_heading_under_reference_definitions_is_a_target() {
+        let text = "[up]: #guide\nGuide\n=====\n\nBack [up].\n";
+        assert_eq!(found(&tree(&[("README.md", text)])), NONE);
+        // A paragraph made of definitions is no heading.
+        let none = "[up]: up.md\n=====\n\n[here](#up-upmd)\n";
+        assert_eq!(
+            found(&tree(&[("README.md", none), ("up.md", "# Up\n")])),
+            one("README.md", 4, "L2")
+        );
+    }
+
+    #[test]
+    fn l1_a_link_that_does_not_close_is_no_link() {
+        // A title that nothing closes, text after the title, a parenthesis
+        // left open in the destination, a closing parenthesis under the
+        // heading.
+        for text in [
+            "See [page](docs/gone.md \"draft\n",
+            "See [page](docs/gone.md \"draft\" more)\n",
+            "See [page](docs/go(ne.md \"t\")\n",
+            "# See [page](docs/gone.md\n)\n",
+        ] {
+            assert_eq!(found(&tree(&[("README.md", text)])), NONE, "{text:?}");
+        }
+        for text in [
+            "See [page](docs/gone.md \"draft\")\n",
+            "See [page](docs/gone.md\n\"draft\"\n)\n",
+            "See [page](docs/gone.md\n)\n",
+        ] {
+            assert_eq!(
+                found(&tree(&[("README.md", text)])),
+                one("README.md", 1, "L1"),
+                "{text:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn l1_a_definition_written_inside_a_paragraph_is_text() {
+        let inside = "See [the guide][g] first.\n[g]: docs/gone.md\n";
+        assert_eq!(found(&tree(&[("README.md", inside)])), NONE);
+        let apart = "See [the guide][g] first.\n\n[g]: docs/gone.md\n";
+        assert_eq!(
+            found(&tree(&[("README.md", apart)])),
+            one("README.md", 3, "L1")
+        );
     }
 }

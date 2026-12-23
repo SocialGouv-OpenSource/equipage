@@ -24,9 +24,21 @@
 //! host name is compared as written, so it is refused unless listed.
 //!
 //! What P1 does not see: a host written without any scheme (`host:port`,
-//! a bare name in prose), and a single label after two slashes in running
-//! text, where two slashes also start a comment. Both are left to the
-//! deny-list of `publish-check`.
+//! a bare name in prose); a web scheme followed by no slash at all; after
+//! two slashes in running text, where two slashes also start a comment, a
+//! single label, a quoted host, and a host whose port is not a number;
+//! two slashes after any character that opens no destination (`@`, `>`,
+//! `[`); where quotation marks open the host, a single label, a lone
+//! variable, and a host joined to the scheme by an operator
+//! (`"scheme://" + host`, `'scheme://'.$host`): source code ends a prefix
+//! there; a quotation mark, `>` or `)` inside a host, which ends it, and a
+//! backslash, which ends the authority, though a shell reads through them;
+//! the hosts of a comma-separated list that follow a quotation mark; a scheme
+//! or a host of which a part is encoded or split: a percent-encoded URL
+//! carried in a query (`?next=https%3A%2F%2Fhost`), a character reference
+//! or a JSON escape (`&#x2F;`, `\u0065`), a scheme that quotation marks
+//! cut (`https'://'host`). All are left to the deny-list of
+//! `publish-check`.
 
 use std::borrow::Cow;
 use std::net::{Ipv4Addr, Ipv6Addr};
@@ -82,13 +94,69 @@ impl HostPattern {
         Ok(Self::SubdomainsOf(format!(".{name}")))
     }
 
-    /// `host` is already in lower case.
+    /// `host` is already in lower case. A wildcard covers the labels of a
+    /// sub-domain, as a name or a template writes them, and no other text:
+    /// what holds a comma, a percent escape or any other separator is not a
+    /// sub-domain as written.
     fn matches(&self, host: &str) -> bool {
         match self {
             Self::Exact(name) => host == name,
-            Self::SubdomainsOf(suffix) => host.len() > suffix.len() && host.ends_with(suffix),
+            Self::SubdomainsOf(_) => self
+                .labels_before_suffix(host)
+                .is_some_and(|labels| labels.split('.').all(is_a_label_of_a_sub_domain)),
         }
     }
+
+    /// What stands in `host` before the suffix of a wildcard, the dot that
+    /// joins them apart: the labels the wildcard is asked to cover. `None`
+    /// for an exact entry, and when the suffix does not end `host`.
+    fn labels_before_suffix<'a>(&self, host: &'a str) -> Option<&'a str> {
+        match self {
+            Self::Exact(_) => None,
+            Self::SubdomainsOf(suffix) => host
+                .strip_suffix(suffix.as_str())
+                .filter(|labels| !labels.is_empty()),
+        }
+    }
+}
+
+/// True when a wildcard covers `label`, one label of a sub-domain: the
+/// characters of a host name and those of a variable or a pattern that
+/// stands for a label (`$`, `{`, `}`, `*`), or a format directive that
+/// fills the label.
+fn is_a_label_of_a_sub_domain(label: &str) -> bool {
+    is_a_format_directive(label) || label.chars().all(|c| in_a_templated_label(c) || c == '*')
+}
+
+/// True when `label` is a format directive that stands for a whole label:
+/// `%`, an optional position (`1$`), then one letter (`%s`, `%d`, `%1$s`)
+/// or a name between braces (`%{name}`). A percent escape is `%` and two
+/// hexadecimal digits, which no directive read here is: `%2e` spells a dot
+/// and `%5d` a bracket, so they stay what they are, another host.
+fn is_a_format_directive(label: &str) -> bool {
+    let Some(rest) = label.strip_prefix('%') else {
+        return false;
+    };
+    let is_a_position =
+        |digits: &str| !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit());
+    let conversion = match rest.split_once('$') {
+        Some((position, conversion)) if is_a_position(position) => conversion,
+        _ => rest,
+    };
+    let mut chars = conversion.chars();
+    match (chars.next(), chars.as_str()) {
+        (Some(letter), "") => letter.is_ascii_alphabetic(),
+        (Some('{'), name) => name.strip_suffix('}').is_some_and(|name| {
+            !name.is_empty() && name.chars().all(|c| c.is_alphanumeric() || c == '_')
+        }),
+        _ => false,
+    }
+}
+
+/// The characters of a label of a host name, or of a variable that stands
+/// for one (`$`, `{`, `}`).
+fn in_a_templated_label(c: char) -> bool {
+    c.is_alphanumeric() || matches!(c, '-' | '_' | '$' | '{' | '}')
 }
 
 /// True for an address literal of the ranges reserved for documentation:
@@ -163,6 +231,19 @@ impl AllowList {
         is_documentation_address(&host) || self.hosts.iter().any(|pattern| pattern.matches(&host))
     }
 
+    /// For a host the list refuses though a wildcard entry ends it: the
+    /// suffix of that entry, and what stands before it in `host`, which the
+    /// wildcard does not cover.
+    fn beside_a_wildcard(&self, host: &str) -> Option<(String, String)> {
+        let host = host.to_lowercase();
+        self.hosts.iter().find_map(|pattern| match pattern {
+            HostPattern::Exact(_) => None,
+            HostPattern::SubdomainsOf(suffix) => pattern
+                .labels_before_suffix(&host)
+                .map(|labels| (suffix.clone(), labels.to_string())),
+        })
+    }
+
     pub fn allows_mail(&self, address: &str) -> bool {
         let address = address.to_lowercase();
         let Some((_, domain)) = address.rsplit_once('@') else {
@@ -235,12 +316,20 @@ fn scan_reading(path: &str, text: &str, allow: &AllowList, violations: &mut Vec<
         for url in url_hosts(line) {
             let detail = match url {
                 UrlHost::Host(host) if allow.allows_host(&host) => continue,
-                UrlHost::Host(host) => format!("URL host `{host}` is not in {ALLOW_LIST_PATH}"),
+                UrlHost::Host(host) => match allow.beside_a_wildcard(&host) {
+                    Some((suffix, labels)) => format!(
+                        "URL host `{host}` is not in {ALLOW_LIST_PATH}: `*{suffix}` covers the labels of a sub-domain and not `{labels}` as written"
+                    ),
+                    None => format!("URL host `{host}` is not in {ALLOW_LIST_PATH}"),
+                },
                 UrlHost::Ambiguous {
                     quotation_ends,
                     after_last_at,
                 } => format!(
                     "URL host is ambiguous: `{quotation_ends}` when the quotation mark ends the URL, `{after_last_at}` after the last `@`"
+                ),
+                UrlHost::Quoted { alone, joined } => format!(
+                    "URL host is ambiguous: `{alone}` between its quotation marks, `{joined}` once they are dropped"
                 ),
             };
             violations.push(Violation::new(path, number, RULE_HOST, detail));
@@ -278,6 +367,10 @@ pub enum UrlHost {
         quotation_ends: String,
         after_last_at: String,
     },
+    /// Quotation marks open the host and close before the authority ends:
+    /// what they hold is one host, and the word a shell makes of the whole
+    /// authority, marks dropped, is another.
+    Quoted { alone: String, joined: String },
 }
 
 /// The host of every URL of the line, as the client that opens the URL
@@ -287,33 +380,116 @@ pub enum UrlHost {
 ///   backslashes in any mix (`\/` counts as one slash, as JSON writes it);
 /// - a web scheme, a colon, and one slash or backslash or more: its clients
 ///   skip them all;
-/// - `//host` after `(`, `=` or a quotation mark, whatever the host; after
-///   white space or at the start of the line, where two slashes also start
-///   a comment, only when an address follows (see [`reads_as_an_address`]).
+/// - `//host` with no scheme, judged by what stands before the two slashes
+///   (see [`two_slashes_name_a_host`]).
 ///
-/// An empty authority (`file:///x`, a scheme alone) names no host.
+/// An authority may list several hosts between commas, as a connection
+/// string does: each one is judged, up to a quotation mark that stands
+/// between two of them. An empty authority (`file:///x`, a scheme alone)
+/// names no host. Neither do quotation marks that no host follows (see
+/// [`quoted_hosts`]).
 pub fn url_hosts(line: &str) -> Vec<UrlHost> {
     let mut found: Vec<(usize, UrlHost)> = Vec::new();
-    for (colon, _) in line.match_indices(':') {
-        if let Some(start) = authority_after_scheme(line, colon)
-            && let Some(host) = read_host(&line[start..])
-        {
-            found.push((colon, host));
-        }
+    // Read once: a line may hold as many `<//` as it holds bytes.
+    let last_closing_angle = line.rfind('>');
+    let schemes: Vec<(usize, usize)> = line
+        .match_indices(':')
+        .filter_map(|(colon, _)| authority_after_scheme(line, colon).map(|start| (colon, start)))
+        .collect();
+    let ends = AuthorityEnds::of(line, schemes.iter().map(|&(colon, _)| colon + 1));
+    for &(colon, start) in &schemes {
+        let hosts = read_hosts(&line[start..ends.after(start)]);
+        found.extend(hosts.into_iter().map(|host| (colon, host)));
     }
     for (slashes, _) in line.match_indices("//") {
-        let rest = &line[slashes + 2..];
-        let judged = match line[..slashes].chars().next_back() {
-            Some('(' | '=' | '"' | '\'') => true,
-            Some(c) if !c.is_whitespace() => false,
-            _ => reads_as_an_address(authority(rest)),
-        };
-        if judged && let Some(host) = read_host(rest) {
-            found.push((slashes, host));
+        let closed = last_closing_angle.is_some_and(|at| at > slashes);
+        let authority = &line[slashes + 2..ends.after(slashes + 2)];
+        if two_slashes_name_a_host(line, slashes, closed, authority) {
+            let hosts = read_hosts(authority);
+            found.extend(hosts.into_iter().map(|host| (slashes, host)));
         }
     }
     found.sort_by_key(|(at, _)| *at);
     found.into_iter().map(|(_, host)| host).collect()
+}
+
+/// True when the two slashes at `slashes`, which no scheme precedes, start
+/// an authority to judge. What stands before them decides:
+///
+/// - `(`, `=`, `"`, `'`, and `<` when a `>` closes the destination further
+///   on the line (`closed`), open a destination: whatever follows is what a
+///   client opens, a single label included;
+/// - a colon that ends a scheme is read with its scheme, not here;
+/// - any other colon, a comma, a backtick, a `<` nothing closes, white
+///   space and the start of the line stand where two slashes also start a
+///   comment or a pattern: only an address is judged (see
+///   [`reads_as_an_address`]), as it is written, quotation marks ending it;
+/// - anything else continues a path or a word, and names no host.
+fn two_slashes_name_a_host(line: &str, slashes: usize, closed: bool, authority: &str) -> bool {
+    match line[..slashes].chars().next_back() {
+        Some('(' | '=' | '"' | '\'') => true,
+        Some('<') if closed => true,
+        Some(':') if authority_after_scheme(line, slashes - 1).is_some() => false,
+        Some(c) if !(c.is_whitespace() || matches!(c, ':' | ',' | '`' | '<')) => false,
+        _ => reads_as_an_address(authority),
+    }
+}
+
+/// Where the authorities of one line end, found in one backward pass so
+/// that no byte is walked twice whatever its URLs; each URL then finds its
+/// end by a binary search, so a line costs n log n at worst.
+///
+/// An authority ends at a slash, `?`, `#`, white space, the end of the
+/// line, or a backslash, which a web client reads as a slash. The
+/// backslashes that escape a quotation mark end nothing: they belong to the
+/// mark. It also ends where the slashes of another URL start, an escaped
+/// quotation mark after a web scheme included (`http:\"`): that text is read
+/// as the next URL, and no character belongs to two authorities.
+struct AuthorityEnds {
+    /// The offsets where an authority ends, in increasing order.
+    at: Vec<usize>,
+    length: usize,
+}
+
+impl AuthorityEnds {
+    /// `cuts` are the offsets where the slashes of a URL start.
+    fn of(line: &str, cuts: impl DoubleEndedIterator<Item = usize>) -> Self {
+        let mut cuts = cuts.rev().peekable();
+        let mut at = Vec::new();
+        let mut next: Option<char> = None;
+        let mut escapes_a_mark = false;
+        for (offset, c) in line.char_indices().rev() {
+            if c == '\\' {
+                escapes_a_mark = match next {
+                    Some('\\') => escapes_a_mark,
+                    Some(after) => is_a_quotation_mark(after),
+                    None => false,
+                };
+            }
+            while cuts.next_if(|&cut| cut > offset).is_some() {}
+            let cut = cuts.next_if_eq(&offset).is_some();
+            let ends = match c {
+                '\\' => !escapes_a_mark,
+                '/' | '?' | '#' => true,
+                c => c.is_whitespace(),
+            };
+            if ends || cut {
+                at.push(offset);
+            }
+            next = Some(c);
+        }
+        at.reverse();
+        Self {
+            at,
+            length: line.len(),
+        }
+    }
+
+    /// Where the authority that starts at `start` ends.
+    fn after(&self, start: usize) -> usize {
+        let index = self.at.partition_point(|&end| end < start);
+        self.at.get(index).copied().unwrap_or(self.length)
+    }
 }
 
 /// Where the authority starts when the colon at `colon` ends a scheme that
@@ -348,43 +524,276 @@ fn authority_after_scheme(line: &str, colon: usize) -> Option<usize> {
     skipped.copied()
 }
 
-/// What ends a quotation or a markdown link around a URL.
-fn closes_a_quotation(c: char) -> bool {
-    matches!(c, '"' | '\'' | '`' | '>' | ')')
+/// A mark that quotes a host or a part of it.
+fn is_a_quotation_mark(c: char) -> bool {
+    matches!(c, '"' | '\'' | '`')
 }
 
+/// One step of a walk over a text whose quotation marks may be escaped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Step {
+    /// A quotation mark, as written or escaped by any number of backslashes
+    /// (`\"`, `\\\"`), as JSON and source code write a mark inside a string,
+    /// once or nested: its length in bytes, backslashes included.
+    Mark(usize),
+    /// A run of backslashes that escapes no quotation mark: its length.
+    Backslashes(usize),
+    /// Any other character.
+    Other(char),
+}
+
+/// Walks `text` step by step, each with the offset where it starts. A run
+/// of backslashes is one step, whatever its length, so a walk is linear in
+/// its text; and since no character belongs to two authorities (see
+/// [`AuthorityEnds`]), the walks of a line are linear in the line.
+fn steps(text: &str) -> impl Iterator<Item = (usize, Step)> + '_ {
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        #[cfg(test)]
+        tests::tally(1);
+        let start = at;
+        let step = match text[at..].chars().next()? {
+            '\\' => {
+                let run = text[at..].bytes().take_while(|&byte| byte == b'\\').count();
+                if text[at + run..].starts_with(is_a_quotation_mark) {
+                    Step::Mark(run + 1)
+                } else {
+                    Step::Backslashes(run)
+                }
+            }
+            c if is_a_quotation_mark(c) => Step::Mark(1),
+            c => Step::Other(c),
+        };
+        at += match step {
+            Step::Mark(length) | Step::Backslashes(length) => length,
+            Step::Other(c) => c.len_utf8(),
+        };
+        Some((start, step))
+    })
+}
+
+/// The pieces of `text` that stand between its quotation marks, escaped or
+/// not: one more than there are marks.
+fn between_marks(text: &str) -> Vec<&str> {
+    let mut pieces = Vec::new();
+    let mut start = 0;
+    for (at, step) in steps(text) {
+        if let Step::Mark(length) = step {
+            pieces.push(&text[start..at]);
+            start = at + length;
+        }
+    }
+    pieces.push(&text[start..]);
+    pieces
+}
+
+/// True when `word`, an authority without its quotation marks, starts with
+/// a host and not with the code that follows a prefix. After its user
+/// information the host is a bracketed IPv6 literal, or two labels or more
+/// made of letters, digits, hyphens, underscores and the characters of a
+/// variable (`$`, `{`, `}`); a port of any spelling may follow. A single
+/// label reads as a variable of the code, a leading dot or operator as the
+/// code itself, and a brace closed before it is opened as the end of an
+/// expansion that holds the prefix (`${url#"scheme://"}`).
+fn names_a_host(word: &str) -> bool {
+    let text = after_last_at(before_a_quotation_end(word));
+    if let Some(inner) = text.strip_prefix('[') {
+        return inner
+            .split_once(']')
+            .is_some_and(|(literal, _)| literal.parse::<Ipv6Addr>().is_ok());
+    }
+    let host = text.split(':').next().unwrap_or(text);
+    let name = host.trim_end_matches(AFTER_A_HOST);
+    closes_only_its_own_braces(name) && is_dotted(name, in_a_templated_label)
+}
+
+/// True when no `}` of `text` stands before the `{` it would close.
+fn closes_only_its_own_braces(text: &str) -> bool {
+    let mut open = 0usize;
+    for c in text.chars() {
+        match c {
+            '{' => open += 1,
+            '}' if open == 0 => return false,
+            '}' => open -= 1,
+            _ => {}
+        }
+    }
+    true
+}
+
+/// True when `run`, what stands between the quotation marks that open a
+/// host and the next mark, is a host in its own right, as a shell quotes
+/// one (`"host.example"`), and not the code that follows a prefix. After
+/// its user information it starts as a host or as what stands for one, a
+/// letter, a digit, an underscore, a variable (`$`, `{`), a format (`%`), a
+/// pattern (`*`) or a placeholder (`<name`), and holds a dot before its
+/// port and its closing punctuation; or it is a bracketed literal that
+/// holds a colon.
+/// It is then compared as written, as its unquoted form is.
+fn is_a_quoted_host(run: &str) -> bool {
+    let text = after_last_at(run);
+    if let Some(inner) = text.strip_prefix('[') {
+        return inner
+            .split_once(']')
+            .is_some_and(|(literal, _)| literal.contains(':'));
+    }
+    let mut chars = text.chars();
+    let starts_a_host = match chars.next() {
+        Some('<') => chars.next().is_some_and(char::is_alphabetic),
+        Some(c) => c.is_alphanumeric() || matches!(c, '_' | '$' | '{' | '%' | '*'),
+        None => false,
+    };
+    let name = before_a_port(text).trim_end_matches(AFTER_A_HOST);
+    starts_a_host && name.contains('.')
+}
+
+/// What stands in `text` before the colon of a port: the first colon that
+/// no brace holds, since a variable may carry one (`${HOST:-name}`).
+fn before_a_port(text: &str) -> &str {
+    let mut open = 0usize;
+    for (at, c) in text.char_indices() {
+        match c {
+            '{' => open += 1,
+            '}' => open = open.saturating_sub(1),
+            ':' if open == 0 => return &text[..at],
+            _ => {}
+        }
+    }
+    text
+}
+
+/// What stands in `text` before the end of a quotation or of a markdown
+/// link: `>`, `)`, or a quotation mark, with the backslashes that escape it.
 fn before_a_quotation_end(text: &str) -> &str {
-    text.find(closes_a_quotation).map_or(text, |at| &text[..at])
+    let end = steps(text)
+        .find(|(_, step)| matches!(step, Step::Mark(_) | Step::Other('>' | ')')))
+        .map_or(text.len(), |(at, _)| at);
+    &text[..end]
 }
 
 fn after_last_at(text: &str) -> &str {
     text.rsplit_once('@').map_or(text, |(_, host)| host)
 }
 
-/// The authority that starts `rest`: it ends at a slash, a backslash, `?`,
-/// `#`, white space or the end of the line.
-fn authority(rest: &str) -> &str {
-    let end = rest
-        .find(|c: char| c.is_whitespace() || matches!(c, '/' | '?' | '#' | '\\'))
-        .unwrap_or(rest.len());
-    &rest[..end]
+/// The hosts of `authority` when quotation marks open its host: at its
+/// start, or right after its user information. `None` when no mark stands
+/// there, or when no host follows the marks.
+///
+/// Two readings name a host there. What the opening marks hold, up to the
+/// next mark, is a host on its own when it reads as one (see
+/// [`is_a_quoted_host`]), whatever is glued after its closing mark (`|`,
+/// `;`, `&`, the `","` of compact JSON). And a shell joins what stands
+/// inside and outside the marks into one word, up to its first operator
+/// (see [`before_a_shell_operator`]): when that word is a host (see
+/// [`names_a_host`]), the host is judged as its unquoted form is, `)` and
+/// `>` before an `@` making it ambiguous. One reading alone gives the host;
+/// the two give one host when they agree, and a report of both when they
+/// differ.
+///
+/// An `@` anywhere after the run that reads as a host makes that run user
+/// information in the word: the host of the word is then what follows its
+/// last `@`, whatever it is made of, a single label and a variable
+/// included, and the two readings differ.
+///
+/// With neither, the marks stay where they are: they end a prefix that
+/// source code writes alone (`"scheme://"`, then an operator, a method or a
+/// variable), which names no host.
+fn quoted_hosts(authority: &str) -> Option<Vec<UrlHost>> {
+    let first_mark = steps(authority)
+        .find(|(_, step)| matches!(step, Step::Mark(_)))
+        .map(|(at, _)| at)?;
+    let host_start = authority[..first_mark].rfind('@').map_or(0, |at| at + 1);
+    if host_start != first_mark {
+        return None;
+    }
+    let pieces = between_marks(&authority[first_mark..]);
+    let run_at = pieces.iter().position(|piece| !piece.is_empty());
+    let word = pieces.concat();
+    let alone = run_at
+        .map(|at| pieces[at])
+        .filter(|run| is_a_quoted_host(run))
+        .map(|run| hosts_of(after_last_at(run)));
+    let after_run = run_at.map_or(&[][..], |at| &pieces[at + 1..]);
+    let user_information = alone.is_some() && after_run.iter().any(|piece| piece.contains('@'));
+    let joined = if user_information {
+        Some(hosts_of(before_a_quotation_end(after_last_at(&word))))
+    } else {
+        let word = before_a_shell_operator(&pieces, word);
+        if !names_a_host(&word) {
+            None
+        } else {
+            let cut_first = hosts_of(after_last_at(before_a_quotation_end(&word)));
+            let at_first = hosts_of(before_a_quotation_end(after_last_at(&word)));
+            if cut_first != at_first {
+                return Some(vec![UrlHost::Ambiguous {
+                    quotation_ends: cut_first.join(","),
+                    after_last_at: at_first.join(","),
+                }]);
+            }
+            Some(cut_first)
+        }
+    };
+    match (alone, joined) {
+        (Some(alone), Some(joined)) if alone != joined => Some(vec![UrlHost::Quoted {
+            alone: alone.join(","),
+            joined: joined.join(","),
+        }]),
+        (Some(hosts), _) | (None, Some(hosts)) => {
+            Some(hosts.into_iter().map(UrlHost::Host).collect())
+        }
+        (None, None) => None,
+    }
 }
 
-/// Reads the host of the authority that starts `rest`.
-fn read_host(rest: &str) -> Option<UrlHost> {
-    let authority = authority(rest);
-    let cut_first = host_of(after_last_at(before_a_quotation_end(authority)));
-    let at_first = host_of(before_a_quotation_end(after_last_at(authority)));
-    if cut_first != at_first {
-        Some(UrlHost::Ambiguous {
-            quotation_ends: cut_first,
-            after_last_at: at_first,
-        })
-    } else if cut_first.is_empty() {
-        None
-    } else {
-        Some(UrlHost::Host(cut_first))
+/// The word a shell makes of `pieces`, the text between the quotation
+/// marks of an authority that starts with one (`word` joins them all): it
+/// ends at the first `&`, `;` or `|` outside the marks, which a shell reads
+/// as an operator. The word stays whole when what would be cut holds an `@`
+/// or a dot: a reader other than a shell takes them into the authority, and
+/// the host is then judged on the whole word.
+fn before_a_shell_operator(pieces: &[&str], word: String) -> String {
+    let mut length = 0;
+    // The text starts with a mark: the pieces of even rank stand outside.
+    for (rank, piece) in pieces.iter().enumerate() {
+        if rank % 2 == 0
+            && let Some(at) = piece.find(['&', ';', '|'])
+        {
+            let end = length + at;
+            if word[end..].contains(['@', '.']) {
+                return word;
+            }
+            return word[..end].to_string();
+        }
+        length += piece.len();
     }
+    word
+}
+
+/// Reads the hosts of `authority` (see [`AuthorityEnds`]).
+fn read_hosts(authority: &str) -> Vec<UrlHost> {
+    if let Some(hosts) = quoted_hosts(authority) {
+        return hosts;
+    }
+    let cut_first = hosts_of(after_last_at(before_a_quotation_end(authority)));
+    let at_first = hosts_of(before_a_quotation_end(after_last_at(authority)));
+    if cut_first != at_first {
+        vec![UrlHost::Ambiguous {
+            quotation_ends: cut_first.join(","),
+            after_last_at: at_first.join(","),
+        }]
+    } else {
+        cut_first.into_iter().map(UrlHost::Host).collect()
+    }
+}
+
+/// The host of each `host[:port]` of `hosts`, which lists them between
+/// commas as a connection string does. An empty one names nothing.
+fn hosts_of(hosts: &str) -> Vec<String> {
+    hosts
+        .split(',')
+        .map(host_of)
+        .filter(|host| !host.is_empty())
+        .collect()
 }
 
 /// The punctuation of a sentence or of markup that follows a host without
@@ -437,13 +846,14 @@ fn reads_as_an_address(authority: &str) -> bool {
 /// underscores. A last label made of digits ends an address literal or a
 /// version number (`1.2`): only the literal is a name.
 fn is_dotted_name(host: &str) -> bool {
+    is_dotted(host, |c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+}
+
+/// As [`is_dotted_name`], a label being made of the characters `in_a_label`
+/// accepts.
+fn is_dotted(host: &str, in_a_label: impl Fn(char) -> bool) -> bool {
     let labels: Vec<&str> = host.split('.').collect();
-    let plain = |label: &&str| {
-        !label.is_empty()
-            && label
-                .chars()
-                .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
-    };
+    let plain = |label: &&str| !label.is_empty() && label.chars().all(&in_a_label);
     let numeric = |label: &&str| label.bytes().all(|byte| byte.is_ascii_digit());
     labels.len() >= 2
         && labels.iter().all(plain)
@@ -637,13 +1047,26 @@ fn decode_at_signs(line: &str) -> Cow<'_, str> {
     Cow::Owned(out)
 }
 
-/// Length of the encoded `@` that starts `text`, if one does.
+/// Length of the encoded `@` that starts `text`, if one does. A reference
+/// is read up to the first character that cannot be part of its name, so a
+/// line is read in linear time however many `%` and `&` it holds.
 fn encoded_at_sign(text: &str) -> Option<usize> {
     if text.starts_with("%40") {
         return Some(3);
     }
-    let end = text.find(';')?;
-    let name = text[..end].strip_prefix('&')?;
+    let after = text.strip_prefix('&')?;
+    // `+` is kept: the number parsers below take a leading sign.
+    let length = after
+        .bytes()
+        .take_while(|&byte| byte.is_ascii_alphanumeric() || matches!(byte, b'#' | b'+'))
+        .count();
+    #[cfg(test)]
+    tests::tally(length);
+    let name = &after[..length];
+    let end = 1 + length;
+    if !text[end..].starts_with(';') {
+        return None;
+    }
     let code = if name == "commat" {
         64
     } else if let Some(hex) = name.strip_prefix("#x").or_else(|| name.strip_prefix("#X")) {
@@ -760,7 +1183,25 @@ mail:@*.example
         pieces.concat()
     }
 
-    /// The hosts of a line, an ambiguous one as `first|second`.
+    thread_local! {
+        static TALLY: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+    }
+
+    /// Counts the work of a reader on this thread: steps of a walk, bytes of
+    /// a character reference.
+    pub(super) fn tally(work: usize) {
+        TALLY.with(|tally| tally.set(tally.get() + work));
+    }
+
+    /// The work `read` costs on this thread, as [`tally`] counts it.
+    fn work_of(read: impl FnOnce()) -> usize {
+        TALLY.with(|tally| tally.set(0));
+        read();
+        TALLY.with(std::cell::Cell::get)
+    }
+
+    /// The hosts of a line: an ambiguous one as `first|second`, one that
+    /// its quotation marks split as `alone~joined`.
     fn hosts(line: &str) -> Vec<String> {
         url_hosts(line)
             .into_iter()
@@ -770,6 +1211,7 @@ mail:@*.example
                     quotation_ends,
                     after_last_at,
                 } => format!("{quotation_ends}|{after_last_at}"),
+                UrlHost::Quoted { alone, joined } => format!("{alone}~{joined}"),
             })
             .collect()
     }
@@ -1004,6 +1446,521 @@ mail:@*.example
     }
 
     #[test]
+    fn p1_a_host_quoted_right_after_its_scheme_is_judged() {
+        // A shell writes the host between quotation marks.
+        for mark in ["\"", "'", "`"] {
+            for scheme in ["https", "redis"] {
+                let refused = cat(&[scheme, "://", mark, "intranet.corp.test", mark, "/x"]);
+                assert_eq!(hosts(&refused), vec!["intranet.corp.test"], "{refused:?}");
+                assert_eq!(line_breaks(&refused), one("a.txt", 1, "P1"), "{refused:?}");
+                let allowed = cat(&[scheme, "://", mark, "github.com", mark, "/x"]);
+                assert_eq!(hosts(&allowed), vec!["github.com"], "{allowed:?}");
+                assert_eq!(line_breaks(&allowed), NONE, "{allowed:?}");
+            }
+        }
+        // Two adjacent string literals: the mark that closes the prefix,
+        // then the mark that opens the host.
+        for marks in ["\"\"", "''", "\"'", "`\""] {
+            let text = cat(&["(\"", "https", "://", marks, "intranet.corp.test", "\")"]);
+            assert_eq!(hosts(&text), vec!["intranet.corp.test"], "{text:?}");
+            assert_eq!(line_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+        // Every spelling of an address, with or without its port.
+        for (authority, host) in [
+            ("intranet.corp.test:8443", "intranet.corp.test"),
+            ("Intranet.Corp.Test.", "intranet.corp.test"),
+            ("198.18.0.8", "198.18.0.8"),
+            ("198.18.0.8:6379", "198.18.0.8"),
+            ("[100::8]", "[100::8]"),
+            ("[100::8]:8080", "[100::8]"),
+        ] {
+            let text = cat(&["https", "://", "\"", authority, "\""]);
+            assert_eq!(hosts(&text), vec![host], "{text:?}");
+            assert_eq!(line_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+        let documented = cat(&["https", "://", "'", "192.0.2.7:8443", "'"]);
+        assert_eq!(line_breaks(&documented), NONE);
+
+        // The scheme-relative form behind what opens a destination.
+        for (before, mark, after) in [("href=", "\"", ""), ("(", "'", ")"), ("<", "\"", ">")] {
+            let refused = cat(&[before, "//", mark, "intranet.corp.test", mark, after]);
+            assert_eq!(hosts(&refused), vec!["intranet.corp.test"], "{refused:?}");
+            assert_eq!(line_breaks(&refused), one("a.txt", 1, "P1"), "{refused:?}");
+            let allowed = cat(&[before, "//", mark, "github.com", mark, after]);
+            assert_eq!(hosts(&allowed), vec!["github.com"], "{allowed:?}");
+            assert_eq!(line_breaks(&allowed), NONE, "{allowed:?}");
+        }
+    }
+
+    #[test]
+    fn p1_a_host_partly_quoted_is_judged_as_its_unquoted_form() {
+        // Each case: the authority as written, the host it names, and the
+        // twin that passes, which differs by the host or by the part that
+        // makes it another host.
+        for (refused, host, allowed) in [
+            // A variable sub-domain outside the marks, and inside them.
+            (
+                "\"$TENANT\".intranet.corp.test",
+                "$tenant.intranet.corp.test",
+                "\"$TENANT\".org-a.example",
+            ),
+            (
+                "\"${SUB}.intranet.corp.test\"",
+                "${sub}.intranet.corp.test",
+                "\"${SUB}.org-a.example\"",
+            ),
+            // Marks that split the name.
+            (
+                "\"in\"tranet.corp.test",
+                "intranet.corp.test",
+                "\"git\"hub.com",
+            ),
+            (
+                "\"intranet\".corp.test",
+                "intranet.corp.test",
+                "\"github\".com",
+            ),
+            (
+                "'intranet.'\"corp.test\"",
+                "intranet.corp.test",
+                "'github.'\"com\"",
+            ),
+            // A port that is a variable, in the marks and in marks of its own.
+            (
+                "\"intranet.corp.test:$PORT\"",
+                "intranet.corp.test",
+                "\"github.com:$PORT\"",
+            ),
+            (
+                "'intranet.corp.test:'\"$PORT\"",
+                "intranet.corp.test",
+                "'github.com:'\"$PORT\"",
+            ),
+            // A suffix that makes another host, inside the marks.
+            (
+                "\"github.com$SUFFIX\"",
+                "github.com$suffix",
+                "\"github.com\"",
+            ),
+            // A hyphen, an underscore and a letter outside ASCII in a label.
+            (
+                "\"$TENANT\".intra-net.corp.test",
+                "$tenant.intra-net.corp.test",
+                "\"$TENANT\".org-a.example",
+            ),
+            (
+                "\"$TENANT\".intra_net.corp.test",
+                "$tenant.intra_net.corp.test",
+                "\"$TENANT\".org_a.example",
+            ),
+            (
+                "\"$TENANT\".intran\u{e9}t.corp.test",
+                "$tenant.intran\u{e9}t.corp.test",
+                "\"$TENANT\".caf\u{e9}.example",
+            ),
+            // An escaped mark inside the authority, of each kind, and one
+            // escaped twice, as a string nested in a string writes it.
+            (
+                "\\\"$TENANT\\\".intranet.corp.test",
+                "$tenant.intranet.corp.test",
+                "\\\"$TENANT\\\".org-a.example",
+            ),
+            (
+                "\\'intranet\\'.corp.test",
+                "intranet.corp.test",
+                "\\'github\\'.com",
+            ),
+            (
+                "\\`intranet\\`.corp.test",
+                "intranet.corp.test",
+                "\\`github\\`.com",
+            ),
+            (
+                "\\\\\\\"intranet.corp.test\\\\\\\"",
+                "intranet.corp.test",
+                "\\\\\\\"github.com\\\\\\\"",
+            ),
+            // An escaped mark, as a string holding the command writes it,
+            // and two of them.
+            (
+                "\\\"\\\"intranet.corp.test\\\"",
+                "intranet.corp.test",
+                "\\\"\\\"github.com\\\"",
+            ),
+            (
+                "\\\"intranet.corp.test\\\"",
+                "intranet.corp.test",
+                "\\\"github.com\\\"",
+            ),
+        ] {
+            for scheme in ["https", "redis"] {
+                let text = cat(&["curl ", scheme, "://", refused, "/x"]);
+                assert_eq!(hosts(&text), vec![host], "{text:?}");
+                assert_eq!(line_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+                let twin = cat(&["curl ", scheme, "://", allowed, "/x"]);
+                assert_eq!(line_breaks(&twin), NONE, "{twin:?}");
+            }
+        }
+        // Between brackets the name the marks split is read up to the
+        // bracket that closes them.
+        for (before, after) in [("(see ", ")"), ("<", ">")] {
+            let refused = cat(&[before, "https", "://", "\"in\"tranet.corp.test", after]);
+            assert_eq!(hosts(&refused), vec!["intranet.corp.test"], "{refused:?}");
+            assert_eq!(line_breaks(&refused), one("a.txt", 1, "P1"), "{refused:?}");
+            let allowed = cat(&[before, "https", "://", "\"git\"hub.com", after]);
+            assert_eq!(hosts(&allowed), vec!["github.com"], "{allowed:?}");
+            assert_eq!(line_breaks(&allowed), NONE, "{allowed:?}");
+        }
+        // User information between the marks.
+        let user = cat(&[
+            "https",
+            "://",
+            "\"",
+            "user:pw",
+            "@",
+            "intranet.corp.test",
+            "\"/x",
+        ]);
+        assert_eq!(hosts(&user), vec!["intranet.corp.test"]);
+    }
+
+    /// A `curl` command on the URL of `authority`, joined at run time.
+    fn curl(scheme: &str, authority: &str) -> String {
+        cat(&["curl ", scheme, "://", authority])
+    }
+
+    /// The P1 violations of one line of text.
+    fn p1_breaks(text: &str) -> Vec<(String, Option<usize>, &'static str)> {
+        line_breaks(text)
+            .into_iter()
+            .filter(|(_, _, rule)| *rule == "P1")
+            .collect()
+    }
+
+    #[test]
+    fn p1_a_quoted_host_is_judged_whatever_follows_its_closing_mark() {
+        // A pipe, the end of a command, a redirection, an operator, the
+        // comma of compact JSON: none of them belongs to the host.
+        for after in [
+            "|jq .",
+            ";done",
+            "&",
+            "&&echo ok",
+            "<in",
+            "~",
+            "=1",
+            "%2e",
+            "^",
+            "(1)",
+            "+path",
+            ",\"n\":1}",
+        ] {
+            for mark in ["\"", "'"] {
+                for scheme in ["https", "redis"] {
+                    let refused = curl(scheme, &cat(&[mark, "intranet.corp.test", mark, after]));
+                    assert_eq!(hosts(&refused), vec!["intranet.corp.test"], "{refused:?}");
+                    assert_eq!(p1_breaks(&refused), one("a.txt", 1, "P1"), "{refused:?}");
+                    let allowed = curl(scheme, &cat(&[mark, "github.com", mark, after]));
+                    assert_eq!(hosts(&allowed), vec!["github.com"], "{allowed:?}");
+                    assert_eq!(p1_breaks(&allowed), NONE, "{allowed:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn p1_a_quoted_host_and_the_word_around_it_are_both_read() {
+        // Each case: what follows the scheme, and the two hosts read. An
+        // address glued after the closing mark, user information after it,
+        // a suffix after it.
+        for (authority, read) in [
+            (
+                "'intranet.corp.test'\",\"mail\":\"me@users.noreply.github.com\"]",
+                "intranet.corp.test~users.noreply.github.com",
+            ),
+            (
+                "\"\"intranet.corp.test\",\"me@users.noreply.github.com\"]",
+                "intranet.corp.test~users.noreply.github.com",
+            ),
+            ("\"github.com\"@docs.rs", "github.com~docs.rs"),
+            (
+                "\"intranet.corp.test\"@github.com",
+                "intranet.corp.test~github.com",
+            ),
+            (
+                "\"github.com\"@intranet.corp.test",
+                "github.com~intranet.corp.test",
+            ),
+            ("\"github.com\"$SUFFIX", "github.com~github.com$suffix"),
+            // The brace that closes the object around the address ends the
+            // word as the bracket does: the address is read to its `@`.
+            (
+                "'intranet.corp.test'\",\"mail\":\"me@users.noreply.github.com\"}",
+                "intranet.corp.test~users.noreply.github.com",
+            ),
+        ] {
+            let text = curl("https", authority);
+            assert_eq!(hosts(&text), vec![read], "{text:?}");
+            assert_eq!(p1_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+        // The same host both ways is one host.
+        let same = curl("https", "\"github.com\":\"8443\"");
+        assert_eq!(hosts(&same), vec!["github.com"]);
+        assert_eq!(p1_breaks(&same), NONE);
+        let report = check(&tree(&[(
+            "a.txt",
+            curl("https", "\"github.com\"@intranet.corp.test").as_str(),
+        )]))
+        .expect("allow-list");
+        assert_eq!(
+            report[0].detail,
+            "URL host is ambiguous: `github.com` between its quotation marks, `intranet.corp.test` once they are dropped"
+        );
+    }
+
+    #[test]
+    fn p1_a_quoted_host_is_compared_as_written() {
+        // A format, a placeholder, a pattern, a variable with a default, a
+        // command substitution, a percent escape; address literals that are
+        // no dotted quad.
+        for (authority, host) in [
+            ("\"%s.intranet.corp.test\"", "%s.intranet.corp.test"),
+            (
+                "\"<tenant>.intranet.corp.test\"",
+                "<tenant>.intranet.corp.test",
+            ),
+            ("\"*.intranet.corp.test\"", "*.intranet.corp.test"),
+            ("\"${HOST:-host.intranet.corp.test}\"", "${host"),
+            (
+                "\"$(hostname).intranet.corp.test\"",
+                "$(hostname).intranet.corp.test",
+            ),
+            ("\"host%2Eintranet.corp.test\"", "host%2eintranet.corp.test"),
+            (
+                "\"_dmarc.intranet.corp.test\"|jq",
+                "_dmarc.intranet.corp.test",
+            ),
+            ("\"10.1\"", "10.1"),
+            ("\"1.2\"", "1.2"),
+            ("\"0x7f.0.0.1\"", "0x7f.0.0.1"),
+            ("\"[fe80::1%25eth0]\"", "[fe80::1%25eth0]"),
+        ] {
+            let text = cat(&[&curl("https", authority), "/x"]);
+            assert_eq!(hosts(&text), vec![host], "{text:?}");
+            assert_eq!(p1_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+        // One label, whatever it is made of, and what starts as no host.
+        for authority in [
+            "\"%s\"",
+            "\"<tenant>\"",
+            "\"*\"",
+            "\"${HOST:-host}\"",
+            "\"$(hostname)\"",
+            "\"2130706433\"",
+            "\"intranet.\"",
+            "\".intranet.corp.test\"",
+            "\"<.intranet.corp.test\"",
+            "\"(a.b)\"",
+        ] {
+            let text = cat(&[&curl("https", authority), "/x"]);
+            assert_eq!(hosts(&text), Vec::<String>::new(), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn p1_a_brace_closed_before_it_is_opened_starts_no_host() {
+        // The expansion, then the format field, that holds the prefix.
+        for text in [
+            cat(&["repo=\"${url#\"", "https", "://", "\"}.git\""]),
+            cat(&["x = f'{\"", "https", "://", "\"}{cfg.host}'"]),
+            cat(&["host=${url#'", "https", "://", "'}.intranet.corp.test"]),
+        ] {
+            assert_eq!(hosts(&text), Vec::<String>::new(), "{text:?}");
+            assert_eq!(line_breaks(&text), NONE, "{text:?}");
+        }
+        // A brace opened and closed belongs to its label.
+        let text = curl("https", "\"x\"{tenant}.intranet.corp.test/x");
+        assert_eq!(hosts(&text), vec!["x{tenant}.intranet.corp.test"]);
+    }
+
+    #[test]
+    fn p1_marks_that_open_the_host_after_user_information_are_read() {
+        for (scheme, before, after) in [
+            ("postgres", "user:pw@\"", "\"/db"),
+            ("ssh", "git@'", "':2222/repo.git"),
+            ("https", "$USER:$TOKEN@\"", "\"/api"),
+        ] {
+            let refused = curl(scheme, &cat(&[before, "intranet.corp.test", after]));
+            assert_eq!(hosts(&refused), vec!["intranet.corp.test"], "{refused:?}");
+            assert_eq!(p1_breaks(&refused), one("a.txt", 1, "P1"), "{refused:?}");
+            let allowed = curl(scheme, &cat(&[before, "github.com", after]));
+            assert_eq!(hosts(&allowed), vec!["github.com"], "{allowed:?}");
+            assert_eq!(p1_breaks(&allowed), NONE, "{allowed:?}");
+        }
+        // The prefix ends with the user: what follows is code.
+        let prefix = cat(&["let url = \"", "https", "://", "user@\" + host;"]);
+        assert_eq!(hosts(&prefix), Vec::<String>::new());
+        // An `@` after the first mark is not user information before it.
+        let inside = curl("https", "\"a@intranet.corp.test\"/x");
+        assert_eq!(hosts(&inside), vec!["intranet.corp.test"]);
+    }
+
+    #[test]
+    fn p1_every_host_of_an_authority_is_judged() {
+        // A connection string lists its hosts between commas, each with
+        // its port: the refused one first, last, and after a port.
+        for (scheme, authority, read) in [
+            (
+                "mongodb",
+                "intranet.corp.test,db.org-a.example/app",
+                vec!["intranet.corp.test", "db.org-a.example"],
+            ),
+            (
+                "mongodb",
+                "db.org-a.example:27017,intranet.corp.test:27017/app",
+                vec!["db.org-a.example", "intranet.corp.test"],
+            ),
+            (
+                "kafka",
+                "user@broker.org-a.example:9092,intranet.corp.test:9092",
+                vec!["broker.org-a.example", "intranet.corp.test"],
+            ),
+            (
+                "https",
+                "intranet.corp.test,x.org-a.example/",
+                vec!["intranet.corp.test", "x.org-a.example"],
+            ),
+            (
+                "redis",
+                "\"db.org-a.example,intranet.corp.test\"/0",
+                vec!["db.org-a.example", "intranet.corp.test"],
+            ),
+        ] {
+            let text = cat(&["URL=", scheme, "://", authority]);
+            assert_eq!(hosts(&text), read, "{text:?}");
+            assert_eq!(p1_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+        let allowed = cat(&[
+            "URL=",
+            "mongodb",
+            "://",
+            "a.org-a.example:1,github.com:2,/app",
+        ]);
+        assert_eq!(hosts(&allowed), vec!["a.org-a.example", "github.com"]);
+        assert_eq!(line_breaks(&allowed), NONE);
+    }
+
+    #[test]
+    fn a_wildcard_covers_the_labels_of_a_sub_domain_and_no_other_text() {
+        let allow = AllowList::parse(ALLOW).expect("well formed");
+        for host in [
+            "a.example",
+            "a.b-c.d_e.example",
+            "caf\u{e9}.example",
+            "$tenant.example",
+            "${sub}.org-a.example",
+            "*.example",
+            // A format directive that fills a label.
+            "%s.example",
+            "%d.org-a.example",
+            "a.%v.example",
+            "%1$s.example",
+            "%12$d.example",
+            "%{sub}.example",
+            "%{sub_1}.example",
+        ] {
+            assert!(allow.allows_host(host), "{host}");
+        }
+        for host in [
+            "intranet.corp.test,a.example",
+            "intranet.corp.test%23.example",
+            "%73ub.example",
+            // A percent escape, and what is no directive alone in its label.
+            "%2e.example",
+            "a%2eb.example",
+            "%5d.example",
+            "%5.example",
+            "%sx.example",
+            "x%s.example",
+            "%.example",
+            "%$s.example",
+            "%a$s.example",
+            "%1$.example",
+            "%{}.example",
+            "%{sub.example",
+            "%{a-b}.example",
+            "sub+1.example",
+            "sub~1.example",
+            "a b.example",
+            "a;b.example",
+            "a|b.example",
+            "a@b.example",
+            "a:b.example",
+            "a/b.example",
+            "<tenant>.example",
+            ".example",
+        ] {
+            assert!(!allow.allows_host(host), "{host}");
+        }
+    }
+
+    #[test]
+    fn p1_quotation_marks_after_a_scheme_name_no_host_unless_a_host_follows() {
+        // The prefix alone, as source code writes it before an operator, a
+        // method or a variable; a single label; an empty authority.
+        for after in [
+            "\"",
+            "'",
+            "`",
+            "\"\"",
+            "\")",
+            "\",",
+            "\" + host",
+            "\"+host+\"/x\"",
+            "\".to_string()",
+            "\".len()",
+            "'.$host",
+            "'.$host.name",
+            "\"+config.host+\"",
+            "\"$HOST\"",
+            "\"{host}\"",
+            "`${host}`",
+            "\"host\"",
+            "\\\"host\\\"",
+            "\\\\\\\"host\\\\\\\"",
+            "\"localhost:8080\"",
+            "\":8443\"",
+            "\"[index]\"",
+            "\"/x\"",
+            "\"?q=1\"",
+        ] {
+            for scheme in ["https", "redis"] {
+                let text = cat(&["let prefix = \"", scheme, "://", after]);
+                assert_eq!(hosts(&text), Vec::<String>::new(), "{text:?}");
+                assert_eq!(line_breaks(&text), NONE, "{text:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn p1_a_scheme_relative_destination_in_angle_brackets_is_judged() {
+        for before in ["[x](<", "<", "see <"] {
+            let refused = cat(&[before, "//", "intranet.corp.test", "/my page>)"]);
+            assert_eq!(hosts(&refused), vec!["intranet.corp.test"], "{refused:?}");
+            assert_eq!(line_breaks(&refused), one("a.txt", 1, "P1"), "{refused:?}");
+            let allowed = cat(&[before, "//", "github.com", "/my page>)"]);
+            assert_eq!(line_breaks(&allowed), NONE, "{allowed:?}");
+            // After an opening, a single label is what a client opens.
+            let label = cat(&[before, "//", "wiki", "/my page>)"]);
+            assert_eq!(hosts(&label), vec!["wiki"], "{label:?}");
+        }
+        for text in ["<//>", "[x](<//>)", "a <// b", "<///x>", "[x](<//\"\">)"] {
+            assert_eq!(hosts(text), Vec::<String>::new(), "{text:?}");
+            assert_eq!(line_breaks(text), NONE, "{text:?}");
+        }
+    }
+
+    #[test]
     fn p1_every_url_of_a_line_is_judged() {
         let text = format!(
             "{} then {}",
@@ -1048,6 +2005,13 @@ mail:@*.example
         ] {
             assert_eq!(
                 line_breaks(&url(scheme, "intranet.corp.test:6379")),
+                one("a.txt", 1, "P1"),
+                "{scheme}"
+            );
+            // After a scheme a single label is a host too: no reading of
+            // two slashes alone judges it.
+            assert_eq!(
+                line_breaks(&url(scheme, "intranet:6379")),
                 one("a.txt", 1, "P1"),
                 "{scheme}"
             );
@@ -1125,7 +2089,7 @@ mail:@*.example
             assert_eq!(hosts(&text), vec!["intranet.corp.test"], "{text:?}");
             assert_eq!(line_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
         }
-        for before in ["a", "s/", ":", "`", "x.", "-", "]", "/"] {
+        for before in ["a", "s/", "x.", "-", "]", "/", ")", "}", "*", ";", "|", ">"] {
             let text = cat(&[before, "//", "intranet.corp.test", "/path"]);
             assert_eq!(hosts(&text), Vec::<String>::new(), "{text:?}");
         }
@@ -1203,6 +2167,79 @@ mail:@*.example
             let text = cat(&[before, "/", "/", after]);
             assert_eq!(hosts(&text), vec![host], "{text:?}");
         }
+    }
+
+    #[test]
+    fn p1_two_slashes_after_what_is_no_scheme_are_judged_before_an_address() {
+        // A colon that ends no scheme, a comma, a backtick: the host is
+        // read once.
+        for (before, after) in [
+            ("The wiki is at http(s):", "/wiki"),
+            ("url = \"${SCHEME}:", "/x\""),
+            ("format!(\"{}:", "/x\", scheme)"),
+            ("url: \"{{ .Values.scheme }}:", "/x\""),
+            ("\"matches\": [\"*:", "/*\"]"),
+            ("[wiki]:", "/page"),
+            ("x = `", "/api`"),
+            ("srcset=\"/a.png 1x,", "/b.png 2x\""),
+            ("C:", "/x"),
+        ] {
+            let refused = cat(&[before, "/", "/", "intranet.corp.test", after]);
+            assert_eq!(hosts(&refused), vec!["intranet.corp.test"], "{refused:?}");
+            assert_eq!(p1_breaks(&refused), one("a.txt", 1, "P1"), "{refused:?}");
+            let allowed = cat(&[before, "/", "/", "github.com", after]);
+            assert_eq!(hosts(&allowed), vec!["github.com"], "{allowed:?}");
+            assert_eq!(p1_breaks(&allowed), NONE, "{allowed:?}");
+        }
+        // What is no address there names no host: a placeholder, a
+        // pattern, a prefix, a comment written in code, a path.
+        for (before, after) in [
+            ("\"{}:", "{}\""),
+            ("\"*:", "*.intranet.corp.test/*\""),
+            ("\":", "\" + host"),
+            ("write `", "nolint` above"),
+            ("write `", "go:build linux` first"),
+            ("f(a,", "b"),
+            ("C:", "Temp/x"),
+            ("x:", "\"intranet.corp.test\""),
+        ] {
+            let text = cat(&[before, "/", "/", after]);
+            assert_eq!(hosts(&text), Vec::<String>::new(), "{text:?}");
+            assert_eq!(line_breaks(&text), NONE, "{text:?}");
+        }
+        // A colon that ends a scheme is read with its scheme, once.
+        let once = cat(&["see ", "https", ":", "/", "/", "github.com", "/x"]);
+        assert_eq!(hosts(&once), vec!["github.com"]);
+    }
+
+    #[test]
+    fn p1_two_slashes_after_an_angle_bracket_nothing_closes_are_judged_before_an_address() {
+        let include = cat(&["#include <", "/", "/", "comment"]);
+        assert_eq!(hosts(&include), Vec::<String>::new());
+        assert_eq!(line_breaks(&include), NONE);
+        let address = cat(&["a <", "/", "/", "intranet.corp.test", "/x"]);
+        assert_eq!(hosts(&address), vec!["intranet.corp.test"]);
+        // Closed, the brackets hold a destination: one label is a host.
+        let closed = cat(&["#include <", "/", "/", "comment>"]);
+        assert_eq!(hosts(&closed), vec!["comment"]);
+    }
+
+    #[test]
+    fn p1_a_quoted_word_after_two_slashes_in_running_text_names_no_host() {
+        // An entry commented out, with no space after the two slashes.
+        for text in [
+            cat(&["    /", "/\"Cargo.lock\","]),
+            cat(&["    /", "/\"README.md\","]),
+            cat(&["/", "/'serde.workspace' = true"]),
+            cat(&["/", "/\"editor.fontSize\": 14,"]),
+            cat(&["see /", "/\"intranet.corp.test\"/x"]),
+        ] {
+            assert_eq!(hosts(&text), Vec::<String>::new(), "{text:?}");
+            assert_eq!(line_breaks(&text), NONE, "{text:?}");
+        }
+        // Behind what opens a destination the quoted host is judged.
+        let opened = cat(&["href=/", "/\"intranet.corp.test\"/x"]);
+        assert_eq!(hosts(&opened), vec!["intranet.corp.test"]);
     }
 
     #[test]
@@ -1968,5 +3005,329 @@ mail:@*.example
         assert_eq!(list, AllowList::default());
         assert!(!list.allows_host(""));
         assert!(!list.allows_host("github.com"));
+    }
+
+    #[test]
+    fn p1_a_quoted_host_before_an_at_sign_is_judged_with_the_host_after_it() {
+        // Each case: what follows the scheme, in pieces, and the two hosts
+        // read. The host after the `@` is read whatever it is made of: one
+        // label, a variable, a short address, a literal with a zone; and
+        // wherever the `@` stands after the quoted run.
+        for (pieces, read) in [
+            (
+                vec!["\"github.com\"", "@", "intranet/x"],
+                "github.com~intranet",
+            ),
+            (
+                vec!["\"github.com\"", "@", "localhost:8080/"],
+                "github.com~localhost",
+            ),
+            (vec!["'docs.rs'", "@", "build-host/x"], "docs.rs~build-host"),
+            (vec!["\"github.com\"", "@", "$EVIL/x"], "github.com~$evil"),
+            (vec!["\"github.com\"", "@", "10.1/x"], "github.com~10.1"),
+            (
+                vec!["\"github.com\"", "@", "[fe80::1%25eth0]/x"],
+                "github.com~[fe80::1%25eth0]",
+            ),
+            (
+                vec!["\"github.com\":x", "@", "intranet"],
+                "github.com~intranet",
+            ),
+            (
+                vec!["\"github.com\"\"\"", "@", "intranet/x"],
+                "github.com~intranet",
+            ),
+            (
+                vec!["\"github.com\"'x'", "@", "intranet/x"],
+                "github.com~intranet",
+            ),
+            (
+                vec!["\"github.com\"\"", "@", "\"intranet/x"],
+                "github.com~intranet",
+            ),
+            (
+                vec!["\"github.com\")", "@", "intranet/x"],
+                "github.com~intranet",
+            ),
+            (
+                vec!["\"first.last\"", "@", "dbhost:5432/app"],
+                "first.last~dbhost",
+            ),
+        ] {
+            let text = curl("https", &cat(&pieces));
+            assert_eq!(hosts(&text), vec![read], "{text:?}");
+            assert_eq!(p1_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+        // No `@` after the quoted run: one host, judged alone.
+        for authority in ["\"github.com\"/x", "\"github.com\":\"8443\""] {
+            let text = curl("https", authority);
+            assert_eq!(hosts(&text), vec!["github.com"], "{text:?}");
+            assert_eq!(p1_breaks(&text), NONE, "{text:?}");
+        }
+        let inside = curl("https", &cat(&["\"me", "@", "github.com\"/x"]));
+        assert_eq!(hosts(&inside), vec!["github.com"]);
+        assert_eq!(p1_breaks(&inside), NONE);
+        // A run that reads as no host is a prefix of source code: the `@`
+        // after it joins a user to a host held by a variable.
+        let code = cat(&["$url = '", "https", "://'.$user.'", "@", "'.$host;"]);
+        assert_eq!(hosts(&code), Vec::<String>::new());
+        assert_eq!(p1_breaks(&code), NONE);
+    }
+
+    #[test]
+    fn a_run_of_backslashes_is_one_step_of_the_walk() {
+        let run = "\\".repeat(1000);
+        let escaped = cat(&["a", &run, "\"b"]);
+        assert_eq!(
+            steps(&escaped).collect::<Vec<_>>(),
+            vec![
+                (0, Step::Other('a')),
+                (1, Step::Mark(1001)),
+                (1001 + 1, Step::Other('b'))
+            ]
+        );
+        let alone = cat(&["a", &run, "b"]);
+        assert_eq!(
+            steps(&alone).collect::<Vec<_>>(),
+            vec![
+                (0, Step::Other('a')),
+                (1, Step::Backslashes(1000)),
+                (1001, Step::Other('b'))
+            ]
+        );
+    }
+
+    #[test]
+    fn p1_a_closing_bracket_before_an_at_sign_after_quoted_user_information_is_ambiguous() {
+        // Quoted user information that reads as no host, then an allowed
+        // name and `)` or `>` before the last `@`: the host after that `@`
+        // is read too.
+        let internal = "intranet.corp.test";
+        for (user, close, after, read) in [
+            ("'x'", ")", internal, cat(&["github.com|", internal])),
+            ("\\\"$T\\\"", ">", internal, cat(&["github.com|", internal])),
+            ("\"x\"", ")", "intranet", "github.com|intranet".to_string()),
+        ] {
+            let line = cat(&[
+                "u = \"",
+                "https",
+                "://",
+                user,
+                "@github.com",
+                close,
+                "@",
+                after,
+                "/\"",
+            ]);
+            assert_eq!(hosts(&line), vec![read], "{line:?}");
+            assert_eq!(p1_breaks(&line), one("a.txt", 1, "P1"), "{line:?}");
+        }
+        // The same bracket with no `@` after it ends the URL.
+        for (user, close) in [("'x'", ")"), ("\"$T\"", ">")] {
+            let line = cat(&["see (", "https", "://", user, "@github.com", close, " here"]);
+            assert_eq!(hosts(&line), vec!["github.com"], "{line:?}");
+            assert_eq!(p1_breaks(&line), NONE, "{line:?}");
+        }
+    }
+
+    #[test]
+    fn p1_the_brace_that_closes_a_json_object_is_not_part_of_the_host() {
+        let line = |authority: &str| cat(&["{\"cmd\": \"curl ", "https", "://", authority, "\"}"]);
+        // The joined word ends with the `}` of the object: it is read, and
+        // the host it names is judged.
+        let allowed = line("\\\"$TOKEN\\\"@github.com");
+        assert_eq!(hosts(&allowed), vec!["github.com"]);
+        assert_eq!(p1_breaks(&allowed), NONE);
+        let refused = line("\\\"$TOKEN\\\"@intranet.corp.test");
+        assert_eq!(hosts(&refused), vec!["intranet.corp.test"]);
+        assert_eq!(p1_breaks(&refused), one("a.txt", 1, "P1"));
+        // A name its quotation marks split is read joined as well.
+        let split = line("\\\"github.com\\\".corp.test");
+        assert_eq!(hosts(&split), vec!["github.com~github.com.corp.test"]);
+        assert_eq!(p1_breaks(&split), one("a.txt", 1, "P1"));
+        let whole = line("\\\"github.com\\\"");
+        assert_eq!(hosts(&whole), vec!["github.com"]);
+        assert_eq!(p1_breaks(&whole), NONE);
+    }
+
+    #[test]
+    fn p1_a_shell_operator_glued_to_a_quoted_authority_ends_its_word() {
+        let line = |authority: &str| cat(&["curl ", "https", "://", authority, " done"]);
+        let internal = "intranet.corp.test";
+        for authority in [
+            cat(&["\"$USER\"@\"", internal, "\"&&"]),
+            cat(&["u@\"intranet\".corp.test&&"]),
+            cat(&["\"$T\"@", internal, ";echo"]),
+        ] {
+            let text = line(&authority);
+            assert_eq!(hosts(&text), vec![internal], "{text:?}");
+            assert_eq!(p1_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+        for authority in [
+            "\"$USER\"@\"github.com\"&&",
+            "\"$T\"@github.com;echo",
+            "\"$T\"@github.com|tee",
+        ] {
+            let text = line(authority);
+            assert_eq!(hosts(&text), vec!["github.com"], "{text:?}");
+            assert_eq!(p1_breaks(&text), NONE, "{text:?}");
+        }
+        // An `@` or a dot after the operator keeps the word whole: another
+        // reader takes them into the authority.
+        for authority in [
+            "\"$T\"@github.com&&x@intranet",
+            "\"$T\"@github.com;x@intranet.corp.test",
+            "\"$T\"@github.com&&x.intranet.corp.test",
+        ] {
+            let text = line(authority);
+            assert_eq!(p1_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+    }
+
+    /// The end of the authority that starts `text`, as a walk over it from
+    /// that start finds it: the reference [`AuthorityEnds`] must match.
+    fn authority_end_by_walk(text: &str) -> usize {
+        let ends = |step: Step| match step {
+            Step::Mark(_) => false,
+            Step::Backslashes(_) => true,
+            Step::Other(c) => matches!(c, '/' | '?' | '#') || c.is_whitespace(),
+        };
+        steps(text)
+            .find(|&(_, step)| ends(step))
+            .map_or(text.len(), |(at, _)| at)
+    }
+
+    #[test]
+    fn p1_the_ends_of_authorities_match_a_walk_from_each_start() {
+        for line in [
+            "a\\\"b/c?d#e f\\g\\\\'h",
+            "\\\\\\\"x\\\\y\u{2003}z\u{e9}\\`",
+            "x\\",
+            "\"\\\\\"\\'",
+            "",
+        ] {
+            let ends = AuthorityEnds::of(line, std::iter::empty());
+            for (start, _) in line.char_indices().chain([(line.len(), ' ')]) {
+                let walked = start + authority_end_by_walk(&line[start..]);
+                assert_eq!(ends.after(start), walked, "{line:?} from {start}");
+            }
+        }
+    }
+
+    #[test]
+    fn p1_escaped_marks_after_web_schemes_are_read_in_linear_work() {
+        // Each `http:\"` starts a URL inside the authority of the one
+        // before: a reader that lets that authority run on reads the line
+        // once per scheme.
+        for scheme in ["http:\\\"", "ws:\\'"] {
+            let line = scheme.repeat(4_000);
+            let work = work_of(|| {
+                url_hosts(&line);
+            });
+            assert!(
+                work <= 4 * line.len(),
+                "{scheme:?}: {work} steps for {} bytes",
+                line.len()
+            );
+        }
+        // The next URL is still read, and so is the one it cuts short.
+        let internal = "intranet.corp.test";
+        let alone = cat(&["{\"u\": \"", "http", ":\\\"", internal, "\\\"\"}"]);
+        assert_eq!(hosts(&alone), vec![internal]);
+        let chained = cat(&[
+            "\"",
+            "https",
+            "://\\\"github.com\\\"",
+            "http",
+            ":\\\"",
+            internal,
+            "\\\"\"",
+        ]);
+        assert_eq!(hosts(&chained), vec!["github.com~github.comhttp", internal]);
+    }
+
+    #[test]
+    fn p3_character_references_are_read_in_linear_work() {
+        for spelling in ["%", "&", "&a", "&#", "&#x0"] {
+            let line = spelling.repeat(20_000);
+            let work = work_of(|| {
+                decode_at_signs(&line);
+            });
+            assert!(
+                work <= line.len(),
+                "{spelling:?}: {work} bytes for {}",
+                line.len()
+            );
+        }
+        // Every spelling of `@` is still decoded, leading zeros and a sign
+        // included; a reference to another character is not.
+        for (encoded, decoded) in [
+            ("a&#x000000000040;b", "a@b"),
+            ("a&#0000064;b", "a@b"),
+            ("a&#+64;b", "a@b"),
+            ("a&commat;b", "a@b"),
+            ("a%40b", "a@b"),
+            ("a&#65;b", "a&#65;b"),
+            ("a&#x40b", "a&#x40b"),
+            ("a&#x4-0;b", "a&#x4-0;b"),
+        ] {
+            assert_eq!(decode_at_signs(encoded), decoded, "{encoded:?}");
+        }
+    }
+
+    #[test]
+    fn p1_a_long_line_is_read_in_one_pass() {
+        // Two lines that cost the square of their length to a reader that
+        // scans again from each character: the backslashes that escape one
+        // quotation mark, and openings of a destination that no `>` closes
+        // before a long tail. Read in one pass, each takes a small part of
+        // the budget.
+        let budget = std::time::Duration::from_secs(4);
+        let escapes = cat(&["redis", "://", "a", &"\\".repeat(40_000), "\"x"]);
+        let started = std::time::Instant::now();
+        let read = hosts(&escapes);
+        assert!(started.elapsed() < budget, "{:?}", started.elapsed());
+        assert_eq!(read, vec!["a"]);
+        let openings = cat(&[&"<//a".repeat(20_000), &"x".repeat(8_000_000)]);
+        let started = std::time::Instant::now();
+        let read = hosts(&openings);
+        assert!(started.elapsed() < budget, "{:?}", started.elapsed());
+        assert_eq!(read, Vec::<String>::new());
+    }
+
+    #[test]
+    fn p1_a_format_directive_that_fills_a_label_is_covered_by_a_wildcard() {
+        for directive in ["%s", "%d", "%v", "%1$s", "%{sub}"] {
+            let text = cat(&["url = \"", "https", "://", directive, ".org-a.example/x\""]);
+            assert_eq!(p1_breaks(&text), NONE, "{text:?}");
+        }
+        // A percent escape spells another host, and a directive glued to
+        // other text may hold one.
+        for label in ["%2e", "a%2eb", "%5d", "%sx", "x%s", "sub+1", "sub~1"] {
+            let text = cat(&["url = \"", "https", "://", label, ".org-a.example/x\""]);
+            assert_eq!(p1_breaks(&text), one("a.txt", 1, "P1"), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn p1_a_host_that_a_wildcard_ends_without_covering_it_is_reported_with_the_wildcard() {
+        let details = |host: &str| -> Vec<String> {
+            check(&tree(&[("a.txt", https(host).as_str())]))
+                .expect("allow-list")
+                .into_iter()
+                .map(|violation| violation.detail)
+                .collect()
+        };
+        assert_eq!(
+            details("a%2eb.org-a.example"),
+            vec![
+                "URL host `a%2eb.org-a.example` is not in xtask/public-hosts.txt: `*.example` covers the labels of a sub-domain and not `a%2eb.org-a` as written"
+            ]
+        );
+        // A host that no wildcard ends is reported alone.
+        assert_eq!(
+            details("intranet.corp.test"),
+            vec!["URL host `intranet.corp.test` is not in xtask/public-hosts.txt"]
+        );
     }
 }

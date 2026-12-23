@@ -8,6 +8,12 @@
 # A host entry allows no e-mail address. Comparison is exact and
 # case-insensitive. A wildcard over a single label (a whole top-level domain)
 # is refused, the reserved names example, test, invalid and localhost apart.
+# A wildcard covers the labels of a sub-domain and nothing else: letters,
+# digits, `-`, `_`, the dot between two labels, and what stands for a label
+# in a template: `$`, `{`, `}`, `*`, or a format directive that fills the
+# label (`%s`, `%1$s`, `%{name}`). A percent escape (`%2e`) is not covered.
+# An authority that lists several hosts between commas has each of them
+# judged; a quotation mark between two of them ends the list read.
 # Address literals of the documentation ranges (192.0.2.0/24, 198.51.100.0/24,
 # 203.0.113.0/24, 2001:db8::/32) need no entry: the rule allows them itself.
 # Add a host only when it is public and well known; the reason goes in the

@@ -131,19 +131,22 @@ fn check_budgets(tree: &Tree, violations: &mut Vec<Violation>) {
     }
 }
 
-/// A2: the import is a whole line, outside code and comments, where a
-/// harness expands it.
+/// A2: the import is a whole line, outside code, comments, raw HTML and
+/// reference definitions, where a harness expands it. It is required, so
+/// every reading of the page shows it as prose.
 fn check_import(tree: &Tree, violations: &mut Vec<Violation>) {
     let Some(entry) = tree.get(CLAUDE).filter(|entry| !entry.is_symlink) else {
         return;
     };
-    let prose = markdown::mask(&entry.text()).inline;
+    let prose = markdown::prose(&entry.text()).every;
     if !prose.lines().any(|line| line == IMPORT_LINE) {
         violations.push(Violation::new(
             CLAUDE,
             None,
             RULE_IMPORT,
-            format!("no line that is exactly `{IMPORT_LINE}` outside code blocks and comments"),
+            format!(
+                "no line that is exactly `{IMPORT_LINE}` outside code blocks, comments, raw HTML and reference definitions"
+            ),
         ));
     }
 }
@@ -173,13 +176,15 @@ fn imports(line: &str) -> Vec<&str> {
 
 /// A6: a harness expands `@path` wherever it stands outside code, and loads
 /// the whole file with the file that names it. Both roots are always
-/// loaded, so the only import accepted is the one A2 requires.
+/// loaded, so the only import accepted is the one A2 requires. An import is
+/// forbidden, so it is looked for in what any reading of the page shows as
+/// prose.
 fn check_extra_imports(tree: &Tree, violations: &mut Vec<Violation>) {
     for path in [AGENTS, CLAUDE] {
         let Some(entry) = tree.get(path).filter(|entry| !entry.is_symlink) else {
             continue;
         };
-        let prose = markdown::mask(&entry.text()).inline;
+        let prose = markdown::prose(&entry.text()).any;
         let mut import_line_seen = path != CLAUDE;
         for (index, line) in prose.lines().enumerate() {
             if line == IMPORT_LINE && !import_line_seen {
@@ -784,6 +789,280 @@ mod tests {
     }
 
     #[test]
+    fn a6_an_import_after_a_fence_left_open_in_a_list_item_is_reported() {
+        // The fence ends with the item: the paragraph and the import after
+        // it are prose again.
+        let content =
+            "# Agents\n\n- step\n\n  ```sh\n  run\n\nAfter the list.\n\n@docs/agents/README.md\n";
+        for path in [AGENTS, CLAUDE] {
+            let text = if path == CLAUDE {
+                format!("@AGENTS.md\n{content}")
+            } else {
+                content.to_string()
+            };
+            let line = text.lines().count();
+            assert_eq!(
+                found_with_lines(&with_file(path, text)),
+                vec![(path.to_string(), Some(line), "A6")],
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn a6_an_import_after_a_fence_left_open_in_a_block_quote_is_reported() {
+        let content =
+            "# Agents\n\n> ```\n> quoted code\n\nAfter the quote.\n\n@docs/agents/README.md\n";
+        assert_eq!(
+            found_with_lines(&with_file(AGENTS, content)),
+            vec![(AGENTS.to_string(), Some(8), "A6")]
+        );
+        // The line right below the quote is outside it too.
+        let below = "# Agents\n\n> ```\n> quoted code\n@docs/agents/README.md\n";
+        assert_eq!(
+            found_with_lines(&with_file(AGENTS, below)),
+            vec![(AGENTS.to_string(), Some(5), "A6")]
+        );
+    }
+
+    /// A closed fence under a marker that opens no list item, being text of
+    /// the paragraph above it: an ordered marker other than 1, then the
+    /// underline of a heading. The code stands left of the fence.
+    const FENCES_UNDER_A_MARKER: [&str; 2] = [
+        "It was released as version\n2. Then:\n   ```\ncode\n```\n\n",
+        "Title\n-\n  ```\ncode\n```\n\n",
+    ];
+
+    /// A closed fence the two readings split: its closing marker stands
+    /// left of the list item that holds it.
+    const FENCE_CLOSED_LEFT_OF_ITS_ITEM: &str = "- step\n  ```\ncode\n```\n\n";
+
+    #[test]
+    fn a6_an_import_under_a_marker_that_opens_no_list_item_is_reported() {
+        // The fence stands four columns in, or on the line of the marker:
+        // under a list item it would be a fence, and the import code.
+        for (content, line) in [
+            (
+                "# Agents\n\nSee the steps in\n2. and then run\n    ```\n    @docs/agents/README.md\n",
+                6,
+            ),
+            (
+                "# Agents\n\nIntro\n2. ```sh\n   @docs/agents/README.md\n",
+                5,
+            ),
+            (
+                "# Agents\n\nTitle\n-\n    ```\n  @docs/agents/README.md\n",
+                6,
+            ),
+        ] {
+            assert_eq!(
+                found_with_lines(&with_file(AGENTS, content)),
+                vec![(AGENTS.to_string(), Some(line), "A6")],
+                "{content:?}"
+            );
+        }
+        // Under a marker that opens a list item the import is code.
+        let item = "# Agents\n\nIntro\n1. ```sh\n   @docs/agents/README.md\n   ```\n";
+        assert_eq!(found(&with_file(AGENTS, item)), Vec::new());
+    }
+
+    #[test]
+    fn a6_an_import_after_an_example_that_shows_a_fence_is_reported() {
+        // The inner closing marker stands four columns in, behind a quote
+        // marker, four columns in again: it closes nothing, and the import
+        // follows the example.
+        for (content, line) in [
+            (
+                "# Agents\n\n```markdown\n1.  Run the gate:\n\n    ```sh\n    task check\n    ```\n```\n\n@docs/agents/README.md\n",
+                11,
+            ),
+            ("# Agents\n\n```\n> ```\n```\n@docs/agents/README.md\n", 6),
+            (
+                "# Agents\n\n```\n    ```\ntext\n```\n@docs/agents/README.md\n",
+                7,
+            ),
+        ] {
+            assert_eq!(
+                found_with_lines(&with_file(AGENTS, content)),
+                vec![(AGENTS.to_string(), Some(line), "A6")],
+                "{content:?}"
+            );
+        }
+        // Inside the example it is code.
+        for content in [
+            "# Agents\n\n```\n> ```\n@docs/agents/README.md\n> ```\n```\n",
+            "# Agents\n\n- ```\n  code\n      ```\n  @docs/agents/README.md\n  ```\n",
+        ] {
+            assert_eq!(
+                found(&with_file(AGENTS, content)),
+                Vec::new(),
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a6_an_import_after_a_container_ends_a_comment_or_a_quote_is_reported() {
+        // A comment left open in a list item, a fence closed in a block
+        // quote that a list marker opens, a fence left open in such a quote.
+        for (content, line) in [
+            (
+                "# Agents\n\n- item\n  <!-- note\n@docs/agents/README.md\n-->\n",
+                5,
+            ),
+            (
+                "# Agents\n\n- > ```\n  > code\n  > ```\n  > @docs/agents/README.md\n",
+                6,
+            ),
+            (
+                "# Agents\n\n- item\n\n  > ```\n  > code\n> @docs/agents/README.md\n",
+                7,
+            ),
+        ] {
+            assert_eq!(
+                found_with_lines(&with_file(AGENTS, content)),
+                vec![(AGENTS.to_string(), Some(line), "A6")],
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a2_an_import_line_in_a_raw_html_block_is_reported() {
+        for content in [
+            "# Claude\n\n<pre>\n@AGENTS.md\n</pre>\n",
+            "# Claude\n\n<div>\n@AGENTS.md\n</div>\n",
+            "# Claude\n\n<!-- never closed\n@AGENTS.md\n",
+            "# Claude\n\n```\n> ```\n@AGENTS.md\n> ```\n```\n",
+        ] {
+            assert_eq!(
+                found(&with_file(CLAUDE, content)),
+                one(CLAUDE, "A2"),
+                "{content:?}"
+            );
+        }
+        // After the block, and after an example that shows a quoted fence.
+        for content in [
+            "# Claude\n\n<pre>\ncode\n</pre>\n@AGENTS.md\n",
+            "# Claude\n\n<!-- a note -->\n@AGENTS.md\n",
+            "# Claude\n\n```md\n> [!NOTE]\n> ```sh\n> task check\n> ```\n```\n\n@AGENTS.md\n",
+        ] {
+            assert_eq!(
+                found(&with_file(CLAUDE, content)),
+                Vec::new(),
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a3_a_link_after_an_example_that_shows_a_quoted_fence_counts() {
+        let example = "```markdown\n> ```\n> task check\n> ```\n```\n\n";
+        let index = format!("# Workflow\n\n{example}- [Review](review.md)\n");
+        let tree = with_file("docs/agents/workflow/README.md", index.as_str());
+        assert_eq!(found(&tree), Vec::new());
+        // Inside the example it is code.
+        let inside = "# Workflow\n\n```\n> ```\n- [Review](review.md)\n> ```\n```\n";
+        assert_eq!(
+            found(&with_file("docs/agents/workflow/README.md", inside)),
+            one("docs/agents/workflow/review.md", "A3")
+        );
+    }
+
+    #[test]
+    fn a6_an_import_after_a_closed_fence_under_a_marker_that_opens_no_item_is_reported() {
+        for fence in FENCES_UNDER_A_MARKER {
+            let content = format!("# Agents\n\n{fence}@docs/agents/README.md\n");
+            assert_eq!(
+                found_with_lines(&with_file(AGENTS, content.as_str())),
+                vec![(AGENTS.to_string(), Some(9), "A6")],
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a6_an_at_sign_inside_a_closed_fence_no_list_item_holds_is_accepted() {
+        // The code stands left of the fence, which no list item holds: after
+        // one quote marker less, after one more, after an empty item ended
+        // by a blank line, under a rule drawn with bullets.
+        for content in [
+            "# Agents\n\n> > - a\n>   ```\n> @docs/agents/README.md\n> ```\n",
+            "# Agents\n\n> - a\n> >   ```\n> > @docs/agents/README.md\n> > ```\n",
+            "# Agents\n\n-\n\n  ```\n@docs/agents/README.md\n```\n",
+            "# Agents\n\n- - -\n  ```\n@docs/agents/README.md\n```\n",
+            "# Agents\n\n* * *\n  ```\n@docs/agents/README.md\n```\n",
+        ] {
+            assert_eq!(
+                found(&with_file(AGENTS, content)),
+                Vec::new(),
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a6_an_import_one_reading_alone_shows_is_reported() {
+        // After a fence left open in a list item, which the container
+        // reading ends with the item; after a fence whose closing marker
+        // stands left of its item, which the marker reading closes there.
+        for (fence, line) in [
+            ("- step\n\n  ```sh\n  run\n\n", 8),
+            (FENCE_CLOSED_LEFT_OF_ITS_ITEM, 8),
+        ] {
+            let content = format!("# Agents\n\n{fence}@docs/agents/README.md\n");
+            assert_eq!(
+                found_with_lines(&with_file(AGENTS, content.as_str())),
+                vec![(AGENTS.to_string(), Some(line), "A6")],
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a2_an_import_line_one_reading_alone_shows_is_reported() {
+        // After a fence left open in a list item, then after a fence whose
+        // closing marker stands left of its item.
+        let open = "- step\n\n  ```sh\n  run\n\n";
+        for fence in [open, FENCE_CLOSED_LEFT_OF_ITS_ITEM] {
+            let content = format!("# Claude\n\n{fence}@AGENTS.md\n");
+            assert_eq!(
+                found(&with_file(CLAUDE, content.as_str())),
+                one(CLAUDE, "A2"),
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a3_a_link_one_reading_alone_shows_does_not_count() {
+        let open = "- step\n\n  ```sh\n  run\n\n";
+        for fence in [open, FENCE_CLOSED_LEFT_OF_ITS_ITEM] {
+            let index = format!("# Workflow\n\n{fence}[Review](review.md)\n");
+            let tree = with_file("docs/agents/workflow/README.md", index.as_str());
+            assert_eq!(
+                found(&tree),
+                one("docs/agents/workflow/review.md", "A3"),
+                "{index:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a6_an_at_sign_inside_a_fence_left_open_in_its_container_is_accepted() {
+        for content in [
+            "# Agents\n\n- step\n\n  ```sh\n  @docs/agents/README.md\n\n  @AGENTS.md\n",
+            "# Agents\n\n> ```\n> @docs/agents/README.md\n>\n> @AGENTS.md\n",
+        ] {
+            assert_eq!(
+                found(&with_file(AGENTS, content)),
+                Vec::new(),
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
     fn a4_a_symbolic_link_at_agents_md_is_reported() {
         let tree = with(
             AGENTS,
@@ -833,5 +1112,138 @@ mod tests {
         entries.retain(|entry| entry.path == AGENTS || entry.path == CLAUDE);
         let tree = Tree::new(entries).expect("distinct paths");
         assert_eq!(found(&tree), one(INDEX, "A5"));
+    }
+
+    #[test]
+    fn a6_an_import_after_a_fence_under_a_line_that_resembles_a_tag_is_reported() {
+        // The placeholder is text: the fence under it is a fence, its blank
+        // line included, and ends at its closing marker.
+        let content =
+            "# Agents\n\n<owner/repo>\n```sh\ngit clone\n\ncd repo\n```\n\n@docs/agents/big.md\n";
+        assert_eq!(
+            found_with_lines(&with_file(AGENTS, content)),
+            vec![(AGENTS.to_string(), Some(10), "A6")]
+        );
+        // Inside that fence it is code.
+        let inside = "# Agents\n\n<owner/repo>\n```sh\n\n@docs/agents/big.md\n```\n";
+        assert_eq!(found(&with_file(AGENTS, inside)), Vec::new());
+    }
+
+    #[test]
+    fn a2_an_import_line_under_a_line_that_resembles_a_tag_is_accepted() {
+        let placeholder = "# Project\n\n<owner/repo>\n@AGENTS.md\n";
+        assert_eq!(found(&with_file(CLAUDE, placeholder)), Vec::new());
+        // Under a whole tag it is a line of raw HTML.
+        let tag = "# Project\n\n<br>\n@AGENTS.md\n";
+        assert_eq!(found(&with_file(CLAUDE, tag)), one(CLAUDE, "A2"));
+    }
+
+    #[test]
+    fn a2_the_message_names_what_the_import_line_stands_outside_of() {
+        let report = check(&with_file(CLAUDE, "# Project\n\n<br>\n@AGENTS.md\n"));
+        assert_eq!(report.len(), 1);
+        assert_eq!(
+            report[0].detail,
+            "no line that is exactly `@AGENTS.md` outside code blocks, comments, raw HTML and reference definitions"
+        );
+    }
+
+    #[test]
+    fn a2_an_import_line_that_a_definition_takes_is_reported() {
+        // The destination of a reference definition renders nothing.
+        let destination = "# Claude\n\n[agents]:\n@AGENTS.md\n";
+        assert_eq!(found(&with_file(CLAUDE, destination)), one(CLAUDE, "A2"));
+        // The second line of a paragraph is a line of prose.
+        let paragraph = "# Claude\n\nShared rules:\n@AGENTS.md\n";
+        assert_eq!(found(&with_file(CLAUDE, paragraph)), Vec::new());
+    }
+
+    #[test]
+    fn a2_an_import_line_in_a_block_of_raw_text_is_reported() {
+        let script = "# Claude\n\n<script>\n@AGENTS.md\n</script>\n";
+        assert_eq!(found(&with_file(CLAUDE, script)), one(CLAUDE, "A2"));
+        let after = "# Claude\n\n<script>\nlet a;\n</script>\n@AGENTS.md\n";
+        assert_eq!(found(&with_file(CLAUDE, after)), Vec::new());
+    }
+
+    #[test]
+    fn a3_a_link_under_a_tag_whose_attribute_holds_an_angle_bracket_does_not_count() {
+        let index = "# Workflow\n\n<img src=\"flow.png\" alt=\"a -> b\">\n[Review](review.md)\n";
+        assert_eq!(
+            found(&with_file("docs/agents/workflow/README.md", index)),
+            one("docs/agents/workflow/review.md", "A3")
+        );
+        let apart = "# Workflow\n\n<img src=\"flow.png\" alt=\"a -> b\">\n\n[Review](review.md)\n";
+        assert_eq!(
+            found(&with_file("docs/agents/workflow/README.md", apart)),
+            Vec::new()
+        );
+    }
+
+    #[test]
+    fn a3_a_definition_written_inside_a_paragraph_does_not_count() {
+        let inside = "# Workflow\n\nRead the [Review][r] before asking.\n[r]: review.md\n";
+        assert_eq!(
+            found(&with_file("docs/agents/workflow/README.md", inside)),
+            one("docs/agents/workflow/review.md", "A3")
+        );
+        let apart = "# Workflow\n\nRead the [Review][r] before asking.\n\n[r]: review.md\n";
+        assert_eq!(
+            found(&with_file("docs/agents/workflow/README.md", apart)),
+            Vec::new()
+        );
+    }
+
+    #[test]
+    fn a3_a_link_that_does_not_close_does_not_count() {
+        let open = "# Workflow\n\nRead the [Review](review.md \"draft\n";
+        assert_eq!(
+            found(&with_file("docs/agents/workflow/README.md", open)),
+            one("docs/agents/workflow/review.md", "A3")
+        );
+        let closed = "# Workflow\n\nRead the [Review](review.md \"draft\")\n";
+        assert_eq!(
+            found(&with_file("docs/agents/workflow/README.md", closed)),
+            Vec::new()
+        );
+    }
+
+    #[test]
+    fn a6_an_import_in_a_comment_inside_a_raw_html_block_is_accepted() {
+        for content in [
+            "# Agents\n\n<div>\n<!-- see @docs/agents/README.md -->\n</div>\n",
+            "# Agents\n\n<!-- lint off --> <!-- see @docs/agents/README.md -->\n",
+            "# Agents\n\n<details>\n<!--\nsee @docs/agents/README.md\n-->\n</details>\n",
+        ] {
+            assert_eq!(
+                found(&with_file(AGENTS, content)),
+                Vec::new(),
+                "{content:?}"
+            );
+        }
+        // After the comment, in the same block, and in a block of raw text,
+        // which holds no comment, it is reported.
+        for content in [
+            "# Agents\n\n<div>\n<!-- a --> @docs/agents/README.md\n</div>\n",
+            "# Agents\n\n<script>\n<!-- @docs/agents/README.md -->\n</script>\n",
+        ] {
+            assert_eq!(
+                found_with_lines(&with_file(AGENTS, content)),
+                vec![(AGENTS.to_string(), Some(4), "A6")],
+                "{content:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a6_an_import_after_a_definition_whose_title_holds_a_backtick_is_reported() {
+        // No code span opens in a definition and runs over the next line.
+        let content = "# Agents\n\n[a]: /u \"`\"\n@other/file.md `x`\n";
+        assert_eq!(
+            found_with_lines(&with_file(AGENTS, content)),
+            vec![(AGENTS.to_string(), Some(4), "A6")]
+        );
+        let in_a_span = "# Agents\n\n[a]: /u \"t\"\n`@other/file.md`\n";
+        assert_eq!(found(&with_file(AGENTS, in_a_span)), Vec::new());
     }
 }
