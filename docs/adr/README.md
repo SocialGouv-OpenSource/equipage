@@ -12,4 +12,4 @@ says its status on its first lines.
 | [0004](0004-one-key-per-tool.md) | Accepted | You touch how a tool holds its key and binds it to a destination. |
 | [0005](0005-threat-model.md) | Accepted | You weigh an adversary, an input a caller must not select, or a residual risk. |
 | [0006](0006-shared-state-protocol.md) | Accepted | You touch the shared state: its location, the generation file, reading, publishing, continuity. |
-| [0007](0007-conformance-vectors-and-the-tools-of-lot-1.md) | Proposed | You write, hold or judge a conformance vector in lot 1, or a tool or guard of that lot; its [traceability annex](0007-annex-traceability.md) maps every line of 0001 to 0006 to a ticket. |
+| [0007](0007-conformance-vectors-and-the-tools-of-lot-1.md) | Accepted | You write, hold or judge a conformance vector in lot 1, or a tool or guard of that lot; its [traceability annex](0007-annex-traceability.md) maps every line of 0001 to 0006 to a ticket. |

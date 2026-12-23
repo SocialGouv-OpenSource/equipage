@@ -27,7 +27,7 @@ of record 0007 (section 6) holds the data and the records to each other.
   marks a member that stays `provisional`, and its vectors `blocked`, until
   the owner answers (record 0007, section 6, the state of a contract). The
   decisions are those of "What stays open" in record 0007; A1 to A4, A6, A7,
-  W4 and W5 are answered there. A bare R1 to R8 names a decision of group R of
+  W4 and W5 are answered there, and B3, C1 and C2 on the design page of #42. A bare R1 to R8 names a decision of group R of
   record 0007; a residual risk of record 0005 is written "risk R*n*".
 - "No lot 1 oracle" in a note: the vector is entered with `seen_red: null`;
   its mutation is a mutation of the core, owed by lot 2.
@@ -133,7 +133,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 |---|---|---|---|---|
 | 0001-V01 | Verification row 2 | One owner per contract: registry compared both ways | #47 | Lint rule 6 |
 | 0001-V02 | Verification row 11; 0003 rule 12 | Not built is not promised: the pair one field apart | #58 | One pair per mechanism of 0003 rule 12, one field apart |
-| 0001-V03 | Verification row 3 | One verifier: same verdict and code through both bindings | #45, #43 | Expectation format and runner contract (schema of the actual output, then the projection; same-release bytes across bindings) in #45; dependency check in #43; both bindings run from lot 2 |
+| 0001-V03 | Verification row 3 | One verifier: same verdict and code through both bindings, for the operations the matrix assigns to both | #45, #43 | Expectation format and runner contract (schema of the actual output, then the projection; same-release bytes across bindings) in #45; dependency check in #43; both bindings run from lot 2 |
 | 0001-V04 | Verification row 6 | No root or clock option in a release build | #52 | Document and usage refusal; the binaries are lot 2 |
 | 0001-V05 | Verification row 7 | No time from a host | #45, #52 | A vector carries its time as data (`input.time`, `requires`); the test surface that receives it is C2, in #52; the guard on adapters is lots 4 and 5 |
 | 0001-V06 | Verification row 1 | The core does no I/O | #44, #43 | Cross-compilation is the platform evidence; the absence of `std` and the dependency set are witnessed by the guards of #43; the planted calls are for `equipage-core`, lot 2 |
@@ -474,7 +474,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-D12 | section 7, opening | Publication inputs | #52, #50, #51 | Transport to the binary in #52; the identity input in #50; the applied record in #51 |
 | 0006-D13 | section 7 steps 1 to 9; section 8 | Publication steps | not lot 1: lot 2 | The step numbers are the detail of `state_io` |
 | 0006-D14 | section 7; section 5 point 4 | What a refused writer may leave | #60 | One fixture per case of section 7 |
-| 0006-D15 | section 10 | Continuity classes and conflict reasons | #51, #60, #47 | The class as an answer type in #51 (five values and a reason, or seven values: B3); vectors of the seven rows of the table of section 10 (four classes, and the conflict with its three reasons) in #60; reasons as a detail in #47 |
+| 0006-D15 | section 10 | Continuity classes and conflict reasons | #51, #60, #47 | The class as an answer type in #51 (`{ class, renewal }`, by the owner's answer B3 on #42; a read in conflict is a refusal with its reason); vectors of the seven rows of the table of section 10 (four classes, and the conflict with its three reasons) in #60; reasons as a detail in #47 |
 | 0006-D16 | section 13 | Eight state codes | #47 |  |
 | 0006-D17 | section 9 | Format version rules | #47, #60 | Evolution table; "the format row". `0` is `state_format_unsupported` by section 3 point 1; `1.0` and `1e0`, which the record does not place: R7 |
 | 0006-D18 | section 6 point 6 | Light read answers | not lot 1: lots 4 and 5 | Read by the host's own code; the record gives the answers no identifier |

@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Proposed (awaiting the owner's acceptance) — 2026-12-23
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -19,7 +19,10 @@ decision record 0001 uses them.
 The owner answered seven of its questions on 2026-12-23, each on the option
 this record had recommended: A1, A2, A3, A4, A6, A7 and W5, written below as
 decided with the options they set aside. The owner also accepted six data
-tickets of size L as they are (W4). Every other question stands under "What stays
+tickets of size L as they are (W4). The owner answered B3, C1 and C2 the same
+day, on the design page of #42, each of its decisions on the option the page
+recommended: section 3 carries what this record needs of them. Every other
+question stands under "What stays
 open", with who answers and what holds until then. The identifiers A1 to W5
 name the owner's decisions of this record; each is stated where it is used.
 A residual risk of record 0005 is always written "risk R*n*" of 0005, never
@@ -468,20 +471,27 @@ the rule are therefore fixed here:
    | `layer` | `bytes`, `container`, `schema`, `semantic`, `crypto`, `state`: the table of section 2 |
    | Bytes | A byte input MUST hold exactly one of `b64u` or `assemble` (a recipe: a runner fills the template and checks digest and length), and MUST NOT be a JSON value standing for bytes. `b64u` MUST NOT hold a signed container or any part of one (a bundle, an envelope, one of its segments), in an input or in the content of a tree entry: a signed container is always `assemble`, from clear files and a recipe, and a byte-level corruption of one is a step of its recipe (an offset and the bytes written there), never committed bytes. `b64u` carries only bytes that are no signed container, such as a public key |
    | `steps` | An ordered list of (operation, input, expect) on one starting tree: the form of a sequence |
-   | `build`, `input.time` | `build` is the name of an entry of `build.json`, which holds the root and the floor the run pins. A time appears only in `input.time` and forces `requires: ["time"]`. Both say what a run needs, never how a test binary receives it (C2, open). No vector holds a command line |
+   | `build`, `input.time` | `build` is the name of an entry of `build.json`, which holds the root and the floor the run pins. A time appears only in `input.time` and forces `requires: ["time"]`. Both say what a run needs, never how a test binary receives it, which C2 answers (rule 5). No vector holds a command line |
    | `bound` | A boundary vector names a constant of `registry/constants.json`, an offset and the place measured; lint rule 12 judges the length |
    | Tree and environment | A tree is a list of entries (relative path, type, mode, content, link target); an environment value is `unset`, `empty`, `relative` or `scratch`. A runner builds both under its own temporary directory |
    | `expect` | A refusal: `code`, `document`, `signer`, `detail`, compared exactly. A success: a projection fixed per operation; never the bytes of a view, never `core_version`. A step of a state operation also gives the tree it leaves (entries and modes); a refusal leaves its starting tree |
    | `twin` | Negatives and order vectors (A7): a negative has one valid twin; an order vector has two, each a negative vector of one of its two faults, which has its own valid twin. `change` MUST be one operation of a closed list at one place of one clear file or one recipe: a member set, added or removed in a clear file; a segment replaced; `signer-removed`, which removes every signature entry of one signer of one envelope as one unit, since a signer signs with a pair ([0002 rule 2.1](0002-trust-chain-and-signed-envelope.md#2-signers-keys-and-counting)) and a signer, not an entry, is the field that counts (rule 2.4 f); 0002 rule 9.3, as A7 amends it, counts it as one field. `follows` is a closed list of dependent updates: a payload segment re-encoded, a digest recomputed, a length updated, named signatures made again. The lint recomputes each dependent it can, sends each signature made again to the oracle, and requires everything else to be byte-equal (lint rule 4) |
+   | Identity | A vector whose input holds an identity, not its stated absence, is a vector of `bind`, which a harness drives through the import, admission or apply entry point; the vectors of `state/import`, `admit` and `state/apply` hold the stated absence (C1, decision 10c of #42) |
    | `mutations` | Any kind. A negative cites one entry or more. An entry holds `record_mutation` (the record's own, or none), the forbidden alternative, and `reddens`: every vector it turns red. Both directions agree |
    | `permutation_of` | Every fixture with two signature entries or more has a sibling in the other order with the same `expect` (lint rule 7) |
    | `provisional` | A decision identifier. The contested member of `expect` is `unset` and no guess is written. Such a vector is `blocked`: never a pass and never coverage (section 6) |
    | Scalar tables | `scalars/<grammar>.json` names the definition it tests (a schema and its property) and holds one row per value, each with its verdict and a kind from a closed list: `pattern`, judged by the pattern of the definition; `value`, judged by its range or enumeration; `lexeme`, a spelling of a number the reader refuses (an exponent, a fraction), which is a `bytes` twin with no lot 1 oracle; `calendar`, a date of the right shape that does not exist (a 30 February), which no lot 1 tool may decide (section 2) and which has no lot 1 oracle. Lint rule 3 judges `pattern` and `value` rows only |
 
-3. **Operations, closed.** Thirteen host operations: `verify/bundle`,
+3. **Operations, closed.** Fifteen host operations: `verify/bundle`,
    `resolve`, `endpoint.canonical`, `endpoint.equal`, `id.slug`, `bind`,
-   `admit`, `state/import`, `state/read`, `state/verdict`,
-   `state/continuity`, `state/tree`, `cli.surface`. Two operations of the
+   `admit`, `consent.cover`, `state/apply`, `state/import`, `state/read`,
+   `state/verdict`, `state/continuity`, `state/tree`, `cli.surface`. C1
+   adds two of them (decisions 10d and 12 of #42): `consent.cover` holds the
+   vectors of the last check of an admission, a consent handed in that
+   covers the record's entry or not (0003 rule 41), which `admit` no longer
+   holds; `state/apply` holds the vectors of a tool applying a generation,
+   which answers the applied record of 0002 rule 5.7 only where the Apply
+   column of 0002 rule 6.3 allows it. Two operations of the
    class **`primitive`**, in no host's claim: `verify/table` and
    `verify/primitive`. There is no `errors` operation: the two forms of the
    registry are compared by lint rule 6, a guard of this repository (record
@@ -511,35 +521,69 @@ the rule are therefore fixed here:
    ("How an answer that amends a record lands").
 5. **Bindings, closed:** `in-process` (a host's harness, a test target
    outside its application's graph), `binary` (the test binary),
-   `core-test` (the core's own test target, for the class `primitive`).
+   `core-test` (the core's own test target, for the class `primitive` and
+   for the host operations the matrix assigns to it). The test binary
+   receives its root and its floor compiled, one test build per root and
+   floor a run pins, and its time by its one option, which only a build
+   whose compiled root is of kind `test` accepts; its version document
+   announces the root fingerprint and the floor; its surface is the contract
+   `equipage.cli-test/1` of `equipage-contract`, apart from `equipage.cli/1`
+   (C2, decisions 20 to 23 of #42).
 6. **The binding matrix** is `format/bindings.json`, a file of the vector
    format (rule 1): one cell per operation and binding. A cell is
    `must-run`; or `not-assigned`, with the rule of a record that empties it
-   or the identifier of an owner's amendment; or `open`. **Until C1 is
-   answered, every cell of a host operation is `open`.** The default the
-   records ask for, which C1 confirms or amends cell by cell, is `must-run`
-   for every host operation through `in-process` and through `binary`: 0001
-   rule 1.4 and 0002 rule 9.3 ask for every host's real binding. No rule of
-   records 0001 to 0006 empties a cell today, `cli.surface` through
-   `in-process` included: whether that cell is `not-assigned`, and by which
-   amendment, is part of C1. The cells of the two operations of the class
-   `primitive` are decided by A6: `must-run` through `core-test`, and
-   `not-assigned`, with the identifier A6, through `in-process` and
-   `binary`.
-   - **The matrix is decided before the schemas it conditions.** Part 2 of
-     the design issue #42 proposes every cell: the verb or the entry point
-     that carries the operation, or the amendment asked when none does. The
-     four verbs of
+   or the identifier of an owner's amendment; or `open`. 0001 rule 1.4 and
+   0002 rule 9.3 ask for every host's real binding. The owner's answer C1
+   (decision 10 of #42) fixes every cell of a host operation, and A6 the
+   cells of the class `primitive`; no cell is `open`:
+
+   | Operation | `in-process` | `binary` | `core-test` |
+   | --- | --- | --- | --- |
+   | `verify/bundle` | `must-run` | `must-run`, `org import -` | `must-run` |
+   | `resolve` | `must-run` | `must-run`, `resolve` | `must-run` |
+   | `endpoint.canonical` | `must-run` | `not-assigned`, C1 | `must-run` |
+   | `endpoint.equal` | `must-run` | `not-assigned`, C1 | `must-run` |
+   | `id.slug` | `must-run` | `must-run`, `resolve` over a carrier bundle each vector's input holds as a recipe | `must-run` |
+   | `bind` | `must-run` | `not-assigned`, C1 | `must-run` |
+   | `admit` | `must-run`, a covering consent handed in | `must-run`, `org admit <resource>` | `must-run` |
+   | `consent.cover` | `must-run` | `not-assigned`, C1 | `must-run` |
+   | `state/apply` | `must-run` | `must-run`, `org apply` | `not-assigned`, 0001 rule 2.1 |
+   | `state/import` | `must-run` | `must-run`, `org import -` | `not-assigned`, 0001 rule 2.1 |
+   | `state/read` | `must-run` | `must-run`, `org status` | `not-assigned`, 0001 rule 2.1 |
+   | `state/verdict` | `must-run` | `must-run`, `org status` | `must-run` |
+   | `state/continuity` | `must-run` | `must-run`, `org status` | `must-run` |
+   | `state/tree` | `must-run` | `must-run`, `org import -` and `org status` | `not-assigned`, 0001 rule 2.1 |
+   | `cli.surface` | `not-assigned`, C1 | `must-run`, the test binary's grammar | `not-assigned`, 0001 section 3 |
+   | `verify/table` | `not-assigned`, A6 | `not-assigned`, A6 | `must-run` |
+   | `verify/primitive` | `not-assigned`, A6 | `not-assigned`, A6 | `must-run` |
+
+   - **Why a cell is empty.** A cell `not-assigned` by C1 is one the
+     sentence that 0002 rule 9.3 receives from C1 names: no host hands an
+     address to the core (0003 rule 23), so the endpoint grammar reaches the
+     binary only through the profile vectors of `resolve` and through
+     `org admit`; the binary has no identity and always states the absence
+     (0002 rule 4.1); a binary host's adapter makes the last check of an
+     admission itself (0003 rule 41, as C1 amends it); a harness has no
+     command line. `core-test` runs every host operation that needs no
+     effect, and none that needs the file system, which the core never
+     opens (0001 rule 2.1).
+   - **The verbs.** Through `binary`, the operations ride three verbs of
      [0001 section 3 rule 2](0001-shape-and-scope.md#3-the-same-code-as-a-binary)
-     (`org import -`, `org status`, `resolve`, `version --json`) take
-     neither an address alone, a pair of identifiers, an identity alone nor
-     a resource with its consents, so an amendment is expected. The owner
-     answers on the whole matrix (C1, open).
+     (`org import -`, `org status`, `resolve`) and two new ones:
+     `org admit <resource>`, which reads the applied record and no consent,
+     runs the first six checks of 0003 rule 41 and answers with the record's
+     entry for the resource; and `org apply`. `org status`, `resolve` and
+     `org apply` take the organisation as an operand (decision 11 of #42).
+     `version --json` carries no operation of its own: `cli.surface` covers
+     the whole grammar of the test binary, every verb included.
+     Through `in-process`, each operation is carried by the import, read,
+     admission or apply entry point of `equipage-host-std`, or by a direct
+     call where #42 names one.
    - **One writer per cell.** The ticket that writes the schema of an
      operation fills its cells in the same pull request, from that answer,
      and does not write the schema before the answer exists: `resolve` and
-     the two endpoint operations in #50; `bind`, `admit` and the five state
-     operations in #51; `cli.surface` in #52; the three verify operations in
+     the two endpoint operations in #50; `bind`, `admit`, `consent.cover`
+     and the six state operations in #51; `cli.surface` in #52; the three verify operations in
      #54. One exception: 0003 rule 17 fixes the input and the answer of
      `id.slug` whatever carries it, so #46 writes its schema first and #50
      fills its cells. No vector ticket writes a schema, and none starts
@@ -555,7 +599,10 @@ the rule are therefore fixed here:
       of the index;
    2. MUST declare its binding and one entry of `build.json`; a paired run
       declares the two bindings `in-process` and `binary` of one release,
-      with the same index, entry of `build.json` and times;
+      with the same index, entry of `build.json` and times; through
+      `binary`, before any vector, compare the root fingerprint and the
+      floor the test binary announces with that entry, and stop the run on
+      a mismatch (C2);
    3. MUST run, through the real binding, every vector of every operation
       the matrix assigns to that binding;
    4. MUST, for each, validate the actual output against the contract
@@ -883,16 +930,30 @@ decision that made it, in a commit of its own that edits nothing else of
 that record but its status line, and the owner approves it. The amendment of
 0002 rule 9.3 that A6 and A7 make lands that way in the change that lands
 this record, and the owner approves both with it. Every amendment a later
-answer makes (A5, C1, R1 to R8) takes the same path; until its commit is on
+answer makes (A5, R1 to R8) takes the same path; until its commit is on
 `main`, what the amended rule governs cannot freeze.
+
+**B3, C1 and C2 are answered.** The owner answered them on 2026-12-23, every
+decision of the design page posted in a comment on #42 on its recommended
+option: B3 on part 1 (the member names and shapes of the answers in process:
+the continuity class, `binding.anchor`, the consents handed to an
+admission), C1 on part 2 (the binding matrix and `equipage.cli/1`), C2 on
+part 3 (the surface of the test binary). The full shapes stay on that page
+and enter the schemas of #50 to #52. This record carries what it needs of
+them: the operations of section 3 rule 3, the identity row of rule 2, the
+bindings of rule 5, the matrix of rule 6 and clause 2 of the runner contract
+(rule 8). The amendments of accepted rules stand in their records, each
+named on that record's status line: among them 0002 rule 4.1 (decision
+12) and rule 9.3 (decision 10), 0003 rules 41, 42 and 44 (decisions 10 and
+18), 0001 section 3 rule 2 for the two new verbs and the operand of
+decision 11, and 0001 rule 1.4, which points to the cells C1 empties. The
+operations, bindings, matrix and runner clause this record gained by these
+answers amend its own section 3, as its status line says.
 
 *These block a start.*
 
 | Point | Question | Who answers | Until then |
 | --- | --- | --- | --- |
-| B3 | The member names and shapes of the answers no record names: the continuity class and its reason, `binding.anchor` in the applied record, the consents handed to `admit` (the six members of a resource entry are 0003 rule 42's) | The owner, on part 1 of #42 | #51 does not start, and with it #52, which carries the transport of the applied record and its `binding.anchor`, and #57, #59, #60 and #61 |
-| C1 | Which verb or entry point carries each host operation through each binding (section 3, rule 6), whether the cell of `cli.surface` through `in-process` is `not-assigned`, and which documents `equipage.cli/1` holds. An existing verb amends nothing; a new verb amends 0001 section 3 rule 2; a new operation amends section 3 rule 3 of this record, whose list is closed; a cell `not-assigned` amends 0001 rule 1.4 and 0002 rule 9.3 for that operation; each amendment lands as the paragraph above says | The owner, on part 2 of #42, on the whole matrix | Every cell of a host operation is `open`; no operation schema is written but that of `id.slug`; no vector ticket starts (#56 to #61) |
-| C2 | How a runner hands a time, a root and a floor to the test binary, and who owns that surface | The owner, on part 2 of #42 | `build` and `input.time` (#45) and `build.json` (#54) are written neutral, as what a run pins; #52 does not start |
 | E1 | Whether the Wycheproof and ACVP files are copied unchanged into this MIT tree, with their licence files and the hosts their text cites entering the allow-list as reviewed entries | The owner, on the report of step 1 of #55 | No foreign file is committed; step 1 reads them in a scratch and reports |
 
 *These block a freeze or the close of the lot.*
