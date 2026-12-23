@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort
@@ -571,10 +571,11 @@ owns that bound; no bundle was built to measure it.
 
 41. `admit()` is the one function that yields a `Destination`:
     `{ organisation, resource, endpoint, network, valid_until }`, where
-    `endpoint` is an `Endpoint`. A host hands a `Destination`, and nothing
-    else, to every piece of its own code that sends to an organisation's
-    resource. No public field, no default and no deserialisation yields
-    one. Calling `admit()` is how a tool obtains the applied verdict at a
+    `endpoint` is an `Endpoint`. A host that links the core hands a
+    `Destination`, and nothing else, to every piece of its own code that
+    sends to an organisation's resource. No public field, no default and no
+    deserialisation yields one. Calling `admit()`, or `org admit` for a host
+    that starts the binary, is how a tool obtains the applied verdict at a
     point of selection (decision record 0002, rule 6.3).
 
     | Input | Comes from |
@@ -583,7 +584,7 @@ owns that bound; no bundle was built to measure it.
     | The tool's applied record | The tool's own files (0002, rule 5.7) |
     | A resource identifier | The tool |
     | The identity, or its stated absence | The host (0002, section 4) |
-    | The consents the tool recorded for that resource | The tool's own store (rule 42) |
+    | The consents the tool recorded for that resource, in process only: `org admit` reads none (rule 44) | The tool's own store (rule 42) |
     | The time | `equipage-host-std`, never the host's code (decision record 0005, rule 5) |
 
     Checks, in order. The first that fails is the answer, and no
@@ -599,6 +600,18 @@ owns that bound; no bundle was built to measure it.
     | With a current generation: the host of the record's endpoint is among `hosts` or `standby_hosts` of its delegation and, when the applied pair is the current one, the endpoint is the current profile's, by rule 22. With none, nothing authentic is at hand to compare with, and the record stands until its `valid_until` | `destination_mismatch` |
     | The record's entry for that resource (rule 42) is covered by a consent handed in | `consent_required`, with the entry |
 
+    A host that starts the binary makes the last check in its adapter:
+    `org admit` runs the first six, answers after the sixth with the
+    description of the destination and the record's entry for the resource,
+    and obtains no `Destination`. That host builds nothing to send to before
+    the entry is equal, member for member, to the `entry` of a consent
+    record in its own store.
+    It then builds its stand-in: a type of its own language whose only
+    constructor is the adapter function that started `org admit` for that
+    send, parsed its answer and found its entry covered; never read back
+    from a store, a page or a variable, and handed to every sending site as
+    a `Destination` is.
+
     The endpoint of a `Destination` is built by the constructor of rule 20
     from the `destination` of the record's entry. It is the one the tool
     **applied**, never one that is only published: a newer generation
@@ -606,7 +619,11 @@ owns that bound; no bundle was built to measure it.
     consents. `admit()` sees
     no key and no key store. The binding check of decision record 0004,
     rule 6, is the host's next step: it compares the endpoint of the
-    `Destination` with the destination its key is bound to.
+    `Destination`, or of its stand-in, with the destination its key is
+    bound to.
+
+    *Amended on 2026-12-23 by the owner's answers to decisions 10 and 18 of
+    the design page of #42.*
 
 ### Consent
 
@@ -627,8 +644,18 @@ owns that bound; no bundle was built to measure it.
 
     A tool records the entry as it is, in its own store, with the time of
     the user's gesture and the classes of data its own sending code
-    declares, and hands the record back to `admit()` as it is. A consent
-    covers an entry when the two are equal member for member.
+    declares: the consent record `{ entry, given_at, data_classes }`. In
+    process it hands that record back to `admit()` whole; the core checks
+    its shape and decides nothing on `given_at` and `data_classes`. A host
+    that starts the binary compares in its adapter (rule 41). A consent
+    covers an entry when the record's `entry` and the entry are equal member
+    for member.
+
+    *Amended on 2026-12-23 by the owner's answer to decision 7 of the design
+    page of #42.*
+
+    *Amended on 2026-12-23 by the owner's answer to decision 10 of the
+    design page of #42.*
 43. So a new consent is required when one member of the key changes, and
     for no other reason:
 
@@ -644,10 +671,15 @@ owns that bound; no bundle was built to measure it.
     The classes of data are not in the key and never come from a profile.
     A tool whose code starts to send another class asks again by its own
     rule, under its own record.
-44. The core computes entries and compares them. It never records a
-    consent, reads one from a disk or grants one. No option of the binary
-    carries one, and a consent lives in no profile and in no shared state
-    (decision records 0001 and 0006).
+44. The core computes entries, and compares them for a host that links it;
+    for a host that starts the binary, that host's adapter compares them,
+    as rule 41 says. The core never records a consent, reads one from a
+    disk or grants one. No option of the binary carries one, and a consent
+    lives in no profile and in no shared state (decision records 0001 and
+    0006).
+
+    *Amended on 2026-12-23 by the owner's answer to decision 10 of the
+    design page of #42.*
 
 ## Consequences
 
@@ -704,7 +736,18 @@ asks for a new one (rules 42 and 43); the code names other than
 
 Every guarantee has a positive and a negative witness; the negative one is
 seen red on the mutation named. Vectors run through each host's real
-binding, the call in process for Alpaga and the started binary for Sepia.
+binding, the call in process for Alpaga and the started binary for Sepia,
+for every operation the binding matrix of decision record 0007 (section 3,
+rule 6) assigns to that binding; an operation it assigns to one binding
+runs through that one alone. Through the binary, admission runs up to the
+sixth check of rule 41. The vectors of the seventh are those of the
+operation `consent.cover`, run in process and not assigned to the binary:
+a binary host's comparison in its adapter is that host's own witness, on
+its own rules.
+
+*Amended on 2026-12-23 by the owner's answer to decision 10 of the design
+page of #42.*
+
 Commands run unpiped and their exit code is read at once.
 
 | Guarantee | Positive witness | Negative witness (red on its mutation) |
@@ -716,8 +759,8 @@ Commands run unpiped and their exit code is read at once.
 | Private network (rule 3) | A resource attested `private` and consented to is reached at a private address of the test installation | The same address under a resource attested `public`: the tool's own refusal stands and the fake gateway receives nothing; attested `private` without the consent: nothing either. Mutation: the refusal lifted on `network` alone |
 | One constructor (rules 19 to 21) | Canonical, trailing slash, final `/v1`, a port, a prefix: each gives the expected three strings, and the `url` crate and Node's `URL` give the same origin and path for the same input | `http`; user information; a query; a capital in the host; `:443`; a single label; an address literal; a last label of digits; a percent-encoded byte; `..`; an empty segment; a signed `root` with a trailing slash. Mutation: the fixed-point check of rule 22 removed |
 | Exact comparison (rule 22) | Two constructions of the same address are the same endpoint | The same host with another prefix; the host as a suffix of another name; another port. Mutation: comparison by origin; by suffix |
-| Admission (rule 41) | A valid, bound and consented resource yields a `Destination`, and each real client is given that value | One fixture per check, each one field from the valid twin: an unexpired record made under another root, with no generation and then with one (`root_mismatch`, the witness of 0002's "Root equality first" row); an expired applied verdict; an identity of another organisation; a resource the record does not list; a record whose endpoint host the delegation does not list; a consent missing. Then a newer generation that moves the resource, published and not applied: the `Destination` is still the applied one. One mutation per check |
-| Consent (rules 42 to 44) | A recorded consent covers the entry it was recorded from; a renewal and a new profile version with the same key ask nothing | One fixture per row of rule 43: each asks again, and nothing is sent in between. A consent given as an option of the binary is a usage refusal. Mutation: the comparison reduced to the resource identifier |
+| Admission (rule 41) | A valid, bound and consented resource yields a `Destination`, and each real client is given that value; through the binary, `org admit` answers the description and the entry, and the stand-in the adapter builds is what each real client is given | `admit` fixtures, one per check of the first six but the fourth, each one field from the valid twin and holding the stated absence of an identity: an unexpired record made under another root, with no generation and then with one (`root_mismatch`, the witness of 0002's "Root equality first" row); an expired applied verdict; a resource the record does not list; a record whose endpoint host the delegation does not list. Then a newer generation that moves the resource, published and not applied: the `Destination` is still the applied one. An identity of another organisation is a `bind` vector, driven through admission in process (decision record 0007, section 3, rule 2). A consent missing is a `consent.cover` vector, in process; through the binary, the adapter's own witness: an entry its store does not cover, and no stand-in is built and nothing is sent. One mutation per check |
+| Consent (rules 42 to 44) | A recorded consent covers the entry it was recorded from; a renewal and a new profile version with the same key ask nothing | One fixture per row of rule 43: each asks again, and nothing is sent in between. These are `consent.cover` vectors, run in process; a binary host's adapter witnesses the same rows on its own comparison. A consent given as an option of the binary is a usage refusal. Mutation: the comparison reduced to the resource identifier |
 | No redirect (rule 23) | The normal call reaches the fake gateway on the same installation | The fake gateway answers 307 towards a second listener: the second receives nothing, through each real client and each site of decision record 0004, rule 6 (Alpaga's own client, the workflow engine it pins, Sepia's discovery, the model client of Sepia's agent in a conversation, in a classifier call, in a delegated agent and on a retry). Mutation: the client's default redirect policy restored |
 | Mandatory metadata (rules 24, 25) | The catalogue of rule 1 reaches Sepia's file with the four values unchanged | Each of the six members removed in turn; `reasoning` false with an effort; a role's effort outside its model's `efforts`. Mutation: a default substituted for a missing value |
 | Efforts (rules 26 to 30) | `low` on `digest.fast` and `high` on `agent.reasoning`: the fake gateway receives the expected model and effort from each tool | `minimal` on `digest.fast`: Alpaga's preview shows `effort_unsupported_by_host`, its stored configuration is unchanged and the gateway receives nothing for it, while Sepia applies `minimal`. Mutation: fallback to `low` |
