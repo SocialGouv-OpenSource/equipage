@@ -9,7 +9,7 @@ use std::fs;
 use std::path::Path;
 
 /// The members of the gate, in the order they run.
-const MEMBERS: [&str; 9] = [
+const MEMBERS: [&str; 10] = [
     "fmt:check",
     "lint",
     "test",
@@ -19,13 +19,14 @@ const MEMBERS: [&str; 9] = [
     "deps:check",
     "contract:sources",
     "contract:cross",
+    "conformance:check",
 ];
 
 /// What each member of the gate, and the internal task the guards share,
 /// holds besides its description: every line, indentation relative to the
 /// task. A member that runs something else, a `status:` that skips it, a
 /// precondition that stops it, all change these lines.
-const BODIES: [(&str, &[&str]); 11] = [
+const BODIES: [(&str, &[&str]); 12] = [
     (
         "check",
         &[
@@ -39,6 +40,7 @@ const BODIES: [(&str, &[&str]); 11] = [
             "  - task: deps:check",
             "  - task: contract:sources",
             "  - task: contract:cross",
+            "  - task: conformance:check",
         ],
     ),
     ("fmt:check", &["cmds:", "  - cargo fmt --all -- --check"]),
@@ -81,6 +83,15 @@ const BODIES: [(&str, &[&str]); 11] = [
             "cmds:",
             "  - for: [aarch64-linux-android, aarch64-apple-ios]",
             "    cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract",
+        ],
+    ),
+    (
+        "conformance:check",
+        &[
+            "cmds:",
+            "  - cargo run -q -p equipage-conformance -- check",
+            "  - task: guard",
+            "    vars: { GUARD: conformance-sources }",
         ],
     ),
     (
@@ -417,6 +428,14 @@ fn the_reader_sees_a_gate_task_that_runs_something_else() {
         (
             "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract\n",
             "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract\n        ignore_error: true\n",
+        ),
+        (
+            "      - cargo run -q -p equipage-conformance -- check\n",
+            "      - cargo run -q -p equipage-conformance -- index\n",
+        ),
+        (
+            "        vars: { GUARD: conformance-sources }\n",
+            "        vars: { GUARD: contract-sources }\n",
         ),
         (
             "      - '{{.XTASK}} {{.GUARD}}{{if .UNTRACKED}} --untracked{{end}}'\n",

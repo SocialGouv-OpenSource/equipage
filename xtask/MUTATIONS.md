@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 834 rows, each a mutation seen red, in five tables.
+It is a list of 940 rows, each a mutation seen red, in six tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -40,7 +40,7 @@ It is a list of 834 rows, each a mutation seen red, in five tables.
   several rules has one row for each rule. Their "+N more" counts among the
   428 tests of the crate then, or the 434 it held for the eight rows of the
   last fix to P1 and P3: the 56 tests of the sandbox are not in it.
-- The fourth holds the 66 rows of the guards of the contract crate:
+- The fourth holds the 41 rows of the guards of the contract crate:
   `deps.rs`, its JSON reader `json.rs`, `contract_sources.rs`, the command of `contract-sources` in
   `cli.rs`, their tasks and `check` in `Taskfile.yml`, and the gate job of
   the CI workflow. They ran on the code as it stands, each inside
@@ -49,13 +49,53 @@ It is a list of 834 rows, each a mutation seen red, in five tables.
   it). Each ran one test target, the one that holds its named test: `--lib`,
   `--test deps`, `--test gate` or `--test cli`, and its "+N more" counts
   within that target. A row of `deps` whose named test went red on `red`, the helper
-  that asserts exit 1, saw the guard pass the broken miniature.
+  that asserts exit 1, saw the guard pass the broken miniature. Its 25 rows of `deps.rs` stand in the sixth table: the guard came to
+  measure the conformance crate too, which edits lines they change, and
+  each was run again on the code as it stands.
 - The fifth holds the 4 rows of `contract:cross`, the build of the contract
   crate for the two phone targets: its task in `Taskfile.yml`. They ran as
   the fourth did, each inside `task -x sandbox:run`, one copy per row and an
   unmutated copy whose `--test contract_cross` and `--test gate` passed.
   Each mutation ran both targets, so it has one row for each; the three
   tests of `contract_cross.rs` each failed under at least one row.
+- The sixth holds the 131 rows of the tools of the vector format (#45):
+  the crate `equipage-conformance` (its reader, index, schema profile and
+  validator, lint and command line), `conformance_sources.rs` and its
+  command in `cli.rs`, `deps.rs` as it measures both crates (the 25 rows
+  of the fourth table run again, and 6 of its own), and
+  `conformance:check` in `Taskfile.yml`. They ran on the code as it
+  stands, each inside `task -x sandbox:run`, one test target, the one
+  that holds its named test, and its "+N more" counts within that
+  target. A row of `xtask` ran on a copy whose workspace holds `xtask`
+  alone; a row of `equipage-conformance` on a copy that keeps the whole
+  workspace, its crates.io packages read from a vendored directory
+  (below). A row whose named test went red on `red` or `one`, the
+  helpers of `tests/deps.rs` and `tests/lint.rs` that assert the exit
+  code and the number of findings, saw the tool pass the broken
+  miniature. Not mutated, so unguarded as far as this table says: the
+  check that `openssl` is 3.5 (no other release is at hand to stage),
+  the bound on nested `$ref` (its mutant overflows the stack, a crash
+  and no assertion), the removal of the scratch of `openssl`, and the
+  `$ref` a scalar table's definition is followed through to find its
+  rules. The 17 rows written with the fixes of the first review round
+  ran on the code as it stands; so did nine earlier rows run again,
+  because the fixes rewrote the line they change or the test they name:
+  the `oneOf` row, the `additionalProperties` row of the profile, the
+  re-export and assembled-bytes rows of `conformance_sources.rs`, and
+  the rows of `bindings.json`, the fixture message, the two cell rules
+  and the blocked count of `lint.rs`. The row of `bindings.schema.json`
+  changes two adjacent lines, one edit. With the second review round the
+  matrix of `bindings.json` is compared, cell by cell, with the matrix
+  record 0007, section 3, rule 6 fixes, held by the lint: the four rows
+  of the checks that comparison replaced (an open cell, an operation
+  assigned to no binding, the class primitive off `core-test`, an open
+  cell named by a vector) left with their code; the 10 rows written in
+  that round, and four rows run again because it rewrote their line,
+  ran on the code as it stands. The comparison of the cell itself is
+  not mutated alone: the schema of `bindings.json` ties `by` to
+  `not-assigned`, so a cell that changes changes its `by` too, which a
+  row of the table sees. The third round adds one row, run on the code as
+  it stands.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -255,6 +295,30 @@ changes nothing and the test stays green for that reason alone. A `$`
 in an argument is expanded by a shell on the way: `$1` in a replacement
 arrives empty, so a capture is kept with a lookbehind instead. Compare
 the copy with the original before running the test.
+
+A row of `equipage-conformance` needs `serde_json`, `base64` and
+`regex`, which the scratch's empty cargo home cannot fetch. Vendor them
+once, outside the sandbox, under cargo's `target/` directory, which the
+sandbox reads through the working directory; keep the whole workspace in
+the copy, with `crates` and `conformance`; and point cargo at the
+vendored directory:
+
+```sh
+devbox run -- cargo vendor --locked --versioned-dirs target/vendor
+run=by-hand-$(date +%s%N)
+devbox run -- task -x sandbox:run -- mkdir "$run" &&
+devbox run -- task -x sandbox:run -- cp -R "$PWD/Cargo.toml" \
+  "$PWD/Cargo.lock" "$PWD/Taskfile.yml" "$PWD/xtask" "$PWD/.github" \
+  "$PWD/crates" "$PWD/conformance" "$run/"
+# Make the change the row describes under target/sandbox/scratch/$run, then:
+devbox run -- task -x sandbox:run -- cargo test --offline \
+  --config "source.crates-io.replace-with='vendored'" \
+  --config "source.vendored.directory='$PWD/target/vendor'" \
+  --manifest-path "$run/Cargo.toml" -p equipage-conformance <name of the test>
+```
+
+The tests of the lint run the real `openssl` of the devbox profile,
+which the sandbox reaches through its `PATH`.
 
 See the test fail on its own assertion, not on a compile error. Nothing is
 restored afterwards: the copy is thrown away with `target/`, and the real
@@ -1046,24 +1110,6 @@ test: write the test, then run the row again.
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |
-| D1 | `deps.rs`: a package measured and not listed no longer reported (D1 dropped) | `a_package_added_is_red` (+5 more) |
-| D1 | `deps.rs`: D1 judged for `linked` only: an unlisted `build` package passes | `a_line_removed_is_red` (+2 more) |
-| D2 | `deps.rs`: a listed line no longer looked for in the measure (D2 dropped) | `a_line_listed_and_not_measured_is_red` (+1 more) |
-| D3 | `deps.rs`: the licence no longer compared (D3 dropped) | `a_licence_changed_is_red` |
-| D5 | `deps.rs`: any identifier accepted as a licence: the list is no longer closed | `a_licence_outside_the_closed_list_is_red` |
-| D4 | `deps.rs`: the features no longer compared (D4 dropped) | `a_feature_added_is_red` |
-| D1 | `deps.rs`: a measured package matched by name alone: its context and target no longer compared | `a_package_moved_from_build_to_linked_is_red` |
-| D1 | `deps.rs`: the listing of the CI runner taken for every target | `a_dependency_for_one_phone_target_is_red_on_that_target_alone` (+1 more) |
-| D1 | `deps.rs`: the build set read from the listing of the runner target, not from `A(all)` | `a_dependency_a_macro_takes_on_one_build_platform_is_red_on_any_machine` |
-| D1 | `deps.rs`: listing B ignored: a package reached through a build edge only is not measured | `a_build_dependency_of_a_transitive_package_is_red` |
-| D7 | `deps.rs`: the features of the contract crate no longer judged | `a_feature_table_in_the_contract_crate_is_red` |
-| D7 | `deps.rs`: a development dependency looked for under a kind cargo never prints | `a_development_dependency_of_the_contract_crate_is_red` |
-| D7 | `deps.rs`: a build script looked for under a target kind cargo never prints | `a_build_script_of_the_contract_crate_is_red` |
-| D8 | `deps.rs`: `equipage-conformance` no longer recognised in the graph | `equipage_conformance_in_the_graph_is_red` |
-| D6 | `deps.rs`: every parenthesised path normalised to `(workspace)` | `a_path_outside_the_workspace_is_red_and_never_written` |
-| D6 | `deps.rs`: listings written while one still holds a path | `a_path_outside_the_workspace_is_red_and_never_written` |
-| deps exit 2 | `deps.rs`: a non-zero exit of `cargo` read as a success | `a_failing_cargo_is_exit_2_never_a_pass` |
-| deps exit 2 | `deps.rs`: an empty listing accepted as a listing of nothing | `a_malformed_line_or_listing_is_an_error` (+1 more) |
 | C1 | `contract_sources.rs`: `#![no_std]` no longer looked for | `c1_no_std_missing_is_red` (+1 more) |
 | C2 | `contract_sources.rs`: `std` no longer refused in the code | `c2_a_std_path_is_red` |
 | C2 | `contract_sources.rs`: line comments read as code | `c2_std_in_a_comment_or_a_literal_is_no_path` (+20 more) |
@@ -1081,10 +1127,6 @@ test: write the test, then run the row again.
 | C7 | `contract_sources.rs`: the two words of a wording joined only on one line | `c7_secure_store_is_red` |
 | gate | `Taskfile.yml`: `deps:check` removed from `check` | `check_runs_its_members_in_order` (+3 more) |
 | gate | `Taskfile.yml`: `contract:sources` removed from `check` | `check_runs_its_members_in_order` (+3 more) |
-| D7 | `deps.rs`: any name accepted as the direct dependency | `a_second_direct_dependency_of_the_contract_crate_is_red` |
-| D7 | `deps.rs`: the features asked of `serde` no longer compared | `the_direct_dependency_asked_for_another_feature_is_red` |
-| D7 | `deps.rs`: a `[features]` header no longer read from the manifest text | `an_empty_feature_table_in_the_contract_crate_is_red` (+1 more) |
-| D9 | `deps.rs`: a name measured twice with two different lines no longer reported | `one_name_measured_twice_in_one_context_is_red` |
 | C1 | `contract_sources.rs`: `#![no_std]` accepted anywhere in the text of `lib.rs` | `c1_no_std_inside_a_macro_or_after_an_item_is_inert_and_red` |
 | C8 | `contract_sources.rs`: `include!` no longer refused | `c8_include_is_red` (+1 more) |
 | C8 | `contract_sources.rs`: the `path` attribute no longer refused | `c8_a_path_attribute_is_red` |
@@ -1101,14 +1143,11 @@ test: write the test, then run the row again.
 | gate | `Taskfile.yml`: `status: [true]` added to `check`: the whole gate is skipped | `the_gate_tasks_run_their_guards` |
 | gate | `ci.yml`: `continue-on-error: true` on the step that runs the gate | `ci_runs_the_gate_through_devbox` (+1 more) |
 | gate | `ci.yml`: `if: ${{ false }}` on the job `check` | `ci_runs_the_gate_through_devbox` (+1 more) |
-| D7 | `deps.rs`: a single-quoted table name no longer unquoted | `a_features_table_is_read_from_the_manifest_text_even_empty` |
-| D9 | `deps.rs`: one name of two versions on two targets no longer reported | `one_name_of_two_versions_on_two_targets_is_red` |
 | C5 | `contract_sources.rs`: only each part and the whole run compared, no join of parts | `c5_a_host_name_spread_over_camel_case_parts_is_red` (+1 more) |
 | gate | `ci.yml`: the step that runs the gate moved out of `check` into a job of its own | `ci_runs_the_gate_through_devbox` (+1 more) |
 | C6 | `contract_sources.rs`: every host word looked for in the line alone: no camel-case join compared | `c6_a_listed_host_word_is_red_in_any_case` |
 | C6 | `contract_sources.rs`: host words compared in the case they are listed in | `c6_a_listed_host_word_is_red_in_any_case` (+1 more) |
 | gate | `ci.yml`: `needs:` on the job `check`: a skipped prerequisite skips it | `ci_runs_the_gate_through_devbox` (+1 more) |
-| deps exit 2 | `deps.rs`: a second line for one package and context accepted | `two_lines_for_one_package_and_context_are_exit_2` |
 | json | `json.rs`: a member present twice read as its first value, no longer refused | `a_member_is_found_once_or_refused` |
 | json | `json.rs`: text after the value no longer refused | `text_outside_the_grammar_is_an_error` |
 | json | `json.rs`: a control character no longer ends the plain run of a string, so it is read into the string | `text_outside_the_grammar_is_an_error` |
@@ -1121,3 +1160,139 @@ test: write the test, then run the row again.
 | gate | `Taskfile.yml`: `aarch64-apple-ios` dropped from the list of `contract:cross` | `the_gate_tasks_run_their_guards` (+1 more) |
 | cross | `Taskfile.yml`: `ignore_error: true` on the build of `contract:cross`: its exit status ignored | `a_miniature_refused_for_android_only_is_red` (+1 more) |
 | gate | `Taskfile.yml`: `ignore_error: true` on the build of `contract:cross`: its exit status ignored | `the_gate_tasks_run_their_guards` |
+
+### The tools of the vector format, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-1 | `reader.rs`: a name written twice in one object no longer refused | `a_name_written_twice_is_refused` |
+| lint-1 | `reader.rs`: a byte-order mark no longer refused | `what_a_clear_file_never_holds_is_refused` |
+| lint-1 | `reader.rs`: a number with an exponent no longer refused, a fraction alone is | `what_a_clear_file_never_holds_is_refused` |
+| lint-1 | `reader.rs`: bytes after the value no longer refused | `what_a_clear_file_never_holds_is_refused` |
+| lint-1 | `index.rs`: the digest of a file no longer compared with the index | `a_file_changed_at_equal_length_with_the_index_left_as_it_was_is_red` (+1 more) |
+| lint-1 | `index.rs`: the length of a file no longer compared with the index | `a_file_of_another_length_with_the_index_left_as_it_was_is_red` |
+| lint-1 | `index.rs`: a file of the roots the index does not name no longer reported | `a_file_of_the_roots_the_index_does_not_name_is_red` |
+| lint-1 | `index.rs`: an entry of the index that names no file no longer reported | `an_index_that_names_a_missing_file_is_red` |
+| lint-1 | `index.rs`: every name of `conformance/` taken for a root | `a_file_outside_the_index_roots_is_red` |
+| lint-1 | `index.rs`: a symbolic link no longer recognised as one | `a_symbolic_link_in_the_roots_is_red` |
+| lint-1 | `index.rs`: the path a `dgst` line names no longer compared, its length alone | `dgst_output_is_read_line_by_line_and_nothing_else` |
+| lint-1 | `index.rs`: the order of the index no longer checked | `the_index_is_compared_both_ways_digest_and_length` |
+| lint exit 2 | `index.rs`: the first directory of the `PATH` taken for the one that holds `openssl` | `a_lint_without_openssl_is_exit_2_never_a_pass` |
+| lint-2 | `schema.rs`: `title`, `description` and the other annotations of JSON Schema no longer named as annotations | `an_annotation_other_than_x_provisional_is_red` |
+| lint-2 | `schema.rs`: an `x-` keyword other than `x-provisional` no longer named an annotation | `an_extension_annotation_is_red` |
+| lint-2 | `schema.rs`: a keyword outside the subset accepted | `a_keyword_outside_the_subset_is_red` |
+| lint-2 | `schema.rs`: a property that cites no rule accepted | `a_property_that_cites_no_rule_is_red` |
+| lint-2 | `schema.rs`: `x-provisional` accepted whatever it holds | `x_provisional_that_holds_no_decision_is_red` |
+| lint-2 | `schema.rs`: `x-provisional` accepted off a property | `x_provisional_off_a_property_is_red` |
+| lint-2 | `schema.rs`: an object schema without `additionalProperties` accepted | `an_object_schema_without_additional_properties_is_red` |
+| lint-2 | `schema.rs`: the pattern subset no longer applied to a schema | `a_pattern_construct_outside_the_subset_is_red` |
+| lint-2 | `schema.rs`: any escape accepted in a pattern (`\d`, `\w`, `\u`) | `constructs_outside_the_subset_are_refused` (+1 more) |
+| lint-2 | `schema.rs`: a negated class accepted | `constructs_outside_the_subset_are_refused` |
+| lint-2 | `schema.rs`: `.` accepted | `constructs_outside_the_subset_are_refused` |
+| lint-2 | `schema.rs`: a lazy or possessive quantifier accepted | `constructs_outside_the_subset_are_refused` |
+| lint-2 | `schema.rs`: a pattern no longer required to start with `^` | `constructs_outside_the_subset_are_refused` |
+| lint-2 | `schema.rs`: a second schema of one `$id` replaces the first, unreported | `two_schemas_of_one_id_are_red` |
+| lint-2 | `schema.rs`: a `$ref` that resolves to nothing no longer reported by the profile | `a_reference_that_resolves_to_nothing_is_red` |
+| lint-2 | `schema.rs`: a sibling of `$ref` accepted | `each_rule_of_the_profile_is_red_alone` |
+| lint-2 | `schema.rs`: `required` may name a member `properties` does not define | `each_rule_of_the_profile_is_red_alone` |
+| lint-1 | `schema.rs`: `required` no longer judged | `an_input_outside_its_operation_schema_is_red` (+1 more) |
+| lint-1 | `schema.rs`: `additionalProperties: false` no longer judged | `a_member_outside_the_vector_format_is_red` |
+| lint-3 | `schema.rs`: a member `additionalProperties: false` refuses reported at its object | `each_keyword_fails_at_the_place_it_judges` |
+| lint-1 | `schema.rs`: `pattern` no longer judged | `each_keyword_fails_at_the_place_it_judges` |
+| lint-1 | `schema.rs`: `oneOf` passes when several branches match | `each_keyword_fails_at_the_place_it_judges` |
+| lint-3 | `schema.rs`: `minimum` no longer judged | `each_keyword_fails_at_the_place_it_judges` |
+| lint-3 | `schema.rs`: `maxLength` no longer judged | `each_keyword_fails_at_the_place_it_judges` |
+| lint-11a | `schema.rs`: `unset` passes a contested property whatever decision the vector names | `unset_passes_a_contested_property_of_the_decision_named_alone` |
+| lint-1 | `schema.rs`: `enum` no longer judged | `unset_outside_a_provisional_vector_is_judged_by_the_schema` |
+| lint-1 | `lint.rs`: a vector no longer validated against `vector.schema.json` | `a_member_outside_the_vector_format_is_red` |
+| lint-1 | `lint.rs`: an operation without its input or expect schema no longer reported | `a_vector_of_an_operation_without_its_schema_is_red` |
+| lint-1 | `lint.rs`: byte inputs no longer read | `a_byte_input_that_is_not_canonical_base64url_is_red` |
+| lint-1 | `lint.rs`: two vectors of one identifier no longer reported | `two_vectors_of_one_identifier_are_red` |
+| lint-1 | `lint.rs`: the grammar a table names no longer compared with its file name | `a_scalar_table_named_after_another_grammar_is_red` |
+| lint-1 | `lint.rs`: `bindings.json` validated against another schema than its own | `bindings_without_an_operation_are_red` (+49 more) |
+| lint-1 | `lint.rs`: a missing `index.json` no longer reported | `a_missing_index_is_red` |
+| lint-3 | `lint.rs`: a schema negative whose file validates no longer reported | `a_schema_negative_that_validates_is_red` |
+| lint-3 | `lint.rs`: a schema negative that fails elsewhere than its declared place no longer reported | `a_schema_negative_that_fails_elsewhere_than_its_declared_place_is_red` |
+| lint-3 | `lint.rs`: a clear file that fails its schema no longer reported for a vector that is no schema negative | `a_semantic_negative_that_fails_its_schema_is_red` (+1 more) |
+| lint-3 | `lint.rs`: a schema negative that declares no place accepted | `a_schema_negative_that_declares_no_place_is_red` |
+| lint-3 | `lint.rs`: `fails_at` accepted on a vector that is no schema negative | `a_place_declared_by_a_vector_that_is_no_schema_negative_is_red` |
+| lint-3 | `lint.rs`: a container vector without a fixture accepted | `a_container_vector_without_a_fixture_is_red` |
+| lint-3 | `lint.rs`: the verdict a scalar row states no longer compared with its definition | `a_scalar_row_whose_stated_verdict_its_definition_contradicts_is_red` |
+| lint-3 | `lint.rs`: the keyword that rejects a row no longer compared with the row's kind | `a_scalar_row_rejected_for_another_reason_than_its_kind_is_red` |
+| lint-9 | `lint.rs`: a time without `requires: ["time"]` accepted | `a_time_without_requires_is_red` |
+| lint-9 | `lint.rs`: `requires: ["time"]` without a time accepted | `requires_time_without_a_time_is_red` |
+| lint-9 | `lint.rs`: a `build` that names no entry of `build.json` accepted | `a_build_that_names_no_entry_is_red` |
+| lint-9 | `lint.rs`: a `build` accepted when `build.json` does not exist | `a_build_without_build_json_is_red` |
+| lint-9 | `lint.rs`: a vector of an operation assigned to no binding accepted | `a_vector_of_an_operation_assigned_to_no_binding_is_red` |
+| lint-9 | `lint.rs`: the place a `bound` names no longer looked for | `a_bound_at_no_place_of_the_input_is_red` |
+| lint-9 | `lint.rs`: a vector with `input` and `steps` accepted | `a_vector_with_input_and_steps_is_red` |
+| lint-11a | `lint.rs`: a written contested member no longer reported | `a_provisional_vector_whose_contested_member_is_written_is_red` |
+| lint-11a | `lint.rs`: a provisional vector without its contested member accepted | `a_provisional_vector_without_its_contested_member_is_red` |
+| lint-11a | `lint.rs`: a provisional vector no longer counted as blocked | `the_miniature_as_built_passes_and_names_what_it_judged` |
+| lint exit 1 | `main.rs`: exit 0 whatever the findings | `a_file_outside_the_index_roots_is_red` (+44 more) |
+| S1 | `conformance_sources.rs`: `serde_json` outside the reader no longer refused | `s1_serde_json_outside_the_reader_is_red` |
+| S1 | `conformance_sources.rs`: `serde_json` re-exported by the reader accepted | `s1_serde_json_re_exported_by_the_reader_is_red` |
+| S2 | `conformance_sources.rs`: a role outside the closed list accepted | `s2_a_role_outside_the_closed_list_is_red` |
+| S2 | `conformance_sources.rs`: a role of the closed list missing accepted | `s2_a_role_outside_the_closed_list_is_red` |
+| S3 | `conformance_sources.rs`: the assembled-bytes type no longer looked for in the reader | `s3_a_reader_function_that_takes_the_assembled_bytes_is_red` |
+| S1 | `conformance_sources.rs`: the reader judged as any other file: its own `serde_json` refused | `a_clean_crate_passes` (+4 more) |
+| S1..S3 | `cli.rs`: the violations of `conformance-sources` dropped before the report | `conformance_sources_names_its_rule_and_exits_1_through_the_binary` |
+| D10 | `deps.rs`: any name accepted as a direct dependency of the conformance crate | `a_second_direct_dependency_of_the_conformance_crate_is_red` (+1 more) |
+| D10 | `deps.rs`: a direct dependency of the conformance crate dropped or declared twice accepted | `a_direct_dependency_of_the_conformance_crate_dropped_is_red` |
+| D1 | `deps.rs`: the conformance crate no longer measured | `a_hash_crate_added_to_the_conformance_crate_is_red` (+5 more) |
+| D8 | `deps.rs`: D8 asked of the conformance crate, whose own listing holds it | `the_miniature_as_built_passes` (+6 more) |
+| D7 | `deps.rs`: the rules of the contract crate's manifest asked of the conformance crate | `the_contract_rules_are_not_asked_of_the_conformance_crate` (+26 more) |
+| deps exit 2 | `deps.rs`: a crate the workspace does not hold skipped | `a_missing_conformance_crate_is_exit_2` |
+| gate | `Taskfile.yml`: `conformance:check` removed from `check` | `check_runs_its_members_in_order` (+3 more) |
+| gate | `Taskfile.yml`: `conformance:check` runs `true` instead of the lint | `the_gate_tasks_run_their_guards` (+1 more) |
+| gate | `Taskfile.yml`: `conformance:check` runs the guard `contract-sources` | `the_gate_tasks_run_their_guards` (+1 more) |
+| D1 | `deps.rs`: a package measured and not listed no longer reported (D1 dropped) | `a_package_added_is_red` (+7 more) |
+| D1 | `deps.rs`: D1 judged for `linked` only: an unlisted `build` package passes | `a_line_removed_is_red` (+2 more) |
+| D2 | `deps.rs`: a listed line no longer looked for in the measure (D2 dropped) | `a_line_listed_and_not_measured_is_red` (+1 more) |
+| D3 | `deps.rs`: the licence no longer compared (D3 dropped) | `a_licence_changed_is_red` |
+| D5 | `deps.rs`: any identifier accepted as a licence: the list is no longer closed | `a_licence_outside_the_closed_list_is_red` |
+| D4 | `deps.rs`: the features no longer compared (D4 dropped) | `a_feature_added_is_red` |
+| D1 | `deps.rs`: a measured package matched by name alone: its context and target no longer compared | `a_package_moved_from_build_to_linked_is_red` |
+| D1 | `deps.rs`: the listing of the CI runner taken for every target | `a_dependency_for_one_phone_target_is_red_on_that_target_alone` (+1 more) |
+| D1 | `deps.rs`: the build set read from the listing of the runner target, not from `A(all)` | `a_dependency_a_macro_takes_on_one_build_platform_is_red_on_any_machine` |
+| D1 | `deps.rs`: listing B ignored: a package reached through a build edge only is not measured | `a_build_dependency_of_a_transitive_package_is_red` |
+| D7 | `deps.rs`: the features of the contract crate no longer judged | `a_feature_table_in_the_contract_crate_is_red` |
+| D7 | `deps.rs`: a development dependency looked for under a kind cargo never prints | `a_development_dependency_of_the_contract_crate_is_red` |
+| D7 | `deps.rs`: a build script looked for under a target kind cargo never prints | `a_build_script_of_the_contract_crate_is_red` |
+| D8 | `deps.rs`: `equipage-conformance` no longer recognised in the graph | `equipage_conformance_in_the_graph_is_red` |
+| D6 | `deps.rs`: every parenthesised path normalised to `(workspace)` | `a_path_outside_the_workspace_is_red_and_never_written` |
+| D6 | `deps.rs`: listings written while one still holds a path | `a_path_outside_the_workspace_is_red_and_never_written` |
+| deps exit 2 | `deps.rs`: a non-zero exit of `cargo` read as a success | `a_failing_cargo_is_exit_2_never_a_pass` |
+| deps exit 2 | `deps.rs`: an empty listing accepted as a listing of nothing | `a_malformed_line_or_listing_is_an_error` (+1 more) |
+| D7 | `deps.rs`: any name accepted as the direct dependency | `a_second_direct_dependency_of_the_contract_crate_is_red` |
+| D7 | `deps.rs`: the features asked of `serde` no longer compared | `the_direct_dependency_asked_for_another_feature_is_red` |
+| D7 | `deps.rs`: a `[features]` header no longer read from the manifest text | `an_empty_feature_table_in_the_contract_crate_is_red` (+1 more) |
+| D9 | `deps.rs`: a name measured twice with two different lines no longer reported | `one_name_measured_twice_in_one_context_is_red` |
+| D9 | `deps.rs`: one name of two versions on two targets no longer reported | `one_name_of_two_versions_on_two_targets_is_red` |
+| deps exit 2 | `deps.rs`: a second line for one package and context accepted | `two_lines_for_one_package_and_context_are_exit_2` |
+| D7 | `deps.rs`: a single-quoted table name no longer unquoted | `a_features_table_is_read_from_the_manifest_text_even_empty` |
+| lint-9 | `lint.rs`: the matrix no longer judged on its own | `an_open_cell_is_red_with_no_vector_of_its_operation` (+8 more) |
+| lint-1 | `bindings.schema.json`: a `must-run` cell no longer required to name its source | `a_cell_without_its_source_is_red` (+1 more) |
+| lint-3 | `lint.rs`: a container fixture whose class is unchecked no longer counted | `a_container_fixture_that_exists_is_counted_with_its_class_unchecked` |
+| lint-1 | `lint.rs`: a value written twice in one scalar table accepted | `a_value_written_twice_in_one_scalar_table_is_red` |
+| lint-3 | `lint.rs`: a pattern row judged whether its definition holds a `pattern` or not | `a_pattern_row_whose_definition_has_no_pattern_is_red` |
+| lint-3 | `lint.rs`: a value row judged whether its definition holds a range, a length or an enumeration or not | `a_value_row_whose_definition_has_no_range_length_or_enumeration_is_red` (+1 more) |
+| lint-2 | `schema.rs`: a `|` outside a group accepted: `^a|b$` matches `a!` and `!b` | `constructs_outside_the_subset_are_refused` |
+| lint-2 | `schema.rs`: `additionalProperties` required by `type: object` alone, not by an object applicator | `each_rule_of_the_profile_is_red_alone` |
+| lint-11a | `schema.rs`: a `oneOf` whose branches differ by a contested member refuses a provisional vector | `branches_told_apart_by_a_contested_member_pass_a_provisional_vector` |
+| lint-11a | `schema.rs`: a member passed as `unset` no longer noted: a branch that matched through it counts as a strict match | `branches_told_apart_by_a_contested_member_pass_a_provisional_vector` |
+| S1 | `conformance_sources.rs`: a visibility with a scope (`pub(super)`, `pub(in …)`) no longer read as one | `s1_serde_json_re_exported_by_the_reader_is_red` |
+| S1 | `conformance_sources.rs`: `pub extern crate serde_json` no longer read | `s1_serde_json_re_exported_by_the_reader_is_red` |
+| S1 | `conformance_sources.rs`: only the first name of a `use` item compared: `pub use self::{serde_json as j}` passes | `s1_serde_json_re_exported_by_the_reader_is_red` |
+| S3 | `conformance_sources.rs`: the module `assembled` no longer refused in the reader: a glob import brings the type in | `s3_an_alias_of_the_assembled_bytes_in_the_reader_is_red` |
+| lint-9 | `lint.rs`: the fixed matrix holds `resolve` not assigned to `binary`: `bindings.json` changed alike passes | `a_changed_cell_in_a_row_with_no_vector_is_red` (+55 more) |
+| lint-9 | `lint.rs`: the `by` of a cell no longer compared with the fixed matrix | `a_cell_emptied_by_another_rule_is_red` |
+| lint-9 | `lint.rs`: the `source` of a cell no longer compared with the fixed matrix | `a_cell_of_another_source_is_red` (+1 more) |
+| lint-9 | `lint.rs`: C1 taken for the source of every operation, the class primitive included | `a_cell_of_another_source_is_red` (+55 more) |
+| lint-3 | `lint.rs`: a schema positive or limit without a clear file accepted | `a_schema_positive_without_a_clear_file_is_red` |
+| lint-3 | `lint.rs`: a schema limit without a clear file accepted | `a_schema_positive_without_a_clear_file_is_red` |
+| lint-3 | `lint.rs`: a value row judged by a rule that cannot apply to the value's type | `a_value_row_whose_rule_does_not_apply_to_its_type_is_red` |
+| lint-3 | `lint.rs`: the branches of a `oneOf` no longer searched for the rule that judges a row | `a_pattern_row_is_judged_through_the_branches_of_one_of` |
+| lint-3 | `lint.rs`: a `$ref` no longer followed to the rule that judges a row | `a_pattern_row_is_judged_through_a_reference` |
+| lint-3 | `lint.rs`: a row rejected by a `oneOf` judged by `oneOf`, not by the keywords of its branches | `a_pattern_row_is_judged_through_the_branches_of_one_of` |
+| lint-3 | `lint.rs`: an accepted row judged by its kind though the branch it matches holds no rule of that kind | `an_accepted_pattern_row_decided_by_another_branch_is_red` |

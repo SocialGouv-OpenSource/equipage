@@ -1,0 +1,69 @@
+{
+  "$id": "urn:equipage:conformance:scalar-table:1",
+  "$comment": "0007#3.2 A scalar table, scalars/<grammar>.json: the definition it tests and one row per value, each with its verdict and its kind.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["scalar_format", "grammar", "definition", "rules", "rows"],
+  "properties": {
+    "scalar_format": {
+      "$comment": "0007#3.2 The format of the table: 1.",
+      "const": 1
+    },
+    "grammar": {
+      "$comment": "0007#3.1 The grammar, the name of the file without .json.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "definition": {
+      "$comment": "0007#3.2 The definition the table tests: a schema, by its $id, and its property, by a JSON pointer into that schema.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "pointer"],
+      "properties": {
+        "schema": {
+          "$comment": "0007#3.2 The $id of the schema that holds the definition.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9:._/-]+$"
+        },
+        "pointer": {
+          "$comment": "0007#3.2 The JSON pointer of the definition inside that schema, `` for the whole schema.",
+          "type": "string",
+          "pattern": "^(/[A-Za-z0-9._~$-]*)*$"
+        }
+      }
+    },
+    "rules": {
+      "$comment": "0007#3.2 The rules of a record the definition writes, `<record>#<rule>`.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[0-9]{4}#[0-9]+(\\.[0-9a-z]+)*$" }
+    },
+    "rows": {
+      "$comment": "0007#3.2 One row per value.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/row" }
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "verdict", "kind"],
+      "properties": {
+        "value": {
+          "$comment": "0007#3.2 The value; for a lexeme or a calendar row, the spelling as a string."
+        },
+        "verdict": {
+          "$comment": "0007#3.2 The verdict the row states: the definition accepts the value or rejects it.",
+          "enum": ["accept", "reject"]
+        },
+        "kind": {
+          "$comment": "0007#3.2 pattern, judged by the pattern of the definition; value, judged by its range, length or enumeration; lexeme and calendar, which have no lot 1 oracle.",
+          "enum": ["pattern", "value", "lexeme", "calendar"]
+        }
+      }
+    }
+  }
+}

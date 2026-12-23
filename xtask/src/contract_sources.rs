@@ -352,7 +352,7 @@ fn has_no_std(code: &str) -> bool {
 
 /// The identifiers of the code with their line (1-based) and the byte
 /// offset just after them. A raw identifier `r#name` is read as `name`.
-fn identifiers(code: &str) -> Vec<(usize, usize, &str)> {
+pub fn identifiers(code: &str) -> Vec<(usize, usize, &str)> {
     let mut found = Vec::new();
     let mut line = 1;
     let mut start: Option<usize> = None;

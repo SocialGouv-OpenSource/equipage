@@ -1,0 +1,201 @@
+{
+  "$id": "urn:equipage:conformance:bindings:1",
+  "$comment": "0007#3.6 The binding matrix: one cell per operation and binding. A cell is must-run; not-assigned, with the rule of a record that empties it or the identifier of an owner's amendment; or open. The owner's answers C1 and A6 fix every cell: the lint refuses an open one, whatever the vectors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "bindings_format",
+    "cells"
+  ],
+  "properties": {
+    "bindings_format": {
+      "$comment": "0007#3.6 The format of the matrix: 1.",
+      "const": 1
+    },
+    "cells": {
+      "$comment": "0007#3.3 Every operation of the closed list, each with its three cells.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verify/bundle",
+        "resolve",
+        "endpoint.canonical",
+        "endpoint.equal",
+        "id.slug",
+        "bind",
+        "admit",
+        "consent.cover",
+        "state/apply",
+        "state/import",
+        "state/read",
+        "state/verdict",
+        "state/continuity",
+        "state/tree",
+        "cli.surface",
+        "verify/table",
+        "verify/primitive"
+      ],
+      "properties": {
+        "verify/bundle": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "resolve": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "endpoint.canonical": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "endpoint.equal": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "id.slug": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "bind": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "admit": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "consent.cover": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "state/apply": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "state/import": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "state/read": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "state/verdict": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "state/continuity": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "state/tree": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "cli.surface": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "verify/table": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "verify/primitive": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "in-process",
+        "binary",
+        "core-test"
+      ],
+      "properties": {
+        "in-process": {
+          "$comment": "0007#3.5 A host's harness, a test target outside its application's graph.",
+          "$ref": "#/$defs/cell"
+        },
+        "binary": {
+          "$comment": "0007#3.5 The test binary.",
+          "$ref": "#/$defs/cell"
+        },
+        "core-test": {
+          "$comment": "0007#3.5 The core's own test target.",
+          "$ref": "#/$defs/cell"
+        }
+      }
+    },
+    "cell": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cell"
+          ],
+          "properties": {
+            "cell": {
+              "$comment": "0007#3.6 Not yet filled: no vector of the operation starts while a cell of it is open.",
+              "const": "open"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cell",
+            "source"
+          ],
+          "properties": {
+            "cell": {
+              "$comment": "0007#3.6 The binding runs every vector of the operation.",
+              "const": "must-run"
+            },
+            "via": {
+              "$comment": "0007#3.6 The verb or the entry point that carries the operation through the binding.",
+              "type": "string",
+              "minLength": 1
+            },
+            "source": {
+              "$comment": "0007#3.6 The answer that fixes the cell: C1 for a host operation (decision 10 of #42), A6 for the class primitive.",
+              "type": "string",
+              "pattern": "^[A-Z][0-9]+[a-z]?$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "cell",
+            "by",
+            "source"
+          ],
+          "properties": {
+            "cell": {
+              "$comment": "0007#3.6 The binding runs no vector of the operation.",
+              "const": "not-assigned"
+            },
+            "by": {
+              "$comment": "0007#3.6 The rule of a record that empties the cell, `<record>#<rule>`, or the identifier of an owner's amendment.",
+              "type": "string",
+              "pattern": "^([0-9]{4}#[0-9]+(\\.[0-9a-z]+)*|[A-Z][0-9]+[a-z]?)$"
+            },
+            "source": {
+              "$comment": "0007#3.6 The answer that fixes the cell: C1 for a host operation (decision 10 of #42), A6 for the class primitive.",
+              "type": "string",
+              "pattern": "^[A-Z][0-9]+[a-z]?$"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

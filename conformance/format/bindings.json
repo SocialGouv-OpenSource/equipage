@@ -1,0 +1,22 @@
+{
+  "bindings_format": 1,
+  "cells": {
+    "verify/bundle": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "org import -", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "resolve": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "resolve", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "endpoint.canonical": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "not-assigned", "by": "C1", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "endpoint.equal": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "not-assigned", "by": "C1", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "id.slug": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "resolve over a carrier bundle each vector's input holds as a recipe", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "bind": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "not-assigned", "by": "C1", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "admit": { "in-process": { "cell": "must-run", "via": "a covering consent handed in", "source": "C1" }, "binary": { "cell": "must-run", "via": "org admit <resource>", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "consent.cover": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "not-assigned", "by": "C1", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "state/apply": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "org apply", "source": "C1" }, "core-test": { "cell": "not-assigned", "by": "0001#2.1", "source": "C1" } },
+    "state/import": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "org import -", "source": "C1" }, "core-test": { "cell": "not-assigned", "by": "0001#2.1", "source": "C1" } },
+    "state/read": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "org status", "source": "C1" }, "core-test": { "cell": "not-assigned", "by": "0001#2.1", "source": "C1" } },
+    "state/verdict": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "org status", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "state/continuity": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "org status", "source": "C1" }, "core-test": { "cell": "must-run", "source": "C1" } },
+    "state/tree": { "in-process": { "cell": "must-run", "source": "C1" }, "binary": { "cell": "must-run", "via": "org import - and org status", "source": "C1" }, "core-test": { "cell": "not-assigned", "by": "0001#2.1", "source": "C1" } },
+    "cli.surface": { "in-process": { "cell": "not-assigned", "by": "C1", "source": "C1" }, "binary": { "cell": "must-run", "via": "the test binary's grammar", "source": "C1" }, "core-test": { "cell": "not-assigned", "by": "0001#3", "source": "C1" } },
+    "verify/table": { "in-process": { "cell": "not-assigned", "by": "A6", "source": "A6" }, "binary": { "cell": "not-assigned", "by": "A6", "source": "A6" }, "core-test": { "cell": "must-run", "source": "A6" } },
+    "verify/primitive": { "in-process": { "cell": "not-assigned", "by": "A6", "source": "A6" }, "binary": { "cell": "not-assigned", "by": "A6", "source": "A6" }, "core-test": { "cell": "must-run", "source": "A6" } }
+  }
+}

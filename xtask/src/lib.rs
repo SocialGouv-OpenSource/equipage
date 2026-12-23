@@ -5,6 +5,7 @@
 //! cargo run -q -p xtask -- links [--untracked]
 //! cargo run -q -p xtask -- public [--untracked]
 //! cargo run -q -p xtask -- contract-sources [--untracked]
+//! cargo run -q -p xtask -- conformance-sources [--untracked]
 //! cargo run -q -p xtask -- deps [--write-listings]
 //! cargo run -q -p xtask -- publish-check [--denylist <path>] [--text <file>]...
 //! cargo run -q -p xtask -- board-sync [--apply]
@@ -20,7 +21,7 @@
 //! standard library alone.
 //!
 //! `deps` is the one guard that does not read the tree git lists: it asks
-//! `cargo` for the dependency listings of the contract crate, and only
+//! `cargo` for the dependency listings of the contract and conformance crates, and only
 //! [`deps::RealCargo`] starts `cargo`; its rules are pure functions over
 //! what `cargo` printed ([`deps`]).
 //!
@@ -37,6 +38,7 @@
 pub mod agents_tree;
 pub mod board;
 pub mod cli;
+pub mod conformance_sources;
 pub mod contract_sources;
 pub mod denylist;
 pub mod deps;

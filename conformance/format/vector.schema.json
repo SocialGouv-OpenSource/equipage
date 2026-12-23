@@ -1,0 +1,351 @@
+{
+  "$id": "urn:equipage:conformance:vector:1",
+  "$comment": "0007#3.2 One vector of format 1: a clear file the repository authors under vectors/. The shape of input and expect is the operation's, under format/operations/<operation>/.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["vector_format", "id", "kind", "operation", "layer", "rules", "coverage", "provisional", "requires", "build", "mutations", "seen_red"],
+  "properties": {
+    "vector_format": {
+      "$comment": "0007#3.2 The format of the vector: 1.",
+      "const": 1
+    },
+    "id": {
+      "$comment": "0007#3.2 The identifier of the vector, unique across the vectors; twins and siblings name it.",
+      "$ref": "#/$defs/vector_id"
+    },
+    "kind": {
+      "$comment": "0007#3.2 positive; negative; limit, an acceptance a record states as a limit; order, two faults where a record orders the checks.",
+      "enum": ["positive", "negative", "limit", "order"]
+    },
+    "operation": {
+      "$comment": "0007#3.3 The operation the vector is run through, one of the closed list.",
+      "$ref": "#/$defs/operation"
+    },
+    "layer": {
+      "$comment": "0007#3.2 The layer that judges the vector: the table of section 2.",
+      "enum": ["bytes", "container", "schema", "semantic", "crypto", "state"]
+    },
+    "rules": {
+      "$comment": "0007#3.2 The rules of a record the vector witnesses, `<record>#<rule>`.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/rule" }
+    },
+    "coverage": {
+      "$comment": "0007#3.2 The lines of the traceability annex the vector fills.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^[0-9]{4}-[CDV][0-9]{2}$" }
+    },
+    "provisional": {
+      "$comment": "0007#3.2 null, or the decision the contested member of expect waits for; such a vector is blocked.",
+      "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/decision" }]
+    },
+    "requires": {
+      "$comment": "0007#3.2 What a run needs: time, forced by input.time.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["time"] }
+    },
+    "build": {
+      "$comment": "0007#3.2 The name of the entry of build.json, which holds the root and the floor the run pins.",
+      "$ref": "#/$defs/name"
+    },
+    "input": {
+      "$comment": "0007#3.2 The input of the operation; its shape is the operation's input schema. Absent from a vector of steps.",
+      "type": "object",
+      "additionalProperties": {}
+    },
+    "expect": {
+      "$comment": "0007#3.2 A refusal (code, document, signer, detail) or a projection fixed per operation; its shape is the operation's expect schema. Absent from a vector of steps.",
+      "type": "object",
+      "additionalProperties": {}
+    },
+    "steps": {
+      "$comment": "0007#3.2 The form of a sequence: an ordered list of operation, input and expect on one starting tree.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/step" }
+    },
+    "tree": {
+      "$comment": "0007#3.2 The starting tree, built by a runner under its own temporary directory.",
+      "$ref": "#/$defs/tree"
+    },
+    "environment": {
+      "$comment": "0007#3.2 The environment a runner sets, each value unset, empty, relative or scratch.",
+      "$ref": "#/$defs/environment"
+    },
+    "bound": {
+      "$comment": "0007#3.2 A boundary vector: a constant of registry/constants.json, an offset and the place measured.",
+      "$ref": "#/$defs/bound"
+    },
+    "clear": {
+      "$comment": "0007#6.2 Lint rule 3: the clear files the vector names, each with the schema that judges it; a schema negative declares the place it fails at.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/clear_file" }
+    },
+    "fixture": {
+      "$comment": "0007#6.2 Lint rule 3: a container vector names a fixture of its class under format/fixtures/.",
+      "$ref": "#/$defs/path"
+    },
+    "twin": {
+      "$comment": "0007#3.2 A negative names one valid twin; an order vector two, each a negative of one of its faults.",
+      "oneOf": [
+        { "$ref": "#/$defs/twin" },
+        { "type": "array", "minItems": 2, "maxItems": 2, "items": { "$ref": "#/$defs/twin" } }
+      ]
+    },
+    "permutation_of": {
+      "$comment": "0007#3.2 The sibling in the other order of a fixture with two signature entries or more.",
+      "$ref": "#/$defs/vector_id"
+    },
+    "mutations": {
+      "$comment": "0007#3.2 The entries of the mutation list the vector turns red.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^M-[A-Za-z0-9]+(-[A-Za-z0-9]+)*$" }
+    },
+    "seen_red": {
+      "$comment": "0007#6.5 null while the vector's mutation is a mutation of the core; otherwise what was mutated, as the commit says.",
+      "oneOf": [{ "type": "null" }, { "type": "string", "minLength": 1 }]
+    }
+  },
+  "$defs": {
+    "vector_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9.-]*(/[a-z0-9][a-z0-9.-]*)+$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "rule": {
+      "type": "string",
+      "pattern": "^[0-9]{4}#[0-9]+(\\.[0-9a-z]+)*$"
+    },
+    "decision": {
+      "type": "string",
+      "pattern": "^[A-Z][0-9]+[a-z]?$"
+    },
+    "operation": {
+      "enum": [
+        "verify/bundle", "resolve", "endpoint.canonical", "endpoint.equal", "id.slug", "bind", "admit",
+        "consent.cover", "state/apply", "state/import", "state/read", "state/verdict", "state/continuity",
+        "state/tree", "cli.surface", "verify/table", "verify/primitive"
+      ]
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$"
+    },
+    "pointer": {
+      "type": "string",
+      "pattern": "^(/[A-Za-z0-9._~-]*)*$"
+    },
+    "sha384": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{96}$"
+    },
+    "bytes": {
+      "$comment": "0007#3.2 A byte input holds exactly one of b64u or assemble, never a JSON value standing for bytes; b64u never holds a signed container or a part of one.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["b64u"],
+          "properties": {
+            "b64u": {
+              "$comment": "0007#3.2 Bytes that are no signed container, base64url without padding.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["assemble", "sha384", "len"],
+          "properties": {
+            "assemble": {
+              "$comment": "0007#3.2 The recipe a runner fills the template of.",
+              "$ref": "#/$defs/name"
+            },
+            "sha384": {
+              "$comment": "0007#3.2 The digest a runner checks the assembled bytes against.",
+              "$ref": "#/$defs/sha384"
+            },
+            "len": {
+              "$comment": "0007#3.2 The length a runner checks the assembled bytes against.",
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operation", "input", "expect"],
+      "properties": {
+        "operation": {
+          "$comment": "0007#3.3 The operation of the step.",
+          "$ref": "#/$defs/operation"
+        },
+        "input": {
+          "$comment": "0007#3.2 The input of the step, in the shape of its operation's input schema.",
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "expect": {
+          "$comment": "0007#3.2 The expectation of the step; a step of a state operation also gives the tree it leaves.",
+          "type": "object",
+          "additionalProperties": {}
+        }
+      }
+    },
+    "tree": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/tree_entry" }
+    },
+    "relative_path": {
+      "type": "string",
+      "pattern": "^([A-Za-z0-9_-][A-Za-z0-9._-]*|\\.[A-Za-z0-9_-][A-Za-z0-9._-]*|\\.\\.[A-Za-z0-9._-]+)(/([A-Za-z0-9_-][A-Za-z0-9._-]*|\\.[A-Za-z0-9_-][A-Za-z0-9._-]*|\\.\\.[A-Za-z0-9._-]+))*$"
+    },
+    "mode": {
+      "type": "string",
+      "pattern": "^0[0-7]{3}$"
+    },
+    "tree_entry": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "type", "mode", "content"],
+          "properties": {
+            "path": { "$comment": "0007#3.2 The relative path of the entry.", "$ref": "#/$defs/relative_path" },
+            "type": { "$comment": "0007#3.2 A regular file.", "const": "file" },
+            "mode": { "$comment": "0007#3.2 The mode, four octal digits.", "$ref": "#/$defs/mode" },
+            "content": { "$comment": "0007#3.2 The content of the file, a byte input.", "$ref": "#/$defs/bytes" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "type", "mode"],
+          "properties": {
+            "path": { "$comment": "0007#3.2 The relative path of the entry.", "$ref": "#/$defs/relative_path" },
+            "type": { "$comment": "0007#3.2 A directory.", "const": "directory" },
+            "mode": { "$comment": "0007#3.2 The mode, four octal digits.", "$ref": "#/$defs/mode" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["path", "type", "target"],
+          "properties": {
+            "path": { "$comment": "0007#3.2 The relative path of the entry.", "$ref": "#/$defs/relative_path" },
+            "type": { "$comment": "0007#3.2 A symbolic link.", "const": "symlink" },
+            "target": { "$comment": "0007#3.2 The link target, as written.", "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "environment": {
+      "type": "object",
+      "propertyNames": { "type": "string", "pattern": "^[A-Z_][A-Z0-9_]*$" },
+      "additionalProperties": { "enum": ["unset", "empty", "relative", "scratch"] }
+    },
+    "bound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["constant", "offset", "at"],
+      "properties": {
+        "constant": {
+          "$comment": "0007#3.2 The name of a constant of registry/constants.json.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.-]+$"
+        },
+        "offset": {
+          "$comment": "0007#3.2 The offset from the constant: the length measured is the constant plus the offset.",
+          "type": "integer"
+        },
+        "at": {
+          "$comment": "0007#3.2 The place measured: a JSON pointer from the root of the vector, into its input or its steps.",
+          "$ref": "#/$defs/pointer"
+        }
+      }
+    },
+    "clear_file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "schema"],
+      "properties": {
+        "file": {
+          "$comment": "0007#2 A clear file the repository authors, from conformance/.",
+          "$ref": "#/$defs/path"
+        },
+        "schema": {
+          "$comment": "0007#2 The schema that judges it: an $id, or an $id with #/$defs/<name>.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9:._/-]+(#/\\$defs/[A-Za-z0-9_-]+)?$"
+        },
+        "fails_at": {
+          "$comment": "0007#6.2 Lint rule 3: the place a schema negative fails at, a JSON pointer into the file.",
+          "$ref": "#/$defs/pointer"
+        }
+      }
+    },
+    "twin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["of", "change", "follows"],
+      "properties": {
+        "of": {
+          "$comment": "0007#3.2 The twin vector, by its identifier.",
+          "$ref": "#/$defs/vector_id"
+        },
+        "change": {
+          "$comment": "0007#3.2 One operation of the closed list at one place of one clear file or one recipe.",
+          "$ref": "#/$defs/change"
+        },
+        "follows": {
+          "$comment": "0007#3.2 The closed list of dependent updates.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["payload-reencoded", "digest-recomputed", "length-updated", "signatures-remade"] }
+        }
+      }
+    },
+    "change": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["op", "at"],
+      "properties": {
+        "op": {
+          "$comment": "0007#3.2 A member set, added or removed in a clear file; a segment replaced; every signature entry of one signer removed.",
+          "enum": ["member-set", "member-added", "member-removed", "segment-replaced", "signer-removed"]
+        },
+        "at": {
+          "$comment": "0007#3.2 The place of the change.",
+          "type": "string",
+          "minLength": 1
+        },
+        "file": {
+          "$comment": "0007#3.2 The clear file or the recipe changed, from conformance/.",
+          "$ref": "#/$defs/path"
+        },
+        "signer": {
+          "$comment": "0002#2.4.f The signer removed, for signer-removed.",
+          "$ref": "#/$defs/name"
+        },
+        "value": {
+          "$comment": "0007#3.2 The value set or added."
+        }
+      }
+    }
+  }
+}

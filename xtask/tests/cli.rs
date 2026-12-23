@@ -362,6 +362,42 @@ fn contract_sources_names_its_rule_and_exits_1_through_the_binary() {
 }
 
 #[test]
+fn conformance_sources_names_its_rule_and_exits_1_through_the_binary() {
+    let scratch = Scratch::new("conformance-sources");
+    scratch.write_clean_tree();
+    scratch.write(
+        "crates/equipage-conformance/src/reader.rs",
+        "use serde_json::Deserializer;\npub enum Role { Vector, Registry, Recipe, Triple, HeaderLiteral, Payload, Schema, FormatFixture, HostTable }\n",
+    );
+    scratch.write(
+        "crates/equipage-conformance/src/lint.rs",
+        "use crate::reader::Role;\n",
+    );
+    scratch.commit_all("first");
+    let run = scratch.xtask(&["conformance-sources"]);
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        run.stderr,
+        "conformance-sources: ok (2 Rust file(s) under crates/equipage-conformance/ among the 8 tracked files of repo)\n"
+    );
+    scratch.write(
+        "crates/equipage-conformance/src/lint.rs",
+        "use crate::reader::Role;\n\nfn bundle(t: &str) { let _ = serde_json::from_str::<u8>(t); }\n",
+    );
+    scratch.commit_all("second");
+    let run = scratch.xtask(&["conformance-sources"]);
+    assert_eq!(run.code, Some(1), "{}", run.stderr);
+    assert_eq!(
+        run.stdout,
+        "crates/equipage-conformance/src/lint.rs:3: S1: `serde_json` outside the reader module crates/equipage-conformance/src/reader.rs: the reader alone parses a clear file\n"
+    );
+    assert_eq!(
+        run.stderr,
+        "conformance-sources: 1 violation(s) (2 Rust file(s) under crates/equipage-conformance/ among the 8 tracked files of repo)\n"
+    );
+}
+
+#[test]
 fn an_untracked_file_is_judged_only_with_the_flag_and_an_ignored_one_never() {
     let scratch = Scratch::new("untracked");
     scratch.write_clean_tree();

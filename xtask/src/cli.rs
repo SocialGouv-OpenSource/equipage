@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use crate::git::{Loaded, Repo, TreeRecord, Unpublished};
 use crate::tree::{Entry, Violation, one_line};
 use crate::{
-    agents_tree, board, contract_sources, denylist, deps, links, public, sandbox, sandbox_probe,
+    agents_tree, board, conformance_sources, contract_sources, denylist, deps, links, public,
+    sandbox, sandbox_probe,
 };
 
 pub const EXIT_CLEAN: u8 = 0;
@@ -30,11 +31,15 @@ usage: xtask <command>
   public [--untracked]         check the public-repository rule (P1..P3)
   contract-sources [--untracked]
                                check the sources of the contract crate: no_std,
-                               no catch-all, no runtime type, no host wording (C1..C7)
-  deps [--write-listings]      measure the dependency set of the contract crate
-                               with cargo and compare it with its deps.allow
-                               (D1..D9); --write-listings also writes the
-                               normalised listings beside it
+                               no catch-all, no runtime type, no host wording (C1..C8)
+  conformance-sources [--untracked]
+                               check the source rule of the conformance crate:
+                               serde_json in the reader alone, its closed roles,
+                               no assembled bytes in its signatures (S1..S3)
+  deps [--write-listings]      measure the dependency sets of the contract and
+                               conformance crates with cargo and compare each
+                               with its deps.allow (D1..D10); --write-listings
+                               also writes the normalised listings beside them
   publish-check [--denylist <path>] [--text <file>]...
                                check every commit a push would publish, and each
                                text about to be posted, against the public rule
@@ -72,6 +77,9 @@ pub enum Command {
         untracked: bool,
     },
     ContractSources {
+        untracked: bool,
+    },
+    ConformanceSources {
         untracked: bool,
     },
     Deps {
@@ -113,6 +121,9 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
             untracked: parse_untracked(command, rest)?,
         }),
         "contract-sources" => Ok(Command::ContractSources {
+            untracked: parse_untracked(command, rest)?,
+        }),
+        "conformance-sources" => Ok(Command::ConformanceSources {
             untracked: parse_untracked(command, rest)?,
         }),
         "deps" => match rest {
@@ -295,6 +306,24 @@ fn execute(
             );
             report("contract-sources", &found, &scope, stdout, stderr)
         }
+        Command::ConformanceSources { untracked } => {
+            let (loaded, scope) = load(*untracked, stderr)?;
+            let found = conformance_sources::check(&loaded.tree)?;
+            let judged = loaded
+                .tree
+                .entries()
+                .iter()
+                .filter(|entry| {
+                    entry.path.starts_with(conformance_sources::CRATE_DIR)
+                        && entry.path.ends_with(".rs")
+                })
+                .count();
+            let scope = format!(
+                "{judged} Rust file(s) under {} among the {scope}",
+                conformance_sources::CRATE_DIR
+            );
+            report("conformance-sources", &found, &scope, stdout, stderr)
+        }
         Command::Deps { write_listings } => run_deps(*write_listings, stdout, stderr),
         Command::PublishCheck { denylist, texts } => {
             publish_check(denylist.as_deref(), texts, stdout, stderr)
@@ -342,7 +371,7 @@ fn run_sandbox(root: &Path, command: &[String]) -> Result<u8, String> {
     u8::try_from(code).map_err(|_| format!("sandbox: the command ended with code {code}"))
 }
 
-/// Measures the dependency set of the contract crate from the workspace of
+/// Measures the dependency set of each crate of lot 1 from the workspace of
 /// the current directory, and writes the normalised listings first when
 /// asked: they are written only from a measure that holds no path.
 fn run_deps(
@@ -357,24 +386,29 @@ fn run_deps(
         std::fs::read_to_string(path)
             .map_err(|error| format!("cannot read {}: {error}", path.display()))
     };
-    let measure = deps::measure(&mut cargo, &mut read)?;
+    let measure = deps::measure(&mut cargo, &mut read, &deps::SUBJECTS)?;
     if write_listings {
         let files = deps::listings_to_write(&measure)?;
-        let dir = measure.workspace_root.join(deps::LISTINGS_DIR);
-        std::fs::create_dir_all(&dir)
-            .map_err(|error| format!("cannot create {}: {error}", dir.display()))?;
         for (path, text) in files {
             let full = measure.workspace_root.join(&path);
+            if let Some(dir) = full.parent() {
+                std::fs::create_dir_all(dir)
+                    .map_err(|error| format!("cannot create {}: {error}", dir.display()))?;
+            }
             std::fs::write(&full, text)
                 .map_err(|error| format!("cannot write {}: {error}", full.display()))?;
             writeln!(stderr, "note: wrote {path}").map_err(output_error)?;
         }
     }
+    let crates: Vec<String> = measure
+        .judged
+        .iter()
+        .map(|(krate, judged)| format!("{judged} measured entries of {krate}"))
+        .collect();
     let scope = format!(
-        "{} measured entries of {} over {} listings",
-        measure.judged,
-        deps::CRATE,
-        deps::LISTINGS.len()
+        "{} over {} listings",
+        crates.join(", "),
+        deps::LISTINGS.len() * measure.judged.len()
     );
     report("deps", &measure.violations, &scope, stdout, stderr)
 }
@@ -615,6 +649,14 @@ mod tests {
         assert_eq!(
             parse_args(&args(&["contract-sources", "--untracked"])),
             Ok(Command::ContractSources { untracked: true })
+        );
+        assert_eq!(
+            parse_args(&args(&["conformance-sources"])),
+            Ok(Command::ConformanceSources { untracked: false })
+        );
+        assert_eq!(
+            parse_args(&args(&["conformance-sources", "--untracked"])),
+            Ok(Command::ConformanceSources { untracked: true })
         );
     }
 

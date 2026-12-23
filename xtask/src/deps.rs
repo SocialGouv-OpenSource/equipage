@@ -1,6 +1,8 @@
-//! The `deps` guard: the dependency set of `equipage-contract` is the one
-//! its `deps.allow` records, measured by `cargo` at every run (decision
-//! record 0007, section 1, rules 3 to 8).
+//! The `deps` guard: the dependency set of each crate of lot 1,
+//! `equipage-contract` and `equipage-conformance`, is the one its own
+//! `deps.allow` records, measured by `cargo` at every run (decision record
+//! 0007, section 1, rules 3 to 8). Every rule below holds for both crates
+//! unless it names one.
 //!
 //! - **D1** a package the listings measure in a context, and for a target,
 //!   that `deps.allow` does not list.
@@ -19,6 +21,14 @@
 //! - **D8** `equipage-conformance` in the contract crate's graph.
 //! - **D9** one name measured twice in one context, under two versions,
 //!   sources, licences or feature sets: `deps.allow` keys a line by name.
+//! - **D10** in the conformance crate, a direct dependency, of any kind,
+//!   outside the five of record 0007, section 1 (`equipage-contract`,
+//!   `serde`, `serde_json`, `base64`, `regex`), one of them missing or
+//!   declared twice. A direct dependency on a package the graph already
+//!   holds changes no line of the listings: only the manifest shows it. The
+//!   features of these five are measured by D4, not fixed here: the record
+//!   fixes the exact declaration of the contract crate's one dependency
+//!   alone (D7).
 //!
 //! The threat it answers is an honest contributor's mistake. A deliberate
 //! bypass in a public, reviewed pull request is caught by review: the guard
@@ -29,7 +39,9 @@
 //! marked `(proc-macro)` nor under such a line, read from the depth column;
 //! `build` is every line of `A(all)` at or under a procedural macro, plus
 //! every package of `B` that `A(all)` does not hold. The crate itself, the
-//! line at depth 0, is no dependency: only its licence is judged.
+//! line at depth 0, is no dependency: only its licence is judged. In the
+//! listings of the conformance crate, `equipage-contract` is a dependency
+//! as any other, a package of the workspace its `deps.allow` names.
 //!
 //! Normalisation (rule 6) replaces the parenthesised path of a package that
 //! lies inside the workspace by `(workspace)`. A package of the workspace
@@ -42,7 +54,6 @@
 //! starts `cargo`; every rule is a pure function over what it printed.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -67,6 +78,57 @@ pub const TARGETS: [&str; 3] = [
 pub const LICENCES: [&str; 4] = ["MIT", "Apache-2.0", "Unicode-3.0", "Unlicense"];
 /// The crate that never enters an application's graph.
 pub const CONFORMANCE: &str = "equipage-conformance";
+/// The direct dependencies of the conformance crate, record 0007, section
+/// 1, the table: exactly these, each once.
+pub const CONFORMANCE_DIRECT: [&str; 5] = [
+    "equipage-contract",
+    "serde",
+    "serde_json",
+    "base64",
+    "regex",
+];
+
+/// Which rules of its own a crate answers besides those every crate
+/// answers.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Role {
+    /// D7 and D8.
+    Contract,
+    /// D10.
+    Conformance,
+}
+
+/// One crate the guard measures, its files named from the workspace root.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Subject {
+    pub name: &'static str,
+    pub manifest: &'static str,
+    pub allow: &'static str,
+    pub listings_dir: &'static str,
+    pub role: Role,
+}
+
+/// The contract crate.
+pub const CONTRACT_SUBJECT: Subject = Subject {
+    name: CRATE,
+    manifest: MANIFEST,
+    allow: ALLOW_PATH,
+    listings_dir: LISTINGS_DIR,
+    role: Role::Contract,
+};
+
+/// The conformance crate.
+pub const CONFORMANCE_SUBJECT: Subject = Subject {
+    name: CONFORMANCE,
+    manifest: "crates/equipage-conformance/Cargo.toml",
+    allow: "crates/equipage-conformance/deps.allow",
+    listings_dir: "crates/equipage-conformance/listings",
+    role: Role::Conformance,
+};
+
+/// Every crate the gate measures, in the order they are judged. A crate of
+/// this list that the workspace does not hold is an error, never a pass.
+pub const SUBJECTS: [Subject; 2] = [CONTRACT_SUBJECT, CONFORMANCE_SUBJECT];
 /// The format string of rule 3.
 pub const FORMAT: &str = "|{p}|{l}|{f}";
 
@@ -79,6 +141,7 @@ pub const RULE_SOURCE: &str = "D6";
 pub const RULE_CRATE_MANIFEST: &str = "D7";
 pub const RULE_CONFORMANCE: &str = "D8";
 pub const RULE_AMBIGUOUS: &str = "D9";
+pub const RULE_CONFORMANCE_DIRECT: &str = "D10";
 
 const MACRO_MARK: &str = " (proc-macro)";
 const WORKSPACE_MARK: &str = "(workspace)";
@@ -140,13 +203,14 @@ pub const LISTINGS: [Listing; 5] = [
 ];
 
 impl Listing {
-    /// The arguments of `cargo` for this listing, exactly those of rule 3.
-    pub fn args(&self) -> Vec<String> {
+    /// The arguments of `cargo` for this listing of `krate`, exactly those
+    /// of rule 3.
+    pub fn args(&self, krate: &str) -> Vec<String> {
         [
             "tree",
             "--locked",
             "-p",
-            CRATE,
+            krate,
             "--target",
             self.target,
             "-e",
@@ -163,7 +227,7 @@ impl Listing {
 }
 
 /// The arguments of the one `cargo metadata` the guard runs: the workspace
-/// root and the manifest facts of the contract crate.
+/// root and the manifest facts of each crate it measures.
 pub fn metadata_args() -> Vec<String> {
     ["metadata", "--format-version", "1", "--locked", "--no-deps"]
         .map(str::to_string)
@@ -339,10 +403,10 @@ pub fn parse_line(raw: &str, root: &str) -> Result<Line, String> {
     })
 }
 
-/// Reads a whole listing. It must start with the contract crate at depth 0,
-/// a path of the workspace, hold it once, and never jump more than one
+/// Reads a whole listing of `krate`. It must start with that crate at depth
+/// 0, a path of the workspace, hold it once, and never jump more than one
 /// level down. An empty listing is an error: it would judge nothing.
-pub fn parse_listing(text: &str, root: &str) -> Result<Vec<Line>, String> {
+pub fn parse_listing(text: &str, root: &str, krate: &str) -> Result<Vec<Line>, String> {
     let lines: Vec<Line> = text
         .lines()
         .filter(|line| !line.is_empty())
@@ -351,9 +415,9 @@ pub fn parse_listing(text: &str, root: &str) -> Result<Vec<Line>, String> {
     let Some(first) = lines.first() else {
         return Err("the listing is empty: nothing would be judged".to_string());
     };
-    if first.depth != 0 || first.name != CRATE || first.source != Source::Workspace {
+    if first.depth != 0 || first.name != krate || first.source != Source::Workspace {
         return Err(format!(
-            "the listing does not start with {CRATE} of the workspace at depth 0: `{}`",
+            "the listing does not start with {krate} of the workspace at depth 0: `{}`",
             first.normalised
         ));
     }
@@ -442,9 +506,10 @@ pub struct Measured {
 
 /// The partition of rule 3, from the five parsed listings in the order of
 /// [`LISTINGS`]. A name met twice in one context with two different lines
-/// is a D9 violation and keeps its first measure.
+/// is a D9 violation of the file `allow` and keeps its first measure.
 pub fn partition(
     listings: &[Vec<Line>; 5],
+    allow: &'static str,
     violations: &mut Vec<Violation>,
 ) -> BTreeMap<Key, Measured> {
     let mut measured: BTreeMap<Key, (Measured, String)> = BTreeMap::new();
@@ -477,7 +542,7 @@ pub fn partition(
                         key.target.unwrap_or("all platforms"),
                     );
                     if reported.insert(detail.clone()) {
-                        violations.push(Violation::new(ALLOW_PATH, None, RULE_AMBIGUOUS, detail));
+                        violations.push(Violation::new(allow, None, RULE_AMBIGUOUS, detail));
                     }
                 }
             }
@@ -489,7 +554,7 @@ pub fn partition(
             Some((first, first_shown)) => {
                 if *first != this || *first_shown != shown {
                     violations.push(Violation::new(
-                        ALLOW_PATH,
+                        allow,
                         None,
                         RULE_AMBIGUOUS,
                         format!(
@@ -546,8 +611,9 @@ pub struct Allowed {
 /// list of the targets of rule 3 for `linked`, and `all` for `build`;
 /// `features` is a comma-separated list, empty for none. A blank line or a
 /// line starting with `#` is no entry. A line that does not read is an
-/// error naming its number: the guard does not guess what it meant.
-pub fn parse_allow(text: &str) -> Result<BTreeMap<Key, Allowed>, String> {
+/// error naming its number: the guard does not guess what it meant. `path`
+/// is the file's name from the workspace root, as errors name it.
+pub fn parse_allow(text: &str, path: &str) -> Result<BTreeMap<Key, Allowed>, String> {
     let mut allowed = BTreeMap::new();
     let mut lines_of: BTreeMap<(String, Context), usize> = BTreeMap::new();
     for (index, raw) in text.lines().enumerate() {
@@ -555,7 +621,7 @@ pub fn parse_allow(text: &str) -> Result<BTreeMap<Key, Allowed>, String> {
         if raw.trim().is_empty() || raw.starts_with('#') {
             continue;
         }
-        let fail = |what: &str| format!("{ALLOW_PATH}:{number}: {what}: `{}`", one_line(raw));
+        let fail = |what: &str| format!("{path}:{number}: {what}: `{}`", one_line(raw));
         let fields: Vec<&str> = raw.split('|').collect();
         let [name, licence, context, targets, features] = fields[..] else {
             return Err(fail("five fields separated by `|` expected"));
@@ -672,17 +738,18 @@ fn expression_reads(tokens: &[&str], at: &mut usize, depth: usize) -> bool {
     }
 }
 
-/// Compares the measure with `deps.allow` in both directions, licence and
-/// features included.
+/// Compares the measure with `deps.allow`, the file `allow`, in both
+/// directions, licence and features included.
 pub fn compare(
     measured: &BTreeMap<Key, Measured>,
     allowed: &BTreeMap<Key, Allowed>,
+    allow: &'static str,
 ) -> Vec<Violation> {
     let mut violations = Vec::new();
     for (key, measure) in measured {
         let Some(entry) = allowed.get(key) else {
             violations.push(Violation::new(
-                ALLOW_PATH,
+                allow,
                 None,
                 RULE_UNLISTED,
                 format!(
@@ -696,7 +763,7 @@ pub fn compare(
         };
         if entry.licence != measure.licence {
             violations.push(Violation::new(
-                ALLOW_PATH,
+                allow,
                 Some(entry.line),
                 RULE_LICENCE,
                 format!(
@@ -709,7 +776,7 @@ pub fn compare(
         }
         if entry.features != measure.features {
             violations.push(Violation::new(
-                ALLOW_PATH,
+                allow,
                 Some(entry.line),
                 RULE_FEATURES,
                 format!(
@@ -724,7 +791,7 @@ pub fn compare(
     for (key, entry) in allowed {
         if !measured.contains_key(key) {
             violations.push(Violation::new(
-                ALLOW_PATH,
+                allow,
                 Some(entry.line),
                 RULE_UNMEASURED,
                 format!("{} is listed and not measured", key.describe()),
@@ -738,9 +805,10 @@ fn join(features: &BTreeSet<String>) -> String {
     features.iter().cloned().collect::<Vec<_>>().join(",")
 }
 
-/// The rules every line of every listing answers alone: D5, D6, D8. One
-/// violation per listing and finding, the listing named.
-pub fn line_rules(listing: &Listing, lines: &[Line]) -> Vec<Violation> {
+/// The rules every line of every listing of `subject` answers alone: D5,
+/// D6, and D8 for the contract crate. One violation per listing and
+/// finding, the listing named.
+pub fn line_rules(subject: &Subject, listing: &Listing, lines: &[Line]) -> Vec<Violation> {
     let mut violations = Vec::new();
     let mut seen = BTreeSet::new();
     for line in lines {
@@ -768,7 +836,7 @@ pub fn line_rules(listing: &Listing, lines: &[Line]) -> Vec<Violation> {
                 ),
             ));
         }
-        if line.name == CONFORMANCE {
+        if subject.role == Role::Contract && line.name == CONFORMANCE {
             found.push((
                 RULE_CONFORMANCE,
                 format!("`{CONFORMANCE}` is in the graph of {CRATE}"),
@@ -777,7 +845,7 @@ pub fn line_rules(listing: &Listing, lines: &[Line]) -> Vec<Violation> {
         for (rule, detail) in found {
             if seen.insert((rule, detail.clone())) {
                 violations.push(Violation::new(
-                    ALLOW_PATH,
+                    subject.allow,
                     None,
                     rule,
                     format!("listing {}: {detail}", listing.name),
@@ -788,8 +856,8 @@ pub fn line_rules(listing: &Listing, lines: &[Line]) -> Vec<Violation> {
     violations
 }
 
-/// The facts of the contract crate's manifest, as `cargo metadata` reads
-/// them, and the workspace root.
+/// The facts of one crate's manifest, as `cargo metadata` reads them, and
+/// the workspace root.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {
     pub workspace_root: String,
@@ -801,7 +869,7 @@ pub struct Manifest {
     pub direct: Vec<Direct>,
 }
 
-/// One direct dependency of the contract crate, normal or build.
+/// One direct dependency of a crate, normal or build.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Direct {
     pub name: String,
@@ -835,28 +903,29 @@ fn boolean(value: &json::Value) -> Result<bool, String> {
     }
 }
 
-/// Reads the output of [`metadata_args`]. The contract crate must be a
-/// member, exactly once, at [`MANIFEST`].
-pub fn parse_metadata(text: &str) -> Result<Manifest, String> {
+/// Reads the output of [`metadata_args`] for `subject`, which must be a
+/// member, exactly once, at its manifest.
+pub fn parse_metadata(text: &str, subject: &Subject) -> Result<Manifest, String> {
     let document = json::parse(text).map_err(|error| format!("cargo metadata: {error}"))?;
     let workspace_root = document.get("workspace_root")?.as_str()?.to_string();
-    let expected = format!("{workspace_root}/{MANIFEST}");
+    let (krate, manifest) = (subject.name, subject.manifest);
+    let expected = format!("{workspace_root}/{manifest}");
     let mut found = Vec::new();
     for package in document.get("packages")?.as_array()? {
-        if package.get("name")?.as_str()? == CRATE {
+        if package.get("name")?.as_str()? == krate {
             found.push(package);
         }
     }
     let [package] = found[..] else {
         return Err(format!(
-            "cargo metadata lists {} package(s) named {CRATE}, expected 1",
+            "cargo metadata lists {} package(s) named {krate}, expected 1",
             found.len()
         ));
     };
     let manifest_path = package.get("manifest_path")?.as_str()?;
     if manifest_path != expected {
         return Err(format!(
-            "{CRATE} is not at {MANIFEST} of the workspace: `{}`",
+            "{krate} is not at {manifest} of the workspace: `{}`",
             one_line(manifest_path)
         ));
     }
@@ -978,6 +1047,44 @@ pub fn manifest_rules(manifest: &Manifest) -> Vec<Violation> {
     violations
 }
 
+/// D10: the direct dependencies of the conformance crate, of any kind, are
+/// the five of [`CONFORMANCE_DIRECT`], each declared once.
+pub fn conformance_direct_rules(manifest: &Manifest) -> Vec<Violation> {
+    let mut violations = Vec::new();
+    let path = CONFORMANCE_SUBJECT.manifest;
+    let mut add = |detail: String| {
+        violations.push(Violation::new(path, None, RULE_CONFORMANCE_DIRECT, detail));
+    };
+    let wanted = CONFORMANCE_DIRECT.join(", ");
+    for name in &manifest.dev_dependencies {
+        add(format!(
+            "{CONFORMANCE} has the development dependency `{name}`: its direct dependencies are {wanted}"
+        ));
+    }
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    for direct in &manifest.direct {
+        let name = direct.name.as_str();
+        match (&direct.kind, CONFORMANCE_DIRECT.contains(&name)) {
+            (None, true) => *counts.entry(name).or_default() += 1,
+            (kind, _) => {
+                let kind = kind.as_deref().unwrap_or("normal");
+                add(format!(
+                    "{CONFORMANCE} has the {kind} dependency `{name}`: its direct dependencies are {wanted}, normal ones"
+                ));
+            }
+        }
+    }
+    for name in CONFORMANCE_DIRECT {
+        let count = counts.get(name).copied().unwrap_or(0);
+        if count != 1 {
+            add(format!(
+                "{CONFORMANCE} declares `{name}` {count} time(s): exactly once"
+            ));
+        }
+    }
+    violations
+}
+
 /// D7 on the text of the contract crate's manifest: a `[features]` table,
 /// even empty, which `cargo metadata` does not show, or a top-level
 /// `features` key written dotted or inline. Only table headers and
@@ -1037,55 +1144,76 @@ fn first_key(key: &str) -> &str {
 pub struct Measure {
     pub workspace_root: PathBuf,
     pub violations: Vec<Violation>,
-    /// Each listing's name and normalised text, in the order of
-    /// [`LISTINGS`].
-    pub listings: Vec<(&'static str, String)>,
-    /// How many packages, contexts and targets were judged.
-    pub judged: usize,
+    /// Each listing's path from the workspace root and normalised text,
+    /// crate by crate in the order of the subjects, listing by listing in
+    /// the order of [`LISTINGS`].
+    pub listings: Vec<(String, String)>,
+    /// How many packages, contexts and targets were judged, per crate.
+    pub judged: Vec<(&'static str, usize)>,
 }
 
-/// Runs `cargo metadata` and the five listings, reads the manifest of the
-/// contract crate and `deps.allow` through `read` from the workspace root
-/// `cargo` names, and judges.
+/// Runs `cargo metadata` once, then for each of `subjects` the five
+/// listings; reads each crate's manifest and `deps.allow` through `read`
+/// from the workspace root `cargo` names, and judges.
 pub fn measure(
     cargo: &mut dyn Cargo,
     read: &mut dyn FnMut(&Path) -> Result<String, String>,
+    subjects: &[Subject],
 ) -> Result<Measure, String> {
-    let manifest = parse_metadata(&call(cargo, &metadata_args())?)?;
-    let root = manifest.workspace_root.clone();
-    let mut violations = manifest_rules(&manifest);
-    violations.extend(manifest_text_rules(&read(
-        &PathBuf::from(&root).join(MANIFEST),
-    )?));
-    let mut parsed: Vec<Vec<Line>> = Vec::new();
+    if subjects.is_empty() {
+        return Err("no crate to measure: nothing would be judged".to_string());
+    }
+    let metadata = call(cargo, &metadata_args())?;
+    let mut violations = Vec::new();
     let mut texts = Vec::new();
-    for listing in &LISTINGS {
-        let text = call(cargo, &listing.args())?;
-        let lines = parse_listing(&text, &root)
-            .map_err(|error| format!("listing {}: {error}", listing.name))?;
-        violations.extend(line_rules(listing, &lines));
-        texts.push((listing.name, normalised_text(&lines)));
-        parsed.push(lines);
+    let mut judged = Vec::new();
+    let mut root_path = PathBuf::new();
+    for subject in subjects {
+        let manifest = parse_metadata(&metadata, subject)?;
+        let root = manifest.workspace_root.clone();
+        root_path = PathBuf::from(&root);
+        match subject.role {
+            Role::Contract => {
+                violations.extend(manifest_rules(&manifest));
+                violations.extend(manifest_text_rules(&read(
+                    &root_path.join(subject.manifest),
+                )?));
+            }
+            Role::Conformance => violations.extend(conformance_direct_rules(&manifest)),
+        }
+        let mut parsed: Vec<Vec<Line>> = Vec::new();
+        for listing in &LISTINGS {
+            let text = call(cargo, &listing.args(subject.name))?;
+            let lines = parse_listing(&text, &root, subject.name)
+                .map_err(|error| format!("{}: listing {}: {error}", subject.name, listing.name))?;
+            violations.extend(line_rules(subject, listing, &lines));
+            texts.push((
+                format!("{}/{}.txt", subject.listings_dir, listing.name),
+                normalised_text(&lines),
+            ));
+            parsed.push(lines);
+        }
+        let listings: [Vec<Line>; 5] = parsed
+            .try_into()
+            .map_err(|_| "the five listings were not all read".to_string())?;
+        let measured = partition(&listings, subject.allow, &mut violations);
+        let allow_text = read(&root_path.join(subject.allow))?;
+        let allowed = parse_allow(&allow_text, subject.allow)?;
+        if allowed.is_empty() {
+            return Err(format!(
+                "{} lists no package: nothing would be compared",
+                subject.allow
+            ));
+        }
+        violations.extend(compare(&measured, &allowed, subject.allow));
+        judged.push((subject.name, measured.len()));
     }
-    let listings: [Vec<Line>; 5] = parsed
-        .try_into()
-        .map_err(|_| "the five listings were not all read".to_string())?;
-    let measured = partition(&listings, &mut violations);
-    let root_path = PathBuf::from(&root);
-    let allow_text = read(&root_path.join(ALLOW_PATH))?;
-    let allowed = parse_allow(&allow_text)?;
-    if allowed.is_empty() {
-        return Err(format!(
-            "{ALLOW_PATH} lists no package: nothing would be compared"
-        ));
-    }
-    violations.extend(compare(&measured, &allowed));
     violations.sort();
     Ok(Measure {
         workspace_root: root_path,
         violations,
         listings: texts,
-        judged: measured.len(),
+        judged,
     })
 }
 
@@ -1102,13 +1230,7 @@ pub fn listings_to_write(measure: &Measure) -> Result<Vec<(String, String)>, Str
                 .to_string(),
         );
     }
-    let mut files = Vec::new();
-    for (name, text) in &measure.listings {
-        let mut path = String::new();
-        let _ = write!(path, "{LISTINGS_DIR}/{name}.txt");
-        files.push((path, text.clone()));
-    }
-    Ok(files)
+    Ok(measure.listings.clone())
 }
 
 #[cfg(test)]
@@ -1118,7 +1240,7 @@ mod tests {
     const ROOT: &str = "/w/ws";
 
     fn lines(text: &str) -> Vec<Line> {
-        parse_listing(text, ROOT).expect("a listing")
+        parse_listing(text, ROOT, CRATE).expect("a listing")
     }
 
     #[test]
@@ -1183,8 +1305,8 @@ mod tests {
         ] {
             assert!(parse_line(raw, ROOT).is_err(), "{raw}");
         }
-        assert!(parse_listing("", ROOT).is_err_and(|error| error.contains("empty")));
-        assert!(parse_listing("\n\n", ROOT).is_err());
+        assert!(parse_listing("", ROOT, CRATE).is_err_and(|error| error.contains("empty")));
+        assert!(parse_listing("\n\n", ROOT, CRATE).is_err());
         for listing in [
             "1|serde v1|MIT|\n",
             "0|other v0.0.0 (/w/ws/x)|MIT|\n",
@@ -1192,7 +1314,7 @@ mod tests {
             "0|equipage-contract v0.0.0 (/w/ws/c)|MIT|\n2|a v1|MIT|\n",
             "0|equipage-contract v0.0.0 (/w/ws/c)|MIT|\n0|equipage-contract v0.0.0 (/w/ws/c)|MIT|\n",
         ] {
-            assert!(parse_listing(listing, ROOT).is_err(), "{listing}");
+            assert!(parse_listing(listing, ROOT, CRATE).is_err(), "{listing}");
         }
     }
 
@@ -1272,7 +1394,7 @@ mod tests {
                 2,
             ),
         ] {
-            let error = parse_allow(text).expect_err(text);
+            let error = parse_allow(text, ALLOW_PATH).expect_err(text);
             assert!(
                 error.starts_with(&format!("{ALLOW_PATH}:{line}: ")),
                 "{text}: {error}"
@@ -1280,6 +1402,7 @@ mod tests {
         }
         let allowed = parse_allow(
             "# comment\n\na|MIT|linked|aarch64-apple-ios,aarch64-linux-android|x\nb|MIT|build|all|\n",
+            ALLOW_PATH,
         )
         .expect("valid");
         assert_eq!(allowed.len(), 3);
@@ -1297,7 +1420,7 @@ mod tests {
                {"name": "d", "kind": "dev"},
                {"name": "b", "kind": "build", "uses_default_features": true, "features": [], "target": null, "optional": false, "rename": null}]}
         ]}"#;
-        let manifest = parse_metadata(text).expect("valid");
+        let manifest = parse_metadata(text, &CONTRACT_SUBJECT).expect("valid");
         assert_eq!(manifest.workspace_root, "/w/ws");
         assert_eq!(manifest.features, ["f", "g"]);
         assert!(manifest.build_script);
@@ -1322,7 +1445,7 @@ mod tests {
             r#"{"packages": []}"#,
             "not json",
         ] {
-            assert!(parse_metadata(bad).is_err(), "{bad}");
+            assert!(parse_metadata(bad, &CONTRACT_SUBJECT).is_err(), "{bad}");
         }
     }
 
@@ -1450,6 +1573,13 @@ mod tests {
         ])
     }
 
+    fn measure_contract(
+        cargo: &mut dyn Cargo,
+        read: &mut dyn FnMut(&Path) -> Result<String, String>,
+    ) -> Result<Measure, String> {
+        measure(cargo, read, &[CONTRACT_SUBJECT])
+    }
+
     fn allow(text: &'static str) -> impl FnMut(&Path) -> Result<String, String> {
         move |_| Ok(text.to_string())
     }
@@ -1459,9 +1589,9 @@ mod tests {
 
     #[test]
     fn a_clean_measure_has_no_violation_and_names_what_it_judged() {
-        let measure = measure(&mut table(ok(LISTING)), &mut allow(ALLOW)).expect("judged");
+        let measure = measure_contract(&mut table(ok(LISTING)), &mut allow(ALLOW)).expect("judged");
         assert_eq!(measure.violations, Vec::new());
-        assert_eq!(measure.judged, 3);
+        assert_eq!(measure.judged, [(CRATE, 3)]);
         assert_eq!(
             measure.listings[0].1,
             "0|equipage-contract v0.0.0 (workspace)|MIT|\n1|a v1|MIT|x\n"
@@ -1481,7 +1611,8 @@ mod tests {
             stdout: LISTING.as_bytes().to_vec(),
             stderr: b"error: the lock file needs to be updated".to_vec(),
         };
-        let error = measure(&mut table(failed), &mut allow(ALLOW)).expect_err("cargo failed");
+        let error =
+            measure_contract(&mut table(failed), &mut allow(ALLOW)).expect_err("cargo failed");
         assert!(error.contains("exit 101"), "{error}");
         assert!(error.contains("lock file"), "{error}");
         let killed = Output {
@@ -1489,21 +1620,21 @@ mod tests {
             stdout: LISTING.as_bytes().to_vec(),
             stderr: Vec::new(),
         };
-        let error = measure(&mut table(killed), &mut allow(ALLOW)).expect_err("killed");
+        let error = measure_contract(&mut table(killed), &mut allow(ALLOW)).expect_err("killed");
         assert!(error.contains("signal"), "{error}");
-        let error = measure(&mut table(ok("")), &mut allow(ALLOW)).expect_err("empty");
+        let error = measure_contract(&mut table(ok("")), &mut allow(ALLOW)).expect_err("empty");
         assert!(error.contains("empty"), "{error}");
-        let error =
-            measure(&mut table(ok(LISTING)), &mut allow("# nothing\n")).expect_err("no line");
+        let error = measure_contract(&mut table(ok(LISTING)), &mut allow("# nothing\n"))
+            .expect_err("no line");
         assert!(error.contains("lists no package"), "{error}");
         let mut unreadable = |_: &Path| Err("cannot read".to_string());
-        assert!(measure(&mut table(ok(LISTING)), &mut unreadable).is_err());
+        assert!(measure_contract(&mut table(ok(LISTING)), &mut unreadable).is_err());
     }
 
     #[test]
     fn a_leftover_path_is_red_and_never_written() {
         let listing = "0|equipage-contract v0.0.0 (/w/ws/crates/equipage-contract)|MIT|\n1|a v1 (/w/outside/a)|MIT|x\n";
-        let measure = measure(&mut table(ok(listing)), &mut allow(ALLOW)).expect("judged");
+        let measure = measure_contract(&mut table(ok(listing)), &mut allow(ALLOW)).expect("judged");
         assert!(
             measure
                 .violations

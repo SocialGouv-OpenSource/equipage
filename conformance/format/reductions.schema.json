@@ -1,0 +1,84 @@
+{
+  "$id": "urn:equipage:conformance:reductions:1",
+  "$comment": "0007#6.4 The owner's reductions: each an owner's answer on a gate, copied here, that names what it leaves out. The file is in the index, so a runner reads the same list as the lint.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["reductions_format", "reductions"],
+  "properties": {
+    "reductions_format": {
+      "$comment": "0007#6.4 The format of the file: 1.",
+      "const": 1
+    },
+    "reductions": {
+      "$comment": "0007#6.4 The reductions granted; empty until one is.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/reduction" }
+    }
+  },
+  "$defs": {
+    "reduction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["answer", "text", "left_out", "omits", "blocked_vectors", "blocked_tickets"],
+      "properties": {
+        "answer": {
+          "$comment": "0007#6.4 The identifier of the owner's answer on the gate.",
+          "type": "string",
+          "pattern": "^[A-Z][0-9]+[a-z]?$"
+        },
+        "text": {
+          "$comment": "0007#6.4 The owner's answer, copied.",
+          "type": "string",
+          "minLength": 1
+        },
+        "left_out": {
+          "$comment": "0007#6.4 The member or the operation left out.",
+          "oneOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["operation"],
+              "properties": {
+                "operation": {
+                  "$comment": "0007#3.3 An operation of the closed list.",
+                  "$ref": "urn:equipage:conformance:vector:1#/$defs/operation"
+                }
+              }
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["member"],
+              "properties": {
+                "member": {
+                  "$comment": "0007#6.4 A member of a contract schema: its $id, then a JSON pointer into it after #.",
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9:._/-]+#(/[A-Za-z0-9._~$-]*)+$"
+                }
+              }
+            }
+          ]
+        },
+        "omits": {
+          "$comment": "0007#6.4 The promises of a record the reduction omits, `<record>#<rule>`.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "urn:equipage:conformance:vector:1#/$defs/rule" }
+        },
+        "blocked_vectors": {
+          "$comment": "0007#6.4 The vectors the reduction leaves blocked, by identifier.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "urn:equipage:conformance:vector:1#/$defs/vector_id" }
+        },
+        "blocked_tickets": {
+          "$comment": "0007#6.4 The lot 2 tickets that stay blocked by that gate.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^#[1-9][0-9]*$" }
+        }
+      }
+    }
+  }
+}

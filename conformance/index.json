@@ -1,0 +1,12 @@
+{
+  "index_format": 1,
+  "files": [
+    { "path": "format/bindings.json", "sha384": "8c48f806da477db1c0fb760b9b21d9d9e8f508b8ac42596282345deaca6c74499acc305ad3815c43e1305de99d4b1f5b", "len": 3730 },
+    { "path": "format/bindings.schema.json", "sha384": "0c0bedf7caaff1cd67edd11cd6c7bb95b55bb88f1a2f511831a09d6adf43f69470fe1d280dfaa572e00127770ed0b24a", "len": 6351 },
+    { "path": "format/index.schema.json", "sha384": "9daf134b49a1ed749d0a9358fe89a92f459c3f441b8f45c7289ca9cb1b6214fa15de64e99f12556276c906adcc863181", "len": 1278 },
+    { "path": "format/reductions.schema.json", "sha384": "8dfe19acf4e57de1d77788b7fb0852cea1a6c585bd2aa277354c101d240fcaf63e592381572a531c0a1d695bbdb07cd3", "len": 3029 },
+    { "path": "format/scalar-table.schema.json", "sha384": "8514d37f7b0045e9c8db2c9cbaaeb9d19acd937d734f3dc3a5dcf65c545b7376888c0362d6208619413b3c1815acb08c", "len": 2515 },
+    { "path": "format/vector.schema.json", "sha384": "722ff496f97a1d2dbbbc3e424c1c685fcaafd1933a697f8f17a154620b080c18abdf9162e43fbca1e09b6755f19bc8fb", "len": 13368 },
+    { "path": "reductions.json", "sha384": "4f1920e2a8917f280332450589189d30e36b550c8662f3bff0e80562519bad9fa98fd5394faa26f6e6cdbd58aa2835e6", "len": 49 }
+  ]
+}

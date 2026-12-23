@@ -1,0 +1,26 @@
+# The dependency set of equipage-conformance, the conformance tools of
+# decision record 0007, section 1, measured as rule 3 of that section says.
+# The crate is publish = false and never enters an application's graph.
+# One line per resolved package and context:
+#   name|licence|context|targets|features
+# `linked`: compiled for a target and linked, with its targets; `build`:
+# compiled on the build machine only (a procedural macro and what it pulls
+# in), taken over every platform. `xtask deps` compares this file with the
+# listings in both directions. No line names a cryptographic library: SHA-384
+# and every signature come from the pinned `openssl` executable.
+base64|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|alloc,std
+equipage-contract|MIT|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|
+itoa|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|
+memchr|Unlicense OR MIT|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|alloc,std
+regex|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|std
+regex-automata|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|alloc,meta,nfa-pikevm,nfa-thompson,std,syntax
+regex-syntax|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|std
+serde|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|alloc,derive,serde_derive,std
+serde_core|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|alloc,result,std
+serde_json|MIT OR Apache-2.0|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|std
+zmij|MIT|linked|x86_64-unknown-linux-gnu,aarch64-linux-android,aarch64-apple-ios|
+serde_derive|MIT OR Apache-2.0|build|all|default
+proc-macro2|MIT OR Apache-2.0|build|all|proc-macro
+quote|MIT OR Apache-2.0|build|all|proc-macro
+syn|MIT OR Apache-2.0|build|all|clone-impls,derive,parsing,printing,proc-macro
+unicode-ident|(MIT OR Apache-2.0) AND Unicode-3.0|build|all|
