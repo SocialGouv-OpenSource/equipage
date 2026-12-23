@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -920,6 +920,17 @@ organisation for this identity.
    entry in the mutation list. Each runs through every host's real binding
    (0001). Test keys are generated for the tests; a test root says
    `"kind": "test"`.
+
+   *Amended on 2026-12-23 by the owner's answers A6 and A7, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   section 3, rule 4:* "Each" covers the vectors of a host operation; a case
+   of a foreign corpus and a fixture of a root's signer table are of the
+   class `primitive`, run by the core's own test target only. Removing every
+   signature entry of one signer counts as one field, since a signer signs
+   with a pair (rule 2.1). A vector with two faults, legal only where a
+   record orders the checks, has two twins in place of one: each differs
+   from it by one field and is a negative vector of one fault, with its own
+   valid twin.
 4. A case of a foreign corpus keeps the result its file states, with one
    mapping. The Wycheproof ML-DSA file carries a `ctx` member on some cases,
    and holds valid signatures made with a non-empty context. This format
