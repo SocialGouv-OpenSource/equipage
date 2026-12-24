@@ -1,9 +1,10 @@
 //! The closed vocabularies of the first slice, each from one list: the
 //! [`vocab!`] invocation that defines a type is the only place its words are
 //! written, and [`Vocabulary`] names every vocabulary once, with its rules
-//! and its status. A vocabulary whose names wait for the owner (answer B2)
-//! holds no word until the owner confirms one: no spelling is guessed, and
-//! nothing deserialises into it.
+//! and its status. Every word is spelled by an accepted record or confirmed
+//! by the owner (answer B2 of record 0007, "What stays open"); a vocabulary
+//! whose names waited for an owner's answer would hold no word until it
+//! came: no spelling is guessed.
 
 use serde::{Deserialize, Serialize};
 
@@ -99,8 +100,7 @@ vocab! {
 vocab! {
     /// The detail of `header_member_forbidden`: the forbidden member's name
     /// when it is on the list of record 0002, rule 1.6, else `other`. The
-    /// record spells each word; the traceability annex has them confirmed
-    /// under B2 (0002-D08).
+    /// record spells each word; answer B2 confirms them (0002-D08).
     HeaderMember {
         Crit = "crit",
         Jwk = "jwk",
@@ -115,45 +115,100 @@ vocab! {
 }
 
 vocab! {
+    /// The detail of `header_member_invalid`: the member of record 0002,
+    /// rule 1.6, that is missing or not a string (answer B1), spelled as
+    /// that rule spells it (answer B2).
+    HeaderRequiredMember { Alg = "alg", Kid = "kid", Typ = "typ" }
+}
+
+vocab! {
     /// The detail of `state_conflict` (record 0006, section 13).
     ConflictReason { Missing = "missing", Behind = "behind", Diverged = "diverged" }
 }
 
 vocab! {
     /// The detail of `envelope_invalid`: the name of the rule broken
-    /// (record 0002, rules 1.2 and 1.3). Its names wait for B2.
-    EnvelopeRule {}
+    /// (record 0002, rules 1.2 and 1.3, and its section 11 as answer B2
+    /// amends it).
+    EnvelopeRule {
+        EnvelopeMembers = "envelope-members",
+        SignaturesEmpty = "signatures-empty",
+        EntryMembers = "entry-members",
+        Base64url = "base64url",
+    }
 }
 
 vocab! {
-    /// The detail of `profile_invalid`: the name of the rule broken (record
-    /// 0003, rules 9 and 40). Its names wait for B2.
-    ProfileRule {}
+    /// The detail of `profile_invalid`: the name of the rule broken, one per
+    /// guard (record 0003, rules 9 and 40, as answer B2 amends rule 40).
+    ProfileRule {
+        MemberMissing = "member-missing",
+        MemberType = "member-type",
+        IntegerRange = "integer-range",
+        ControlCharacter = "control-character",
+        OrgIdGrammar = "org-id-grammar",
+        ResourceIdGrammar = "resource-id-grammar",
+        NoticeIdGrammar = "notice-id-grammar",
+        ModelIdGrammar = "model-id-grammar",
+        RoleNameGrammar = "role-name-grammar",
+        CapabilityIdGrammar = "capability-id-grammar",
+        FeatureTokenGrammar = "feature-token-grammar",
+        ExtensionKeyGrammar = "extension-key-grammar",
+        ResourceIdDuplicate = "resource-id-duplicate",
+        LabelLength = "label-length",
+        HostsNotEndpointHost = "hosts-not-endpoint-host",
+        NetworkUnknown = "network-unknown",
+        EffortUnknown = "effort-unknown",
+        AuthEmpty = "auth-empty",
+        NoticeUnknown = "notice-unknown",
+        ModelResourceUnknown = "model-resource-unknown",
+        ModelIdDuplicate = "model-id-duplicate",
+        EffortsWithoutReasoning = "efforts-without-reasoning",
+        EffortsDuplicate = "efforts-duplicate",
+        RoleModelUnknown = "role-model-unknown",
+        RoleEffortNotOffered = "role-effort-not-offered",
+        AliasToUnknown = "alias-to-unknown",
+        AliasFromListed = "alias-from-listed",
+        AliasChain = "alias-chain",
+        AliasDuplicate = "alias-duplicate",
+        NoticeDefaultMissing = "notice-default-missing",
+        NoticeTextLength = "notice-text-length",
+        NoticeLanguageGrammar = "notice-language-grammar",
+        NoticeIdDuplicate = "notice-id-duplicate",
+        DatesOrder = "dates-order",
+    }
 }
 
 vocab! {
-    /// The detail of `signer_table_invalid`: the bound broken (record 0002,
-    /// rule 2.2). Its names wait for B2.
-    SignerTableBound {}
+    /// The detail of `signer_table_invalid`: the bound broken, in the order
+    /// of the table of record 0002, rule 2.2 (its section 11, as answer B2
+    /// amends it).
+    SignerTableBound {
+        ThresholdRange = "threshold-range",
+        RootRoleShape = "root-role-shape",
+        SignerIdDuplicate = "signer-id-duplicate",
+        KidDuplicate = "kid-duplicate",
+        KeysShape = "keys-shape",
+    }
 }
 
 vocab! {
-    /// The kind of document a refusal names (record 0002, rule 7.5). Its
-    /// names wait for B2.
-    DocumentKind {}
+    /// The kind of document a refusal names (record 0002, rule 7.5, as
+    /// answer B2 amends it).
+    DocumentKind {
+        Root = "root",
+        Delegation = "delegation",
+        Profile = "profile",
+        Snapshot = "snapshot",
+        Release = "release",
+        Bundle = "bundle",
+    }
 }
 
 vocab! {
     /// The `kind` of an entry of `reports` in the resolved view (record
-    /// 0003, rule 34). Its names wait for B2.
-    ReportKind {}
-}
-
-vocab! {
-    /// The detail of `state_io`: the step of a publication that failed, and
-    /// whether the publication is uncertain (record 0006, section 7). No
-    /// record names its words; they wait for the owner beside B2.
-    PublicationStep {}
+    /// 0003, rule 34, as answer B2 amends it).
+    ReportKind { Resource = "resource", Model = "model", Role = "role", Alias = "alias" }
 }
 
 /// Every vocabulary of the registry, once.
@@ -168,13 +223,13 @@ pub enum Vocabulary {
     EnforcedKey,
     LimitKey,
     HeaderMember,
+    HeaderRequiredMember,
     ConflictReason,
     EnvelopeRule,
     ProfileRule,
     SignerTableBound,
     DocumentKind,
     ReportKind,
-    PublicationStep,
 }
 
 /// One vocabulary as the registry publishes it.
@@ -203,13 +258,13 @@ impl Vocabulary {
         Vocabulary::EnforcedKey,
         Vocabulary::LimitKey,
         Vocabulary::HeaderMember,
+        Vocabulary::HeaderRequiredMember,
         Vocabulary::ConflictReason,
         Vocabulary::EnvelopeRule,
         Vocabulary::ProfileRule,
         Vocabulary::SignerTableBound,
         Vocabulary::DocumentKind,
         Vocabulary::ReportKind,
-        Vocabulary::PublicationStep,
     ];
 
     /// The vocabulary's entry of the registry.
@@ -277,7 +332,14 @@ impl Vocabulary {
                     HeaderMember::WORDS,
                     false,
                     &["0002#1.6", "0002#7.5", "0002#11"],
-                    Status::Provisional("B2"),
+                    Status::Confirmed,
+                ),
+                Vocabulary::HeaderRequiredMember => (
+                    "header_required_member",
+                    HeaderRequiredMember::WORDS,
+                    false,
+                    &["0002#1.6", "0002#11"],
+                    Status::Confirmed,
                 ),
                 Vocabulary::ConflictReason => (
                     "conflict_reason",
@@ -291,42 +353,35 @@ impl Vocabulary {
                     EnvelopeRule::WORDS,
                     false,
                     &["0002#1.2", "0002#1.3", "0002#11"],
-                    Status::Provisional("B2"),
+                    Status::Confirmed,
                 ),
                 Vocabulary::ProfileRule => (
                     "profile_rule",
                     ProfileRule::WORDS,
                     false,
                     &["0003#9", "0003#40"],
-                    Status::Provisional("B2"),
+                    Status::Confirmed,
                 ),
                 Vocabulary::SignerTableBound => (
                     "signer_table_bound",
                     SignerTableBound::WORDS,
                     false,
                     &["0002#2.2", "0002#11"],
-                    Status::Provisional("B2"),
+                    Status::Confirmed,
                 ),
                 Vocabulary::DocumentKind => (
                     "document_kind",
                     DocumentKind::WORDS,
                     false,
                     &["0002#7.5"],
-                    Status::Provisional("B2"),
+                    Status::Confirmed,
                 ),
                 Vocabulary::ReportKind => (
                     "report_kind",
                     ReportKind::WORDS,
                     false,
                     &["0003#34"],
-                    Status::Provisional("B2"),
-                ),
-                Vocabulary::PublicationStep => (
-                    "publication_step",
-                    PublicationStep::WORDS,
-                    false,
-                    &["0006#7", "0006#13"],
-                    Status::Provisional("B2"),
+                    Status::Confirmed,
                 ),
             };
         VocabularyEntry {
@@ -371,14 +426,57 @@ mod tests {
     }
 
     #[test]
-    fn a_vocabulary_that_waits_for_its_names_holds_none_and_takes_nothing() {
-        assert!(ProfileRule::WORDS.is_empty());
+    fn the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails() {
+        assert_eq!(
+            EnvelopeRule::WORDS,
+            [
+                "envelope-members",
+                "signatures-empty",
+                "entry-members",
+                "base64url"
+            ]
+        );
+        assert_eq!(
+            SignerTableBound::WORDS,
+            [
+                "threshold-range",
+                "root-role-shape",
+                "signer-id-duplicate",
+                "kid-duplicate",
+                "keys-shape"
+            ]
+        );
+        assert_eq!(
+            DocumentKind::WORDS,
+            [
+                "root",
+                "delegation",
+                "profile",
+                "snapshot",
+                "release",
+                "bundle"
+            ]
+        );
+        assert_eq!(ReportKind::WORDS, ["resource", "model", "role", "alias"]);
+        assert_eq!(HeaderRequiredMember::WORDS, ["alg", "kid", "typ"]);
+        assert_eq!(ProfileRule::WORDS.len(), 34);
+        assert_eq!(ProfileRule::WORDS.first(), Some(&"member-missing"));
+        assert_eq!(ProfileRule::WORDS.last(), Some(&"dates-order"));
+        assert_eq!(
+            from_word::<ProfileRule>("hosts-not-endpoint-host"),
+            Ok(ProfileRule::HostsNotEndpointHost)
+        );
         assert!(from_word::<ProfileRule>("rule-9").is_err());
         assert_eq!(ProfileRule::parse(""), None);
         for vocabulary in Vocabulary::ALL {
             let entry = vocabulary.entry();
-            if entry.words.is_empty() && entry.status != Status::Confirmed {
-                assert_eq!(entry.status.decision(), Some("B2"), "{}", entry.name);
+            assert_eq!(entry.status, Status::Confirmed, "{}", entry.name);
+            for (position, word) in entry.words.iter().enumerate() {
+                assert!(
+                    !entry.words[..position].contains(word),
+                    "{}: `{word}` twice",
+                    entry.name
+                );
             }
         }
     }

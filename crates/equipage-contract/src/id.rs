@@ -165,7 +165,8 @@ pub const SIGNED_KINDS: &[SignedKind] = &[
 /// One contract: an identifier of [`IDENTIFIERS`], the record that freezes
 /// it, its schemas (file names under the crate's `schemas/`, written by
 /// the ticket that writes each), its operations (record 0007, section 3,
-/// rule 3), its codes, and the refusals of answer B1 it waits for.
+/// rule 3), its codes, and the refusals it waits for, which wait for an
+/// owner's answer.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Contract {
     pub contract: &'static str,
@@ -195,6 +196,7 @@ pub const CONTRACTS: &[Contract] = &[
             C::EnvelopeInvalid,
             C::HeaderUnprotected,
             C::HeaderMemberForbidden,
+            C::HeaderMemberInvalid,
             C::TypMismatch,
             C::AlgUnsupported,
             C::KidUnknown,
@@ -204,7 +206,7 @@ pub const CONTRACTS: &[Contract] = &[
             C::SignatureInvalid,
             C::ThresholdNotMet,
         ],
-        pending: &["header-member-missing-or-not-string", "signature-length"],
+        pending: &[],
     },
     Contract {
         contract: BUNDLE,
@@ -223,7 +225,7 @@ pub const CONTRACTS: &[Contract] = &[
             C::ChainMismatch,
             C::Rollback,
         ],
-        pending: &["bundle-root-malformed"],
+        pending: &[],
     },
     Contract {
         contract: ROOT,
@@ -339,8 +341,9 @@ pub const CONTRACTS: &[Contract] = &[
             C::RoleNotOffered,
             C::ProviderIdTaken,
             C::ClockRegressed,
+            C::ViewUnsupported,
         ],
-        pending: &["view-major-unknown"],
+        pending: &[],
     },
     Contract {
         contract: CONSENT,
@@ -365,8 +368,9 @@ pub const CONTRACTS: &[Contract] = &[
             C::ResourceUnknown,
             C::DestinationMismatch,
             C::StateConflict,
+            C::KeyBindingMismatch,
         ],
-        pending: &["key-binding-mismatch"],
+        pending: &[],
     },
     Contract {
         contract: STATE_FORMAT,
@@ -389,28 +393,30 @@ pub const CONTRACTS: &[Contract] = &[
             C::StateCorrupt,
             C::StateConflict,
             C::StateIo,
+            C::StateOrgInvalid,
+            C::DocumentTooLarge,
             C::Revoked,
             C::ClockRegressed,
             C::VersionFork,
             C::Rollback,
         ],
-        pending: &["state-org-id-invalid", "generation-file-too-large"],
+        pending: &[],
     },
     Contract {
         contract: CLI,
         record: "0001",
         schemas: &["cli.schema.json"],
         operations: &[],
-        codes: &[],
-        pending: &["usage"],
+        codes: &[C::UsageInvalid],
+        pending: &[],
     },
     Contract {
         contract: CLI_TEST,
         record: "0007",
         schemas: &["cli-test.schema.json"],
         operations: &["cli.surface"],
-        codes: &[],
-        pending: &["usage"],
+        codes: &[C::UsageInvalid],
+        pending: &[],
     },
 ];
 
@@ -484,6 +490,7 @@ mod tests {
             C::EnvelopeInvalid,
             C::HeaderUnprotected,
             C::HeaderMemberForbidden,
+            C::HeaderMemberInvalid,
             C::TypMismatch,
             C::AlgUnsupported,
             C::KidUnknown,

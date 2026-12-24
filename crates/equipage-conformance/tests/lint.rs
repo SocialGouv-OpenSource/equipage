@@ -356,7 +356,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     assert_eq!(
         run.stderr,
         "note: conformance/vectors/endpoint.canonical/basic/provisional.json: `endpoint/basic/provisional` is blocked: it waits for B1\n\
-         conformance: ok (23 indexed file(s), 11 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 182 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed)\n"
+         conformance: ok (23 indexed file(s), 11 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed)\n"
     );
 }
 
@@ -1470,13 +1470,37 @@ fn a_member_of_a_published_code_that_differs_is_red() {
 }
 
 #[test]
-fn a_pending_refusal_missing_from_the_published_registry_is_red() {
+fn an_emitter_set_that_differs_on_the_published_side_is_red() {
+    let mini = Mini::new("registry-emitter-set");
+    let line = line_of(&mini, ERRORS, "\"code\": \"document_too_large\"");
+    let changed = line.replace(
+        "\"emitter\": [\"core\", \"state-layer\"]",
+        "\"emitter\": [\"core\"]",
+    );
+    assert_ne!(changed, line, "the published set of `document_too_large`");
+    mini.edit(ERRORS, &line, &changed);
+    let finding = one(&mini.check());
+    assert!(
+        finding.ends_with(
+            ": `document_too_large`: the member `emitter` is [\"core\"]; the crate gives [\"core\", \"state-layer\"]"
+        ),
+        "{finding}"
+    );
+}
+
+#[test]
+fn a_pending_refusal_the_crate_does_not_hold_is_red() {
     let mini = Mini::new("registry-pending");
-    let line = line_of(&mini, ERRORS, "\"pending\": \"signature-length\"");
-    mini.edit(ERRORS, &format!("{line}\n"), "");
-    assert_eq!(
-        one(&mini.check()),
-        "crates/equipage-contract/registry/errors.json: lint-6: /pending: `signature-length` is in the crate and not in the published registry"
+    mini.edit(
+        ERRORS,
+        "\"pending\": []",
+        "\"pending\": [\n    { \"pending\": \"usage\", \"decision\": \"B1\", \"refusal\": \"the usage refusal\", \"rules\": [\"0001#3.4\"], \"entries\": [] }\n  ]",
+    );
+    let finding = one(&mini.check());
+    assert!(
+        finding.starts_with("crates/equipage-contract/registry/errors.json: lint-6: /pending/")
+            && finding.ends_with(": `usage` is in the published registry and not in the crate"),
+        "{finding}"
     );
 }
 
@@ -1594,7 +1618,7 @@ const READ_EXPECT: &str = r#"{
     "code": { "$comment": "0001#1.3 A code.", "type": "string" },
     "document": { "$comment": "0002#7.5 The kind of the document.", "oneOf": [{ "type": "null" }, { "type": "string" }] },
     "signer": { "$comment": "0002#7.5 The signer.", "oneOf": [{ "type": "null" }, { "type": "string" }] },
-    "detail": { "$comment": "0002#7.5 The detail.", "oneOf": [{ "type": "null" }, { "type": "string" }] }
+    "detail": { "$comment": "0002#7.5 The detail.", "oneOf": [{ "type": "null" }, { "type": "string" }, { "type": "object", "additionalProperties": false, "required": ["step", "uncertain"], "properties": { "step": { "$comment": "0006#7 The step that failed.", "type": "integer" }, "uncertain": { "$comment": "0006#7 Whether the publication is uncertain.", "type": "boolean" } } }] }
   }
 }
 "#;
@@ -1664,16 +1688,71 @@ fn a_detail_outside_the_vocabulary_of_its_code_is_red() {
 }
 
 #[test]
-fn a_detail_or_a_document_whose_words_wait_for_b2_is_red_unless_unset_in_a_provisional_vector() {
+fn a_detail_or_a_document_of_answer_b2_passes_its_words_alone_and_unset_only_when_provisional() {
+    for (name, code, document, detail) in [
+        (
+            "b2-profile",
+            "\"profile_invalid\"",
+            "\"profile\"",
+            "\"alias-chain\"",
+        ),
+        (
+            "b2-envelope",
+            "\"envelope_invalid\"",
+            "\"delegation\"",
+            "\"base64url\"",
+        ),
+        (
+            "b2-table",
+            "\"signer_table_invalid\"",
+            "\"root\"",
+            "\"kid-duplicate\"",
+        ),
+        (
+            "b2-state-io",
+            "\"state_io\"",
+            "null",
+            "{ \"step\": 8, \"uncertain\": true }",
+        ),
+        (
+            "b1-header",
+            "\"header_member_invalid\"",
+            "\"snapshot\"",
+            "\"typ\"",
+        ),
+    ] {
+        let run = with_refusal(name, code, document, detail).check();
+        assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
+    }
     let mini = with_refusal("detail-b2", "\"profile_invalid\"", "null", "\"rule-9\"");
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: \"rule-9\" is no word of `profile_rule`, the detail of the code `profile_invalid` (its words wait for B2: a vector that needs one is provisional and writes `unset`)"
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: \"rule-9\" is no word of `profile_rule`, the detail of the code `profile_invalid`"
     );
-    let mini = with_refusal("document-b2", "\"expired\"", "\"delegation\"", "null");
+    let mini = with_refusal("detail-b1", "\"header_member_invalid\"", "null", "\"crit\"");
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/document: `delegation` is no word of `document_kind` (its words wait for B2: a vector that needs one is provisional and writes `unset`)"
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: \"crit\" is no word of `header_required_member`, the detail of the code `header_member_invalid`"
+    );
+    let mini = with_refusal("detail-state-io", "\"state_io\"", "null", "\"step-6\"");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: \"step-6\" is no detail of `state_io`: it is not the object `{ step, uncertain }`"
+    );
+    let mini = with_refusal(
+        "detail-state-io-step",
+        "\"state_io\"",
+        "null",
+        "{ \"step\": 4, \"uncertain\": false }",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: { \"step\": 4, \"uncertain\": false } is no detail of `state_io`: `step` is 4, not a step of [2, 3, 6, 7, 8]"
+    );
+    let mini = with_refusal("document-b2", "\"expired\"", "\"payload\"", "null");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/document: `payload` is no word of `document_kind`"
     );
     let mini = with_refusal("unset-not-provisional", "\"unset\"", "null", "null");
     assert_eq!(

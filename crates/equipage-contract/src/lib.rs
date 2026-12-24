@@ -9,7 +9,7 @@
 //! which lint rule 6 of record 0007, section 6, compares with it both ways.
 //!
 //! - [`code`]: the closed registry of error codes, `ErrorCode`, and the
-//!   refusals that wait for a name (answer B1).
+//!   refusals that wait for a name (none since answer B1).
 //! - [`vocab`]: the closed vocabularies, each from one list.
 //! - [`detail`]: the detail a refusal carries, in the vocabulary its code
 //!   names.

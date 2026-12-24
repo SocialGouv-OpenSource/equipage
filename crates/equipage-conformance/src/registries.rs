@@ -5,7 +5,7 @@
 //!   owner per contract"): the Rust lists of the crate and the published
 //!   files under `crates/equipage-contract/registry/`. Each table of each
 //!   file is compared with the Rust list both ways, entry by entry and
-//!   member by member: the codes and the refusals that wait for B1
+//!   member by member: the codes and the refusals that wait for an owner's answer
 //!   (`errors.json`); the constants, the vocabularies, the identifiers and
 //!   the signed kinds (`constants.json`); the contracts and their rules of
 //!   evolution (`contracts.json`). An entry on one side alone is red, and
@@ -41,6 +41,9 @@ use std::path::Path;
 use base64::Engine as _;
 use equipage_contract::Status;
 use equipage_contract::code::{CodeEntry, ErrorCode, PENDING, Pending, Witness};
+use equipage_contract::detail::{
+    DetailShape, PUBLICATION_MEMBERS, PUBLICATION_STEPS, PublicationStep,
+};
 use equipage_contract::evolution::{Answer, EVOLUTION, Row};
 use equipage_contract::id::{
     CONTRACTS, Contract, IDENTIFIERS, Identifier, SIGNED_KINDS, SignedKind,
@@ -254,17 +257,45 @@ fn render_code(entry: CodeEntry) -> Json {
     object(vec![
         ("code", string(entry.code.as_str())),
         ("class", string(entry.class.word())),
-        ("emitter", string(entry.emitter.word())),
         (
-            "detail",
-            optional(entry.detail.map(|vocabulary| vocabulary.entry().name)),
+            "emitter",
+            Json::Array(
+                entry
+                    .emitter
+                    .iter()
+                    .map(|emitter| string(emitter.word()))
+                    .collect(),
+            ),
         ),
+        ("detail", render_detail(entry.detail)),
         ("rules", strings(entry.rules)),
         status,
         decision,
         ("witness", witness),
         ("entries", strings(entry.entries)),
     ])
+}
+
+/// A detail shape as `errors.json` writes it: the name of its vocabulary,
+/// or, for the object of `state_io`, each member with its type: the closed
+/// list of steps, and `boolean`.
+fn render_detail(shape: Option<DetailShape>) -> Json {
+    match shape {
+        None => Json::Null,
+        Some(DetailShape::Word(vocabulary)) => string(vocabulary.entry().name),
+        Some(DetailShape::Publication) => object(vec![
+            (
+                PUBLICATION_MEMBERS[0],
+                Json::Array(
+                    PUBLICATION_STEPS
+                        .iter()
+                        .map(|step| Json::Integer(i64::from(*step)))
+                        .collect(),
+                ),
+            ),
+            (PUBLICATION_MEMBERS[1], string("boolean")),
+        ]),
+    }
 }
 
 fn render_pending(pending: &Pending) -> Json {
@@ -627,7 +658,16 @@ fn expect_codes(path: &str, at: &str, value: &Json, provisional: bool, out: &mut
                         code.as_str(),
                         compact(other)
                     )),
-                    (Some(vocabulary), Some(found)) => {
+                    (Some(DetailShape::Publication), Some(found)) => {
+                        if let Some(reason) = publication_finding(found) {
+                            add(format!(
+                                "{at}/detail: {} is no detail of `{}`: {reason}",
+                                compact(found),
+                                code.as_str()
+                            ));
+                        }
+                    }
+                    (Some(DetailShape::Word(vocabulary)), Some(found)) => {
                         let entry = vocabulary.entry();
                         let known = found
                             .as_str()
@@ -680,6 +720,52 @@ fn expect_codes(path: &str, at: &str, value: &Json, provisional: bool, out: &mut
             }
         }
         _ => {}
+    }
+}
+
+/// Why an expected detail is not the object `{ step, uncertain }` of
+/// `state_io` (record 0006, section 7), or `None` when it is.
+fn publication_finding(found: &Json) -> Option<String> {
+    let Json::Object(members) = found else {
+        return Some("it is not the object `{ step, uncertain }`".to_string());
+    };
+    let names: Vec<&str> = members.iter().map(|(name, _)| name.as_str()).collect();
+    let mut sorted = names.clone();
+    sorted.sort_unstable();
+    let mut expected = PUBLICATION_MEMBERS.to_vec();
+    expected.sort_unstable();
+    if sorted != expected {
+        return Some(format!(
+            "its members are {names:?}, and the shape holds {PUBLICATION_MEMBERS:?}"
+        ));
+    }
+    let step = match found.get("step") {
+        Some(Json::Integer(number)) => {
+            match u64::try_from(*number).ok().and_then(PublicationStep::new) {
+                Some(step) => step,
+                None => {
+                    return Some(format!(
+                        "`step` is {number}, not a step of {PUBLICATION_STEPS:?}"
+                    ));
+                }
+            }
+        }
+        Some(other) => {
+            return Some(format!(
+                "`step` is {}, not a step of {PUBLICATION_STEPS:?}",
+                compact(other)
+            ));
+        }
+        None => return Some("`step` is missing".to_string()),
+    };
+    match found.get("uncertain") {
+        Some(Json::Bool(uncertain)) if *uncertain == step.uncertain() => None,
+        Some(Json::Bool(uncertain)) => Some(format!(
+            "`uncertain` is {uncertain} at step {}: a publication is uncertain at step 8 alone",
+            step.number()
+        )),
+        Some(other) => Some(format!("`uncertain` is {}, not a boolean", compact(other))),
+        None => Some("`uncertain` is missing".to_string()),
     }
 }
 
@@ -1036,6 +1122,59 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[test]
+    fn an_expected_detail_of_state_io_is_judged_member_by_member() {
+        let judge = |text: &str| {
+            let value = reader::parse_bytes(text.as_bytes(), Role::Registry).expect("JSON");
+            publication_finding(&value)
+        };
+        assert_eq!(judge(r#"{ "step": 2, "uncertain": false }"#), None);
+        assert_eq!(judge(r#"{ "step": 7, "uncertain": false }"#), None);
+        assert_eq!(judge(r#"{ "uncertain": true, "step": 8 }"#), None);
+        for (text, reason) in [
+            (r#""step-6""#, "it is not the object `{ step, uncertain }`"),
+            (
+                r#"{ "step": 6 }"#,
+                r#"its members are ["step"], and the shape holds ["step", "uncertain"]"#,
+            ),
+            (
+                r#"{ "step": 6, "uncertain": false, "path": null }"#,
+                r#"its members are ["step", "uncertain", "path"], and the shape holds ["step", "uncertain"]"#,
+            ),
+            (
+                r#"{ "step": 5, "uncertain": false }"#,
+                "`step` is 5, not a step of [2, 3, 6, 7, 8]",
+            ),
+            (
+                r#"{ "step": "6", "uncertain": false }"#,
+                "`step` is \"6\", not a step of [2, 3, 6, 7, 8]",
+            ),
+            (
+                r#"{ "step": 8, "uncertain": false }"#,
+                "`uncertain` is false at step 8: a publication is uncertain at step 8 alone",
+            ),
+            (
+                r#"{ "step": 6, "uncertain": true }"#,
+                "`uncertain` is true at step 6: a publication is uncertain at step 8 alone",
+            ),
+            (
+                r#"{ "step": 6, "uncertain": "no" }"#,
+                "`uncertain` is \"no\", not a boolean",
+            ),
+        ] {
+            assert_eq!(judge(text).as_deref(), Some(reason), "{text}");
+        }
+    }
+
+    #[test]
+    fn a_finding_on_a_vocabulary_that_waits_names_the_decision_and_unset() {
+        assert_eq!(
+            waits(Status::Provisional("B2")),
+            " (its words wait for B2: a vector that needs one is provisional and writes `unset`)"
+        );
+        assert_eq!(waits(Status::Confirmed), "");
     }
 
     #[test]

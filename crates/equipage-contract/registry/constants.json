@@ -45,14 +45,14 @@
     { "name": "must_understand_token", "words": [], "ordered": false, "rules": ["0003#2", "0003#12"], "status": "confirmed", "decision": null },
     { "name": "enforced_key", "words": [], "ordered": false, "rules": ["0003#2", "0003#12"], "status": "confirmed", "decision": null },
     { "name": "limit_key", "words": [], "ordered": false, "rules": ["0003#27"], "status": "confirmed", "decision": null },
-    { "name": "header_member", "words": ["crit", "jwk", "jku", "x5c", "x5u", "x5t", "x5t#S256", "cty", "other"], "ordered": false, "rules": ["0002#1.6", "0002#7.5", "0002#11"], "status": "provisional", "decision": "B2" },
+    { "name": "header_member", "words": ["crit", "jwk", "jku", "x5c", "x5u", "x5t", "x5t#S256", "cty", "other"], "ordered": false, "rules": ["0002#1.6", "0002#7.5", "0002#11"], "status": "confirmed", "decision": null },
+    { "name": "header_required_member", "words": ["alg", "kid", "typ"], "ordered": false, "rules": ["0002#1.6", "0002#11"], "status": "confirmed", "decision": null },
     { "name": "conflict_reason", "words": ["missing", "behind", "diverged"], "ordered": false, "rules": ["0006#10", "0006#13"], "status": "confirmed", "decision": null },
-    { "name": "envelope_rule", "words": [], "ordered": false, "rules": ["0002#1.2", "0002#1.3", "0002#11"], "status": "provisional", "decision": "B2" },
-    { "name": "profile_rule", "words": [], "ordered": false, "rules": ["0003#9", "0003#40"], "status": "provisional", "decision": "B2" },
-    { "name": "signer_table_bound", "words": [], "ordered": false, "rules": ["0002#2.2", "0002#11"], "status": "provisional", "decision": "B2" },
-    { "name": "document_kind", "words": [], "ordered": false, "rules": ["0002#7.5"], "status": "provisional", "decision": "B2" },
-    { "name": "report_kind", "words": [], "ordered": false, "rules": ["0003#34"], "status": "provisional", "decision": "B2" },
-    { "name": "publication_step", "words": [], "ordered": false, "rules": ["0006#7", "0006#13"], "status": "provisional", "decision": "B2" }
+    { "name": "envelope_rule", "words": ["envelope-members", "signatures-empty", "entry-members", "base64url"], "ordered": false, "rules": ["0002#1.2", "0002#1.3", "0002#11"], "status": "confirmed", "decision": null },
+    { "name": "profile_rule", "words": ["member-missing", "member-type", "integer-range", "control-character", "org-id-grammar", "resource-id-grammar", "notice-id-grammar", "model-id-grammar", "role-name-grammar", "capability-id-grammar", "feature-token-grammar", "extension-key-grammar", "resource-id-duplicate", "label-length", "hosts-not-endpoint-host", "network-unknown", "effort-unknown", "auth-empty", "notice-unknown", "model-resource-unknown", "model-id-duplicate", "efforts-without-reasoning", "efforts-duplicate", "role-model-unknown", "role-effort-not-offered", "alias-to-unknown", "alias-from-listed", "alias-chain", "alias-duplicate", "notice-default-missing", "notice-text-length", "notice-language-grammar", "notice-id-duplicate", "dates-order"], "ordered": false, "rules": ["0003#9", "0003#40"], "status": "confirmed", "decision": null },
+    { "name": "signer_table_bound", "words": ["threshold-range", "root-role-shape", "signer-id-duplicate", "kid-duplicate", "keys-shape"], "ordered": false, "rules": ["0002#2.2", "0002#11"], "status": "confirmed", "decision": null },
+    { "name": "document_kind", "words": ["root", "delegation", "profile", "snapshot", "release", "bundle"], "ordered": false, "rules": ["0002#7.5"], "status": "confirmed", "decision": null },
+    { "name": "report_kind", "words": ["resource", "model", "role", "alias"], "ordered": false, "rules": ["0003#34"], "status": "confirmed", "decision": null }
   ],
   "identifiers": [
     { "identifier": "equipage.cli/1", "kind": "contract", "rules": ["0001#1.1", "0001#3.2"] },

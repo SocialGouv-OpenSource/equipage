@@ -5,7 +5,8 @@
 //! `evolution` of `registry/contracts.json`, which lint rule 6 compares
 //! with it both ways. A row names the code a record gives it, never one
 //! this table chooses: where a record gives none, the row holds none, and
-//! where the refusal waits for B1, the row names the pending refusal.
+//! where the refusal waits for an owner's answer, the row names the pending
+//! refusal.
 
 use crate::code::ErrorCode;
 use crate::id::{APPLIED_FORMAT, DELEGATION, PROFILE, RESOLVED, ROOT, SNAPSHOT, STATE_FORMAT};
@@ -90,7 +91,8 @@ pub enum Answer {
     /// The record gives no code.
     None,
     Code(ErrorCode),
-    /// The refusal waits for B1: a name of [`crate::code::PENDING`].
+    /// The refusal waits for an owner's answer: a name of
+    /// [`crate::code::PENDING`].
     Pending(&'static str),
 }
 
@@ -126,7 +128,7 @@ const fn row(
 }
 
 use Action as A;
-use Answer::{Code, None as NoCode, Pending};
+use Answer::{Code, None as NoCode};
 use ErrorCode as C;
 use Side::{Reader, Writer};
 
@@ -253,7 +255,7 @@ pub const EVOLUTION: &[Row] = &[
         Reader,
         "major-unknown",
         A::Refuse,
-        Pending("view-major-unknown"),
+        Code(C::ViewUnsupported),
     ),
     row(
         RESOLVED,

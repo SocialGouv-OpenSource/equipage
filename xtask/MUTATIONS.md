@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 1059 rows, each a mutation seen red, in eight tables.
+It is a list of 1101 rows, each a mutation seen red, in nine tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -139,6 +139,29 @@ It is a list of 1059 rows, each a mutation seen red, in eight tables.
   `tests/lint.rs`, after the rebase onto the registries of #47; the copy
   holds `docs` too, which `tests/annex.rs` reads. An unmutated copy passed them all. Each named test failed on an
   assertion of its own or of `red` and `one`, never on a compile error.
+- The ninth holds the 42 rows of the owner's answers B1 and B2 (#78):
+  the five codes B1 names and the codes it reuses in `code.rs`, the
+  emitter as a set, the pending table emptied, the vocabularies B2
+  confirms in `vocab.rs` and `detail.rs`, the detail `{ step, uncertain }`
+  of `state_io` in `detail.rs` and `refusal.rs`, the document kinds of
+  `refusal.rs`, the contract rows of `id.rs` and the row of `evolution.rs`
+  that names `view_unsupported`; lint rule 6 in `registries.rs` and the
+  published `errors.json`; and the traceability annex, which
+  `tests/annex.rs` holds to the registry. They ran on the code as it
+  stands, each inside `task -x sandbox:run`, on a fresh copy of the whole
+  workspace with `docs`, its crates.io packages read from the vendored
+  directory, one test target per row, and its "+N more" counts within
+  that target: 24 tests of the contract crate's `--lib`, 27 of the
+  conformance crate's `--lib`, 147 of `--test lint` and 3 of `--test
+  annex`. An unmutated copy passed each of the four. Each edit was one
+  exact text replacement, matched exactly once, and the copy was compared
+  with the original before the run. Each named test failed on an
+  assertion of its own or of `red` and `one`, never on a compile error, an
+  `expect` or an `unwrap`; a row whose named test went red on `red` saw
+  the lint pass the broken miniature. The four rows of the annex text
+  change data, not code, as in the seventh table. The row of a step
+  number read modulo 256 first left its test green: the test then gained
+  the number 262, and the row was run again.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -157,7 +180,17 @@ in the third table.
 - `markdown.rs`: fence inside a block quote missed; its row now: "what follows a quote marker that opens a block quote read as text: a fence there is missed".
 - `markdown.rs`: a backtick opens a code span in an indented code block (the reviewed defect); its row now: "an indented code block read as inline markup: a backtick opens a code span in it, a tag declares an anchor".
 
-No row describes code that has changed since the row was run. The board
+Five rows of the seventh table are not run again: the answers B1 and B2
+changed the code or the test they name, and the row that makes the same
+change to the new code, where one exists, stands in the ninth table.
+
+- `registries.rs`: the table `pending` no longer compared; its row now: "the table `pending` no longer compared", seen by `a_pending_refusal_the_crate_does_not_hold_is_red`, since the crate holds no pending refusal.
+- `registries.rs`: `unset` accepted in a vector that is not provisional; its row now: "`unset` accepted in a vector that is not provisional".
+- `registries.rs`: the `document` of a vector no longer judged; its row now: "the `document` of a vector no longer judged".
+- `code.rs`: 0001-C01 and 0004-C01 swapped between `usage` and `key-binding-mismatch`; no row now: both refusals are codes, and the rows "the annex entry 0006-C12 dropped from `state_org_invalid`" and "the witness of 0001-C01 rewritten" change what the annex binds them by.
+- `annex.rs`: every unnamed row read as the usage refusal; no row now: no row of the annex is unnamed, and one that is turns `every_code_entry_of_the_annex_points_at_the_registry_and_back` red.
+
+No other row describes code that has changed since the row was run. The board
 check and then the sandbox each add a command to `cli.rs` and a task to
 `Taskfile.yml`, and edit no line a row of an older table changes; the
 rewrite of the guards edits no line a row of the board check or of the
@@ -1468,3 +1501,50 @@ test: write the test, then run the row again.
 | lint-8 | `relational.rs`: a payload hashed without the vector naming it in `clear` | `a_payload_part_the_vector_does_not_name_in_clear_is_red` |
 | lint-8 | `relational.rs`: collisions keyed by preimage alone, whatever the shape | `a_value_of_another_shape_over_the_same_bytes_does_not_mask_a_collision` |
 | lint-5 | `relational.rs`: an entry in the shard of another operation than its vectors accepted | `an_entry_in_the_shard_of_another_operation_is_red` |
+
+### The owner's answers B1 and B2, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| code | `code.rs`: `usage_invalid` emitted by the core, not the binary | `the_codes_of_answer_b1_are_named_and_none_waits` |
+| code | `code.rs`: rule 3.7 of record 0002 dropped from `bundle_invalid` | `the_codes_of_answer_b1_are_named_and_none_waits` |
+| code | `code.rs`: the detail of `header_member_invalid` read in `header_member`, the forbidden names | `the_codes_of_answer_b1_are_named_and_none_waits` (+1 more) |
+| code | `code.rs`: the usage refusal left pending beside its code | `the_codes_of_answer_b1_are_named_and_none_waits` |
+| code | `code.rs`: `document_too_large` emitted by the core alone | `each_code_names_a_set_of_emitters_and_only_document_too_large_has_two` |
+| code | `code.rs`: `usage_invalid` emitted by the binary twice | `each_code_names_a_set_of_emitters_and_only_document_too_large_has_two` (+1 more) |
+| detail | `detail.rs`: the step 9 added to the steps of a publication | `a_publication_step_is_one_of_the_steps_of_the_record_and_no_other` |
+| vocab | `vocab.rs`: `profile_rule` left provisional on B2 | `the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails` |
+| vocab | `vocab.rs`: `notice-id-duplicate` spelled `alias-duplicate`, one word twice | `the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails` |
+| vocab | `vocab.rs`: the document kind `bundle` spelled `payload` | `a_document_kind_of_the_vocabulary_reads_and_another_fails` (+1 more) |
+| refusal | `detail.rs`: a word outside `header_required_member` read as `kid` | `a_missing_header_member_is_named_in_its_own_vocabulary` |
+| contracts | `id.rs`: `view_unsupported` dropped from the row of `equipage.resolved/1` | `every_code_belongs_to_a_contract` |
+| lint-6 | `registries.rs`: `unset` accepted in a vector that is not provisional | `a_detail_or_a_document_of_answer_b2_passes_its_words_alone_and_unset_only_when_provisional` |
+| lint-6 | `registries.rs`: the `document` of a vector no longer judged | `a_detail_or_a_document_of_answer_b2_passes_its_words_alone_and_unset_only_when_provisional` |
+| lint-6 | `registries.rs`: a detail never found among the words of its vocabulary | `a_detail_or_a_document_of_answer_b2_passes_its_words_alone_and_unset_only_when_provisional` (+1 more) |
+| lint-6 | `registries.rs`: the table `pending` no longer compared | `a_pending_refusal_the_crate_does_not_hold_is_red` (+126 more) |
+| lint-6 | `registries.rs`: the emitter set rendered as its first word | `an_emitter_set_that_differs_on_the_published_side_is_red` (+126 more) |
+| lint-6 | `registries.rs`: a finding on a vocabulary that waits no longer names the decision and `unset` | `a_finding_on_a_vocabulary_that_waits_names_the_decision_and_unset` |
+| lint-6 | `errors.json`: `usage_invalid` published as emitted by the core, the crate left as it is | `the_repository_tree_passes` (+126 more) |
+| lint-6 | `evolution.rs`: the unknown major of the view answered by no code, the published registry left as it was | `the_repository_tree_passes` (+126 more) |
+| annex | annex: the row 0006-C12 removed | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | annex: the witness of 0001-C01 rewritten `waiver: lot 2`, the registry left as it was | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | annex: the count of distinct strings written 62 | `the_registry_holds_63_strings_as_the_annex_counts` |
+| annex | `code.rs`: the annex entry 0006-C12 dropped from `state_org_invalid` | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | `code.rs`: the witness of `key_binding_mismatch` written a vector of #61 | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| detail | `detail.rs`: a step number compared modulo 256 | `a_publication_step_is_one_of_the_steps_of_the_record_and_no_other` |
+| refusal | `refusal.rs`: `step` written twice in the detail of `state_io` accepted, its last value kept | `a_detail_of_state_io_off_its_shape_fails` |
+| refusal | `refusal.rs`: a missing `uncertain` read as false | `a_detail_of_state_io_off_its_shape_fails` |
+| refusal | `refusal.rs`: an unknown member of the detail of `state_io` read and dropped | `a_detail_of_state_io_off_its_shape_fails` |
+| refusal | `refusal.rs`: the object `{ step, uncertain }` accepted on any code that carries a detail | `a_detail_of_state_io_off_its_shape_fails` |
+| refusal | `detail.rs`: `uncertain` written under another name | `a_refusal_of_state_io_reads_and_writes_its_detail_as_json` |
+| lint-6 | `registries.rs`: every integer `step` of an expected detail read as step 2 | `an_expected_detail_of_state_io_is_judged_member_by_member` |
+| lint-6 | `registries.rs`: the members of an expected detail of `state_io` counted, not compared | `an_expected_detail_of_state_io_is_judged_member_by_member` |
+| lint-6 | `registries.rs`: the steps 2 and 3 dropped from the published shape of `state_io` | `the_repository_tree_passes` (+126 more) |
+| lint-6 | `registries.rs`: an expected detail of `state_io` no longer judged | `a_detail_or_a_document_of_answer_b2_passes_its_words_alone_and_unset_only_when_provisional` |
+| annex | annex: the row 0006-C13 removed | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | `code.rs`: the annex entry 0006-C13 dropped from `document_too_large` | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | `code.rs`: the ticket #60 dropped from the witness of `document_too_large` | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| detail | `detail.rs`: a publication uncertain from step 7 on | `the_detail_of_state_io_is_a_step_of_the_record_and_a_flag` (+1 more) |
+| refusal | `refusal.rs`: `uncertain` no longer compared with the step when a refusal is read | `a_detail_of_state_io_off_its_shape_fails` |
+| refusal | `refusal.rs`: `detail_fits` true for a publication whatever its `uncertain` | `a_publication_built_by_hand_fits_only_when_uncertain_is_true_at_step_8_alone` |
+| lint-6 | `registries.rs`: the `uncertain` of an expected detail no longer compared with its step | `an_expected_detail_of_state_io_is_judged_member_by_member` |

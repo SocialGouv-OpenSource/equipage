@@ -1,23 +1,93 @@
-//! The detail a refusal carries, read in the vocabulary its code names
-//! ([`crate::code::CodeEntry::detail`]): a word of that vocabulary and of
-//! no other. A code that names no vocabulary carries no detail.
+//! The detail a refusal carries, in the shape its code names
+//! ([`crate::code::CodeEntry::detail`]): a word of the vocabulary the code
+//! names and of no other, or, for `state_io`, the object `{ step,
+//! uncertain }` of record 0006, section 7. A code that names no shape
+//! carries no detail.
 
+use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 
 use crate::vocab::{
-    ConflictReason, EnvelopeRule, HeaderMember, ProfileRule, PublicationStep, SignerTableBound,
-    Vocabulary,
+    ConflictReason, EnvelopeRule, HeaderMember, HeaderRequiredMember, ProfileRule,
+    SignerTableBound, Vocabulary,
 };
 
-/// One detail, tagged with its vocabulary. Serialised as its word.
+/// The shape of the detail a code carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DetailShape {
+    /// One word of the vocabulary.
+    Word(Vocabulary),
+    /// The object `{ step, uncertain }` of `state_io` (record 0006,
+    /// section 7): `step` an integer of [`PUBLICATION_STEPS`], `uncertain`
+    /// a boolean.
+    Publication,
+}
+
+impl DetailShape {
+    /// The name of the shape in a message: its vocabulary's name, or
+    /// `publication` for the object of `state_io`.
+    pub const fn name(self) -> &'static str {
+        match self {
+            DetailShape::Word(vocabulary) => vocabulary.entry().name,
+            DetailShape::Publication => "publication",
+        }
+    }
+}
+
+/// The steps of a publication (record 0006, section 7) whose failure
+/// `state_io` answers, numbered as the record numbers them: the creations
+/// of steps 2 and 3, and steps 6 to 8. The one list of the steps.
+pub const PUBLICATION_STEPS: &[u8] = &[2, 3, 6, 7, 8];
+
+/// The members of the object of [`DetailShape::Publication`], in the order
+/// it is written.
+pub const PUBLICATION_MEMBERS: [&str; 2] = ["step", "uncertain"];
+
+/// A step of [`PUBLICATION_STEPS`]; no other number builds one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PublicationStep(u8);
+
+impl PublicationStep {
+    /// The step of a number, compared with the list: `None` for any other.
+    pub fn new(number: u64) -> Option<Self> {
+        PUBLICATION_STEPS
+            .iter()
+            .copied()
+            .find(|step| u64::from(*step) == number)
+            .map(PublicationStep)
+    }
+
+    /// The number of the step in record 0006, section 7.
+    pub const fn number(self) -> u8 {
+        self.0
+    }
+
+    /// Whether a publication that failed at this step is uncertain: only
+    /// a failed flush of step 8 follows a rename that succeeded (record
+    /// 0006, section 7), so `uncertain` is true at step 8 and false at
+    /// every other step.
+    pub const fn uncertain(self) -> bool {
+        self.0 == 8
+    }
+}
+
+/// One detail, tagged with its shape. A word is serialised as its word; a
+/// publication as `{ "step": <integer>, "uncertain": <boolean> }`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Detail {
     EnvelopeRule(EnvelopeRule),
     HeaderMember(HeaderMember),
+    HeaderRequiredMember(HeaderRequiredMember),
     SignerTableBound(SignerTableBound),
     ProfileRule(ProfileRule),
     ConflictReason(ConflictReason),
-    PublicationStep(PublicationStep),
+    /// The step of a publication that failed, and whether the publication
+    /// is uncertain: true only when the rename of step 7 succeeded and the
+    /// flush of step 8 failed.
+    Publication {
+        step: PublicationStep,
+        uncertain: bool,
+    },
 }
 
 impl Detail {
@@ -27,14 +97,14 @@ impl Detail {
         match vocabulary {
             Vocabulary::EnvelopeRule => EnvelopeRule::parse(word).map(Detail::EnvelopeRule),
             Vocabulary::HeaderMember => HeaderMember::parse(word).map(Detail::HeaderMember),
+            Vocabulary::HeaderRequiredMember => {
+                HeaderRequiredMember::parse(word).map(Detail::HeaderRequiredMember)
+            }
             Vocabulary::SignerTableBound => {
                 SignerTableBound::parse(word).map(Detail::SignerTableBound)
             }
             Vocabulary::ProfileRule => ProfileRule::parse(word).map(Detail::ProfileRule),
             Vocabulary::ConflictReason => ConflictReason::parse(word).map(Detail::ConflictReason),
-            Vocabulary::PublicationStep => {
-                PublicationStep::parse(word).map(Detail::PublicationStep)
-            }
             Vocabulary::RootKind
             | Vocabulary::Effort
             | Vocabulary::Network
@@ -48,33 +118,69 @@ impl Detail {
         }
     }
 
-    /// The vocabulary the detail belongs to.
-    pub const fn vocabulary(self) -> Vocabulary {
+    /// The shape the detail has.
+    pub const fn shape(self) -> DetailShape {
         match self {
-            Detail::EnvelopeRule(_) => Vocabulary::EnvelopeRule,
-            Detail::HeaderMember(_) => Vocabulary::HeaderMember,
-            Detail::SignerTableBound(_) => Vocabulary::SignerTableBound,
-            Detail::ProfileRule(_) => Vocabulary::ProfileRule,
-            Detail::ConflictReason(_) => Vocabulary::ConflictReason,
-            Detail::PublicationStep(_) => Vocabulary::PublicationStep,
+            Detail::EnvelopeRule(_) => DetailShape::Word(Vocabulary::EnvelopeRule),
+            Detail::HeaderMember(_) => DetailShape::Word(Vocabulary::HeaderMember),
+            Detail::HeaderRequiredMember(_) => DetailShape::Word(Vocabulary::HeaderRequiredMember),
+            Detail::SignerTableBound(_) => DetailShape::Word(Vocabulary::SignerTableBound),
+            Detail::ProfileRule(_) => DetailShape::Word(Vocabulary::ProfileRule),
+            Detail::ConflictReason(_) => DetailShape::Word(Vocabulary::ConflictReason),
+            Detail::Publication { .. } => DetailShape::Publication,
         }
     }
 
-    /// The word of the detail.
-    pub const fn as_str(self) -> &'static str {
+    /// The word of a detail that is a word; `None` for a publication.
+    pub const fn word(self) -> Option<&'static str> {
         match self {
-            Detail::EnvelopeRule(value) => value.as_str(),
-            Detail::HeaderMember(value) => value.as_str(),
-            Detail::SignerTableBound(value) => value.as_str(),
-            Detail::ProfileRule(value) => value.as_str(),
-            Detail::ConflictReason(value) => value.as_str(),
-            Detail::PublicationStep(value) => value.as_str(),
+            Detail::EnvelopeRule(value) => Some(value.as_str()),
+            Detail::HeaderMember(value) => Some(value.as_str()),
+            Detail::HeaderRequiredMember(value) => Some(value.as_str()),
+            Detail::SignerTableBound(value) => Some(value.as_str()),
+            Detail::ProfileRule(value) => Some(value.as_str()),
+            Detail::ConflictReason(value) => Some(value.as_str()),
+            Detail::Publication { .. } => None,
         }
     }
 }
 
 impl Serialize for Detail {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.as_str())
+        match (self.word(), self) {
+            (Some(word), _) => serializer.serialize_str(word),
+            (None, Detail::Publication { step, uncertain }) => {
+                let mut state = serializer.serialize_struct("Publication", 2)?;
+                state.serialize_field(PUBLICATION_MEMBERS[0], &step.number())?;
+                state.serialize_field(PUBLICATION_MEMBERS[1], uncertain)?;
+                state.end()
+            }
+            (None, other) => Err(serde::ser::Error::custom(format_args!(
+                "a detail of no word and no object: {other:?}"
+            ))),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_publication_step_is_one_of_the_steps_of_the_record_and_no_other() {
+        let built: alloc::vec::Vec<u8> = (0..=10)
+            .filter_map(PublicationStep::new)
+            .map(PublicationStep::number)
+            .collect();
+        assert_eq!(built, [2, 3, 6, 7, 8]);
+        assert_eq!(PublicationStep::new(256 + 6), None);
+        assert_eq!(
+            Detail::Publication {
+                step: PublicationStep::new(8).expect("step 8"),
+                uncertain: true
+            }
+            .shape(),
+            DetailShape::Publication
+        );
     }
 }

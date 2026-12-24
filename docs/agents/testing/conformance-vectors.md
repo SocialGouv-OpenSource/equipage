@@ -77,8 +77,8 @@ owner per contract").
   lacks the entry ("in the crate and not in the published registry", or
   the reverse) and the member that differs, with the crate's value.
 - **No unconfirmed spelling.** A refusal the records leave unnamed is a
-  `pending` entry waiting for B1, never a code; a vocabulary whose names
-  wait for B2 holds no word, so a `detail` or `document` of it is red
+  `pending` entry waiting for the owner's decision, never a code; a
+  vocabulary whose names wait for a decision holds no word, so a `detail` or `document` of it is red
   unless the vector is provisional and writes `unset`.
 - **A bound in bytes only.** Lint rule 12 measures a `b64u` input decoded,
   an `assemble` input by its `len`, a string by its UTF-8 length; `at`
@@ -86,7 +86,7 @@ owner per contract").
 - **Host tables** `conformance/hosts/<host>/efforts.json` follow
   `format/efforts.schema.json`, which names no effort: lint rule 6 holds
   each effort of the vocabulary to exactly one row.
-- The test `tests/annex.rs` holds the 84 code entries of the
+- The test `tests/annex.rs` holds the 88 code entries of the
   traceability annex to the registry both ways.
 
 ## Traps

@@ -199,6 +199,36 @@ impl<'de> Visitor<'de> for ValueVisitor {
 mod tests {
     use super::*;
 
+    // The refusal of the contract crate through `serde_json`, which only
+    // this module of the crate calls: the detail of `state_io` read and
+    // written as the wire carries it.
+    #[test]
+    fn a_refusal_of_state_io_reads_and_writes_its_detail_as_json() {
+        use equipage_contract::detail::{Detail, PublicationStep};
+        use equipage_contract::refusal::Refusal;
+        let text = r#"{"code":"state_io","document":null,"signer":null,"detail":{"step":8,"uncertain":true}}"#;
+        let refusal: Refusal = serde_json::from_str(text).expect("a refusal");
+        assert_eq!(
+            refusal.detail,
+            Some(Detail::Publication {
+                step: PublicationStep::new(8).expect("step 8"),
+                uncertain: true
+            })
+        );
+        assert_eq!(serde_json::to_string(&refusal).expect("JSON"), text);
+        for detail in [
+            r#"{"step":8.0,"uncertain":true}"#,
+            r#"{"step":-6,"uncertain":true}"#,
+            r#"{"step":"6","uncertain":true}"#,
+            r#"{"step":6,"uncertain":1}"#,
+        ] {
+            let text =
+                format!(r#"{{"code":"state_io","document":null,"signer":null,"detail":{detail}}}"#);
+            let result = serde_json::from_str::<Refusal>(&text);
+            assert!(result.is_err(), "{detail}: {result:?}");
+        }
+    }
+
     fn read(text: &[u8]) -> Result<Json, String> {
         parse_bytes(text, Role::Vector)
     }
