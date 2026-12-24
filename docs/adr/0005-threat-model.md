@@ -1,6 +1,6 @@
 # 0005 — Threat model
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42. Amended on 2026-12-24: the bullet of "Not verified" in the sources on how each host's release is authenticated; Alpaga's consent row in section 3; rule 4 (the Alpaga row of its table, point 2 and a point 4); the risk R2 of section 8; and four rows of the open questions (consent in Alpaga, each host's delivery channel and the tools of Alpaga's summary run, amended; a private address for Alpaga's engine, added), by the owner's decision on #75, from Alpaga's public issues.
 
 This record says who may attack Equipage, what each attacker can do, which
 guard answers, and what no guard answers. MUST and MUST NOT are used as in
@@ -102,8 +102,13 @@ Read on 2026-12-22.
   engine: in flight, absent from the main checkout read.
 - That the pinned iterion binary, `v7.60.0`, behaves as its sources at
   that tag read: only `client.go` was read.
-- How each host's release is authenticated to its user (rule 4).
+- How each host's release is authenticated to its user at the first
+  install, and, for Alpaga, what its update channel gives beyond the
+  signature scheme of its updates, which rule 4 states (rule 4).
 - Access-control defaults of a per-user directory on macOS and Windows.
+
+*Amended on 2026-12-24 by the owner's decision on #75, from Alpaga's public
+issues: the bullet on how each host's release is authenticated.*
 
 ## Options considered
 
@@ -220,13 +225,16 @@ owner's go.
 | Alpaga | The identity of the signed-in account passed to every import, every apply and every admission, never its stated absence; so a changed account is bound again at its first admission | T1: another organisation's bundle |
 | Alpaga | One `Destination` type built by `admit()`, the only argument of the model listing, the preview, the launch and the variable that gives the engine its address; a dedicated HTTP client that follows no redirect | T8. reqwest follows up to 10 redirects by default |
 | Alpaga | The engine's permission to reach a private address set only for a resource the profile attests as private and the user consented to | A profile must not turn the engine's private-network guard off by itself |
-| Alpaga | Consent written by its engine and kept in its own store. Alpaga's threat model already names the adversary of every engine command (`docs/modele-de-menaces.md`, threat A1) and its page defences answer it: the consent command comes under them | The consent record |
+| Alpaga | Consent written by its engine and kept in its own store. Alpaga's threat model already names the adversary of every engine command (`docs/modele-de-menaces.md`, threat A1) and its page defences answer it: the consent command comes under them. Consent to a profile's resource MUST go through the same confirmation outside the page that Alpaga's digest track sets for a change of the service address typed by hand (Alpaga issues 1018 and 1020, Alpaga pull request 1033); Alpaga has not decided it, and R9 stays open | The consent record |
 | Alpaga | Its sensitive-path list and its security pages revised in the pull request that changes what is kept or sent | Host sovereignty |
 | Both | Consent stored by the tool, under the key decision record 0003 fixes (rule 42: the root, what the delegation attests, the resource, the destination, the network position, the notice); never a flag of the binary, never the shared state, never a field of the profile | A process must not be able to consent for a person through Equipage |
 | Both | The applied record kept where a sign-out does not erase it (0006, section 10) | A state that disappeared must stay a conflict |
 
 *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
 page of #42.*
+
+*Amended on 2026-12-24 by the owner's decision on #75, from Alpaga's public
+issues: Alpaga's consent row.*
 
 ### 4. How the pinned root reaches an artefact
 
@@ -238,7 +246,7 @@ carrying it.
 | The sources | A constant in this repository | git | Signed commits, landed by a signed fast-forward, on a repository that requires verified signatures. The signatures are classical OpenPGP: GnuPG does not sign post-quantum (pq-crypto skill, state of 2026-12-15). The object format is SHA-1 |
 | The `equipage` binary | That constant, compiled | A release of this repository | The hybrid signature of the release, checked in the consumer's CI by the pinned version and by OpenSSL 3.5, once its manifest is defined (0002, rules 3.5 and 8.6) |
 | Sepia's payload | The binary, embedded under the store's `libexec` | A Sepia release | Sepia's own payload list and store verification, then Sepia's own release channel |
-| Alpaga, desktop | The core, compiled in from an immutable artefact of this repository | Alpaga's own release and update channel | Alpaga's own means, which belong to Alpaga and are not part of this chain |
+| Alpaga, desktop | The core, compiled in from an immutable artefact of this repository | Alpaga's own release and update channel | Alpaga's own means, which belong to Alpaga and are not part of this chain. Its updates are signed with minisign, whose scheme is Ed25519: classical, with no post-quantum half. How a first install is authenticated is not stated here |
 
 1. **A host's own update channel bounds what the chain gives.** An artefact
    that replaces the application replaces the root inside it, and the hybrid
@@ -247,11 +255,23 @@ carrying it.
 2. What a host's channel is worth, and changing it, belong to that host:
    in Alpaga, automatic update is a path reserved to its core team.
    Equipage writes the dependency and does not work around a channel. No
-   channel is assessed here (rule 3); the gate that waits for each host's
-   maintainers is open (Consequences).
+   channel is assessed here beyond the signature scheme of updates its row
+   states
+   (rule 3); the gate that waits for each host's maintainers is open
+   (Consequences).
 3. The production root arrives by a new version of each artefact, never by a
    document signed under the pilot root. A tool left on the pilot root stops
    at the expiry of its snapshot (0002).
+4. **A root delivered by a classical channel inherits that channel's
+   signature.** A pinned root that reaches an Alpaga install through an
+   update holds, for that install, only while minisign's Ed25519 signature
+   of updates holds: whoever can forge it, and deliver the forged update
+   through that channel, replaces the application, and
+   the root inside it, whatever the hybrid signature of a bundle (point 1,
+   R2).
+
+*Amended on 2026-12-24 by the owner's decision on #75, from Alpaga's public
+issues: the Alpaga row of the table, point 2 and point 4.*
 
 ### 5. Trust-decision inputs are not caller-selectable
 
@@ -365,7 +385,7 @@ points read the system clock and nothing else, has its own witness
 | # | Risk | Bound | Owner |
 | --- | --- | --- | --- |
 | R1 | A process of the user rolls the state back, deletes it, or puts back the state and a tool's applied record together | The two windows of rule 2.3; the compiled floor; a conflict when a tool has applied something newer. Each is read on the device's clock, which the same process may set back (R15) | The owner |
-| R2 | An artefact delivered by a host's own channel replaces the pinned root inside it (rule 4) | None in Equipage: what that channel gives | That host's maintainers; tracked here as a gate |
+| R2 | An artefact delivered by a host's own channel replaces the pinned root inside it (rule 4). In Alpaga, updates are signed with minisign, Ed25519, classical: a forger of that signature, a quantum one included, who delivers the forged update through that channel replaces the root inside the application (rule 4.4) | None in Equipage: what that channel gives | That host's maintainers; tracked here as a gate |
 | R3 | The pilot root is not ceremony-grade | Pilot users only; state kept per root; no cross-signature; a production ceremony before any wider release | The owner |
 | R4 | A stack negotiates a classical group, or L2 instead of L1; server authentication is classical | Measured before real content is sent | The gateway's operator for the server; each host for its client |
 | R5 | A deny on an agent's tool calls is not isolation: where a host does not confine what its agent runs, the agent is T6 | The host's confined build, for unattended use | Sepia's maintainers; the user who chooses the build |
@@ -379,6 +399,9 @@ points read the system clock and nothing else, has its own witness
 | R13 | One key of the `snapshot` role signs the highest snapshot version for an organisation. Where it was imported, no later snapshot is after it: the organisation stops there when that snapshot expires. A re-issued delegation does not recover it, the snapshot's version having no epoch | The role's threshold; until the root changes, or the state and each tool's applied record are removed by hand | The owner (0002, open) |
 | R14 | A process of the same user renames the state directory between two writers: each then locks its own lock file, and the generation published in the directory moved away is lost. Another user cannot do it: a base directory another user can write is refused (0006, section 4) | What is left current is authentic, and a tool that applied the lost generation reports the conflict `behind`; otherwise as R1 | The owner |
 | R15 | Format version 1 has no trusted time source: a device whose clock is set back accepts again a snapshot whose dates the clock reads as current | The compiled floor, and `clock_regressed` where a state is held (0002, rule 6.6) | The owner |
+
+*Amended on 2026-12-24 by the owner's decision on #75, from Alpaga's public
+issues: the row R2.*
 
 ## Consequences
 
@@ -405,8 +428,8 @@ rediscovering it.
 | Question | Answered by |
 | --- | --- |
 | How each build of Sepia confines what its agent runs, with respect to the state directory and to the services of the user's session (rule 3) | Sepia's maintainers, told privately first: an outward act that waits for the owner's go |
-| Whether consent in Alpaga needs a confirmation the page cannot drive | Alpaga's core team |
-| What each host's delivery channel gives against the adversaries of this record (rule 4) | That host's maintainers, told privately first: an outward act that waits for the owner's go |
+| Whether consent in Alpaga needs a confirmation the page cannot drive. Answered by Alpaga's digest track (Alpaga issues 1018 and 1020; 1021 for the tools): a change of the service address takes effect only after a confirmation made outside the page, then a new preview; the mechanism and its test come with Alpaga pull request 1033. That answer covers the address typed by hand only: no decision of Alpaga covers an organisation's profile. Equipage requires the same confirmation for consent to a profile's resource (rule 3, Alpaga's consent row), so that a page can no more consent for a person to a profile's destination than it can change the address typed by hand; Alpaga has not decided it | Alpaga's core team, which has not closed it: the point, its mechanism and R9 are read again when Alpaga pull request 1033, open on 2026-12-24, lands |
+| What each host's delivery channel gives against the adversaries of this record (rule 4): its first install, and, for Alpaga, its updates beyond the signature scheme rule 4 states | That host's maintainers, told privately first: an outward act that waits for the owner's go |
 | The transport inputs of each stack: its certificate store and its proxy settings (rule 6.6) | Each host, at the network gate |
 | Whether a tool reads a bundle at a fixed path without a user's gesture, and where that path is. Such a read would skip nothing of `bind`, consent or the continuity rule of 0006 | The owner, with Alpaga's core team (decision record 0001). Until then every import is a user's gesture, and no source tier exists |
 | Whether builds are reproducible, so that the two signers of the `release` role can each build what they sign (their custody is an open question of decision record 0002) | The owner, with the release tooling |
@@ -416,7 +439,13 @@ rediscovering it.
 | How an organisation proves a domain when the root issues its delegation | The owner, before a second organisation |
 | An append-only publication of signed delegations and profiles | The owner, at the production ceremony |
 | Look-alike and direction-changing characters in a name or a notice shown at consent, raised by decision record 0003: no row of rule 1 covers them | The owner, as an addition to this record |
-| Whether the model in Alpaga's summary run is given any tool. If it is, T5 applies to that run and Alpaga's launch owes its confinement | Alpaga's ticket for the engine |
+| Whether the model in Alpaga's summary run is given any tool. For the digest workflow, answered by Alpaga's digest track (Alpaga issues 1018 and 1020; 1021 for the tools): it runs with `tools: []` and the `claw` backend, one call to the model and no tool. Alpaga's stated course to let users launch their own workflows through iterion (Alpaga issue 1018) reopens the question for those future workflows: how each runs, and its confinement, belong to its own review; T5 applies to a workflow that starts an agent, and Alpaga's launch then owes that agent's confinement | Alpaga's ticket for the engine, for the digest: Alpaga's core team has not closed it, and the point is read again when Alpaga pull request 1192, open on 2026-12-24, lands. Each later workflow launched from Alpaga: open, with its own ticket |
+| Whether Alpaga's engine may reach a private address. The Alpaga row of rule 3 sets that permission, `ITERION_LLM_ENDPOINT_ALLOW_PRIVATE`, only for a resource the profile attests as private and the user consented to; an open pull request on Alpaga's side (Alpaga pull request 1192) writes that the engine's environment never receives it. The difference matters only for a private gateway, and the container confinement Alpaga plans for iterion changes what "private" means as seen from the engine. Until this is answered, rule 3 stands as written | The owner, at the network gate (#16): the gateway's network position, qualified through Alpaga's planned confinement |
+
+*Amended on 2026-12-24 by the owner's decision on #75, from Alpaga's public
+issues: the rows on consent in Alpaga, on each host's delivery channel and on
+the tools of Alpaga's summary run, and the row on a private address, which
+stays open until #16.*
 
 ## Verification
 
