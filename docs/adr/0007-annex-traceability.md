@@ -27,7 +27,7 @@ of record 0007 (section 6) holds the data and the records to each other.
   marks a member that stays `provisional`, and its vectors `blocked`, until
   the owner answers (record 0007, section 6, the state of a contract). The
   decisions are those of "What stays open" in record 0007; A1 to A4, A6, A7,
-  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, and B1 and B2 on #78. A bare R1 to R8 names a decision of group R of
+  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, and R3 and R6 on #85. A bare R1 to R8 names a decision of group R of
   record 0007; a residual risk of record 0005 is written "risk R*n*".
 - "No lot 1 oracle" in a note: the vector is entered with `seen_red: null`;
   its mutation is a mutation of the core, owed by lot 2.
@@ -154,7 +154,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0002-D01 | Notation; 1.12; 3.1; 5.3 | Digest: SHA-384, 96 lowercase hexadecimal digits | #49 | Scalar definition with its accept and reject table (`pattern` rows), judged by lint rule 3 (#45) |
 | 0002-D02 | Notation | Time: 20 characters, UTC, a date that exists | #49 | Shape by `pattern`; "a date that exists" is a `calendar` row with no lot 1 oracle |
 | 0002-D03 | Notation; 0003 rule 10 | Integer: 1 to 2^53 - 1 | #49 | Range as `value` rows; spelling (an exponent, a fraction) as `lexeme` rows: byte twins in #57, no lot 1 oracle |
-| 0002-D04 | Notation; 1.3 | BASE64URL without padding | #49, #56 | Grammar in #49; the byte cases (unused bits, padding) in #56; strictness for `keys` and the stored `bundle`: R6 |
+| 0002-D04 | Notation; 1.3 | BASE64URL without padding | #49, #56 | Grammar in #49; the byte cases (unused bits, padding) in #56; `keys` and the stored `bundle` as strict as rule 1.3, by R6 |
 | 0002-D05 | 1.1 | Table of the five signed kinds: `typ`, schema, role | #47 | Identifier and `typ` constants |
 | 0002-D06 | 1.2 to 1.5 | Envelope, format version 1 | #49, #54 | Schema with its accept and reject fixtures in #49; the template that assembles it in #54 |
 | 0002-D07 | 1.6 to 1.8 | Protected header: `alg`, `kid`, `typ` | #49 | Schema; the header literal of a recipe is a clear file it validates |
@@ -242,7 +242,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0002-V07 | 2.2 | Table bounds | #56 | A delegation's table through `verify/bundle`; a root's through `verify/table`, class per A6 |
 | 0002-V08 | 1.10; 2.1 | Encodings | #56 | The forms the record refuses before verification are declared `not-judged` |
 | 0002-V09 | 9.1; 9.2; 9.4 | Independent vectors | #55 | "The signer's envelope verifies" waits for the signer, lot 2 |
-| 0002-V10 | 3.2; 3.3 | Exact hosts | #57 | One fixture per case |
+| 0002-V10 | 3.2; 3.3 | Exact hosts | #57 | One fixture per case. The `name` bound of rule 3.2, counted in Unicode scalar values by R3: `verify/bounds/delegation-name-128-supplementary`, an otherwise valid delegation whose `name` holds 128 supplementary-plane characters (512 bytes of UTF-8), accepted; `verify/bounds/delegation-name-129-supplementary`, its twin with 129, refused with `document_invalid` |
 | 0002-V11 | 3.3; 5.2 | Epoch | #57 | With the positive of the row: a first profile under a re-issued delegation |
 | 0002-V12 | 3.9 | One organisation per bundle | #57 | One fixture |
 | 0002-V13 | 4; 4.1 to 4.4 | Identity | #57 | The three answers of `bind`; the witness through Alpaga's binding and its adapter mutation are lot 5 |
@@ -274,7 +274,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0003-D01 | rules 1 to 5 | Document schema `equipage.profile/1` | #49 | Open schema: an unknown member is accepted |
 | 0003-D02 | rules 9 to 11 | Strict reading: bounds and refusal order | #57, #47 | Vectors in #57; the 32 768 bound among the constants |
 | 0003-D03 | rules 12 to 14 | Rules of evolution of the profile | #47, #58 | Evolution table in both forms; one positive and one negative per extension point in #58 |
-| 0003-D04 | rules 15, 16 | Identifier grammars | #49 | Scalar tables; the unit of "characters": R3 |
+| 0003-D04 | rules 15, 16 | Identifier grammars | #49 | Scalar tables; a character is a Unicode scalar value, by R3 (0003 rule 10) |
 | 0003-D05 | rules 17, 18 | Resource slug | #46 | Shape in `derivations.json`; the stated constant, two 63-character identifiers, the zero-byte pair; the cells of `id.slug` are filled by #50 |
 | 0003-D06 | rules 19 to 23 | Type `Endpoint` and its one constructor | #50, #58 | The wire endpoint (three strings) and its schema in #50; vectors in #58. The runtime type and its one constructor are lot 2, in the crate A5 names; `/v1/v1`: R2 |
 | 0003-D07 | rules 24, 25 | Catalogue entry | #49, #50, #58 | Profile schema, view, negatives |
@@ -282,7 +282,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0003-D09 | rule 27; rule 12 | Role, and the three role names of the first slice | #47 | Constants of the first slice, an open list: an unknown role name still validates |
 | 0003-D10 | rules 28 to 30 | Effort conversion table, one file per host | #58, #47 | `hosts/<host>/efforts.json`: host data, not a vector; its schema in #47 |
 | 0003-D11 | rule 31 | Alias | #49, #58 |  |
-| 0003-D12 | rules 32, 33 | Notice | #49, #50 | Bounds witnessed in #58; their unit: R3; the `notice` of a resource in the view: R4 |
+| 0003-D12 | rules 32, 33 | Notice | #49, #50 | Bounds witnessed in #58, counted in Unicode scalar values by R3; the `notice` of a resource in the view: R4 |
 | 0003-D13 | rules 34 to 36, 38 | `equipage.resolved/1` | #50 | An empty `models` is accepted (rules 2 and 9); `core_version` is typed as a string; unknown `auth` kinds in the view: R5 |
 | 0003-D14 | rule 35 | Invariant of the view across releases | #50, #45 | The next major refused in #50; no vector pins the bytes of a view and the runner validates the actual view first (#45); the witness across two releases is 0003-V17 |
 | 0003-D15 | rule 37 | Tool mapping of the view | not lot 1: lots 4 and 5 | Each adapter maps the view itself: `not-data: lots 4 and 5` in the coverage data |
@@ -301,7 +301,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0003-C01 | rule 9 | `document_too_large` | #47 | #57 |  |
 | 0003-C02 | rule 9 | `byte_order_mark` | #47 | #57 |  |
 | 0003-C03 | rule 9 | `encoding_invalid` | #47 | #57 | The record names no example |
-| 0003-C04 | rule 9 | `json_invalid` | #47 | #57 | The record names no example |
+| 0003-C04 | rule 9 | `json_invalid` | #47 | #57 | Its one named case is a lone surrogate escape, by R3 |
 | 0003-C05 | rule 9 | `json_trailing_bytes` | #47 | #57 |  |
 | 0003-C06 | rules 9, 11 | `json_duplicate_name` | #47 | #57 |  |
 | 0003-C07 | rules 9, 12, 40 | `profile_invalid` | #47 | #57, #58 | Rule names as detail: B2 |
@@ -334,7 +334,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 
 | ID | Rule | Row | Disposition | Note |
 |---|---|---|---|---|
-| 0003-V01 | rules 9 to 11; Verification row 1 | Strict reading | #58, #57 | Canonical positive in #58: the bundle of `example-org` (delegation 4, profile 12, snapshot 9) and its view projection. Negatives in #57; `1e3` is a `lexeme` twin with no lot 1 oracle |
+| 0003-V01 | rules 9 to 11; Verification row 1 | Strict reading | #58, #57 | Canonical positive in #58: the bundle of `example-org` (delegation 4, profile 12, snapshot 9) and its view projection. Negatives in #57; `1e3` is a `lexeme` twin with no lot 1 oracle; the row of a lone surrogate escape (`json_invalid`, by R3) is witnessed in #57 with the others |
 | 0003-V02 | rule 12; rule 13; row 2 | Evolution | #58 | The byte-identical stored bundle is 0006-V01 |
 | 0003-V03 | rules 7, 36; row 3 | Opaque content reaches no host | #58 | Marker absent from the view; the hosts' files are lots 4 and 5 |
 | 0003-V04 | rules 8, 33; row 4 | A display string is text | not lot 1: lots 4 and 5 | Real apply in each tool |
@@ -353,7 +353,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0003-V17 | rule 35; row 17 | The view across two releases | not lot 1: after a first release (lot 2 and later) | The runner validates the actual view against its schema, where `core_version` is required, before it compares the projection |
 | 0003-V18 | rule 31; row 18 | Aliases | #58 | Each case is refused by a rule of rule 31; the chain has no guard of its own (O4) |
 | 0003-V19 | rule 40 | Implied: every code of rule 40 in the registry | #47 |  |
-| 0003-V20 | rules 2, 10, 12, 15, 22, 27, 32, 37 | Implied: rules with a code or a bound and no witness | #58 | The label bound, the notice text and language code, a repeated resource `id`, `host_not_listed`; the unit of the bounds: R3 |
+| 0003-V20 | rules 2, 10, 12, 15, 22, 27, 32, 37 | Implied: rules with a code or a bound and no witness | #58 | The label bound, the notice text and language code, a repeated resource `id`, `host_not_listed`; the bounds counted in Unicode scalar values, by R3 |
 
 ## Record 0004 — one key per tool
 
@@ -462,7 +462,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 
 | ID | Rule | Item | Disposition | Note |
 |---|---|---|---|---|
-| 0006-D01 | section 3 | Generation file `generation.json`, format 1 | #49 | Schema only. Strictness of the base64 of `bundle`: R6; the organisation of the stored bundle: R1 |
+| 0006-D01 | section 3 | Generation file `generation.json`, format 1 | #49 | Schema only. The base64 of `bundle` as strict as 0002 rule 1.3, by R6; the organisation of the stored bundle: R1 |
 | 0006-D02 | section 3 point 4; section 10 | `trust` object: the position | #49, #50 |  |
 | 0006-D03 | section 10; section 7 step 9 | Answer member `generation` | #50 |  |
 | 0006-D04 | section 2 points 3, 5, 6 | State directory layout | #60, #45 | Trees as data: the form in #45, the layouts in #60 |
@@ -514,7 +514,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-V07 | section 7 steps 6 to 8; row 7 | What is flushed, in order | not lot 1: lot 2 | A system-call trace |
 | 0006-V08 | sections 3, 9; row 8 | Format refused without change | #60 | "The format row" |
 | 0006-V09 | section 9 points 2, 3; row 9 | Two versions, from the second format on | not lot 1: when a second format is frozen | No fixture can exist today |
-| 0006-V10 | section 3 points 2, 3, 6; row 10 | Strict file | #60 | One fixture per refusal of section 3; the bundle of another organisation: R1 |
+| 0006-V10 | section 3 points 2, 3, 6; row 10 | Strict file | #60 | One fixture per refusal of section 3, a lone surrogate escape (`state_corrupt`, by R3) among them; the bundle of another organisation: R1 |
 | 0006-V11 | section 6 point 4; section 14; row 11 | Stored bytes are authenticated again | #59 | Same group as 0002-V16 |
 | 0006-V12 | section 6 point 4; section 7 step 4; row 12 | An expired generation is read and replaced | #59 | Same group as 0002-V16 |
 | 0006-V13 | sections 3, 7, 10; row 13 | One identity | #59 | Through 0002 rules 5.4 and 5.6: re-signed variants keep their payload digests |

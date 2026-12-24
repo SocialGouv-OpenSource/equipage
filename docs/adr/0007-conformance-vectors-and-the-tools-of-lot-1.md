@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file".
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -1025,6 +1025,28 @@ header member names as 0002 rule 1.6 spells them. The three code counts are
 recomputed in the section "Annex" of this record and in
 [the annex](0007-annex-traceability.md).
 
+**R3 and R6 are answered.** The owner answered them on 2026-12-24, on #85,
+each on its recommended option. R3: a character is a Unicode scalar value,
+that is, a code point other than a surrogate. The bounds given in
+characters, the label (64), the organisation name (128) and the notice text
+(2 000), count them, as JSON Schema `maxLength` does: not bytes of UTF-8,
+not UTF-16 units (0003 rule 10, whose unit 0002 rule 3.2 takes for the
+name). Asked on #85 as part of R3, the owner answered the same day that a
+string or a member name holding an escape that decodes to a surrogate not
+part of a pair is refused with `json_invalid`: a row of 0003 rule 9, which
+0002 rule 1.11 applies to every signed document, and `state_corrupt` for
+the generation file (0006 section 3). R6: the BASE64URL strings of a signer's `keys` (0002 rule 2.1) and
+the `bundle` of the generation file (0006 section 3) are as strict as 0002
+rule 1.3: a padding character, white space, a line break, a character
+outside the alphabet, or a last character whose unused bits are not zero is
+refused, for `keys` with `signer_table_invalid` and `keys-shape`. The witness vectors these points named,
+`resolve/bounds/label-64-code-points-over-64-bytes` (#58) with its schema
+fixture (#49), `verify/encodings/key-unused-bits-set` (#56) and
+`state/strict-file/bundle-unused-bits-set` (#60), follow the answers; the
+profile, delegation, root and generation-file schemas wait on neither. The
+notes of [the annex](0007-annex-traceability.md) that named them state the
+answers.
+
 *These block a freeze or the close of the lot.*
 
 | Point | Question | Who answers | Until then |
@@ -1041,10 +1063,8 @@ answer; the contract named cannot freeze on it.
 | --- | --- | --- | --- | --- |
 | R1 | A generation of `org-b` copied under the directory of `org-a`, with `org` rewritten, passes every check of 0006 section 3: is it read, or `state_corrupt` because the stored delegation names another organisation, or a stated limit? | 0006 section 3 point 2, or section 14 | `state/strict-file/org-rewritten-over-another-bundle` (#60) | The generation file |
 | R2 | An input ending in `/v1/v1` builds an endpoint whose `root` ends in `/v1`, which 0003 rule 19 excludes: refused with `endpoint_invalid`, or accepted as rule 21 computes it? | 0003 rule 21, or rule 19 | `endpoint/canonical/v1-v1` (#58) | `endpoint.canonical` |
-| R3 | In which unit are the bounds given in characters counted (label 64, name 128, notice text 2 000): Unicode code points, bytes of UTF-8, or UTF-16 units? | 0003 rule 10, one sentence | `resolve/bounds/label-64-code-points-over-64-bytes` (#58), and the same value as a schema fixture (#49) | The profile and delegation schemas |
 | R4 | A resource without a notice: is `notice` present and null in the view, as in the consent entry, or absent? | 0003 rule 34, one sentence | `resolve/view/resource-without-notice` (#58), and its fixture (#50) | `equipage.resolved/1` |
 | R5 | A served resource lists an authentication kind the core does not know: does the view carry it by its `kind` alone and in order, or drop it? | 0003 rule 34, one sentence | `resolve/view/auth-kind-unknown-beside-known` (#58) | `equipage.resolved/1` |
-| R6 | Are the base64 strings of `keys` and of the stored `bundle` as strict as 0002 rule 1.3 (unused bits not zero refused)? | 0002 rule 2.1 and 0006 section 3, one sentence each | `verify/encodings/key-unused-bits-set` (#56); `state/strict-file/bundle-unused-bits-set` (#60) | The root, delegation and generation-file schemas |
 | R7 | What does a `state_format` of `1` written `1.0` or `1e0` answer: `state_corrupt`, or format 1? (A `state_format` of `0` is answered by 0006 section 3 point 1.) | 0006 section 3 point 6, one sentence | `state/format/state-format-fraction` and `state/format/state-format-exponent` (#60), two `bytes` twins | The generation file |
 | R8 | The base directory is determined and does not exist: does a publication create it, mode 0700, then judge it, or refuse with `state_dir_unavailable`? | [0006 section 7](0006-shared-state-protocol.md#7-publishing) step 2, and its list of what a refused writer leaves | `state/tree/base-determined-and-absent` (#60) | The state tree vectors |
 
