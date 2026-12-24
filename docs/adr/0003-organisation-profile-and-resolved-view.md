@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort
@@ -237,14 +237,36 @@ owns that bound; no bundle was built to measure it.
    | It is not valid UTF-8 | `encoding_invalid` |
    | It is not a JSON text whose value is an object | `json_invalid` |
    | Anything but JSON white space follows the value | `json_trailing_bytes` |
+   | A string or a member name, at any depth, holds an escape that decodes to a surrogate (U+D800 to U+DFFF) that is not part of a pair | `json_invalid` |
    | An object, at any depth, holds two members whose names are equal once escapes are decoded | `json_duplicate_name` |
    | A member of rule 2 is missing, has the wrong JSON type, or breaks a rule of this record | `profile_invalid`, with the name of the rule broken |
+
+   *Amended on 2026-12-24 by the owner's answer R3, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The row of a lone surrogate is added.
+   [RFC 8259](https://www.rfc-editor.org/rfc/rfc8259.html), section 8.2,
+   admits the escape (its example is `"\uDEAD"`) and leaves its reading
+   unpredictable: "implementations might return different values for the
+   length of a string value".
+   [RFC 7493](https://www.rfc-editor.org/rfc/rfc7493.html), section 2.1,
+   forbids it in I-JSON, escaped or not. A string that holds one has no
+   count in the unit of rule 10. A pair that encodes one scalar value, such
+   as `"\uD800\uDEAD"`, is read as that value. Both texts were read on
+   2026-12-24.
 
 10. A number of a member this record defines is an integer from 1 to
     2^53 - 1, written in decimal digits, without leading zero, fraction or
     exponent: the range of decision record 0002, and the only one. A string of a member this record defines holds no character
     in U+0000 to U+001F or U+007F to U+009F; a notice text alone may hold
     line feeds.
+
+    *Amended on 2026-12-24 by the owner's answer R3, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* A character is a Unicode scalar value, that is, a
+    code point other than a surrogate. A bound this record or decision
+    record 0002 gives in characters (the label, 64; the organisation name,
+    128; the notice text, 2 000) counts them, as JSON Schema `maxLength`
+    does, and counts neither bytes of UTF-8 nor UTF-16 units.
 11. The duplicate-name check is the core's own code: read into a map, the
     JSON library keeps the last value of a repeated name without an error.
     The core parses the very bytes whose signatures it verified, once, and
