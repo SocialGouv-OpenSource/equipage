@@ -1,0 +1,31 @@
+{
+  "derivations_format": 1,
+  "derivations": {
+    "kid": {
+      "rule": "0002#2.3",
+      "parts": [{ "reference": "key-alg" }, { "separator": "00" }, { "reference": "key" }],
+      "hash": "sha384", "encoding": "base64url", "keep": 64, "carried_by": []
+    },
+    "root-fingerprint": {
+      "rule": "0002#3.1",
+      "parts": [{ "reference": "payload" }],
+      "hash": "sha384", "encoding": "hex", "keep": 96, "carried_by": []
+    },
+    "payload-sha384": {
+      "rule": "0002#1.12",
+      "parts": [{ "reference": "payload" }],
+      "hash": "sha384", "encoding": "hex", "keep": 96, "carried_by": []
+    },
+    "bundle-sha384": {
+      "rule": "0006#3",
+      "parts": [{ "reference": "assembled" }],
+      "hash": "sha384", "encoding": "hex", "keep": 96, "carried_by": []
+    },
+    "slug": {
+      "rule": "0003#17",
+      "parts": [{ "reference": "input", "pointer": "/organisation" }, { "separator": "00" }, { "reference": "input", "pointer": "/resource" }],
+      "hash": "sha384", "encoding": "hex", "keep": 20,
+      "carried_by": [{ "operation": "id.slug", "at": "/expect/slug" }]
+    }
+  }
+}

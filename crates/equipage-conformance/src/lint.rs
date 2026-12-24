@@ -1,7 +1,8 @@
 //! The lint of the vector format: rules 1, 2, 3, 9 and 11 (a) of decision
-//! record 0007, section 6, here, and rules 6 and 12 in
-//! [`crate::registries`], which [`check`] runs last. Every other rule of
-//! that table belongs to a later ticket and is not judged here.
+//! record 0007, section 6, here; rules 6 and 12 in [`crate::registries`],
+//! which [`check`] runs last; and the share of rules 4, 5, 7 and 8 that
+//! [`crate::relational`] holds. Every other rule of that table belongs to
+//! a later ticket and is not judged here.
 //!
 //! - **lint-1** Format: `index.json` matches its roots both ways, digest
 //!   and length ([`crate::index`]); every clear file the lint reads is read
@@ -31,6 +32,9 @@
 //!   one `must-run` cell in `bindings.json`. The matrix is judged whatever
 //!   the vectors: every cell holds the cell, the `by` and the `source` that
 //!   [`MATRIX`], the matrix answers C1 and A6 fix, gives it.
+//! - **lint-4, lint-5, lint-7, lint-8** The relational rules, in their
+//!   share of #46: twins, mutation lists, permutation siblings and
+//!   derivations ([`crate::relational`]).
 //! - **lint-11a** A `provisional` vector has its contested member, each
 //!   property of its operation's expect schema whose `x-provisional` names
 //!   the vector's decision, present and `unset`; such a vector is blocked,
@@ -48,6 +52,7 @@ use base64::Engine as _;
 
 use crate::index::{self, Digester, Entry};
 use crate::reader::{self, Role};
+use crate::relational;
 use crate::report::{RULE_CONSISTENCY, RULE_FORMAT, RULE_ORACLE, RULE_PROVISIONAL, Violation};
 use crate::schema::{Context, Failure, Registry, located};
 use crate::value::Json;
@@ -95,6 +100,12 @@ pub struct Summary {
     pub fixtures_class_unchecked: usize,
     /// What lint rules 6 and 12 judged.
     pub registries: crate::registries::Judged,
+    /// Twin pairs compared by lint rule 4.
+    pub twins_compared: usize,
+    /// Entries of the mutation shards read by lint rule 5.
+    pub mutation_entries: usize,
+    /// Derived values assembled, hashed and compared by lint rule 8.
+    pub derived_recomputed: usize,
 }
 
 /// The findings and the summary of one run.
@@ -116,7 +127,7 @@ impl Repo {
 }
 
 /// Shown path of a file of `conformance/`.
-fn shown(relative: &str) -> String {
+pub(crate) fn shown(relative: &str) -> String {
     format!("{CONFORMANCE}/{relative}")
 }
 
@@ -138,7 +149,8 @@ pub fn index_text(
     Ok((index::text(&entries), violations))
 }
 
-/// Runs lint rules 1, 2, 3, 6, 9, 11 (a) and 12 over the repository.
+/// Runs lint rules 1, 2, 3, 6, 9, 11 (a) and 12, and the relational
+/// rules, over the repository.
 pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String> {
     let dir = repo.conformance();
     if !dir.is_dir() {
@@ -215,6 +227,8 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
 
     // The vectors.
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
+    let mut read_vectors = Vec::new();
+    let mut complete = true;
     for file in &found {
         if !file.path.starts_with("vectors/") {
             continue;
@@ -229,9 +243,11 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
             continue;
         }
         let Some(vector) = read(&dir.join(&file.path), &path, Role::Vector, &mut out) else {
+            complete = false;
             continue;
         };
         out.summary.vectors += 1;
+        let before = out.violations.len();
         if let Some(id) = vector.get("id").and_then(Json::as_str)
             && let Some(other) = ids.insert(id.to_string(), path.clone())
         {
@@ -248,8 +264,26 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
             bindings: &bindings,
             builds: builds.as_ref(),
         };
-        judged.vector(&path, &vector, &mut out);
+        let format_clean = judged.vector(&path, &vector, &mut out);
+        let clean = out.violations.len() == before;
+        read_vectors.push(relational::ReadVector {
+            path,
+            vector,
+            format_clean,
+            clean,
+        });
     }
+    relational::check(
+        &relational::Inputs {
+            dir: &dir,
+            in_roots: &in_roots,
+            registry: &registry,
+            complete,
+        },
+        &read_vectors,
+        digester,
+        &mut out,
+    )?;
 
     // The scalar tables.
     for file in &found {
@@ -287,7 +321,7 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
 const INDEX_FILE: &str = index::INDEX;
 
 /// Reads a clear file; a refusal is a finding of lint rule 1.
-fn read(full: &Path, shown: &str, role: Role, out: &mut Outcome) -> Option<Json> {
+pub(crate) fn read(full: &Path, shown: &str, role: Role, out: &mut Outcome) -> Option<Json> {
     match reader::read_file(full, role) {
         Ok(value) => Some(value),
         Err(error) => {
@@ -327,7 +361,7 @@ fn contract_schemas(dir: &Path) -> Result<Vec<PathBuf>, String> {
 
 /// Reads a file of the format and validates it against its schema; a file
 /// that is missing is a finding when `required`.
-fn format_file(
+pub(crate) fn format_file(
     dir: &Path,
     relative: &str,
     schema: &str,
@@ -362,7 +396,7 @@ fn format_file(
 /// `prefix`. A schema that cannot be used is a finding too: nothing it
 /// should judge passes.
 #[allow(clippy::too_many_arguments)]
-fn validate_into(
+pub(crate) fn validate_into(
     registry: &Registry,
     schema: &str,
     instance: &Json,
@@ -479,7 +513,7 @@ pub fn clear_role(relative: &str) -> Option<Role> {
         "vectors" | "scalars" => Role::Vector,
         "format" if relative.starts_with("format/fixtures/") => Role::FormatFixture,
         "format" if relative.ends_with(".schema.json") => Role::Schema,
-        "format" | "build.json" | "reductions.json" => Role::Registry,
+        "format" | "mutations" | "build.json" | "reductions.json" => Role::Registry,
         _ => return None,
     };
     Some(role)
@@ -500,7 +534,8 @@ fn operation_schema(operation: &str, part: &str) -> String {
 }
 
 impl Judged<'_> {
-    fn vector(&self, path: &str, vector: &Json, out: &mut Outcome) {
+    /// Judges one vector; whether it validates against the vector format.
+    fn vector(&self, path: &str, vector: &Json, out: &mut Outcome) -> bool {
         // Lint rule 1: the vector format.
         let format_clean = validate_into(
             self.registry,
@@ -513,7 +548,7 @@ impl Judged<'_> {
             out,
         );
         if !format_clean {
-            return;
+            return false;
         }
         byte_forms(vector, "", path, out);
         let provisional = vector.get("provisional").and_then(Json::as_str);
@@ -582,6 +617,7 @@ impl Judged<'_> {
         if schemas_found {
             provisional_rule(path, vector, &contested.into_inner(), out);
         }
+        true
     }
 
     /// Lint rule 3 over one vector.

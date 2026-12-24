@@ -1,0 +1,1523 @@
+//! The relational rules of the lint: what one vector says about another
+//! vector, a mutation entry or a derived value. Decision record 0007,
+//! section 6, rules 4, 5, 7 and 8, in the share of #46:
+//!
+//! - **lint-4** Twins, clear-file share. A negative names one valid twin
+//!   (a positive or a limit); an order vector names two, each a negative of
+//!   one of its faults, at two different places, whose own twin is valid;
+//!   no other vector names a twin. The change is one operation at one place
+//!   of the vector or of one clear file it names; every other difference is
+//!   a dependent that `follows` declares and the lint recomputes (a derived
+//!   value of rule 8); anything else is a second difference. A change or a
+//!   dependent of the recipe share (a segment, a signer, a recipe, an
+//!   assembled digest or length, a payload re-encoded, a signature made
+//!   again) is red until the recipe schema and the oracle exist (#54).
+//! - **lint-5** Mutations, both directions, any kind: every entry a vector
+//!   cites exists in a shard `mutations/<operation>/<group>.json` and names
+//!   the vector in `reddens`; every vector an entry reddens exists and
+//!   cites it; a negative or order vector cites one entry or more; an entry
+//!   identifier is unique across the shards.
+//! - **lint-7** Order, vector share: `permutation_of` names another vector,
+//!   which names this one back, and both hold the same `expect`.
+//! - **lint-8** Derivations: `format/derivations.json` holds the five shapes
+//!   of section 2, rule 6, member by member as [`SHAPES`] fixes them: the
+//!   rule each cites, its parts and separators in order, its encoding, the
+//!   characters it keeps and the operations that carry it. Each derived value a
+//!   vector declares is assembled from its referenced parts in the shape's
+//!   order with the shape's separators, hashed by the pinned `openssl`,
+//!   encoded, sliced and compared with its literal; a part that is not the
+//!   reference the shape fixes (another file, another place) is red; two
+//!   different part lists that give the same preimage are red, since the
+//!   shape then does not separate its parts; every vector of an operation a
+//!   shape names in `carried_by` declares it.
+//!
+//! Rules 4 and 8 judge only vectors that the other rules left without a
+//! finding, and rules 5 and 7 only vectors that validate against the
+//! vector format: a vector already red would add noise, never a pass. When
+//! a file under `vectors/` cannot be read, an identifier that names no
+//! vector is not reported: the run is red by rule 1 already.
+//!
+//! The threat these rules answer is an honest contributor's mistake: a
+//! twin that differs twice, a mutation list out of step with its vectors, a
+//! slug typed by hand. A deliberate bypass in a public, reviewed pull
+//! request (a shape edited together with every literal it gives) is caught
+//! by review; the pair (`ab`, `c`) and (`a`, `bc`) keeps the separator of
+//! the slug visible to the lint even then.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use base64::Engine as _;
+
+use crate::index::Digester;
+use crate::lint::{self, MATRIX, Outcome};
+use crate::reader::Role;
+use crate::report::Violation;
+use crate::schema::Registry;
+use crate::value::{Json, child, index};
+
+pub const RULE_TWINS: &str = "lint-4";
+pub const RULE_MUTATIONS: &str = "lint-5";
+pub const RULE_ORDER: &str = "lint-7";
+pub const RULE_ASSEMBLY: &str = "lint-8";
+
+pub const DERIVATIONS_FILE: &str = "format/derivations.json";
+pub const DERIVATIONS_SCHEMA: &str = "urn:equipage:conformance:derivations:1";
+pub const MUTATIONS_SCHEMA: &str = "urn:equipage:conformance:mutations:1";
+
+/// One part of a fixed shape: separator bytes in lowercase hexadecimal,
+/// a place of the vector's own input, or a reference to bytes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FixedPart {
+    Separator(&'static str),
+    Input(&'static str),
+    Reference(&'static str),
+}
+
+/// One shape of `derivations.json` as the record fixes it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FixedShape {
+    pub name: &'static str,
+    /// The rule of a record whose formula the shape writes.
+    pub rule: &'static str,
+    pub parts: &'static [FixedPart],
+    /// The hash of the preimage; the lint computes SHA-384 alone.
+    pub hash: &'static str,
+    pub encoding: &'static str,
+    pub keep: usize,
+    /// Each operation whose every vector declares the shape, with the
+    /// place of its literal.
+    pub carried_by: &'static [(&'static str, &'static str)],
+}
+
+/// The five shapes record 0007, section 2, rule 6 asks
+/// `derivations.json` to fix, each as the rule it cites writes it:
+/// `kid = BASE64URL(SHA-384(ASCII(alg) ‖ 0x00 ‖ key bytes))` (0002 rule
+/// 2.3); the root fingerprint, the digest of the root's payload (0002
+/// rule 3.1); a payload digest (0002 rule 1.12); `bundle_sha384` (0006
+/// section 3); the slug, the first 20 hexadecimal characters of SHA-384
+/// over the organisation identifier, one zero byte and the resource
+/// identifier (0003 rule 17). It changes only with an owner's amendment
+/// of the rule a shape cites, in the same change as `derivations.json`,
+/// which the lint compares with it member by member.
+pub const SHAPES: [FixedShape; 5] = [
+    FixedShape {
+        name: "kid",
+        rule: "0002#2.3",
+        parts: &[
+            FixedPart::Reference("key-alg"),
+            FixedPart::Separator("00"),
+            FixedPart::Reference("key"),
+        ],
+        hash: "sha384",
+        encoding: "base64url",
+        keep: 64,
+        carried_by: &[],
+    },
+    FixedShape {
+        name: "root-fingerprint",
+        rule: "0002#3.1",
+        parts: &[FixedPart::Reference("payload")],
+        hash: "sha384",
+        encoding: "hex",
+        keep: 96,
+        carried_by: &[],
+    },
+    FixedShape {
+        name: "payload-sha384",
+        rule: "0002#1.12",
+        parts: &[FixedPart::Reference("payload")],
+        hash: "sha384",
+        encoding: "hex",
+        keep: 96,
+        carried_by: &[],
+    },
+    FixedShape {
+        name: "bundle-sha384",
+        rule: "0006#3",
+        parts: &[FixedPart::Reference("assembled")],
+        hash: "sha384",
+        encoding: "hex",
+        keep: 96,
+        carried_by: &[],
+    },
+    FixedShape {
+        name: "slug",
+        rule: "0003#17",
+        parts: &[
+            FixedPart::Input("/organisation"),
+            FixedPart::Separator("00"),
+            FixedPart::Input("/resource"),
+        ],
+        hash: "sha384",
+        encoding: "hex",
+        keep: 20,
+        carried_by: &[("id.slug", "/expect/slug")],
+    },
+];
+
+/// A list of parts in words, for a finding.
+fn parts_text(parts: &[(&str, String)]) -> String {
+    let words: Vec<String> = parts
+        .iter()
+        .map(|(kind, value)| format!("{kind} {value}"))
+        .collect();
+    format!("[{}]", words.join(", "))
+}
+
+fn fixed_parts(parts: &[FixedPart]) -> Vec<(&'static str, String)> {
+    parts
+        .iter()
+        .map(|part| match part {
+            FixedPart::Separator(hex) => ("separator", hex.to_string()),
+            FixedPart::Input(pointer) => ("input", pointer.to_string()),
+            FixedPart::Reference(name) => ("reference", name.to_string()),
+        })
+        .collect()
+}
+
+fn shape_parts(parts: &[ShapePart]) -> Vec<(&'static str, String)> {
+    parts
+        .iter()
+        .map(|part| match part {
+            ShapePart::Separator(bytes) => (
+                "separator",
+                bytes.iter().map(|byte| format!("{byte:02x}")).collect(),
+            ),
+            ShapePart::Input(pointer) => ("input", pointer.clone()),
+            ShapePart::Reference(name) => ("reference", name.clone()),
+        })
+        .collect()
+}
+
+fn carriers_text(carriers: &[(String, String)]) -> String {
+    let words: Vec<String> = carriers
+        .iter()
+        .map(|(operation, at)| format!("{operation} {at}"))
+        .collect();
+    format!("[{}]", words.join(", "))
+}
+
+/// Compares the shapes of the file with [`SHAPES`]: one finding per member
+/// that differs, per shape missing and per shape the record asks for not.
+fn fixed_shape_rules(path: &str, shapes: &BTreeMap<String, Shape>, out: &mut Outcome) {
+    let mut add = |at: String, detail: String| {
+        out.violations.push(Violation::new(
+            path,
+            RULE_ASSEMBLY,
+            format!("{at}: {detail}"),
+        ))
+    };
+    for fixed in &SHAPES {
+        let name = fixed.name;
+        let Some(shape) = shapes.get(name) else {
+            add(
+                "/derivations".to_string(),
+                format!("the shape `{name}` ({}) is missing", fixed.rule),
+            );
+            continue;
+        };
+        let fixes = format!(
+            "where record 0007, section 2, rule 6 and {} fix",
+            fixed.rule
+        );
+        if shape.rule != fixed.rule {
+            add(
+                format!("/derivations/{name}/rule"),
+                format!("`{}`, {fixes} `{}`", shape.rule, fixed.rule),
+            );
+        }
+        let (found, wanted) = (shape_parts(&shape.parts), fixed_parts(fixed.parts));
+        if found != wanted {
+            add(
+                format!("/derivations/{name}/parts"),
+                format!("{}, {fixes} {}", parts_text(&found), parts_text(&wanted)),
+            );
+        }
+        if shape.hash != fixed.hash {
+            add(
+                format!("/derivations/{name}/hash"),
+                format!("`{}`, {fixes} `{}`", shape.hash, fixed.hash),
+            );
+        }
+        if shape.encoding != fixed.encoding {
+            add(
+                format!("/derivations/{name}/encoding"),
+                format!("`{}`, {fixes} `{}`", shape.encoding, fixed.encoding),
+            );
+        }
+        if shape.keep != fixed.keep {
+            add(
+                format!("/derivations/{name}/keep"),
+                format!("{}, {fixes} {}", shape.keep, fixed.keep),
+            );
+        }
+        let wanted_carriers: Vec<(String, String)> = fixed
+            .carried_by
+            .iter()
+            .map(|(operation, at)| (operation.to_string(), at.to_string()))
+            .collect();
+        if shape.carried_by != wanted_carriers {
+            add(
+                format!("/derivations/{name}/carried_by"),
+                format!(
+                    "{}, {fixes} {}",
+                    carriers_text(&shape.carried_by),
+                    carriers_text(&wanted_carriers)
+                ),
+            );
+        }
+    }
+    for name in shapes.keys() {
+        if !SHAPES.iter().any(|fixed| fixed.name == name) {
+            add(
+                format!("/derivations/{name}"),
+                "no rule of record 0007, section 2, rule 6 asks for this shape".to_string(),
+            );
+        }
+    }
+}
+
+/// The dependents of the recipe share, which #54 recomputes.
+const RECIPE_FOLLOWS: [&str; 2] = ["payload-reencoded", "signatures-remade"];
+
+/// One vector as the lint read it.
+pub struct ReadVector {
+    pub path: String,
+    pub vector: Json,
+    /// It validates against the vector format.
+    pub format_clean: bool,
+    /// No other rule found anything in it.
+    pub clean: bool,
+}
+
+/// What the relational rules read besides the vectors.
+pub struct Inputs<'a> {
+    pub dir: &'a Path,
+    pub in_roots: &'a BTreeSet<String>,
+    pub registry: &'a Registry,
+    /// Every file under `vectors/` was read.
+    pub complete: bool,
+}
+
+/// Runs lint rules 4, 5, 7 and 8 (their share of #46). An error of
+/// `openssl` is an error: nothing judged is never a pass.
+pub fn check(
+    inputs: &Inputs<'_>,
+    vectors: &[ReadVector],
+    digester: &mut dyn Digester,
+    out: &mut Outcome,
+) -> Result<(), String> {
+    let mut by_id: BTreeMap<&str, &ReadVector> = BTreeMap::new();
+    for read in vectors {
+        if let Some(id) = read.vector.get("id").and_then(Json::as_str) {
+            by_id.entry(id).or_insert(read);
+        }
+    }
+    let known = Known {
+        by_id: &by_id,
+        complete: inputs.complete,
+    };
+    mutation_rules(inputs, vectors, &known, out);
+    for read in vectors.iter().filter(|read| read.format_clean) {
+        permutation_rule(read, &known, out);
+    }
+    let shapes = derivation_shapes(inputs, out);
+    let mut batch = Batch::default();
+    for read in vectors.iter().filter(|read| read.clean) {
+        if let Some(shapes) = &shapes {
+            derived_values(inputs, read, shapes, &mut batch, out);
+        }
+        twin_rule(inputs, read, &known, shapes.as_ref(), out);
+    }
+    batch.judge(digester, out)
+}
+
+/// The vectors by identifier, and whether every vector file was read.
+struct Known<'a> {
+    by_id: &'a BTreeMap<&'a str, &'a ReadVector>,
+    complete: bool,
+}
+
+impl Known<'_> {
+    /// The vector of `id`; `Err(true)` when none exists and that can be
+    /// said, `Err(false)` when a vector file could not be read.
+    fn find(&self, id: &str) -> Result<&ReadVector, bool> {
+        self.by_id.get(id).copied().ok_or(self.complete)
+    }
+}
+
+fn kind(vector: &Json) -> &str {
+    vector.get("kind").and_then(Json::as_str).unwrap_or("")
+}
+
+fn id(vector: &Json) -> &str {
+    vector.get("id").and_then(Json::as_str).unwrap_or("")
+}
+
+/// The strings of an array member, those that are strings.
+fn strings<'a>(vector: &'a Json, name: &str) -> Vec<&'a str> {
+    vector
+        .get(name)
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(Json::as_str)
+        .collect()
+}
+
+// Lint rule 5.
+
+/// One entry of a mutation shard.
+struct Entry {
+    shard: String,
+    /// The operation of the shard's path, `mutations/<operation>/`.
+    operation: String,
+    at: String,
+    reddens: Vec<String>,
+}
+
+fn mutation_rules(
+    inputs: &Inputs<'_>,
+    vectors: &[ReadVector],
+    known: &Known<'_>,
+    out: &mut Outcome,
+) {
+    let operations: BTreeSet<&str> = MATRIX.iter().map(|(operation, _)| *operation).collect();
+    let mut entries: BTreeMap<String, Entry> = BTreeMap::new();
+    for file in inputs
+        .in_roots
+        .iter()
+        .filter(|file| file.starts_with("mutations/"))
+    {
+        let path = format!("{}/{file}", lint::CONFORMANCE);
+        let shape = file
+            .strip_prefix("mutations/")
+            .and_then(|rest| rest.strip_suffix(".json"))
+            .and_then(|rest| rest.rsplit_once('/'))
+            .filter(|(operation, group)| operations.contains(operation) && is_name(group));
+        let Some((operation, _)) = shape else {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_MUTATIONS,
+                "a file under mutations/ that is not mutations/<operation>/<group>.json, <operation> one of the closed list",
+            ));
+            continue;
+        };
+        let Some(document) = lint::read(&inputs.dir.join(file), &path, Role::Registry, out) else {
+            continue;
+        };
+        if !lint::validate_into(
+            inputs.registry,
+            MUTATIONS_SCHEMA,
+            &document,
+            Default::default(),
+            &path,
+            RULE_MUTATIONS,
+            "",
+            out,
+        ) {
+            continue;
+        }
+        out.summary.mutation_entries += document
+            .get("entries")
+            .and_then(Json::as_array)
+            .map_or(0, <[Json]>::len);
+        for (position, entry) in document
+            .get("entries")
+            .and_then(Json::as_array)
+            .unwrap_or(&[])
+            .iter()
+            .enumerate()
+        {
+            let Some(entry_id) = entry.get("id").and_then(Json::as_str) else {
+                continue;
+            };
+            let at = index("/entries", position);
+            if let Some(first) = entries.get(entry_id) {
+                out.violations.push(Violation::new(
+                    &path,
+                    RULE_MUTATIONS,
+                    format!(
+                        "{at}/id: the entry `{entry_id}` is also an entry of {}: an identifier is unique across the shards",
+                        first.shard
+                    ),
+                ));
+                continue;
+            }
+            entries.insert(
+                entry_id.to_string(),
+                Entry {
+                    shard: path.clone(),
+                    operation: operation.to_string(),
+                    at,
+                    reddens: strings(entry, "reddens")
+                        .into_iter()
+                        .map(str::to_string)
+                        .collect(),
+                },
+            );
+        }
+    }
+    for (entry_id, entry) in &entries {
+        for (position, reddened) in entry.reddens.iter().enumerate() {
+            match known.find(reddened) {
+                Ok(read) => {
+                    let operation = read.vector.get("operation").and_then(Json::as_str);
+                    if operation != Some(entry.operation.as_str()) {
+                        out.violations.push(Violation::new(
+                            &entry.shard,
+                            RULE_MUTATIONS,
+                            format!(
+                                "{}/reddens/{position}: `{reddened}` is a vector of `{}`, and the shard holds the entries of `{}`: an entry lies in the shard of the operation of the vectors it reddens",
+                                entry.at,
+                                operation.unwrap_or("no operation"),
+                                entry.operation
+                            ),
+                        ));
+                    }
+                    if !strings(&read.vector, "mutations").contains(&entry_id.as_str()) {
+                        out.violations.push(Violation::new(
+                            &entry.shard,
+                            RULE_MUTATIONS,
+                            format!(
+                                "{}/reddens/{position}: the entry `{entry_id}` reddens `{reddened}`, which does not cite it in its mutations",
+                                entry.at
+                            ),
+                        ));
+                    }
+                }
+                Err(true) => out.violations.push(Violation::new(
+                    &entry.shard,
+                    RULE_MUTATIONS,
+                    format!("{}/reddens/{position}: `{reddened}` is no vector", entry.at),
+                )),
+                Err(false) => {}
+            }
+        }
+    }
+    for read in vectors {
+        let vector = &read.vector;
+        let cited = strings(vector, "mutations");
+        if matches!(kind(vector), "negative" | "order") && cited.is_empty() {
+            out.violations.push(Violation::new(
+                &read.path,
+                RULE_MUTATIONS,
+                format!(
+                    "a {} vector cites one entry of a mutation list or more",
+                    kind(vector)
+                ),
+            ));
+        }
+        for (position, entry_id) in cited.iter().enumerate() {
+            match entries.get(*entry_id) {
+                None => out.violations.push(Violation::new(
+                    &read.path,
+                    RULE_MUTATIONS,
+                    format!("/mutations/{position}: `{entry_id}` is no entry of a shard under mutations/"),
+                )),
+                Some(entry) if !entry.reddens.iter().any(|name| name == id(vector)) => {
+                    out.violations.push(Violation::new(
+                        &read.path,
+                        RULE_MUTATIONS,
+                        format!(
+                            "/mutations/{position}: the vector cites `{entry_id}`, whose entry in {} does not name it in `reddens`",
+                            entry.shard
+                        ),
+                    ))
+                }
+                Some(_) => {}
+            }
+        }
+    }
+}
+
+fn is_name(text: &str) -> bool {
+    let mut bytes = text.bytes();
+    bytes
+        .next()
+        .is_some_and(|first| first.is_ascii_lowercase() || first.is_ascii_digit())
+        && bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-')
+}
+
+// Lint rule 7.
+
+fn permutation_rule(read: &ReadVector, known: &Known<'_>, out: &mut Outcome) {
+    let Some(sibling_id) = read.vector.get("permutation_of").and_then(Json::as_str) else {
+        return;
+    };
+    let mut add = |detail: String| {
+        out.violations
+            .push(Violation::new(&read.path, RULE_ORDER, detail))
+    };
+    if sibling_id == id(&read.vector) {
+        add("/permutation_of: a vector is not its own sibling".to_string());
+        return;
+    }
+    let sibling = match known.find(sibling_id) {
+        Ok(sibling) => sibling,
+        Err(true) => {
+            add(format!("/permutation_of: `{sibling_id}` is no vector"));
+            return;
+        }
+        Err(false) => return,
+    };
+    let back = sibling.vector.get("permutation_of").and_then(Json::as_str);
+    if back != Some(id(&read.vector)) {
+        add(format!(
+            "/permutation_of: `{sibling_id}` does not name this vector back: `permutation_of` is reciprocal"
+        ));
+    }
+    let expect = |vector: &Json| {
+        vector
+            .get("expect")
+            .cloned()
+            .or_else(|| {
+                vector.get("steps").map(|steps| {
+                    Json::Array(
+                        steps
+                            .as_array()
+                            .unwrap_or(&[])
+                            .iter()
+                            .map(|step| step.get("expect").cloned().unwrap_or(Json::Null))
+                            .collect(),
+                    )
+                })
+            })
+            .unwrap_or(Json::Null)
+    };
+    if !expect(&read.vector).same(&expect(&sibling.vector)) {
+        add(format!(
+            "/permutation_of: `{sibling_id}` holds another `expect`: two siblings in the other order hold the same"
+        ));
+    }
+}
+
+// Lint rule 8.
+
+/// One part of a shape.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum ShapePart {
+    Separator(Vec<u8>),
+    Input(String),
+    /// `payload`, `key`, `key-alg` or `assembled`.
+    Reference(String),
+}
+
+#[derive(Debug, Clone)]
+struct Shape {
+    rule: String,
+    parts: Vec<ShapePart>,
+    hash: String,
+    encoding: String,
+    base64url: bool,
+    keep: usize,
+    carried_by: Vec<(String, String)>,
+}
+
+/// The shapes of `derivations.json`, once it is read and judged; `None`
+/// when it cannot be used, which is a finding already.
+fn derivation_shapes(inputs: &Inputs<'_>, out: &mut Outcome) -> Option<BTreeMap<String, Shape>> {
+    let path = format!("{}/{DERIVATIONS_FILE}", lint::CONFORMANCE);
+    let before = out.violations.len();
+    let document = lint::format_file(
+        inputs.dir,
+        DERIVATIONS_FILE,
+        DERIVATIONS_SCHEMA,
+        inputs.registry,
+        out,
+        true,
+    )?;
+    if out.violations.len() != before {
+        return None;
+    }
+    let mut shapes = BTreeMap::new();
+    for (name, shape) in document
+        .get("derivations")
+        .and_then(Json::as_object)
+        .unwrap_or(&[])
+    {
+        let mut parts = Vec::new();
+        for part in shape.get("parts").and_then(Json::as_array).unwrap_or(&[]) {
+            if let Some(hex) = part.get("separator").and_then(Json::as_str) {
+                parts.push(ShapePart::Separator(hex_bytes(hex)));
+            } else if let Some(pointer) = part.get("pointer").and_then(Json::as_str) {
+                parts.push(ShapePart::Input(pointer.to_string()));
+            } else if let Some(reference) = part.get("reference").and_then(Json::as_str) {
+                parts.push(ShapePart::Reference(reference.to_string()));
+            }
+        }
+        let hash = shape
+            .get("hash")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string();
+        let encoding = shape
+            .get("encoding")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string();
+        let base64url = encoding == "base64url";
+        let keep = shape.get("keep").and_then(Json::as_integer).unwrap_or(0) as usize;
+        let at = format!("/derivations/{name}");
+        let mut add = |detail: String| {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                format!("{at}: {detail}"),
+            ))
+        };
+        if parts
+            .iter()
+            .all(|part| matches!(part, ShapePart::Separator(_)))
+        {
+            add("a shape holds one reference or more: separators alone name nothing".to_string());
+        }
+        let full = if base64url { 64 } else { 96 };
+        if keep > full {
+            add(format!("keeps {keep} characters of a digest of {full}"));
+        }
+        let carried_by = shape
+            .get("carried_by")
+            .and_then(Json::as_array)
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|carrier| {
+                Some((
+                    carrier.get("operation")?.as_str()?.to_string(),
+                    carrier.get("at")?.as_str()?.to_string(),
+                ))
+            })
+            .collect();
+        shapes.insert(
+            name.clone(),
+            Shape {
+                rule: shape
+                    .get("rule")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+                parts,
+                hash,
+                encoding,
+                base64url,
+                keep,
+                carried_by,
+            },
+        );
+    }
+    // The shapes stay usable whatever the comparison finds: a vector is
+    // judged by the shape the file holds, and a shape off the record is
+    // red by itself.
+    fixed_shape_rules(&path, &shapes, out);
+    Some(shapes)
+}
+
+/// Lowercase hexadecimal to bytes; the schema holds the alphabet and the
+/// even length.
+fn hex_bytes(hex: &str) -> Vec<u8> {
+    hex.as_bytes()
+        .chunks(2)
+        .filter_map(|pair| u8::from_str_radix(std::str::from_utf8(pair).ok()?, 16).ok())
+        .collect()
+}
+
+/// A derived value waiting for its digest.
+struct Pending {
+    path: String,
+    at: String,
+    derivation: String,
+    rule: String,
+    literal: String,
+    preimage: Vec<u8>,
+    parts: Vec<Vec<u8>>,
+    base64url: bool,
+    keep: usize,
+}
+
+/// Every derived value of the run, hashed by one `dgst` call.
+#[derive(Default)]
+struct Batch {
+    pending: Vec<Pending>,
+}
+
+impl Batch {
+    fn judge(self, digester: &mut dyn Digester, out: &mut Outcome) -> Result<(), String> {
+        if self.pending.is_empty() {
+            return Ok(());
+        }
+        let preimages: Vec<Vec<u8>> = self
+            .pending
+            .iter()
+            .map(|pending| pending.preimage.clone())
+            .collect();
+        let digests = digester.sha384_of(&preimages)?;
+        if digests.len() != self.pending.len() {
+            return Err(format!(
+                "openssl gave {} digest(s) for {} preimage(s)",
+                digests.len(),
+                self.pending.len()
+            ));
+        }
+        // Keyed by derivation and preimage: a value of another shape over
+        // the same bytes never stands in for the first of a shape.
+        let mut seen: BTreeMap<(&str, &[u8]), &Pending> = BTreeMap::new();
+        for (pending, digest) in self.pending.iter().zip(&digests) {
+            out.summary.derived_recomputed += 1;
+            let encoded = if pending.base64url {
+                base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(hex_bytes(digest))
+            } else {
+                digest.clone()
+            };
+            let expected: String = encoded.chars().take(pending.keep).collect();
+            if pending.literal != expected {
+                out.violations.push(Violation::new(
+                    &pending.path,
+                    RULE_ASSEMBLY,
+                    format!(
+                        "{}: the literal `{}` is not `{expected}`, the `{}` of its parts ({})",
+                        pending.at, pending.literal, pending.derivation, pending.rule
+                    ),
+                ));
+            }
+            let key = (pending.derivation.as_str(), pending.preimage.as_slice());
+            match seen.get(&key) {
+                Some(first) if first.parts != pending.parts => {
+                    out.violations.push(Violation::new(
+                        &pending.path,
+                        RULE_ASSEMBLY,
+                        format!(
+                            "{}: its parts give the preimage the other parts of {} {} give: the shape of `{}` does not separate its parts",
+                            pending.at, first.path, first.at, pending.derivation
+                        ),
+                    ));
+                }
+                Some(_) => {}
+                None => {
+                    seen.insert(key, pending);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Lint rule 8 over the derived values of one vector.
+fn derived_values(
+    inputs: &Inputs<'_>,
+    read: &ReadVector,
+    shapes: &BTreeMap<String, Shape>,
+    batch: &mut Batch,
+    out: &mut Outcome,
+) {
+    let vector = &read.vector;
+    let declared = vector
+        .get("derived")
+        .and_then(Json::as_array)
+        .unwrap_or(&[]);
+    let operation = vector.get("operation").and_then(Json::as_str).unwrap_or("");
+    for (name, shape) in shapes {
+        for (carrier, at) in &shape.carried_by {
+            let carried = declared.iter().any(|value| {
+                value.get("derivation").and_then(Json::as_str) == Some(name)
+                    && value.get("file").is_none()
+                    && value.get("at").and_then(Json::as_str) == Some(at)
+            });
+            if carrier == operation && !carried {
+                out.violations.push(Violation::new(
+                    &read.path,
+                    RULE_ASSEMBLY,
+                    format!("a vector of `{operation}` declares the derivation `{name}` of its literal at `{at}`"),
+                ));
+            }
+        }
+    }
+    let mut findings: Vec<String> = Vec::new();
+    for (position, value) in declared.iter().enumerate() {
+        let place = index("/derived", position);
+        let mut add = |detail: String| findings.push(format!("{place}: {detail}"));
+        let derivation = value.get("derivation").and_then(Json::as_str).unwrap_or("");
+        let Some(shape) = shapes.get(derivation) else {
+            add(format!("`{derivation}` is no shape of {DERIVATIONS_FILE}"));
+            continue;
+        };
+        let at = value.get("at").and_then(Json::as_str).unwrap_or("");
+        let literal = match value.get("file").and_then(Json::as_str) {
+            None => vector.pointer(at).cloned(),
+            Some(file) => match payload_file(inputs, file) {
+                Some(full) => lint::read(&full, &lint::shown(file), Role::Payload, out)
+                    .and_then(|document| document.pointer(at).cloned()),
+                None => {
+                    add(format!(
+                        "/file: `{file}` is no file under payloads/ the index holds"
+                    ));
+                    continue;
+                }
+            },
+        };
+        let Some(literal) = literal.as_ref().and_then(Json::as_str).map(str::to_string) else {
+            add(format!("/at: `{at}` holds no string"));
+            continue;
+        };
+        let references: Vec<&ShapePart> = shape
+            .parts
+            .iter()
+            .filter(|part| !matches!(part, ShapePart::Separator(_)))
+            .collect();
+        let given = value.get("parts").and_then(Json::as_array).unwrap_or(&[]);
+        if given.len() != references.len() {
+            add(format!(
+                "/parts: {} part(s), where the shape of `{derivation}` takes {}",
+                given.len(),
+                references.len()
+            ));
+            continue;
+        }
+        let mut bytes_of = Vec::new();
+        let mut complete = true;
+        for (number, (reference, part)) in references.iter().zip(given).enumerate() {
+            let part_at = format!("/parts/{number}");
+            let resolved = match reference {
+                ShapePart::Input(pointer) => {
+                    match (part.get("input").and_then(Json::as_str), part.get("file")) {
+                        (_, Some(_)) => Err(format!(
+                            "{part_at}: the part points at another file: the shape of `{derivation}` takes `{pointer}` of the vector's own input"
+                        )),
+                        (Some(given), None) if given != pointer => Err(format!(
+                            "{part_at}: `{given}` of the input, where the shape of `{derivation}` takes `{pointer}`: a swapped or wrong part"
+                        )),
+                        (Some(_), None) => vector
+                            .get("input")
+                            .and_then(|input| input.pointer(pointer))
+                            .and_then(Json::as_str)
+                            .map(|text| text.as_bytes().to_vec())
+                            .ok_or_else(|| {
+                                format!("{part_at}: the input holds no string at `{pointer}`")
+                            }),
+                        (None, None) => Err(format!("{part_at}: the part names no place")),
+                    }
+                }
+                ShapePart::Reference(kind) if kind == "payload" => {
+                    match part.get("file").and_then(Json::as_str) {
+                        Some(file) => match payload_file(inputs, file) {
+                            Some(_) if !judged_clear(vector, file) => Err(format!(
+                                "{part_at}: the payload `{file}` is no clear file the vector names in `clear` without `fails_at`: a part is hashed once the reader and its schema have judged it"
+                            )),
+                            Some(full) => std::fs::read(&full).map_err(|error| {
+                                format!("{part_at}: cannot read `{file}`: {error}")
+                            }),
+                            None => Err(format!(
+                                "{part_at}: the part points at another file, `{file}`: the shape of `{derivation}` takes a file under payloads/ the index holds"
+                            )),
+                        },
+                        None => Err(format!(
+                            "{part_at}: the part points at the vector's input, where the shape of `{derivation}` takes a file under payloads/"
+                        )),
+                    }
+                }
+                ShapePart::Reference(kind) => Err(format!(
+                    "{part_at}: the reference `{kind}` of `{derivation}` is {}, which no tree holds yet: no vector carries this derivation before it",
+                    if kind == "assembled" {
+                        "the bytes a recipe assembles (#54)"
+                    } else {
+                        "of a manifest entry (#53)"
+                    }
+                )),
+                ShapePart::Separator(_) => unreachable!("separators are filtered out"),
+            };
+            match resolved {
+                Ok(bytes) => bytes_of.push(bytes),
+                Err(detail) => {
+                    complete = false;
+                    add(detail);
+                }
+            }
+        }
+        if !complete {
+            continue;
+        }
+        let mut preimage = Vec::new();
+        let mut parts = bytes_of.iter();
+        for part in &shape.parts {
+            match part {
+                ShapePart::Separator(bytes) => preimage.extend_from_slice(bytes),
+                _ => preimage.extend_from_slice(parts.next().expect("one part per reference")),
+            }
+        }
+        batch.pending.push(Pending {
+            path: read.path.clone(),
+            at: match value.get("file").and_then(Json::as_str) {
+                Some(file) => format!("{place} ({file} {at})"),
+                None => at.to_string(),
+            },
+            derivation: derivation.to_string(),
+            rule: shape.rule.clone(),
+            literal,
+            preimage,
+            parts: bytes_of,
+            base64url: shape.base64url,
+            keep: shape.keep,
+        });
+    }
+    for detail in findings {
+        out.violations
+            .push(Violation::new(&read.path, RULE_ASSEMBLY, detail));
+    }
+}
+
+/// Whether `file` is a clear file lint rule 3 judged valid for `vector`:
+/// named in `clear` without `fails_at`, by a vector off the `bytes` layer,
+/// which rule 3 exempts. Rule 8 runs on vectors no other rule found
+/// anything in, so the reader read it and its schema accepted it.
+fn judged_clear(vector: &Json, file: &str) -> bool {
+    vector.get("layer").and_then(Json::as_str) != Some("bytes")
+        && vector
+            .get("clear")
+            .and_then(Json::as_array)
+            .unwrap_or(&[])
+            .iter()
+            .any(|entry| {
+                entry.get("file").and_then(Json::as_str) == Some(file)
+                    && entry.get("fails_at").is_none()
+            })
+}
+
+/// The full path of a file under `payloads/` the index holds.
+fn payload_file(inputs: &Inputs<'_>, file: &str) -> Option<std::path::PathBuf> {
+    (file.starts_with("payloads/") && inputs.in_roots.contains(file)).then(|| inputs.dir.join(file))
+}
+
+// Lint rule 4.
+
+/// Where two values differ: present in both, in the vector alone, in its
+/// twin alone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Both,
+    Vector,
+    Twin,
+}
+
+/// The places where `vector` and `twin` differ, members and items followed
+/// down; arrays of two lengths differ as a whole.
+fn diff(vector: Option<&Json>, twin: Option<&Json>, at: &str, out: &mut Vec<(String, Side)>) {
+    match (vector, twin) {
+        (None, None) => {}
+        (Some(_), None) => out.push((at.to_string(), Side::Vector)),
+        (None, Some(_)) => out.push((at.to_string(), Side::Twin)),
+        (Some(Json::Object(left)), Some(Json::Object(right))) => {
+            let mut names: Vec<&str> = left.iter().map(|(key, _)| key.as_str()).collect();
+            names.extend(
+                right
+                    .iter()
+                    .map(|(key, _)| key.as_str())
+                    .filter(|key| !left.iter().any(|(name, _)| name == key)),
+            );
+            for name in names {
+                diff(
+                    member(left, name),
+                    member(right, name),
+                    &child(at, name),
+                    out,
+                );
+            }
+        }
+        (Some(Json::Array(left)), Some(Json::Array(right))) if left.len() == right.len() => {
+            for (position, (l, r)) in left.iter().zip(right).enumerate() {
+                diff(Some(l), Some(r), &index(at, position), out);
+            }
+        }
+        (Some(left), Some(right)) => {
+            if !left.same(right) {
+                out.push((at.to_string(), Side::Both));
+            }
+        }
+    }
+}
+
+/// The member `name` of an object's members.
+fn member<'a>(members: &'a [(String, Json)], name: &str) -> Option<&'a Json> {
+    members
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value)
+}
+
+/// What a twin is compared on: the members of a vector that a runner
+/// hands the operation, the expectations apart.
+fn subject(vector: &Json) -> Json {
+    let mut members = Vec::new();
+    for name in [
+        "operation",
+        "build",
+        "requires",
+        "tree",
+        "environment",
+        "input",
+    ] {
+        if let Some(value) = vector.get(name) {
+            members.push((name.to_string(), value.clone()));
+        }
+    }
+    if let Some(steps) = vector.get("steps").and_then(Json::as_array) {
+        let steps = steps
+            .iter()
+            .map(|step| {
+                Json::Object(
+                    ["operation", "input"]
+                        .iter()
+                        .filter_map(|name| Some((name.to_string(), step.get(name)?.clone())))
+                        .collect(),
+                )
+            })
+            .collect();
+        members.push(("steps".to_string(), Json::Array(steps)));
+    }
+    Json::Object(members)
+}
+
+/// Whether `place` is `at` or under it.
+fn under(place: &str, at: &str) -> bool {
+    place == at
+        || place
+            .strip_prefix(at)
+            .is_some_and(|rest| rest.starts_with('/'))
+}
+
+fn twin_rule(
+    inputs: &Inputs<'_>,
+    read: &ReadVector,
+    known: &Known<'_>,
+    shapes: Option<&BTreeMap<String, Shape>>,
+    out: &mut Outcome,
+) {
+    let vector = &read.vector;
+    let kind = kind(vector);
+    let twins: Vec<&Json> = match vector.get("twin") {
+        None => Vec::new(),
+        Some(Json::Array(items)) => items.iter().collect(),
+        Some(single) => vec![single],
+    };
+    let array = matches!(vector.get("twin"), Some(Json::Array(_)));
+    let shape_finding = match (kind, vector.get("twin").is_some(), array) {
+        ("negative", false, _) => Some("a negative names one valid twin (`twin`)".to_string()),
+        ("negative", true, true) => Some(
+            "a negative names one valid twin, not two: two twins are an order vector's".to_string(),
+        ),
+        ("order", false, _) | ("order", true, false) => Some(
+            "an order vector names two twins, each a negative of one of its two faults".to_string(),
+        ),
+        ("positive" | "limit", true, _) => Some(format!(
+            "a {kind} vector names no twin: only a negative or an order vector has one"
+        )),
+        _ => None,
+    };
+    if let Some(detail) = shape_finding {
+        out.violations
+            .push(Violation::new(&read.path, RULE_TWINS, detail));
+        return;
+    }
+    let mut places = Vec::new();
+    for (position, twin) in twins.iter().enumerate() {
+        let mut findings = Vec::new();
+        let at = if array {
+            format!("/twin/{position}")
+        } else {
+            "/twin".to_string()
+        };
+        let of = twin.get("of").and_then(Json::as_str).unwrap_or("");
+        let change = twin.get("change");
+        let place = (
+            change
+                .and_then(|change| change.get("file"))
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string(),
+            change
+                .and_then(|change| change.get("at"))
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string(),
+        );
+        if places.contains(&place) {
+            findings.push(format!(
+                "{at}/change: the place of the other twin's change: the two twins of an order vector each take away another fault"
+            ));
+        }
+        places.push(place);
+        let other = if of == id(vector) {
+            findings.push(format!("{at}/of: a vector is not its own twin"));
+            None
+        } else {
+            match known.find(of) {
+                Ok(other) => Some(other),
+                Err(true) => {
+                    findings.push(format!("{at}/of: `{of}` is no vector"));
+                    None
+                }
+                Err(false) => None,
+            }
+        };
+        if let Some(other) = other {
+            let other_kind = self::kind(&other.vector);
+            let mut fit = true;
+            if kind == "negative" && !matches!(other_kind, "positive" | "limit") {
+                findings.push(format!(
+                    "{at}/of: `{of}` is a {other_kind} vector: the twin of a negative is valid, a positive or a limit"
+                ));
+                fit = false;
+            }
+            if kind == "order" {
+                if other_kind != "negative" {
+                    findings.push(format!(
+                        "{at}/of: `{of}` is a {other_kind} vector: each twin of an order vector is a negative of one of its faults, never valid and never holding both"
+                    ));
+                    fit = false;
+                } else {
+                    let valid = other
+                        .vector
+                        .get("twin")
+                        .filter(|twin| !matches!(twin, Json::Array(_)))
+                        .and_then(|twin| twin.get("of"))
+                        .and_then(Json::as_str)
+                        .and_then(|name| known.by_id.get(name))
+                        .is_some_and(|own| matches!(self::kind(&own.vector), "positive" | "limit"));
+                    if !valid {
+                        findings.push(format!(
+                            "{at}/of: `{of}` names no valid twin of its own: each twin of an order vector has one"
+                        ));
+                    }
+                }
+            }
+            // A twin red by another rule is judged once it is not.
+            if fit && other.clean {
+                for detail in compare_twin(inputs, read, other, twin, shapes, out) {
+                    findings.push(format!("{at}: {detail}"));
+                }
+                out.summary.twins_compared += 1;
+            }
+        }
+        for detail in findings {
+            out.violations
+                .push(Violation::new(&read.path, RULE_TWINS, detail));
+        }
+    }
+}
+
+/// The places where a derived value of `vector` sits, each with the file
+/// that holds it (`""` for the vector itself) and its derivation.
+fn derived_places(vector: &Json) -> Vec<(String, String, String)> {
+    vector
+        .get("derived")
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|value| {
+            Some((
+                value
+                    .get("file")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+                value.get("at")?.as_str()?.to_string(),
+                value.get("derivation")?.as_str()?.to_string(),
+            ))
+        })
+        .collect()
+}
+
+/// Reads a clear file the lint judges a twin on.
+fn clear_document(inputs: &Inputs<'_>, file: &str, out: &mut Outcome) -> Option<Json> {
+    lint::read(
+        &inputs.dir.join(file),
+        &lint::shown(file),
+        lint::clear_role(file).unwrap_or(Role::Payload),
+        out,
+    )
+}
+
+/// Compares a vector with one twin: the declared change, its dependents,
+/// every other place equal. Returns the findings.
+fn compare_twin(
+    inputs: &Inputs<'_>,
+    read: &ReadVector,
+    other: &ReadVector,
+    twin: &Json,
+    shapes: Option<&BTreeMap<String, Shape>>,
+    out: &mut Outcome,
+) -> Vec<String> {
+    let mut findings = Vec::new();
+    let vector = &read.vector;
+    let of = id(&other.vector);
+    let change = twin.get("change").cloned().unwrap_or(Json::Null);
+    let op = change.get("op").and_then(Json::as_str).unwrap_or("");
+    let change_at = change.get("at").and_then(Json::as_str).unwrap_or("");
+    let change_file = change.get("file").and_then(Json::as_str);
+    let follows = strings(twin, "follows");
+    if matches!(op, "segment-replaced" | "signer-removed")
+        || change_file.is_some_and(|file| file.starts_with("recipes/"))
+    {
+        findings.push(format!(
+            "the change `{op}`{} is of the recipe share of lint rule 4, judged once the recipe schema and the oracle exist (#54): no vector carries it before",
+            change_file.map(|file| format!(" in `{file}`")).unwrap_or_default()
+        ));
+        return findings;
+    }
+    for follow in follows
+        .iter()
+        .filter(|follow| RECIPE_FOLLOWS.contains(follow))
+    {
+        findings.push(format!(
+            "/follows: `{follow}` is a dependent of the recipe share of lint rule 4, judged once the recipe schema and the oracle exist (#54)"
+        ));
+    }
+    if !change_at.starts_with('/') {
+        findings.push(format!("/change/at: `{change_at}` is no JSON pointer"));
+        return findings;
+    }
+    if change_file.is_none()
+        && !["/input", "/tree", "/environment"]
+            .iter()
+            .any(|root| under(change_at, root))
+        && !is_step_input(change_at)
+    {
+        findings.push(format!(
+            "/change/at: `{change_at}` is no place of the input, the steps' input, the tree or the environment: a change of the vector is one of what a runner hands the operation"
+        ));
+        return findings;
+    }
+    let mine = clear_entries(vector);
+    let theirs = clear_entries(&other.vector);
+    if mine.len() != theirs.len() {
+        findings.push(format!(
+            "`clear` names {} file(s), and `clear` of `{of}` {}: a second difference",
+            mine.len(),
+            theirs.len()
+        ));
+        return findings;
+    }
+    if let Some(file) = change_file
+        && !mine.iter().any(|(name, _)| name == file)
+    {
+        findings.push(format!(
+            "/change/file: `{file}` is no clear file the vector names in `clear`"
+        ));
+        return findings;
+    }
+    // The differences, each with the file it lies in ("" for the vector).
+    let (subject_mine, subject_theirs) = (subject(vector), subject(&other.vector));
+    let mut differences: Vec<(String, String)> = Vec::new();
+    let mut found = Vec::new();
+    diff(Some(&subject_mine), Some(&subject_theirs), "", &mut found);
+    differences.extend(found.into_iter().map(|(place, _)| (String::new(), place)));
+    let mut changed: Option<(Json, Json)> = None;
+    for (position, ((file, schema), (twin_file, twin_schema))) in
+        mine.iter().zip(&theirs).enumerate()
+    {
+        if schema != twin_schema {
+            findings.push(format!(
+                "/clear/{position}: judged by `{schema}`, and by `{twin_schema}` in `{of}`: a second difference"
+            ));
+        }
+        let is_changed = Some(file.as_str()) == change_file;
+        if file == twin_file && !is_changed {
+            continue;
+        }
+        let bytes = std::fs::read(inputs.dir.join(file));
+        let twin_bytes = std::fs::read(inputs.dir.join(twin_file));
+        let same_bytes = match (&bytes, &twin_bytes) {
+            (Ok(bytes), Ok(twin_bytes)) => bytes == twin_bytes,
+            _ => {
+                findings.push(format!(
+                    "/clear/{position}: `{file}` or `{twin_file}` cannot be read"
+                ));
+                continue;
+            }
+        };
+        if same_bytes && !is_changed {
+            continue;
+        }
+        let (Some(document), Some(twin_document)) = (
+            clear_document(inputs, file, out),
+            clear_document(inputs, twin_file, out),
+        ) else {
+            continue;
+        };
+        let mut found = Vec::new();
+        diff(Some(&document), Some(&twin_document), "", &mut found);
+        if found.is_empty() && !same_bytes {
+            findings.push(format!("/clear/{position}: `{file}` and `{twin_file}` of `{of}` hold the same members in other bytes: a second difference"));
+        }
+        differences.extend(found.into_iter().map(|(place, _)| (file.clone(), place)));
+        if is_changed {
+            changed = Some((document, twin_document));
+        }
+    }
+    // The change itself, read on the two sides.
+    let (side_mine, side_theirs) = match (&changed, change_file) {
+        (Some((document, twin_document)), Some(_)) => (document, twin_document),
+        (None, Some(_)) => return findings,
+        _ => (&subject_mine, &subject_theirs),
+    };
+    let (value, twin_value) = (side_mine.pointer(change_at), side_theirs.pointer(change_at));
+    let parent_is_object = |document: &Json| {
+        change_at
+            .rsplit_once('/')
+            .and_then(|(parent, _)| document.pointer(parent))
+            .is_some_and(|parent| matches!(parent, Json::Object(_)))
+    };
+    let real = match op {
+        "member-set" => matches!((value, twin_value), (Some(a), Some(b)) if !a.same(b)),
+        "member-added" => value.is_some() && twin_value.is_none() && parent_is_object(side_theirs),
+        "member-removed" => value.is_none() && twin_value.is_some() && parent_is_object(side_mine),
+        _ => false,
+    };
+    // A member set names the one place that differs: a pointer above two
+    // differing places would let a twin differ twice under one change.
+    let changed_places: Vec<&str> = differences
+        .iter()
+        .filter(|(file, place)| file == change_file.unwrap_or("") && under(place, change_at))
+        .map(|(_, place)| place.as_str())
+        .collect();
+    if real && op == "member-set" && changed_places != [change_at] {
+        findings.push(format!(
+            "/change/at: `{change_at}` covers {} differing places ({}): a twin differs by one field, and the change names that one member",
+            changed_places.len(),
+            changed_places.join(", ")
+        ));
+    }
+    if !real {
+        findings.push(format!(
+            "the declared change `{op}` at `{change_at}`{} is not what tells the vector from `{of}` there",
+            change_file.map(|file| format!(" of `{file}`")).unwrap_or_default()
+        ));
+    }
+    if let Some(declared) = change.get("value") {
+        if op == "member-removed" {
+            findings.push("/change/value: a member removed has no value".to_string());
+        } else if !value.is_some_and(|held| held.same(declared)) {
+            findings.push(format!(
+                "/change/value: the vector holds another value at `{change_at}`"
+            ));
+        }
+    }
+    // Every other difference is a dependent, declared and recomputed.
+    let in_change =
+        |file: &str, place: &str| file == change_file.unwrap_or("") && under(place, change_at);
+    let derived_mine = derived_places(vector);
+    let derived_theirs = derived_places(&other.vector);
+    let mut kinds_seen = BTreeSet::new();
+    for (file, place) in differences
+        .iter()
+        .filter(|(file, place)| !in_change(file, place))
+    {
+        let shown_place = if file.is_empty() {
+            place.clone()
+        } else {
+            format!("`{file}` {place}")
+        };
+        let twin_file = twin_file_of(&mine, &theirs, file);
+        let recomputed = derived_mine
+            .iter()
+            .find(|(f, a, _)| f == file && a == place)
+            .is_some_and(|(_, _, derivation)| {
+                shapes.is_some_and(|shapes| shapes.contains_key(derivation))
+                    && derived_theirs
+                        .iter()
+                        .any(|(f, a, d)| *f == twin_file && a == place && d == derivation)
+            });
+        if recomputed {
+            kinds_seen.insert("digest-recomputed");
+            if !follows.contains(&"digest-recomputed") {
+                findings.push(format!(
+                    "{shown_place}: a derived value the change recomputes, and `follows` does not declare `digest-recomputed`"
+                ));
+            }
+        } else if let Some(kind) = assembled_dependent(vector, file, place) {
+            kinds_seen.insert(kind);
+            if follows.contains(&kind) {
+                findings.push(format!(
+                    "{shown_place}: `{kind}` is declared, and the digest and the length of assembled bytes are recomputed by the recipe share (#54), not here"
+                ));
+            } else {
+                findings.push(format!(
+                    "{shown_place}: a dependent neither recomputable nor declared in `follows`"
+                ));
+            }
+        } else {
+            findings.push(format!(
+                "{shown_place}: a second difference from `{of}`, outside the declared change and its dependents"
+            ));
+        }
+    }
+    for follow in follows {
+        if RECIPE_FOLLOWS.contains(&follow) || kinds_seen.contains(follow) {
+            continue;
+        }
+        findings.push(format!(
+            "/follows: `{follow}` is declared, and no dependent of that kind differs"
+        ));
+    }
+    findings
+}
+
+fn is_step_input(at: &str) -> bool {
+    let Some(rest) = at.strip_prefix("/steps/") else {
+        return false;
+    };
+    let Some((number, tail)) = rest.split_once('/') else {
+        return false;
+    };
+    !number.is_empty()
+        && number.bytes().all(|b| b.is_ascii_digit())
+        && under(&format!("/{tail}"), "/input")
+}
+
+/// The (file, schema) of each entry of `clear`.
+fn clear_entries(vector: &Json) -> Vec<(String, String)> {
+    vector
+        .get("clear")
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .map(|entry| {
+            let text = |name: &str| {
+                entry
+                    .get(name)
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string()
+            };
+            (text("file"), text("schema"))
+        })
+        .collect()
+}
+
+/// The file of the twin at the position of `file` in the vector's
+/// `clear`; `""`, the vector itself, for `""`.
+fn twin_file_of(mine: &[(String, String)], theirs: &[(String, String)], file: &str) -> String {
+    if file.is_empty() {
+        return String::new();
+    }
+    mine.iter()
+        .position(|(name, _)| name == file)
+        .and_then(|position| theirs.get(position))
+        .map(|(name, _)| name.clone())
+        .unwrap_or_default()
+}
+
+/// The kind of dependent a difference of the vector at `place` is when it
+/// is the digest or the length of an assembled byte input.
+fn assembled_dependent(vector: &Json, file: &str, place: &str) -> Option<&'static str> {
+    if !file.is_empty() {
+        return None;
+    }
+    let (parent, last) = place.rsplit_once('/')?;
+    let holder = vector.pointer(parent)?;
+    holder.get("assemble")?;
+    match last {
+        "sha384" => Some("digest-recomputed"),
+        "len" => Some("length-updated"),
+        _ => None,
+    }
+}

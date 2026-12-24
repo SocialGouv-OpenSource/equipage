@@ -1,0 +1,25 @@
+{
+  "$id": "urn:equipage:conformance:operation:id.slug:input",
+  "$comment": "0003#17 The input of id.slug: the organisation identifier and the resource identifier the slug is derived from, whatever carries them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["organisation", "resource"],
+  "properties": {
+    "organisation": {
+      "$comment": "0003#15 The organisation identifier: small letters, digits and dashes, no dash first or last, no dot, 1 to 63 characters.",
+      "$ref": "#/$defs/identifier"
+    },
+    "resource": {
+      "$comment": "0003#15 The resource identifier, of the same grammar.",
+      "$ref": "#/$defs/identifier"
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 63,
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+    }
+  }
+}

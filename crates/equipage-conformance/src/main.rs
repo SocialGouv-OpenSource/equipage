@@ -13,8 +13,9 @@ const USAGE: &str = "\
 usage: equipage-conformance <command>
 
   check    lint the vector format (rules 1, 2, 3, 6, 9, 11 (a) and 12 of
-           record 0007, section 6) over conformance/, the contract schemas
-           and the published registry
+           record 0007, section 6, and the share of #46 of rules 4, 5, 7
+           and 8) over conformance/, the contract schemas and the
+           published registry
   index    write conformance/index.json from the files of the index roots
 
 exit codes: 0 clean, 1 findings (standard output), 2 an error that left
@@ -112,7 +113,7 @@ fn run(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) -> Resul
 /// What the lint judged, in words.
 fn scope(summary: &Summary) -> String {
     format!(
-        "{} indexed file(s), {} schema(s), {} vector(s) of which {} blocked, {} container fixture(s) whose class is unchecked until the recipe schema, {} scalar table(s): {} row(s) judged, {} with no lot 1 oracle; {} registry entries compared both ways, {} host table(s), {} bound(s) measured",
+        "{} indexed file(s), {} schema(s), {} vector(s) of which {} blocked, {} container fixture(s) whose class is unchecked until the recipe schema, {} scalar table(s): {} row(s) judged, {} with no lot 1 oracle; {} registry entries compared both ways, {} host table(s), {} bound(s) measured; {} twin pair(s) compared, {} mutation entr(y/ies), {} derived value(s) recomputed",
         summary.indexed,
         summary.schemas,
         summary.vectors,
@@ -123,6 +124,9 @@ fn scope(summary: &Summary) -> String {
         summary.rows_without_oracle,
         summary.registries.entries_compared,
         summary.registries.host_tables,
-        summary.registries.bounds_measured
+        summary.registries.bounds_measured,
+        summary.twins_compared,
+        summary.mutation_entries,
+        summary.derived_recomputed
     )
 }

@@ -10,7 +10,7 @@ traps. The runner contract and how to add a vector are in
 
 | Piece | Where | Why there |
 |---|---|---|
-| Restricted schema validator, lint rules 1, 2, 3, 6, 9, 11 (a) and 12, the index | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
+| Restricted schema validator, lint rules 1, 2, 3, 6, 9, 11 (a) and 12, the share of #46 of rules 4, 5, 7 and 8, the index | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, the share of #46 in `relational.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
 | Source rule of `conformance:check` (S1 to S3) | `xtask conformance-sources` | A text guard over the tree git lists, as `contract-sources` is |
 | Dependency set of the crate (D1 to D6, D9, D10) | `xtask deps` | One guard for both crates of lot 1; D7 and D8 stay the contract crate's |
 
@@ -42,6 +42,21 @@ index matches its roots.
   applies: `required` at the object, `additionalProperties: false` at the
   member, `oneOf` at the value. A `schema` negative's `fails_at` must be
   that place, and the only one.
+- **The relational rules** (`relational.rs`) judge twins on the members
+  a runner hands the operation and the clear files of `clear`: one change,
+  and every other difference a derived value both twins declare, with
+  `digest-recomputed` in `follows`. A member set names the one place
+  that differs, never an object above two. Mutation shards are
+  `mutations/<operation>/<group>.json`, held both ways. Each derived value
+  is assembled from its referenced parts in the shape of
+  `format/derivations.json`, hashed by `openssl` (each preimage a scratch
+  file, since standard input is closed) and compared; a payload part is
+  a file the vector names in `clear`, judged by the reader and a schema
+  first; two part lists of one preimage of one shape are red, which keeps the zero byte of the slug visible
+  even when a shape and its literals are edited together.
+  `derivations.json` is compared member by member with `SHAPES` in
+  `relational.rs`, as `bindings.json` is with `MATRIX`: an amendment of
+  the rule a shape cites changes both in one change.
 - **Nothing judged is never "ok"**: no `conformance/`, no `openssl`, an
   `openssl` that is not 3.5 or that fails is exit 2. The last line names
   how many files, schemas, vectors, blocked vectors and scalar rows were
@@ -97,6 +112,15 @@ owner per contract").
   `hosts/`, `keys/`, `vectors/`, `scalars/` or `format/`; a file under
   `segments/` or `corpora/` is no clear file, and the lint never opens the
   bytes of an assembled container (record 0007, section 2, rule 9).
+
+- **Rules 4 and 8 skip a vector another rule turned red**, and rules 5
+  and 7 one that fails the vector format: fix the first finding, then
+  read the run again. A vector file that cannot be read silences "no
+  vector" findings until it can.
+- **The recipe share is not here.** A `segment-replaced` or
+  `signer-removed` change, a change in `recipes/`, a differing `sha384`
+  or `len` of an `assemble` input, and a part of `kid` or
+  `bundle-sha384` are red until #53 and #54 bring what judges them.
 
 ## Mutating the crate
 

@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 993 rows, each a mutation seen red, in seven tables.
+It is a list of 1059 rows, each a mutation seen red, in eight tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -126,6 +126,19 @@ It is a list of 993 rows, each a mutation seen red, in seven tables.
   alone: the row that relaxed the conversion `absent` used to share is
   replaced by the three rows of that round, run on the code as it stands.
   The third round adds one row, run on the code as it stands.
+- The eighth holds the 66 rows of the relational rules of the
+  lint (#46): `relational.rs` (lint rules 4, 5, 7 and 8 in their share of
+  #46, with `SHAPES`, the five shapes the record fixes, which
+  `derivations.json` is compared with), its hooks in `lint.rs` and
+  `index.rs`, and the committed `derivations.json`, whose shapes the four
+  vectors of `id.slug` in the miniature are judged by. They ran on the code as it stands, each inside
+  `task -x sandbox:run`, on a copy that keeps the whole workspace, its
+  crates.io packages read from the vendored directory, with the whole
+  test suite of `equipage-conformance`: "+N more" counts within its 173
+  tests, 24 of the library, 3 of `tests/annex.rs` and 146 of
+  `tests/lint.rs`, after the rebase onto the registries of #47; the copy
+  holds `docs` too, which `tests/annex.rs` reads. An unmutated copy passed them all. Each named test failed on an
+  assertion of its own or of `red` and `one`, never on a compile error.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -1356,7 +1369,7 @@ test: write the test, then run the row again.
 | lint-12 | `registries.rs`: a bound on a constant the registry does not hold skipped, no finding | `a_bound_on_a_constant_that_is_no_length_in_bytes_is_red` |
 | lint-6 | `registries.rs`: an operation of a contract outside the closed list accepted | `an_operation_outside_the_list_or_in_no_contract_is_red` |
 | lint-6 | `registries.rs`: an operation of the closed list that no contract names accepted | `an_operation_outside_the_list_or_in_no_contract_is_red` |
-| lint-6, lint-12 | `lint.rs`: rules 6 and 12 no longer run by `check` | `the_miniature_as_built_passes_and_names_what_it_judged` (+19 more) |
+| lint-6, lint-12 | `lint.rs`: rules 6 and 12 no longer run by `check` | `the_miniature_as_built_passes_and_names_what_it_judged` (+20 more) |
 | refusal | `refusal.rs`: a detail accepted, and dropped, on a code that carries none | `a_detail_outside_the_vocabulary_of_its_code_fails` |
 | refusal | `refusal.rs`: no detail accepted on a code that carries one | `a_detail_outside_the_vocabulary_of_its_code_fails` |
 | refusal | `refusal.rs`: a word outside the vocabulary of the code read as a detail | `a_detail_outside_the_vocabulary_of_its_code_fails` |
@@ -1384,3 +1397,74 @@ test: write the test, then run the row again.
 | lint-1 | `efforts.schema.json`: `absent` takes any object | `an_absent_effort_that_sends_a_setting_or_refuses_is_red` (+2 more) |
 | lint-6 | `registries.rs`: `absent` no longer held to `{ "sends": null }` | `an_absent_effort_that_sends_or_refuses_is_red_without_the_schema` |
 | lint-6 | `registries.rs`: a refused row of a host table accepted with any code of the registry, `expired` included (the reviewed defect) | `a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red` |
+
+### The relational rules of the lint, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `relational.rs`: a negative without a twin accepted | `a_negative_without_a_twin_is_red` |
+| lint-4 | `relational.rs`: a positive that names a twin accepted | `a_positive_that_names_a_twin_is_red` |
+| lint-4 | `relational.rs`: a negative with two twins accepted | `a_negative_with_two_twins_is_red` |
+| lint-4 | `relational.rs`: an order vector with one twin accepted | `an_order_vector_with_one_twin_is_red` |
+| lint-4 | `relational.rs`: a difference outside the change and its dependents no longer reported | `a_second_difference_outside_the_declared_dependents_is_red` (+2 more) |
+| lint-4 | `relational.rs`: the members a runner hands the operation no longer compared | `a_second_difference_outside_the_declared_dependents_is_red` (+7 more) |
+| lint-4 | `relational.rs`: the differences inside two clear files no longer kept | `a_second_difference_in_a_clear_file_is_red` (+115 more) |
+| lint-4 | `relational.rs`: a dependent neither recomputable nor declared no longer reported | `a_dependent_neither_recomputable_nor_declared_is_red` |
+| lint-4 | `relational.rs`: an assembled digest declared in follows taken for recomputed | `an_assembled_dependent_declared_is_red_before_the_recipe_share` |
+| lint-4 | `relational.rs`: a recomputed dependent accepted without digest-recomputed in follows | `a_recomputed_dependent_not_declared_is_red` |
+| lint-4 | `relational.rs`: a derived value of the vector alone taken for a recomputed dependent, the twin declaring none | `a_derived_value_its_twin_does_not_declare_is_a_second_difference` |
+| lint-4 | `relational.rs`: a dependent declared that nothing needs accepted | `a_dependent_declared_that_nothing_needs_is_red` |
+| lint-4 | `relational.rs`: a member removed taken for the difference whatever the two sides hold | `a_declared_change_that_is_not_the_difference_is_red` |
+| lint-4 | `relational.rs`: the value a change declares no longer compared with the vector | `a_declared_value_the_vector_does_not_hold_is_red` |
+| lint-4 | `relational.rs`: a changed file the vector does not name accepted | `a_changed_file_the_vector_does_not_name_is_red` |
+| lint-4 | `relational.rs`: `signer-removed` judged by the clear-file share | `a_change_of_the_recipe_share_is_red` |
+| lint-4 | `relational.rs`: a twin that names no vector accepted | `a_twin_that_names_no_vector_is_red` |
+| lint-4 | `relational.rs`: the twin of a negative no longer required valid | `the_twin_of_a_negative_that_is_not_valid_is_red` |
+| lint-4 | `relational.rs`: a valid twin of an order vector accepted | `a_twin_of_an_order_vector_that_is_valid_is_red` |
+| lint-4 | `relational.rs`: a twin of an order vector without a valid twin of its own accepted | `a_twin_of_an_order_vector_without_a_valid_twin_is_red` |
+| lint-4 | `relational.rs`: two twins of an order vector at one place accepted | `two_twins_of_an_order_vector_at_one_place_are_red` |
+| lint-4 | `relational.rs`: a twin red by another rule compared all the same | `a_positive_whose_clear_file_fails_is_red` (+1 more) |
+| lint-4 | `lint.rs`: a vector red by another rule judged by rules 4 and 8 all the same | `an_input_outside_its_operation_schema_is_red` (+9 more) |
+| lint-5 | `relational.rs`: an entry that reddens a vector which does not cite it accepted | `a_mutation_entry_that_names_a_vector_which_does_not_cite_it_is_red` |
+| lint-5 | `relational.rs`: a vector that cites an entry which does not name it accepted | `a_vector_that_cites_an_entry_which_does_not_name_it_is_red` |
+| lint-5 | `relational.rs`: a cited entry that no shard holds accepted | `a_vector_that_cites_no_entry_of_any_shard_is_red` |
+| lint-5 | `relational.rs`: a negative that cites no entry accepted | `a_negative_that_cites_no_entry_is_red` |
+| lint-5 | `relational.rs`: an entry that reddens no vector accepted | `an_entry_that_reddens_no_vector_is_red` |
+| lint-5 | `relational.rs`: one identifier in two shards accepted | `two_entries_of_one_identifier_are_red` |
+| lint-5 | `relational.rs`: a shard outside mutations/<operation>/<group>.json read as a shard of one operation | `a_shard_outside_its_path_is_red` |
+| lint-5 | `lint.rs`: an unreadable vector file no longer noted: an entry that names it reported as naming no vector | `a_name_written_twice_is_red` |
+| lint-7 | `relational.rs`: a sibling that does not name the vector back accepted | `a_permutation_that_is_not_reciprocal_is_red` |
+| lint-7 | `relational.rs`: two siblings of two expects accepted | `siblings_of_two_expects_are_red` |
+| lint-7 | `relational.rs`: a vector that is its own sibling accepted | `a_vector_that_is_its_own_sibling_is_red` |
+| lint-7 | `relational.rs`: a sibling that is no vector accepted | `a_sibling_that_is_no_vector_is_red` |
+| lint-8 | `relational.rs`: the literal no longer compared with the digest of its parts | `a_slug_typed_by_hand_is_red` (+1 more) |
+| lint-8 | `relational.rs`: two part lists of one preimage accepted | `the_separator_removed_with_the_literals_rewritten_still_collides` (+2 more) |
+| lint-8 | `relational.rs`: the separator bytes of the shape left out of the preimage | `the_four_slug_vectors_pass_each_slug_recomputed_by_openssl` (+5 more) |
+| lint-8 | `relational.rs`: one character more kept than the slice of the shape | `the_four_slug_vectors_pass_each_slug_recomputed_by_openssl` (+7 more) |
+| lint-8 | `relational.rs`: a part that points at another file read as the input the shape names | `a_part_that_points_at_another_file_is_red` |
+| lint-8 | `relational.rs`: a part at another place of the input read at the place the shape names | `swapped_parts_are_red` |
+| lint-8 | `relational.rs`: any indexed file taken for a payload | `a_part_that_points_at_another_file_than_a_payload_is_red` |
+| lint-8 | `relational.rs`: a vector of id.slug that declares no slug accepted | `a_slug_vector_without_its_derivation_is_red` |
+| lint-8 | `relational.rs`: a derivation of no shape skipped | `a_derivation_of_no_shape_is_red` |
+| lint-8 | `relational.rs`: a count of parts off the shape accepted | `a_count_of_parts_off_the_shape_is_red` |
+| lint-8 | `relational.rs`: a literal place that holds no string skipped | `a_literal_that_is_no_string_is_red` |
+| lint-8 | `relational.rs`: a reference no tree holds read as no bytes | `a_reference_no_tree_holds_yet_is_red` |
+| lint-8 | `relational.rs`: a shape of the record missing from derivations.json accepted | `a_shape_missing_from_derivations_is_red` |
+| lint-8 | `relational.rs`: the rule a shape cites no longer compared with the fixed shape | `a_shape_that_cites_another_rule_is_red` |
+| lint-8 | `relational.rs`: the parts of a shape compared as a set, their order ignored | `a_part_reordered_in_a_shape_is_red` |
+| lint-8 | `relational.rs`: the bytes of a separator of the file no longer read into the comparison | `a_separator_changed_in_a_shape_is_red` |
+| lint-8 | `relational.rs`: the encoding of a shape no longer compared with the fixed shape | `an_encoding_changed_in_a_shape_is_red` |
+| lint-8 | `relational.rs`: the characters a shape keeps no longer compared with the fixed shape | `a_keep_changed_in_a_shape_is_red` |
+| lint-8 | `relational.rs`: the operations that carry a shape no longer compared with the fixed shape | `a_carrier_dropped_from_a_shape_is_red` |
+| lint-8 | `relational.rs`: a shape the record does not fix accepted | `a_shape_the_record_does_not_ask_for_is_red` |
+| lint-8 | `relational.rs`: the fixed slug keeps 24 characters, the committed file 20 | `the_miniature_as_built_passes_and_names_what_it_judged` (+124 more) |
+| lint-1 | `relational.rs`: derivations.json no longer required | `a_missing_derivations_file_is_red` |
+| lint-8 | `index.rs`: the preimages written in the reverse order of their names | `the_four_slug_vectors_pass_each_slug_recomputed_by_openssl` (+9 more) |
+| lint-8 | `derivations.json`: the zero byte removed from the shape of the slug | `the_four_slug_vectors_pass_each_slug_recomputed_by_openssl` (+127 more) |
+| lint-8 | `derivations.json`: 24 characters kept from the slug, not 20 | `the_four_slug_vectors_pass_each_slug_recomputed_by_openssl` (+126 more) |
+| lint-4 | `relational.rs`: a member set above two differing places taken for one change | `a_member_set_above_two_changed_members_is_red` |
+| lint-4 | `relational.rs`: a member set refused whatever place it names | `a_member_set_at_the_one_changed_member_passes` (+115 more) |
+| lint-8 | `relational.rs`: the hash of a shape no longer compared with the fixed shape | `a_hash_changed_in_a_shape_and_its_schema_is_red` |
+| lint-8 | `relational.rs`: a payload hashed without the vector naming it in `clear` | `a_payload_part_the_vector_does_not_name_in_clear_is_red` |
+| lint-8 | `relational.rs`: collisions keyed by preimage alone, whatever the shape | `a_value_of_another_shape_over_the_same_bytes_does_not_mask_a_collision` |
+| lint-5 | `relational.rs`: an entry in the shard of another operation than its vectors accepted | `an_entry_in_the_shard_of_another_operation_is_red` |

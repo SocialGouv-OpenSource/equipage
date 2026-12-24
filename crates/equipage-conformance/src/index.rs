@@ -222,9 +222,13 @@ fn collect(
     Ok(())
 }
 
-/// The seam to `openssl dgst`: the SHA-384 of each file, in order.
+/// The seam to `openssl dgst`: the SHA-384 of each file, in order, and of
+/// each assembled preimage, in order.
 pub trait Digester {
     fn sha384(&mut self, dir: &Path, paths: &[String]) -> Result<Vec<String>, String>;
+    /// The SHA-384 of each preimage of lint rule 8, in lowercase
+    /// hexadecimal: the bytes a derivation assembles from its parts.
+    fn sha384_of(&mut self, preimages: &[Vec<u8>]) -> Result<Vec<String>, String>;
 }
 
 /// The `openssl` the `PATH` names, run as section 4, rule 6 says.
@@ -324,6 +328,33 @@ impl Digester for OpenSsl {
             digests.extend(parse_dgst(&output, batch)?);
         }
         Ok(digests)
+    }
+
+    /// Writes each preimage to a file of its own in the scratch, since
+    /// `openssl` starts with its standard input closed, hashes them with
+    /// the same `dgst` call as files, and removes each by its exact path.
+    fn sha384_of(&mut self, preimages: &[Vec<u8>]) -> Result<Vec<String>, String> {
+        let names: Vec<String> = (0..preimages.len())
+            .map(|position| format!("preimage-{position}"))
+            .collect();
+        let mut written = Vec::new();
+        let mut result = Ok(());
+        for (name, bytes) in names.iter().zip(preimages) {
+            let path = self.scratch.join(name);
+            match fs::write(&path, bytes) {
+                Ok(()) => written.push(path),
+                Err(error) => {
+                    result = Err(format!("cannot write {}: {error}", path.display()));
+                    break;
+                }
+            }
+        }
+        let scratch = self.scratch.clone();
+        let digests = result.and_then(|()| self.sha384(&scratch, &names));
+        for path in written {
+            let _ = fs::remove_file(path);
+        }
+        digests
     }
 }
 

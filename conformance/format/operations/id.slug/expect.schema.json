@@ -1,0 +1,14 @@
+{
+  "$id": "urn:equipage:conformance:operation:id.slug:expect",
+  "$comment": "0003#17 The projection of id.slug: the slug, the first 20 hexadecimal characters, in small letters, of SHA-384 over the organisation identifier, one zero byte and the resource identifier.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["slug"],
+  "properties": {
+    "slug": {
+      "$comment": "0003#17 The slug: 20 lowercase hexadecimal characters.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{20}$"
+    }
+  }
+}

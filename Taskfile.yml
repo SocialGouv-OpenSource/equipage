@@ -100,7 +100,7 @@ tasks:
         cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract
 
   conformance:check:
-    desc: 'Lint the vector format (rules 1, 2, 3, 6, 9, 11 (a) and 12 of record 0007, section 6) over conformance/, the contract schemas and the published registry, digests from openssl; then the source rule of the conformance crate; UNTRACKED=1 includes untracked files in the source rule'
+    desc: 'Lint the vector format (rules 1, 2, 3, 6, 9, 11 (a) and 12 of record 0007, section 6, and the share of #46 of rules 4, 5, 7 and 8) over conformance/, the contract schemas and the published registry, digests from openssl; then the source rule of the conformance crate; UNTRACKED=1 includes untracked files in the source rule'
     cmds:
       - cargo run -q -p equipage-conformance -- check
       - task: guard

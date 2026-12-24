@@ -18,8 +18,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// The format schemas of the repository, which every miniature holds.
-const FORMAT_SCHEMAS: [&str; 6] = [
+const FORMAT_SCHEMAS: [&str; 8] = [
     "vector.schema.json",
+    "derivations.schema.json",
+    "mutations.schema.json",
     "scalar-table.schema.json",
     "bindings.schema.json",
     "reductions.schema.json",
@@ -76,28 +78,43 @@ const CONTRACT_SCHEMA: &str = r#"{
 "#;
 
 const VECTOR_DIR: &str = "conformance/vectors/endpoint.canonical/basic";
+const MUTATION_SHARD: &str = "conformance/mutations/endpoint.canonical/basic.json";
 
 /// A vector of the miniature, with `members` written last.
 fn vector(id: &str, kind: &str, layer: &str, provisional: &str, members: &str) -> String {
     format!(
-        "{{\n  \"vector_format\": 1, \"id\": \"endpoint/basic/{id}\", \"kind\": \"{kind}\",\n  \"operation\": \"endpoint.canonical\", \"layer\": \"{layer}\",\n  \"rules\": [\"0003#19\"], \"coverage\": [], \"provisional\": {provisional}, \"requires\": [],\n  \"build\": \"test-root-1\", \"mutations\": [], \"seen_red\": null,\n  {members}\n}}\n"
+        "{{\n  \"vector_format\": 1, \"id\": \"endpoint/basic/{id}\", \"kind\": \"{kind}\",\n  \"operation\": \"endpoint.canonical\", \"layer\": \"{layer}\",\n  \"rules\": [\"0003#19\"], \"coverage\": [], \"provisional\": {provisional}, \"requires\": [],\n  \"build\": \"test-root-1\", \"seen_red\": null,\n  {members}\n}}\n"
     )
 }
 
-const ACCEPTED: &str = r#""input": { "endpoint": "https://a.example/v1" },
+const ACCEPTED: &str = r#""mutations": [],
+  "input": { "endpoint": "https://a.example/v1" },
   "expect": { "outcome": "accepted", "canonical": "https://a.example/v1" },
   "clear": [{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }]"#;
 
-const BAD_SCHEME: &str = r#""input": { "endpoint": "http://a.example/v1" },
+const BAD_SCHEME: &str = r#""mutations": ["M-mini-dash-accepted"],
+  "input": { "endpoint": "https://a.example/v1" },
   "expect": { "outcome": "refused" },
-  "clear": [{ "file": "payloads/endpoint-bad.json", "schema": "urn:mini:contract:endpoint", "fails_at": "/endpoint" }]"#;
+  "clear": [{ "file": "payloads/endpoint-bad.json", "schema": "urn:mini:contract:endpoint", "fails_at": "/endpoint" }],
+  "twin": { "of": "endpoint/basic/accepted", "change": { "op": "member-set", "file": "payloads/endpoint-bad.json", "at": "/endpoint", "value": "a-b.example" }, "follows": [] }"#;
 
-const SEMANTIC: &str = r#""input": { "endpoint": "https://a.example/v1" },
+const SEMANTIC: &str = r#""mutations": ["M-mini-environment-ignored"],
+  "input": { "endpoint": "https://a.example/v1" },
+  "environment": { "LANG": "unset" },
   "expect": { "outcome": "refused" },
-  "clear": [{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }]"#;
+  "clear": [{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }],
+  "twin": { "of": "endpoint/basic/accepted", "change": { "op": "member-added", "at": "/environment" }, "follows": [] }"#;
 
-const PROVISIONAL: &str = r#""input": { "endpoint": "https://b.example" },
+const PROVISIONAL: &str = r#""mutations": [],
+  "input": { "endpoint": "https://b.example" },
   "expect": { "outcome": "accepted", "canonical": "unset" }"#;
+
+/// The mutation shard of the miniature: one entry per negative.
+const MUTATIONS: &str = r#"{ "mutations_format": 1, "entries": [
+  { "id": "M-mini-dash-accepted", "record_mutation": null, "forbidden": "a dash accepted in a label", "reddens": ["endpoint/basic/bad-scheme"] },
+  { "id": "M-mini-environment-ignored", "record_mutation": null, "forbidden": "the environment ignored", "reddens": ["endpoint/basic/semantic"] }
+] }
+"#;
 
 const PORT_TABLE: &str = r#"{
   "scalar_format": 1, "grammar": "port",
@@ -172,6 +189,12 @@ impl Mini {
                 .expect("a published registry file of the repository");
             mini.write(&format!("{REGISTRY_DIR}/{file}"), &text);
         }
+        mini.write(
+            "conformance/format/derivations.json",
+            &fs::read_to_string(format.join("derivations.json"))
+                .expect("derivations.json of the repository"),
+        );
+        mini.write(MUTATION_SHARD, MUTATIONS);
         mini.write(
             "conformance/format/operations/endpoint.canonical/input.schema.json",
             INPUT_SCHEMA,
@@ -333,7 +356,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     assert_eq!(
         run.stderr,
         "note: conformance/vectors/endpoint.canonical/basic/provisional.json: `endpoint/basic/provisional` is blocked: it waits for B1\n\
-         conformance: ok (19 indexed file(s), 9 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 182 registry entries compared both ways, 0 host table(s), 0 bound(s) measured)\n"
+         conformance: ok (23 indexed file(s), 11 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 182 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed)\n"
     );
 }
 
@@ -517,15 +540,17 @@ fn a_byte_input_that_is_not_canonical_base64url_is_red() {
 
 #[test]
 fn two_vectors_of_one_identifier_are_red() {
+    // The provisional vector, which no twin, sibling or mutation entry
+    // names, takes the identifier of another.
     let mini = Mini::new("same-id");
     mini.edit(
-        &format!("{VECTOR_DIR}/semantic.json"),
-        "endpoint/basic/semantic",
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "endpoint/basic/provisional",
         "endpoint/basic/accepted",
     );
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: the identifier `endpoint/basic/accepted` is also the identifier of conformance/vectors/endpoint.canonical/basic/accepted.json"
+        "conformance/vectors/endpoint.canonical/basic/provisional.json: lint-1: the identifier `endpoint/basic/accepted` is also the identifier of conformance/vectors/endpoint.canonical/basic/accepted.json"
     );
 }
 
@@ -1577,7 +1602,9 @@ const READ_EXPECT: &str = r#"{
 const READ_VECTOR: &str = "conformance/vectors/state/read/basic/conflict.json";
 
 /// A miniature with one refusal vector of `state/read`, whose expectation
-/// holds `code`, `document` and `detail` as given.
+/// holds `code`, `document` and `detail` as given. Its valid twin, which
+/// leaves the environment unset, and its mutation entry keep lint rules 4
+/// and 5 quiet.
 fn with_refusal(name: &str, code: &str, document: &str, detail: &str) -> Mini {
     let mini = Mini::new(name);
     mini.write(
@@ -1591,8 +1618,16 @@ fn with_refusal(name: &str, code: &str, document: &str, detail: &str) -> Mini {
     mini.write(
         READ_VECTOR,
         &format!(
-            "{{\n  \"vector_format\": 1, \"id\": \"state/read/conflict\", \"kind\": \"negative\",\n  \"operation\": \"state/read\", \"layer\": \"state\",\n  \"rules\": [\"0006#13\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"mutations\": [], \"seen_red\": null,\n  \"input\": {{}},\n  \"expect\": {{ \"outcome\": \"refused\", \"code\": {code}, \"document\": {document}, \"signer\": null, \"detail\": {detail} }}\n}}\n"
+            "{{\n  \"vector_format\": 1, \"id\": \"state/read/conflict\", \"kind\": \"negative\",\n  \"operation\": \"state/read\", \"layer\": \"state\",\n  \"rules\": [\"0006#13\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"mutations\": [\"M-mini-read\"], \"seen_red\": null,\n  \"input\": {{}}, \"environment\": {{ \"LANG\": \"unset\" }},\n  \"expect\": {{ \"outcome\": \"refused\", \"code\": {code}, \"document\": {document}, \"signer\": null, \"detail\": {detail} }},\n  \"twin\": {{ \"of\": \"state/read/locked\", \"change\": {{ \"op\": \"member-added\", \"at\": \"/environment\" }}, \"follows\": [] }}\n}}\n"
         ),
+    );
+    mini.write(
+        "conformance/vectors/state/read/basic/locked.json",
+        "{\n  \"vector_format\": 1, \"id\": \"state/read/locked\", \"kind\": \"positive\",\n  \"operation\": \"state/read\", \"layer\": \"state\",\n  \"rules\": [\"0006#13\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"mutations\": [], \"seen_red\": null,\n  \"input\": {},\n  \"expect\": { \"outcome\": \"refused\", \"code\": \"state_locked\", \"document\": null, \"signer\": null, \"detail\": null }\n}\n",
+    );
+    mini.write(
+        "conformance/mutations/state/read/basic.json",
+        "{ \"mutations_format\": 1, \"entries\": [\n  { \"id\": \"M-mini-read\", \"record_mutation\": null, \"forbidden\": \"the environment ignored\", \"reddens\": [\"state/read/conflict\"] }\n] }\n",
     );
     mini
 }
@@ -1744,11 +1779,15 @@ fn with_bound(name: &str, key: &str, bound: &str) -> Mini {
         &format!("\"seen_red\": null, \"bound\": {bound},"),
     );
     if !key.is_empty() {
-        mini.edit(
-            &path,
-            "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
-            &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"),
-        );
+        // The twins of `semantic` and `bad-scheme` hold the same key: the
+        // bound is the one thing judged.
+        for file in [path.as_str(), ACCEPTED_FILE, BAD_FILE] {
+            mini.edit(
+                file,
+                "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+                &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"),
+            );
+        }
     }
     mini
 }
@@ -1775,7 +1814,7 @@ fn a_boundary_vector_at_the_length_its_constant_and_offset_give_passes() {
         let run = with_bound(name, key, bound).check();
         assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
         assert!(
-            run.stderr.contains(", 1 bound(s) measured)"),
+            run.stderr.contains(", 1 bound(s) measured; "),
             "{name}: {}",
             run.stderr
         );
@@ -1898,4 +1937,1279 @@ fn an_absent_effort_that_sends_a_setting_or_refuses_is_red() {
             "{name}: {findings:#?}"
         );
     }
+}
+
+// Lint rule 4: twins, clear-file share.
+
+const SEMANTIC_FILE: &str = "conformance/vectors/endpoint.canonical/basic/semantic.json";
+const BAD_FILE: &str = "conformance/vectors/endpoint.canonical/basic/bad-scheme.json";
+const ACCEPTED_FILE: &str = "conformance/vectors/endpoint.canonical/basic/accepted.json";
+
+#[test]
+fn a_negative_without_a_twin_is_red() {
+    let mini = Mini::new("no-twin");
+    mini.edit(SEMANTIC_FILE, ",\n  \"twin\": { \"of\": \"endpoint/basic/accepted\", \"change\": { \"op\": \"member-added\", \"at\": \"/environment\" }, \"follows\": [] }", "");
+    assert_eq!(
+        one(&mini.check()),
+        format!("{SEMANTIC_FILE}: lint-4: a negative names one valid twin (`twin`)")
+    );
+}
+
+#[test]
+fn a_positive_that_names_a_twin_is_red() {
+    let mini = Mini::new("positive-twin");
+    mini.edit(ACCEPTED_FILE, "\"mutations\": [],", "\"mutations\": [], \"twin\": { \"of\": \"endpoint/basic/semantic\", \"change\": { \"op\": \"member-removed\", \"at\": \"/environment\" }, \"follows\": [] },");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{ACCEPTED_FILE}: lint-4: a positive vector names no twin: only a negative or an order vector has one"
+        )
+    );
+}
+
+#[test]
+fn a_negative_with_two_twins_is_red() {
+    let mini = Mini::new("negative-two-twins");
+    mini.edit(SEMANTIC_FILE, "\"twin\": {", "\"twin\": [{ \"of\": \"endpoint/basic/accepted\", \"change\": { \"op\": \"member-added\", \"at\": \"/environment/LC_ALL\" }, \"follows\": [] }, {");
+    mini.edit(SEMANTIC_FILE, "\"follows\": [] }\n", "\"follows\": [] }]\n");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: a negative names one valid twin, not two: two twins are an order vector's"
+        )
+    );
+}
+
+#[test]
+fn a_second_difference_outside_the_declared_dependents_is_red() {
+    let mini = Mini::new("second-difference");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"https://a.example/v1\"",
+        "\"https://a.example/v2\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /input/endpoint: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents"
+        )
+    );
+}
+
+#[test]
+fn a_second_difference_in_a_clear_file_is_red() {
+    let mini = Mini::new("second-difference-file");
+    mini.write(
+        "conformance/payloads/endpoint-other.json",
+        "{ \"endpoint\": \"b.example\" }\n",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "payloads/endpoint-good.json",
+        "payloads/endpoint-other.json",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: `payloads/endpoint-other.json` /endpoint: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents"
+        )
+    );
+}
+
+/// The two inputs of `semantic` and `accepted` given a byte input
+/// `assemble` whose digest differs.
+fn assembled_inputs(mini: &Mini, follows: &str) {
+    let key = |digit: char| {
+        format!(
+            "\"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"carrier\", \"sha384\": \"{}\", \"len\": 10 }} }}",
+            digit.to_string().repeat(96)
+        )
+    };
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"endpoint\": \"https://a.example/v1\" }",
+        &key('a'),
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"endpoint\": \"https://a.example/v1\" }",
+        &key('b'),
+    );
+    mini.edit(
+        BAD_FILE,
+        "\"endpoint\": \"https://a.example/v1\" }",
+        &key('b'),
+    );
+    mini.edit(SEMANTIC_FILE, "\"follows\": []", follows);
+}
+
+#[test]
+fn a_dependent_neither_recomputable_nor_declared_is_red() {
+    let mini = Mini::new("dependent-undeclared");
+    assembled_inputs(&mini, "\"follows\": []");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /input/key/sha384: a dependent neither recomputable nor declared in `follows`"
+        )
+    );
+}
+
+#[test]
+fn an_assembled_dependent_declared_is_red_before_the_recipe_share() {
+    let mini = Mini::new("dependent-assembled");
+    assembled_inputs(&mini, "\"follows\": [\"digest-recomputed\"]");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /input/key/sha384: `digest-recomputed` is declared, and the digest and the length of assembled bytes are recomputed by the recipe share (#54), not here"
+        )
+    );
+}
+
+/// The SHA-384 of `bytes`, from the `openssl` of the `PATH`.
+fn openssl_sha384(mini: &Mini, name: &str, bytes: &[u8]) -> String {
+    let path = mini.base.join(name);
+    fs::write(&path, bytes).expect("preimage written");
+    let output = Command::new("openssl")
+        .args(["dgst", "-sha384", "-r"])
+        .arg(&path)
+        .output()
+        .expect("openssl runs");
+    assert!(output.status.success());
+    String::from_utf8(output.stdout).expect("UTF-8")[..96].to_string()
+}
+
+/// `semantic` and its twin `accepted` each name a payload of their own in
+/// `clear` and hold its digest in their input, declared as a derived value:
+/// `semantic`'s change is in its payload, the digest its dependent.
+fn derived_inputs(mini: &Mini, follows: &str) {
+    for (name, file, vector) in [
+        ("one", "payloads/one.json", SEMANTIC_FILE),
+        ("two", "payloads/two.json", ACCEPTED_FILE),
+        ("two", "payloads/two.json", BAD_FILE),
+    ] {
+        let content = format!("{{ \"endpoint\": \"{name}.example\" }}\n");
+        mini.write(&format!("conformance/{file}"), &content);
+        let digest = openssl_sha384(mini, &format!("{name}.bin"), content.as_bytes());
+        mini.edit(
+            vector,
+            "\"endpoint\": \"https://a.example/v1\" }",
+            &format!("\"endpoint\": \"{digest}\" }}"),
+        );
+        let (last, clear) = if vector == BAD_FILE {
+            (
+                "\"fails_at\": \"/endpoint\" }]",
+                "\"fails_at\": \"/endpoint\" }",
+            )
+        } else {
+            (
+                "\"schema\": \"urn:mini:contract:endpoint\" }]",
+                "\"schema\": \"urn:mini:contract:endpoint\" }",
+            )
+        };
+        mini.edit(
+            vector,
+            last,
+            &format!(
+                "{clear}, {{ \"file\": \"{file}\", \"schema\": \"urn:mini:contract:endpoint\" }}]"
+            ),
+        );
+        if vector != BAD_FILE {
+            mini.edit(
+                vector,
+                "\"seen_red\": null,",
+                &format!("\"seen_red\": null, \"derived\": [{{ \"derivation\": \"payload-sha384\", \"at\": \"/input/endpoint\", \"parts\": [{{ \"file\": \"{file}\" }}] }}],"),
+            );
+        }
+    }
+    mini.edit(
+        SEMANTIC_FILE,
+        "\n  \"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "{ \"op\": \"member-added\", \"at\": \"/environment\" }",
+        "{ \"op\": \"member-set\", \"file\": \"payloads/one.json\", \"at\": \"/endpoint\" }",
+    );
+    mini.edit(SEMANTIC_FILE, "\"follows\": []", follows);
+}
+
+#[test]
+fn a_recomputed_dependent_declared_passes() {
+    let mini = Mini::new("dependent-recomputed");
+    derived_inputs(&mini, "\"follows\": [\"digest-recomputed\"]");
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(
+            "2 twin pair(s) compared, 2 mutation entr(y/ies), 2 derived value(s) recomputed)"
+        ),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_recomputed_dependent_not_declared_is_red() {
+    let mini = Mini::new("dependent-not-declared");
+    derived_inputs(&mini, "\"follows\": []");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /input/endpoint: a derived value the change recomputes, and `follows` does not declare `digest-recomputed`"
+        )
+    );
+}
+
+#[test]
+fn a_derived_value_its_twin_does_not_declare_is_a_second_difference() {
+    let mini = Mini::new("dependent-one-side");
+    derived_inputs(&mini, "\"follows\": [\"digest-recomputed\"]");
+    mini.edit(
+        ACCEPTED_FILE,
+        " \"derived\": [{ \"derivation\": \"payload-sha384\", \"at\": \"/input/endpoint\", \"parts\": [{ \"file\": \"payloads/two.json\" }] }],",
+        "",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /input/endpoint: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_dependent_declared_that_nothing_needs_is_red() {
+    let mini = Mini::new("follows-unused");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"follows\": []",
+        "\"follows\": [\"length-updated\"]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /follows: `length-updated` is declared, and no dependent of that kind differs"
+        )
+    );
+}
+
+#[test]
+fn a_declared_change_that_is_not_the_difference_is_red() {
+    let mini = Mini::new("change-not-there");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"op\": \"member-added\"",
+        "\"op\": \"member-removed\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the declared change `member-removed` at `/environment` is not what tells the vector from `endpoint/basic/accepted` there"
+        )
+    );
+}
+
+#[test]
+fn a_declared_value_the_vector_does_not_hold_is_red() {
+    let mini = Mini::new("change-value");
+    mini.edit(
+        BAD_FILE,
+        "\"value\": \"a-b.example\"",
+        "\"value\": \"x-y.example\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{BAD_FILE}: lint-4: /twin: /change/value: the vector holds another value at `/endpoint`"
+        )
+    );
+}
+
+#[test]
+fn a_changed_file_the_vector_does_not_name_is_red() {
+    let mini = Mini::new("change-file");
+    mini.edit(
+        BAD_FILE,
+        "\"file\": \"payloads/endpoint-bad.json\", \"at\"",
+        "\"file\": \"payloads/endpoint-good.json\", \"at\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{BAD_FILE}: lint-4: /twin: /change/file: `payloads/endpoint-good.json` is no clear file the vector names in `clear`"
+        )
+    );
+}
+
+#[test]
+fn a_change_of_the_recipe_share_is_red() {
+    let mini = Mini::new("change-recipe");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"op\": \"member-added\"",
+        "\"op\": \"signer-removed\", \"signer\": \"org-a-signer-2\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the change `signer-removed` is of the recipe share of lint rule 4, judged once the recipe schema and the oracle exist (#54): no vector carries it before"
+        )
+    );
+}
+
+#[test]
+fn a_twin_that_names_no_vector_is_red() {
+    let mini = Mini::new("twin-missing");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"of\": \"endpoint/basic/accepted\"",
+        "\"of\": \"endpoint/basic/missing\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!("{SEMANTIC_FILE}: lint-4: /twin/of: `endpoint/basic/missing` is no vector")
+    );
+}
+
+#[test]
+fn the_twin_of_a_negative_that_is_not_valid_is_red() {
+    let mini = Mini::new("twin-negative");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"of\": \"endpoint/basic/accepted\"",
+        "\"of\": \"endpoint/basic/bad-scheme\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin/of: `endpoint/basic/bad-scheme` is a negative vector: the twin of a negative is valid, a positive or a limit"
+        )
+    );
+}
+
+const ORDER_FILE: &str = "conformance/vectors/endpoint.canonical/basic/both.json";
+
+/// Adds `both`, an order vector of the two faults of `bad-scheme` and
+/// `semantic`, its twins, and its mutation entry.
+fn with_order(mini: &Mini) {
+    mini.write(
+        ORDER_FILE,
+        &vector(
+            "both",
+            "order",
+            "schema",
+            "null",
+            r#""mutations": ["M-mini-both"],
+  "input": { "endpoint": "https://a.example/v1" },
+  "environment": { "LANG": "unset" },
+  "expect": { "outcome": "refused" },
+  "clear": [{ "file": "payloads/endpoint-bad.json", "schema": "urn:mini:contract:endpoint", "fails_at": "/endpoint" }],
+  "twin": [
+    { "of": "endpoint/basic/bad-scheme", "change": { "op": "member-added", "at": "/environment" }, "follows": [] },
+    { "of": "endpoint/basic/semantic", "change": { "op": "member-set", "file": "payloads/endpoint-bad.json", "at": "/endpoint" }, "follows": [] }
+  ]"#,
+        ),
+    );
+    mini.edit(
+        MUTATION_SHARD,
+        "\n] }",
+        ",\n  { \"id\": \"M-mini-both\", \"record_mutation\": null, \"forbidden\": \"the checks in the other order\", \"reddens\": [\"endpoint/basic/both\"] }\n] }",
+    );
+}
+
+#[test]
+fn an_order_vector_with_its_two_twins_passes() {
+    let mini = Mini::new("order");
+    with_order(&mini);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr
+            .contains("; 4 twin pair(s) compared, 3 mutation entr(y/ies), "),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn an_order_vector_with_one_twin_is_red() {
+    let mini = Mini::new("order-one-twin");
+    with_order(&mini);
+    mini.edit(ORDER_FILE, "\"twin\": [\n    { \"of\": \"endpoint/basic/bad-scheme\", \"change\": { \"op\": \"member-added\", \"at\": \"/environment\" }, \"follows\": [] },\n    {", "\"twin\": {");
+    mini.edit(ORDER_FILE, "\"follows\": [] }\n  ]", "\"follows\": [] }");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{ORDER_FILE}: lint-4: an order vector names two twins, each a negative of one of its two faults"
+        )
+    );
+}
+
+#[test]
+fn a_twin_of_an_order_vector_that_is_valid_is_red() {
+    let mini = Mini::new("order-valid-twin");
+    with_order(&mini);
+    mini.edit(
+        ORDER_FILE,
+        "\"of\": \"endpoint/basic/bad-scheme\"",
+        "\"of\": \"endpoint/basic/accepted\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{ORDER_FILE}: lint-4: /twin/0/of: `endpoint/basic/accepted` is a positive vector: each twin of an order vector is a negative of one of its faults, never valid and never holding both"
+        )
+    );
+}
+
+#[test]
+fn a_twin_of_an_order_vector_without_a_valid_twin_is_red() {
+    let mini = Mini::new("order-twin-twin");
+    with_order(&mini);
+    mini.edit(
+        BAD_FILE,
+        "\"of\": \"endpoint/basic/accepted\"",
+        "\"of\": \"endpoint/basic/provisional\"",
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "\"positive\"",
+        "\"negative\"",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{ORDER_FILE}: lint-4: /twin/0/of: `endpoint/basic/bad-scheme` names no valid twin of its own: each twin of an order vector has one")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn two_twins_of_an_order_vector_at_one_place_are_red() {
+    let mini = Mini::new("order-one-place");
+    with_order(&mini);
+    mini.edit(
+        ORDER_FILE,
+        "{ \"op\": \"member-set\", \"file\": \"payloads/endpoint-bad.json\", \"at\": \"/endpoint\" }",
+        "{ \"op\": \"member-added\", \"at\": \"/environment\" }",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{ORDER_FILE}: lint-4: /twin/1/change: the place of the other twin's change: the two twins of an order vector each take away another fault")),
+        "{lines:#?}"
+    );
+}
+
+// Lint rule 5: mutations.
+
+#[test]
+fn a_mutation_entry_that_names_a_vector_which_does_not_cite_it_is_red() {
+    let mini = Mini::new("entry-not-cited");
+    mini.edit(
+        MUTATION_SHARD,
+        "\"reddens\": [\"endpoint/basic/bad-scheme\"]",
+        "\"reddens\": [\"endpoint/basic/bad-scheme\", \"endpoint/basic/accepted\"]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{MUTATION_SHARD}: lint-5: /entries/0/reddens/1: the entry `M-mini-dash-accepted` reddens `endpoint/basic/accepted`, which does not cite it in its mutations"
+        )
+    );
+}
+
+#[test]
+fn a_vector_that_cites_an_entry_which_does_not_name_it_is_red() {
+    let mini = Mini::new("cited-not-named");
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"mutations\": []",
+        "\"mutations\": [\"M-mini-dash-accepted\"]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{ACCEPTED_FILE}: lint-5: /mutations/0: the vector cites `M-mini-dash-accepted`, whose entry in {MUTATION_SHARD} does not name it in `reddens`"
+        )
+    );
+}
+
+#[test]
+fn a_vector_that_cites_no_entry_of_any_shard_is_red() {
+    let mini = Mini::new("cited-missing");
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"mutations\": []",
+        "\"mutations\": [\"M-mini-nothing\"]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{ACCEPTED_FILE}: lint-5: /mutations/0: `M-mini-nothing` is no entry of a shard under mutations/"
+        )
+    );
+}
+
+#[test]
+fn a_negative_that_cites_no_entry_is_red() {
+    let mini = Mini::new("negative-no-entry");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"mutations\": [\"M-mini-environment-ignored\"]",
+        "\"mutations\": []",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!(
+            "{SEMANTIC_FILE}: lint-5: a negative vector cites one entry of a mutation list or more"
+        )),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn an_entry_that_reddens_no_vector_is_red() {
+    let mini = Mini::new("entry-no-vector");
+    mini.edit(
+        MUTATION_SHARD,
+        "\"reddens\": [\"endpoint/basic/semantic\"]",
+        "\"reddens\": [\"endpoint/basic/semantic\", \"endpoint/basic/missing\"]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{MUTATION_SHARD}: lint-5: /entries/1/reddens/1: `endpoint/basic/missing` is no vector"
+        )
+    );
+}
+
+#[test]
+fn two_entries_of_one_identifier_are_red() {
+    let mini = Mini::new("entry-twice");
+    let other = "conformance/mutations/endpoint.canonical/other.json";
+    mini.write(
+        other,
+        "{ \"mutations_format\": 1, \"entries\": [\n  { \"id\": \"M-mini-dash-accepted\", \"record_mutation\": null, \"forbidden\": \"again\", \"reddens\": [\"endpoint/basic/bad-scheme\"] }\n] }\n",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{other}: lint-5: /entries/0/id: the entry `M-mini-dash-accepted` is also an entry of {MUTATION_SHARD}: an identifier is unique across the shards"
+        )
+    );
+}
+
+#[test]
+fn a_shard_outside_its_path_is_red() {
+    let mini = Mini::new("shard-path");
+    let other = "conformance/mutations/basic.json";
+    mini.write(other, &mini.read(MUTATION_SHARD));
+    fs::rename(mini.root.join(MUTATION_SHARD), mini.base.join("basic.json")).expect("moved aside");
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{other}: lint-5: a file under mutations/ that is not mutations/<operation>/<group>.json, <operation> one of the closed list")),
+        "{lines:#?}"
+    );
+}
+
+// Lint rule 7: permutation siblings, vector share.
+
+const SIBLING_FILE: &str = "conformance/vectors/endpoint.canonical/basic/accepted-sibling.json";
+
+/// Adds `accepted-sibling`, the sibling of `accepted` in the other order.
+fn with_sibling(mini: &Mini) {
+    mini.write(
+        SIBLING_FILE,
+        &vector(
+            "accepted-sibling",
+            "positive",
+            "semantic",
+            "null",
+            r#""mutations": [],
+  "input": { "endpoint": "https://a.example/v1" },
+  "expect": { "outcome": "accepted", "canonical": "https://a.example/v1" },
+  "permutation_of": "endpoint/basic/accepted""#,
+        ),
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"mutations\": [],",
+        "\"mutations\": [], \"permutation_of\": \"endpoint/basic/accepted-sibling\",",
+    );
+}
+
+#[test]
+fn reciprocal_siblings_of_one_expect_pass() {
+    let mini = Mini::new("siblings");
+    with_sibling(&mini);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_permutation_that_is_not_reciprocal_is_red() {
+    let mini = Mini::new("siblings-one-way");
+    with_sibling(&mini);
+    mini.edit(
+        ACCEPTED_FILE,
+        " \"permutation_of\": \"endpoint/basic/accepted-sibling\",",
+        "",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SIBLING_FILE}: lint-7: /permutation_of: `endpoint/basic/accepted` does not name this vector back: `permutation_of` is reciprocal"
+        )
+    );
+}
+
+#[test]
+fn siblings_of_two_expects_are_red() {
+    let mini = Mini::new("siblings-expect");
+    with_sibling(&mini);
+    mini.edit(
+        SIBLING_FILE,
+        "\"canonical\": \"https://a.example/v1\"",
+        "\"canonical\": \"https://a.example/v2\"",
+    );
+    let lines = red(&mini.check());
+    assert_eq!(lines.len(), 2, "{lines:#?}");
+    assert!(
+        lines.contains(&format!("{SIBLING_FILE}: lint-7: /permutation_of: `endpoint/basic/accepted` holds another `expect`: two siblings in the other order hold the same")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_vector_that_is_its_own_sibling_is_red() {
+    let mini = Mini::new("sibling-self");
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"mutations\": [],",
+        "\"mutations\": [], \"permutation_of\": \"endpoint/basic/accepted\",",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!("{ACCEPTED_FILE}: lint-7: /permutation_of: a vector is not its own sibling")
+    );
+}
+
+#[test]
+fn a_sibling_that_is_no_vector_is_red() {
+    let mini = Mini::new("sibling-missing");
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"mutations\": [],",
+        "\"mutations\": [], \"permutation_of\": \"endpoint/basic/missing\",",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!("{ACCEPTED_FILE}: lint-7: /permutation_of: `endpoint/basic/missing` is no vector")
+    );
+}
+
+// Lint rule 8: derivations, on the four vectors of record 0003, rule 17.
+// They land in the tree with `build.json` (#54); until then they live here.
+
+const SLUG_DIR: &str = "conformance/vectors/id.slug/slug";
+const SLUG_SHARD: &str = "conformance/mutations/id.slug/slug.json";
+const DERIVATIONS: &str = "conformance/format/derivations.json";
+
+/// One vector of `id.slug`.
+fn slug_vector(name: &str, rules: &str, organisation: &str, resource: &str, slug: &str) -> String {
+    format!(
+        r#"{{
+  "vector_format": 1, "id": "id.slug/slug/{name}", "kind": "positive",
+  "operation": "id.slug", "layer": "semantic",
+  "rules": [{rules}], "coverage": ["0003-D05", "0003-V14"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {{ "organisation": "{organisation}", "resource": "{resource}" }},
+  "expect": {{ "slug": "{slug}" }},
+  "derived": [{{ "derivation": "slug", "at": "/expect/slug", "parts": [{{ "input": "/organisation" }}, {{ "input": "/resource" }}] }}],
+  "mutations": ["M-0003-V14-zero-byte-removed"], "seen_red": null
+}}
+"#
+    )
+}
+
+/// The four vectors: their file name, rules, identifiers and slug, each
+/// slug the first 20 characters of `openssl dgst -sha384` over the
+/// organisation, one zero byte and the resource.
+fn slug_vectors() -> Vec<(&'static str, &'static str, String, String, &'static str)> {
+    vec![
+        (
+            "stated-constant",
+            "\"0003#17\"",
+            "example-org".to_string(),
+            "llm-main".to_string(),
+            "ba9be02f3aa28973c573",
+        ),
+        (
+            "two-63-character-identifiers",
+            "\"0003#15\", \"0003#17\"",
+            format!("example-org-{}", "a".repeat(51)),
+            format!("llm-main-{}", "b".repeat(54)),
+            "c9ba514500302e000533",
+        ),
+        (
+            "zero-byte-pair-ab-c",
+            "\"0003#17\", \"0003#18\"",
+            "ab".to_string(),
+            "c".to_string(),
+            "17c62fcfc8ddb828bc92",
+        ),
+        (
+            "zero-byte-pair-a-bc",
+            "\"0003#17\", \"0003#18\"",
+            "a".to_string(),
+            "bc".to_string(),
+            "ce465e9e2360e040acf3",
+        ),
+    ]
+}
+
+const SLUG_MUTATIONS: &str = r#"{ "mutations_format": 1, "entries": [
+  { "id": "M-0003-V14-zero-byte-removed", "record_mutation": "0003-V14",
+    "forbidden": "the zero byte between the two identifiers removed: (ab, c) and (a, bc) give one slug",
+    "reddens": ["id.slug/slug/stated-constant", "id.slug/slug/two-63-character-identifiers", "id.slug/slug/zero-byte-pair-ab-c", "id.slug/slug/zero-byte-pair-a-bc"] }
+] }
+"#;
+
+impl Mini {
+    /// The miniature with the schemas of `id.slug` of the repository and
+    /// the four vectors of record 0003, rule 17.
+    fn with_slug(name: &str) -> Self {
+        let mini = Mini::new(name);
+        let operations = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../conformance/format/operations/id.slug");
+        for part in ["input", "expect"] {
+            let text = fs::read_to_string(operations.join(format!("{part}.schema.json")))
+                .expect("an id.slug schema of the repository");
+            mini.write(
+                &format!("conformance/format/operations/id.slug/{part}.schema.json"),
+                &text,
+            );
+        }
+        for (file, rules, organisation, resource, slug) in slug_vectors() {
+            mini.write(
+                &format!("{SLUG_DIR}/{file}.json"),
+                &slug_vector(file, rules, &organisation, &resource, slug),
+            );
+        }
+        mini.write(SLUG_SHARD, SLUG_MUTATIONS);
+        mini
+    }
+}
+
+fn slug_file(name: &str) -> String {
+    format!("{SLUG_DIR}/{name}.json")
+}
+
+#[test]
+fn the_four_slug_vectors_pass_each_slug_recomputed_by_openssl() {
+    let run = Mini::with_slug("slug").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(
+            "; 2 twin pair(s) compared, 3 mutation entr(y/ies), 4 derived value(s) recomputed)"
+        ),
+        "{}",
+        run.stderr
+    );
+}
+
+const SEPARATOR: &str = "{ \"separator\": \"00\" }, ";
+
+#[test]
+fn the_separator_removed_from_the_slug_shape_reddens_the_pair() {
+    let mini = Mini::with_slug("slug-no-separator");
+    mini.edit(
+        DERIVATIONS,
+        &format!("{SEPARATOR}{{ \"reference\": \"input\", \"pointer\": \"/resource\" }}"),
+        "{ \"reference\": \"input\", \"pointer\": \"/resource\" }",
+    );
+    let lines = red(&mini.check());
+    for (file, slug) in [
+        ("zero-byte-pair-ab-c", "17c62fcfc8ddb828bc92"),
+        ("zero-byte-pair-a-bc", "ce465e9e2360e040acf3"),
+    ] {
+        assert!(
+            lines.contains(&format!("{}: lint-8: /expect/slug: the literal `{slug}` is not `cb00753f45a35e8bb5a0`, the `slug` of its parts (0003#17)", slug_file(file))),
+            "{lines:#?}"
+        );
+    }
+    assert!(
+        lines.contains(&format!("{}: lint-8: /expect/slug: its parts give the preimage the other parts of {} /expect/slug give: the shape of `slug` does not separate its parts", slug_file("zero-byte-pair-ab-c"), slug_file("zero-byte-pair-a-bc"))),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn the_separator_removed_with_the_literals_rewritten_still_collides() {
+    // The shape and the pair's literals edited together: the literals
+    // agree with the shape, and the pair still shows it joins its parts.
+    let mini = Mini::with_slug("slug-collision");
+    mini.edit(
+        DERIVATIONS,
+        &format!("{SEPARATOR}{{ \"reference\": \"input\", \"pointer\": \"/resource\" }}"),
+        "{ \"reference\": \"input\", \"pointer\": \"/resource\" }",
+    );
+    for (file, slug) in [
+        ("zero-byte-pair-ab-c", "17c62fcfc8ddb828bc92"),
+        ("zero-byte-pair-a-bc", "ce465e9e2360e040acf3"),
+    ] {
+        mini.edit(&slug_file(file), slug, "cb00753f45a35e8bb5a0");
+    }
+    let lines = red(&mini.check());
+    let pair: Vec<&String> = lines
+        .iter()
+        .filter(|line| line.contains("zero-byte-pair"))
+        .collect();
+    assert_eq!(
+        pair,
+        vec![&format!(
+            "{}: lint-8: /expect/slug: its parts give the preimage the other parts of {} /expect/slug give: the shape of `slug` does not separate its parts",
+            slug_file("zero-byte-pair-ab-c"),
+            slug_file("zero-byte-pair-a-bc")
+        )],
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_slug_typed_by_hand_is_red() {
+    let mini = Mini::with_slug("slug-literal");
+    mini.edit(
+        &slug_file("stated-constant"),
+        "ba9be02f3aa28973c573",
+        "ba9be02f3aa28973c574",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{}: lint-8: /expect/slug: the literal `ba9be02f3aa28973c574` is not `ba9be02f3aa28973c573`, the `slug` of its parts (0003#17)",
+            slug_file("stated-constant")
+        )
+    );
+}
+
+#[test]
+fn a_part_that_points_at_another_file_is_red() {
+    let mini = Mini::with_slug("slug-other-file");
+    mini.edit(
+        &slug_file("stated-constant"),
+        "{ \"input\": \"/organisation\" }",
+        "{ \"file\": \"vectors/id.slug/slug/zero-byte-pair-a-bc.json\" }",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{}: lint-8: /derived/0: /parts/0: the part points at another file: the shape of `slug` takes `/organisation` of the vector's own input",
+            slug_file("stated-constant")
+        )
+    );
+}
+
+#[test]
+fn a_part_that_points_at_another_file_than_a_payload_is_red() {
+    let mini = Mini::new("payload-other-file");
+    derived_inputs(&mini, "\"follows\": [\"digest-recomputed\"]");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"parts\": [{ \"file\": \"payloads/one.json\" }]",
+        "\"parts\": [{ \"file\": \"format/derivations.json\" }]",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-8: /derived/0: /parts/0: the part points at another file, `format/derivations.json`: the shape of `payload-sha384` takes a file under payloads/ the index holds")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn swapped_parts_are_red() {
+    let mini = Mini::with_slug("slug-swapped");
+    mini.edit(
+        &slug_file("stated-constant"),
+        "[{ \"input\": \"/organisation\" }, { \"input\": \"/resource\" }]",
+        "[{ \"input\": \"/resource\" }, { \"input\": \"/organisation\" }]",
+    );
+    let lines = red(&mini.check());
+    assert_eq!(lines.len(), 2, "{lines:#?}");
+    assert!(
+        lines.contains(&format!("{}: lint-8: /derived/0: /parts/0: `/resource` of the input, where the shape of `slug` takes `/organisation`: a swapped or wrong part", slug_file("stated-constant"))),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_slug_vector_without_its_derivation_is_red() {
+    let mini = Mini::with_slug("slug-undeclared");
+    mini.edit(&slug_file("stated-constant"), "\n  \"derived\": [{ \"derivation\": \"slug\", \"at\": \"/expect/slug\", \"parts\": [{ \"input\": \"/organisation\" }, { \"input\": \"/resource\" }] }],", "");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{}: lint-8: a vector of `id.slug` declares the derivation `slug` of its literal at `/expect/slug`",
+            slug_file("stated-constant")
+        )
+    );
+}
+
+#[test]
+fn a_derivation_of_no_shape_is_red() {
+    let mini = Mini::with_slug("slug-no-shape");
+    mini.edit(
+        &slug_file("stated-constant"),
+        "\"derivation\": \"slug\"",
+        "\"derivation\": \"slugs\"",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!(
+            "{}: lint-8: /derived/0: `slugs` is no shape of format/derivations.json",
+            slug_file("stated-constant")
+        )),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_count_of_parts_off_the_shape_is_red() {
+    let mini = Mini::with_slug("slug-count");
+    mini.edit(
+        &slug_file("stated-constant"),
+        ", { \"input\": \"/resource\" }]",
+        "]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{}: lint-8: /derived/0: /parts: 1 part(s), where the shape of `slug` takes 2",
+            slug_file("stated-constant")
+        )
+    );
+}
+
+#[test]
+fn a_literal_that_is_no_string_is_red() {
+    let mini = Mini::with_slug("slug-at");
+    mini.edit(
+        &slug_file("stated-constant"),
+        "\"at\": \"/expect/slug\", \"parts\"",
+        "\"at\": \"/expect/none\", \"parts\"",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!(
+            "{}: lint-8: /derived/0: /at: `/expect/none` holds no string",
+            slug_file("stated-constant")
+        )),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_reference_no_tree_holds_yet_is_red() {
+    let mini = Mini::new("kid-early");
+    mini.edit(ACCEPTED_FILE, "\"mutations\": [],", "\"mutations\": [], \"derived\": [{ \"derivation\": \"kid\", \"at\": \"/input/endpoint\", \"parts\": [{ \"file\": \"payloads/endpoint-good.json\" }, { \"file\": \"payloads/endpoint-good.json\" }] }],");
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{ACCEPTED_FILE}: lint-8: /derived/0: /parts/1: the reference `key` of `kid` is of a manifest entry (#53), which no tree holds yet: no vector carries this derivation before it")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_shape_missing_from_derivations_is_red() {
+    let mini = Mini::new("shape-missing");
+    let text = mini.read(DERIVATIONS);
+    let start = text.find("    \"root-fingerprint\"").expect("the shape");
+    let end = text.find("    \"payload-sha384\"").expect("the next shape");
+    mini.write(DERIVATIONS, &format!("{}{}", &text[..start], &text[end..]));
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-8: /derivations: the shape `root-fingerprint` (0002#3.1) is missing"
+    );
+}
+
+#[test]
+fn a_shape_that_cites_another_rule_is_red() {
+    let mini = Mini::new("shape-rule");
+    mini.edit(
+        DERIVATIONS,
+        "\"rule\": \"0003#17\"",
+        "\"rule\": \"0003#18\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-8: /derivations/slug/rule: `0003#18`, where record 0007, section 2, rule 6 and 0003#17 fix `0003#17`"
+    );
+}
+
+#[test]
+fn a_shape_the_record_does_not_ask_for_is_red() {
+    let mini = Mini::new("shape-extra");
+    mini.edit(DERIVATIONS, "    \"slug\": {", "    \"label\": { \"rule\": \"0003#17\", \"parts\": [{ \"reference\": \"payload\" }], \"hash\": \"sha384\", \"encoding\": \"hex\", \"keep\": 96, \"carried_by\": [] },\n    \"slug\": {");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-8: /derivations/label: no rule of record 0007, section 2, rule 6 asks for this shape"
+    );
+}
+
+#[test]
+fn a_missing_derivations_file_is_red() {
+    let mini = Mini::new("no-derivations");
+    fs::rename(
+        mini.root.join(DERIVATIONS),
+        mini.base.join("derivations.json"),
+    )
+    .expect("moved aside");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-1: the file is missing"
+    );
+}
+
+// The shapes of derivations.json against the shapes the record fixes,
+// with no vector.
+
+const SLUG_PARTS: &str = "[{ \"reference\": \"input\", \"pointer\": \"/organisation\" }, { \"separator\": \"00\" }, { \"reference\": \"input\", \"pointer\": \"/resource\" }]";
+const FIXED_SLUG_PARTS: &str = "[input /organisation, separator 00, input /resource]";
+
+#[test]
+fn a_separator_changed_in_a_shape_is_red() {
+    let mini = Mini::new("shape-separator");
+    mini.edit(
+        DERIVATIONS,
+        SLUG_PARTS,
+        &SLUG_PARTS.replace("\"00\"", "\"2f\""),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "conformance/format/derivations.json: lint-8: /derivations/slug/parts: [input /organisation, separator 2f, input /resource], where record 0007, section 2, rule 6 and 0003#17 fix {FIXED_SLUG_PARTS}"
+        )
+    );
+}
+
+#[test]
+fn a_part_reordered_in_a_shape_is_red() {
+    let mini = Mini::new("shape-order");
+    mini.edit(
+        DERIVATIONS,
+        SLUG_PARTS,
+        "[{ \"reference\": \"input\", \"pointer\": \"/resource\" }, { \"separator\": \"00\" }, { \"reference\": \"input\", \"pointer\": \"/organisation\" }]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "conformance/format/derivations.json: lint-8: /derivations/slug/parts: [input /resource, separator 00, input /organisation], where record 0007, section 2, rule 6 and 0003#17 fix {FIXED_SLUG_PARTS}"
+        )
+    );
+}
+
+#[test]
+fn a_keep_changed_in_a_shape_is_red() {
+    let mini = Mini::new("shape-keep");
+    mini.edit(DERIVATIONS, "\"keep\": 20", "\"keep\": 24");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-8: /derivations/slug/keep: 24, where record 0007, section 2, rule 6 and 0003#17 fix 20"
+    );
+}
+
+#[test]
+fn an_encoding_changed_in_a_shape_is_red() {
+    let mini = Mini::new("shape-encoding");
+    mini.edit(
+        DERIVATIONS,
+        "\"encoding\": \"base64url\"",
+        "\"encoding\": \"hex\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-8: /derivations/kid/encoding: `hex`, where record 0007, section 2, rule 6 and 0002#2.3 fix `base64url`"
+    );
+}
+
+#[test]
+fn a_carrier_dropped_from_a_shape_is_red() {
+    let mini = Mini::new("shape-carrier");
+    mini.edit(
+        DERIVATIONS,
+        "[{ \"operation\": \"id.slug\", \"at\": \"/expect/slug\" }]",
+        "[]",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-8: /derivations/slug/carried_by: [], where record 0007, section 2, rule 6 and 0003#17 fix [id.slug /expect/slug]"
+    );
+}
+
+// Round 1 of the review.
+
+#[test]
+fn a_member_set_above_two_changed_members_is_red() {
+    // Two members of the input change under one change at `/input`.
+    let mini = Mini::new("broad-change");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"endpoint\": \"https://a.example/v1\" }",
+        "\"endpoint\": \"https://a.example/v2\", \"key\": { \"b64u\": \"QQ\" } }",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\n  \"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "{ \"op\": \"member-added\", \"at\": \"/environment\" }",
+        "{ \"op\": \"member-set\", \"at\": \"/input\" }",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: `/input` covers 2 differing places (/input/endpoint, /input/key): a twin differs by one field, and the change names that one member"
+        )
+    );
+}
+
+#[test]
+fn a_member_set_at_the_one_changed_member_passes() {
+    let mini = Mini::new("narrow-change");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"endpoint\": \"https://a.example/v1\" }",
+        "\"endpoint\": \"https://a.example/v2\" }",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\n  \"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "{ \"op\": \"member-added\", \"at\": \"/environment\" }",
+        "{ \"op\": \"member-set\", \"at\": \"/input/endpoint\" }",
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_hash_changed_in_a_shape_and_its_schema_is_red() {
+    let mini = Mini::new("shape-hash");
+    mini.edit(
+        "conformance/format/derivations.schema.json",
+        "\"enum\": [\"sha384\"]",
+        "\"enum\": [\"sha384\", \"sha256\"]",
+    );
+    mini.edit(
+        DERIVATIONS,
+        "\"hash\": \"sha384\", \"encoding\": \"hex\", \"keep\": 20",
+        "\"hash\": \"sha256\", \"encoding\": \"hex\", \"keep\": 20",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/format/derivations.json: lint-8: /derivations/slug/hash: `sha256`, where record 0007, section 2, rule 6 and 0003#17 fix `sha384`"
+    );
+}
+
+#[test]
+fn a_payload_part_the_vector_does_not_name_in_clear_is_red() {
+    // An indexed payload that is no JSON, with its right digest: it is
+    // hashed only once the reader and a schema have judged it.
+    let mini = Mini::new("payload-raw");
+    derived_inputs(&mini, "\"follows\": [\"digest-recomputed\"]");
+    mini.write("conformance/payloads/raw.json", "not-json");
+    let digest = openssl_sha384(&mini, "raw.bin", b"not-json");
+    let accepted = mini.read(ACCEPTED_FILE);
+    let two = openssl_sha384(
+        &mini,
+        "two-again.bin",
+        mini.read("conformance/payloads/two.json").as_bytes(),
+    );
+    mini.write(
+        ACCEPTED_FILE,
+        &accepted.replace(&two, &digest).replace(
+            "\"parts\": [{ \"file\": \"payloads/two.json\" }]",
+            "\"parts\": [{ \"file\": \"payloads/raw.json\" }]",
+        ),
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{ACCEPTED_FILE}: lint-8: /derived/0: /parts/0: the payload `payloads/raw.json` is no clear file the vector names in `clear` without `fails_at`: a part is hashed once the reader and its schema have judged it")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_value_of_another_shape_over_the_same_bytes_does_not_mask_a_collision() {
+    // A payload digest over `123` comes before the slugs of (`1`, `23`)
+    // and (`12`, `3`), which the shape joins once its separator is gone.
+    let mini = Mini::with_slug("collision-order");
+    mini.edit(
+        DERIVATIONS,
+        &format!("{SEPARATOR}{{ \"reference\": \"input\", \"pointer\": \"/resource\" }}"),
+        "{ \"reference\": \"input\", \"pointer\": \"/resource\" }",
+    );
+    mini.write("conformance/payloads/number.json", "123");
+    let digest = openssl_sha384(&mini, "number.bin", b"123");
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"schema\": \"urn:mini:contract:endpoint\" }]",
+        "\"schema\": \"urn:mini:contract:endpoint\" }, { \"file\": \"payloads/number.json\", \"schema\": \"urn:mini:contract:endpoint#/$defs/port\" }]",
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"mutations\": [],",
+        "\"mutations\": [], \"derived\": [{ \"derivation\": \"payload-sha384\", \"at\": \"/input/endpoint\", \"parts\": [{ \"file\": \"payloads/number.json\" }] }],",
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+        &format!("\"input\": {{ \"endpoint\": \"{digest}\" }}"),
+    );
+    let slug = &digest[..20];
+    for (file, organisation, resource) in
+        [("one-twenty-three", "1", "23"), ("twelve-three", "12", "3")]
+    {
+        mini.write(
+            &slug_file(file),
+            &slug_vector(file, "\"0003#17\"", organisation, resource, slug).replace(
+                "\"mutations\": [\"M-0003-V14-zero-byte-removed\"]",
+                "\"mutations\": []",
+            ),
+        );
+    }
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{}: lint-8: /expect/slug: its parts give the preimage the other parts of {} /expect/slug give: the shape of `slug` does not separate its parts", slug_file("twelve-three"), slug_file("one-twenty-three"))),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn an_entry_in_the_shard_of_another_operation_is_red() {
+    // `M-mini-dash-accepted` moves to the shard of `id.slug`, its
+    // `reddens` and the citation of `bad-scheme` kept.
+    let mini = Mini::new("entry-other-operation");
+    let moved = "  { \"id\": \"M-mini-dash-accepted\", \"record_mutation\": null, \"forbidden\": \"a dash accepted in a label\", \"reddens\": [\"endpoint/basic/bad-scheme\"] },\n";
+    mini.edit(MUTATION_SHARD, moved, "");
+    let other = "conformance/mutations/id.slug/slug.json";
+    mini.write(
+        other,
+        &format!(
+            "{{ \"mutations_format\": 1, \"entries\": [\n{}\n] }}\n",
+            moved.trim_end().trim_end_matches(',')
+        ),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{other}: lint-5: /entries/0/reddens/0: `endpoint/basic/bad-scheme` is a vector of `endpoint.canonical`, and the shard holds the entries of `id.slug`: an entry lies in the shard of the operation of the vectors it reddens"
+        )
+    );
 }
