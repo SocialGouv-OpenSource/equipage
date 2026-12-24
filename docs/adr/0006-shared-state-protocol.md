@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -210,6 +210,20 @@ the binary and for one made in process.
    `bundle` does not decode; the digest of the decoded bytes differs from
    `bundle_sha384`; or the core finds that `trust` does not describe this
    bundle.
+
+   *Amended on 2026-12-24 by the owner's answer R6, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The base64 of `bundle` is as strict as decision
+   record 0002, rule 1.3: a padding character, white space, a line break, a
+   character outside the alphabet, or a last character whose unused bits
+   are not zero is a `bundle` that does not decode.
+
+   *Amended on 2026-12-24 by the owner's answer R3, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A file whose string or member name holds an escape
+   that decodes to a surrogate not part of a pair is refused as the row of
+   decision record 0003, rule 9 refuses such a JSON text: it is
+   `state_corrupt`.
 3. There is no member a reader may ignore. Any change to the members of the
    file, the members of `trust` included, is a new format.
 4. The **identity** of a generation is its position, the six members of
@@ -732,7 +746,7 @@ one field.
 | What is flushed, in order | A system-call trace of a publication shows the file flushed before the rename and the directory flushed after it; on a first import, the organisation directory created and `orgs/` flushed under the lock, and nothing else written outside that directory (5.7) | Mutations: either flush removed; the trace assertion turns red. A power loss is not witnessed, and nothing is claimed about it (section 8) |
 | Format refused without change | The valid fixture at the build's format is read and published over | Its twin, `state_format` one above, with an orphan temporary file beside it: read refused, publication refused, the tree hashed before and after is identical, the orphan included; `state_format` as a string: `state_corrupt`. Mutations: an unknown format read as the current one; the orphan removed before the decision |
 | Two versions, from the second format on | The fixture of each earlier format is read by the current build; the last released binary and the current library run on one directory; a build that reads ahead reads the next format | That same build refuses to publish over the next format; a read, a start and an "already current" answer rewrite nothing. Mutations: a migration on read; a publication over a format read ahead |
-| Strict file | The valid fixture | One fixture per refusal of section 3: unknown member, duplicate member, digest that does not match, `root` of another directory (a generation copied from another root), trust state of another bundle. One mutation per check |
+| Strict file | The valid fixture | One fixture per refusal of section 3: unknown member, duplicate member, digest that does not match, `root` of another directory (a generation copied from another root), trust state of another bundle, a string or a member name that holds an escape of a lone surrogate (`state_corrupt`, #60). One mutation per check |
 | Stored bytes are authenticated again | A stored bundle is read through the verifier | A bundle altered in the file, with its digest recomputed, is refused with the verifier's code. Mutation: the verification skipped on read |
 | An expired generation is read and replaced (6.4, 7) | The stored snapshot has expired: the generation is read, its state is `expired`, and a renewal imported on that installation is published | Mutation: the time checks of an import run on the stored generation at step 4; the renewal is then refused and the witness turns red |
 | One identity (3.4, 10) | The stored documents imported again with re-made signatures and with added white space: `unchanged`, and the class is `in-sync` | The same versions with one payload byte changed: `version_fork`. Mutation: equality judged on `bundle_sha384` |
@@ -743,6 +757,10 @@ one field.
 | What a refusal leaves (7) | A tampered bundle: nothing is created at all, the tree is identical | A rollback refused under the lock leaves the generation identical byte for byte. On an empty base, an older bundle imported with an applied record is refused under the lock: the tree then holds the four empty directories and the empty lock file of section 7, and nothing else; a waiter that answers `state_locked` there leaves the same. Mutations: the temporary file created before the decision; the organisation directory created before the decision |
 | Nothing but the generation is shared | After a full import and application by both tools, the tree holds only the names of section 2 | A key, a consent or an applied record written below `equipage/` turns a test of the names red |
 | One state for two tools | Lot 3b, ten runs: a bundle imported once is announced by both tools with the same organisation, version, digest and `generation` member | The tampered bundle of lot 3b: the shared state and Sepia's files compared byte for byte, before and after |
+
+*Amended on 2026-12-24 by the owner's answer R3, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open": the row "Strict file".*
 
 Not proven by any witness above, and written as such in a report: a power
 loss, a network file system, macOS, Windows and phones.
