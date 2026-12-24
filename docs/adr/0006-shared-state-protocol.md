@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -394,6 +394,12 @@ refusals.
 2. Create the missing directories down to `roots/<root>/orgs/`, each
    flushed into its parent, and check section 4.
 3. Take the lock (section 5), creating the empty lock file when absent.
+
+   *Amended on 2026-12-24 by the owner's answer B1, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A directory of step 2 or the lock file of step 3 that
+   cannot be created is answered `state_io`, with `step` 2 or 3 and
+   `uncertain` false.
 4. Under the lock, read `generation.json` as section 6 does; an absent
    organisation directory is the answer `absent`. What is stored must be
    authentic, and that it has expired refuses nothing. Nothing read before
@@ -438,6 +444,14 @@ answer is `state_io`, naming the step; an organisation directory that step
 directory flush failed, the answer says the publication is **uncertain**:
 the caller reads again to learn what is current, and nothing is written a
 second time to "undo".
+
+*Amended on 2026-12-24 by the owner's answer B2, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* The detail of `state_io` is the object
+`{ "step", "uncertain" }`: `step` is the number of the step that failed, one
+of 2, 3, 6, 7 and 8, and `uncertain` is a boolean, true only when the rename
+of step 7 succeeded and the flush of step 8 failed. Step 8 follows the
+rename, so `uncertain` is true exactly when `step` is 8.
 
 ### 8. After an interruption
 
@@ -606,6 +620,14 @@ final spelling is fixed:
 | `state_corrupt` | A check of section 3 fails |
 | `state_conflict` | Section 10, with the reason `missing`, `behind` or `diverged` |
 | `state_io` | A step failed; the answer names the step and says when a publication is uncertain |
+| `state_org_invalid` | Section 2, point 4: the organisation identifier is outside the grammar; no path is built |
+| `document_too_large` | Section 3: the generation file is longer than 262 144 bytes |
+
+*Amended on 2026-12-24 by the owner's answer B1, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* The rows `state_org_invalid` and `document_too_large`
+are added; `document_too_large` is the code of decision record 0002, rule
+1.11, reused.
 
 ### 14. What this protocol does not protect against
 
