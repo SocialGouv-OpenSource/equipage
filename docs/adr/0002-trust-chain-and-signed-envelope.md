@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -373,6 +373,15 @@ never accepted "as well" inside version 1.
    redundant: the library also accepts an ML-DSA key wrapped as a
    `SubjectPublicKeyInfo`, and a key with two encodings would have two
    `kid`.
+
+   *Amended on 2026-12-24 by the owner's answer R6, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The two BASE64URL strings of `keys` are as strict as
+   rule 1.3: a padding character, white space, a line break, a character
+   outside the alphabet, or a last character whose unused bits are not zero
+   is refused: such a `keys` is not exactly as in this rule, and the table
+   that holds it is refused with `signer_table_invalid`, its bound
+   `keys-shape` (rule 2.2).
 2. A **signer table** is `{ "threshold": <integer>, "signers": [ ... ] }`.
    One function checks every table when its document is parsed, for the root,
    for a delegation, and in the lint that runs where documents are signed:
@@ -472,6 +481,11 @@ never accepted "as well" inside version 1.
    No syntax of format version 1 means "every host under a name". An entry
    outside the grammar (a capital, a final dot, a `*`, a leading dot) refuses
    the delegation: the verifier compares bytes and normalises nothing.
+
+   *Amended on 2026-12-24 by the owner's answer R3, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The 128 characters of `name` are counted as decision
+   record 0003, rule 10 counts a character: Unicode scalar values.
 3. **Profile**, signed under the delegation's table. Its content is 0003's.
    This record requires four things of its payload:
 
