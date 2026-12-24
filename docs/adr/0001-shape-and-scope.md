@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -173,6 +173,14 @@ values still live in three places and break together at the next move.
    variable that selects a trust root or a clock. Tests use a separately
    named binary whose `version --json` announces `root: "test"`.
    "Production" names a kind of root, never a kind of build.
+
+   *Amended on 2026-12-24 by the owner's answer B1, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The usage refusal is `usage_invalid`, of the closed
+   registry. The binary's argument handling answers it, before any read, to
+   an argument the verbs of rule 2 do not take and, in a release build, to
+   an option, a file or an environment variable that selects a trust root or
+   a clock.
 5. The binary never downloads or updates itself. A host that carries it
    embeds it in its own verified payload, pins it, and starts it on a user's
    action, never at start-up.
