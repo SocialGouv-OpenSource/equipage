@@ -602,17 +602,49 @@ pub fn located(at: &str, detail: &str) -> String {
     }
 }
 
+/// How a walk over a schema reads one member of a schema object.
+pub(crate) enum Member<'a> {
+    /// The value of the keyword `const` or `enum`: data, never a schema.
+    Data,
+    /// The value of `properties` or `$defs`: its keys are names, not
+    /// keywords, and each of its values is a schema.
+    Named(&'a [(String, Json)]),
+    /// Any other member, read as it stands.
+    Walked,
+}
+
+/// How the member `key` of a schema object, of value `value`, is read:
+/// the one place a walk decides between a keyword and a name.
+pub(crate) fn member<'a>(key: &str, value: &'a Json) -> Member<'a> {
+    match (key, value) {
+        ("const" | "enum", _) => Member::Data,
+        ("properties" | "$defs", Json::Object(named)) => Member::Named(named),
+        _ => Member::Walked,
+    }
+}
+
 /// Every `$ref` of a document with the pointer of the schema that holds it.
-fn collect_references(value: &Json, at: &str, out: &mut Vec<(String, String)>) {
+pub(crate) fn collect_references(value: &Json, at: &str, out: &mut Vec<(String, String)>) {
     match value {
         Json::Object(members) => {
-            for (key, member) in members {
-                if key == "$ref"
-                    && let Some(reference) = member.as_str()
-                {
-                    out.push((at.to_string(), reference.to_string()));
-                } else if !matches!(key.as_str(), "enum" | "const") {
-                    collect_references(member, &child(at, key), out);
+            for (key, value) in members {
+                let here = child(at, key);
+                match member(key, value) {
+                    Member::Data => {}
+                    Member::Named(named) => {
+                        for (name, schema) in named {
+                            collect_references(schema, &child(&here, name), out);
+                        }
+                    }
+                    Member::Walked => {
+                        if key == "$ref"
+                            && let Some(reference) = value.as_str()
+                        {
+                            out.push((at.to_string(), reference.to_string()));
+                        } else {
+                            collect_references(value, &here, out);
+                        }
+                    }
                 }
             }
         }
@@ -1578,6 +1610,28 @@ mod tests {
                 .validate("urn:absent", &json("1"), Context::default())
                 .is_err()
         );
+    }
+
+    #[test]
+    fn a_reference_beneath_a_property_named_const_is_read_and_one_in_a_const_value_is_data() {
+        let (_, violations) = Registry::load(vec![(
+            "s.schema.json".to_string(),
+            json(
+                r#"{ "$id": "urn:r", "additionalProperties": false, "properties": { "const": { "$comment": "0007#1 a", "$ref": "urn:none" } } }"#,
+            ),
+        )]);
+        let details: Vec<String> = violations.iter().map(|v| v.detail.clone()).collect();
+        assert_eq!(
+            details,
+            ["/properties/const: `$ref` `urn:none` names no schema loaded: `urn:none`"]
+        );
+        let (_, violations) = Registry::load(vec![(
+            "s.schema.json".to_string(),
+            json(
+                r#"{ "$id": "urn:r", "additionalProperties": false, "properties": { "a": { "$comment": "0007#1 a", "const": { "$ref": "urn:none" } } } }"#,
+            ),
+        )]);
+        assert!(violations.is_empty(), "{violations:?}");
     }
 
     #[test]

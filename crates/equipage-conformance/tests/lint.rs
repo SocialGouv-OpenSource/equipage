@@ -4124,6 +4124,103 @@ fn a_contract_whose_schema_carries_x_provisional_is_computed_open() {
     );
 }
 
+/// A schema no row names, which `CLI_SCHEMA` reaches when its verb refers
+/// to it.
+const SHARED_SCHEMA: &str = r#"{
+  "$id": "urn:mini:contract:shared",
+  "$comment": "0001#3.2 A definition the miniature shares.",
+  "$defs": {
+    "verb": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "word": { "$comment": "0001#3.2 A word.", "type": "string" }
+      }
+    }
+  }
+}
+"#;
+
+#[test]
+fn a_contract_is_open_while_a_schema_it_reaches_by_ref_carries_x_provisional() {
+    let mini = Mini::new("state-reached");
+    mini.write(
+        "crates/equipage-contract/schemas/cli.schema.json",
+        &cli_reaching_shared(),
+    );
+    mini.write(
+        "crates/equipage-contract/schemas/shared.schema.json",
+        SHARED_SCHEMA,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(state_of(&run, "equipage.cli/1"), "frozen");
+    mini.write(
+        "crates/equipage-contract/schemas/shared.schema.json",
+        &SHARED_SCHEMA.replace(
+            "\"type\": \"string\" }",
+            "\"type\": \"string\", \"x-provisional\": \"C2\" }",
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        state_of(&run, "equipage.cli/1"),
+        "open: `shared.schema.json` /$defs/verb/properties/word carries `x-provisional` C2, reached from `cli.schema.json`"
+    );
+}
+
+/// `CLI_SCHEMA` with its verb referring to the shared `verb` definition.
+fn cli_reaching_shared() -> String {
+    CLI_SCHEMA.replace(
+        "\"type\": \"string\" }",
+        "\"$ref\": \"urn:mini:contract:shared#/$defs/verb\" }",
+    )
+}
+
+/// A third schema, which the shared `verb` reaches when its word refers to
+/// it: `cli`, then `shared`, then `third`.
+const THIRD_SCHEMA: &str = r#"{
+  "$id": "urn:mini:contract:third",
+  "$comment": "0001#3.2 A definition two references away.",
+  "$defs": {
+    "word": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "letter": { "$comment": "0001#3.2 A letter.", "type": "string", "x-provisional": "C2" }
+      }
+    }
+  }
+}
+"#;
+
+#[test]
+fn a_contract_is_open_while_a_schema_two_references_away_carries_x_provisional() {
+    let mini = Mini::new("state-reached-twice");
+    mini.write(
+        "crates/equipage-contract/schemas/cli.schema.json",
+        &cli_reaching_shared(),
+    );
+    mini.write(
+        "crates/equipage-contract/schemas/shared.schema.json",
+        &SHARED_SCHEMA.replace(
+            "\"type\": \"string\" }",
+            "\"$ref\": \"urn:mini:contract:third#/$defs/word\" }",
+        ),
+    );
+    mini.write(
+        "crates/equipage-contract/schemas/third.schema.json",
+        THIRD_SCHEMA,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        state_of(&run, "equipage.cli/1"),
+        "open: `third.schema.json` /$defs/word/properties/letter carries `x-provisional` C2, reached from `cli.schema.json`"
+    );
+}
+
 const REDUCTIONS: &str = "conformance/reductions.json";
 
 fn reductions_of(answer: &str, omits: &str, left_out: &str) -> String {
@@ -4166,6 +4263,56 @@ fn a_reduction_of_an_open_operation_passes() {
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert!(run.stderr.contains(", 1 reduction(s))"), "{}", run.stderr);
+}
+
+const SHARED_WORD: &str = "urn:mini:contract:shared#/$defs/verb/properties/word";
+
+#[test]
+fn a_reduction_of_a_member_its_contract_reaches_by_ref_passes() {
+    let mini = Mini::new("reduction-reached");
+    with_records(&mini);
+    mini.write(
+        "crates/equipage-contract/schemas/cli.schema.json",
+        &cli_reaching_shared(),
+    );
+    mini.write(
+        "crates/equipage-contract/schemas/shared.schema.json",
+        &SHARED_SCHEMA.replace(
+            "\"type\": \"string\" }",
+            "\"type\": \"string\", \"x-provisional\": \"R4\" }",
+        ),
+    );
+    mini.write(
+        REDUCTIONS,
+        &reductions(&format!("{{ \"member\": \"{SHARED_WORD}\" }}")),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(run.stderr.contains(", 1 reduction(s))"), "{}", run.stderr);
+}
+
+#[test]
+fn a_reduction_of_a_member_only_frozen_contracts_reach_is_red() {
+    let mini = Mini::new("reduction-reached-frozen");
+    with_records(&mini);
+    mini.write(
+        "crates/equipage-contract/schemas/cli.schema.json",
+        &cli_reaching_shared(),
+    );
+    mini.write(
+        "crates/equipage-contract/schemas/shared.schema.json",
+        SHARED_SCHEMA,
+    );
+    mini.write(
+        REDUCTIONS,
+        &reductions(&format!("{{ \"member\": \"{SHARED_WORD}\" }}")),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "conformance/reductions.json: lint-11b: /reductions/0/left_out: the member `{SHARED_WORD}` belongs to frozen contracts only (equipage.cli/1): the reduction names nothing open"
+        )
+    );
 }
 
 #[test]

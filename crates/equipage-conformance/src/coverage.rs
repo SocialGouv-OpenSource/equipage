@@ -30,9 +30,12 @@
 //!     the gate or a rule of this lint ([`GUARDS`]).
 //! - **lint-11b** Status. The state of each contract of
 //!   `registry/contracts.json` is computed, never declared: `frozen` when
-//!   every schema it names exists under the contract crate's `schemas/`
-//!   and carries no `x-provisional`, every operation it names has its
-//!   input and expect schemas, every cell of those operations in
+//!   every schema it names exists under the contract crate's `schemas/`,
+//!   every schema those reach by `$ref` to another document,
+//!   transitively, is a contract schema too, none of these carries
+//!   `x-provisional` (a mark in `scalars.schema.json` keeps open each
+//!   contract that reaches it), every operation it names has its input
+//!   and expect schemas, every cell of those operations in
 //!   `bindings.json` is `must-run` or `not-assigned`, no vector of them is
 //!   blocked, every code it names is confirmed in `registry/errors.json`
 //!   and no refusal it names waits; `open` otherwise, with what it waits
@@ -65,7 +68,7 @@ use crate::reader::{self, Role};
 use crate::registries::{REGISTRY_DIR, compact};
 use crate::relational::ReadVector;
 use crate::report::Violation;
-use crate::schema::{Context, Registry, is_decision};
+use crate::schema::{Context, Member, Registry, is_decision};
 use crate::value::Json;
 
 /// Lint rule 10: the record lock and the coverage.
@@ -1417,7 +1420,8 @@ impl Judge<'_> {
 
 /// What the state of a contract is computed from, besides its row.
 pub struct Facts<'a> {
-    /// Each contract schema that exists, by file name.
+    /// Each contract schema that exists, by file name: those the rows
+    /// name and those they reach by `$ref`.
     pub schemas: &'a BTreeMap<String, Json>,
     /// The operations whose input and expect schemas exist.
     pub operations: &'a BTreeSet<String>,
@@ -1439,8 +1443,9 @@ pub fn contract_reasons(row: &Json, facts: &Facts<'_>) -> Vec<String> {
             .collect()
     };
     let mut reasons = Vec::new();
-    for schema in strings("schemas") {
-        match facts.schemas.get(schema) {
+    let named = strings("schemas");
+    for schema in &named {
+        match facts.schemas.get(*schema) {
             None => reasons.push(format!("the schema `{schema}` does not exist")),
             Some(document) => {
                 let mut marks = Vec::new();
@@ -1451,6 +1456,32 @@ pub fn contract_reasons(row: &Json, facts: &Facts<'_>) -> Vec<String> {
                     ));
                 }
             }
+        }
+    }
+    // A contract depends on every schema its schemas reach by `$ref`, so a
+    // mark in a shared definition keeps open each contract that reaches
+    // it. The threat is an honest contributor's mistake: a mark placed in
+    // a schema no row names, such as `scalars.schema.json`. A deliberate
+    // bypass (a reference rewritten to dodge the walk) is caught by
+    // review. The row's schemas are walked as one closure, so each
+    // reached schema and each dangling reference is reported once.
+    let Reach { reached, dangling } = reached_schemas(&named, facts.schemas);
+    for (holder, at, reference) in dangling {
+        let via = reached
+            .get(holder)
+            .map(|source| format!(", reached from `{source}`"))
+            .unwrap_or_default();
+        reasons.push(format!(
+            "`{holder}` {at} refers to `{reference}`, which names no contract schema{via}"
+        ));
+    }
+    for (name, source) in &reached {
+        let mut marks = Vec::new();
+        provisional_marks(&facts.schemas[*name], "", &mut marks);
+        for (at, decision) in marks {
+            reasons.push(format!(
+                "`{name}` {at} carries `x-provisional` {decision}, reached from `{source}`"
+            ));
         }
     }
     for operation in strings("operations") {
@@ -1496,23 +1527,109 @@ pub fn contract_reasons(row: &Json, facts: &Facts<'_>) -> Vec<String> {
     reasons
 }
 
+/// The document a `$ref` names, as `Registry::resolve` reads it: the part
+/// before `#`, empty for the document that holds the reference.
+fn referenced_id(reference: &str) -> &str {
+    reference.split_once('#').map_or(reference, |(id, _)| id)
+}
+
+/// What the schemas of a row reach by `$ref`.
+struct Reach<'a> {
+    /// Each reached schema, the sources apart, with the source it is
+    /// reported through.
+    reached: BTreeMap<&'a str, &'a str>,
+    /// Each reference that names no contract schema: the schema that
+    /// holds it, where, and the reference.
+    dangling: Vec<(&'a str, String, String)>,
+}
+
+/// Every contract schema that `sources` reach by `$ref`, transitively,
+/// the sources apart, each with the source it is reported through; and
+/// each reference on the way that names no contract schema: the schema
+/// that holds it, where, and the reference, sorted. The sources are
+/// walked in sorted order as one closure: a schema is followed once, so a
+/// cycle ends and a reference is recorded once, and a schema reached
+/// from several sources is reported through the first of them, in sorted
+/// order, that reaches it. Lint rule 2 refuses a reference that names no
+/// schema loaded; this walk only refuses to call frozen what it could not
+/// read.
+fn reached_schemas<'a>(sources: &[&'a str], schemas: &'a BTreeMap<String, Json>) -> Reach<'a> {
+    let by_id: BTreeMap<&str, &str> = schemas
+        .iter()
+        .filter_map(|(name, document)| Some((document.get("$id")?.as_str()?, name.as_str())))
+        .collect();
+    let sorted: BTreeSet<&'a str> = sources.iter().copied().collect();
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut reached = BTreeMap::new();
+    let mut dangling = Vec::new();
+    for &source in &sorted {
+        if !seen.insert(source) {
+            continue;
+        }
+        let mut pending = vec![source];
+        while let Some(name) = pending.pop() {
+            let Some(document) = schemas.get(name) else {
+                continue;
+            };
+            let mut references = Vec::new();
+            crate::schema::collect_references(document, "", &mut references);
+            for (at, reference) in references {
+                let id = referenced_id(&reference);
+                if id.is_empty() {
+                    continue;
+                }
+                match by_id.get(id) {
+                    None => {
+                        let at = if at.is_empty() { "/".to_string() } else { at };
+                        dangling.push((name, at, reference));
+                    }
+                    Some(target) => {
+                        if seen.insert(target) {
+                            reached.insert(*target, source);
+                            pending.push(target);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    for source in &sorted {
+        reached.remove(source);
+    }
+    dangling.sort();
+    Reach { reached, dangling }
+}
+
 /// Every `x-provisional` of a schema document: where, and its decision.
+/// Each member is read as `schema::member` reads it, as the references
+/// are: the values of `const` and `enum` are data, so a member named
+/// `x-provisional` there is no mark; the keys of `properties` and `$defs`
+/// are names, so a property named `const` is a schema. `default` and
+/// `examples`, also data, are refused by lint rule 2.
 fn provisional_marks(value: &Json, at: &str, marks: &mut Vec<(String, String)>) {
     match value {
         Json::Object(members) => {
-            for (key, member) in members {
-                if key == crate::schema::ANNOTATION {
-                    let decision = member.as_str().unwrap_or("an unnamed decision");
-                    marks.push((
-                        if at.is_empty() {
-                            "/".to_string()
-                        } else {
-                            at.to_string()
-                        },
-                        decision.to_string(),
-                    ));
-                } else {
-                    provisional_marks(member, &crate::value::child(at, key), marks);
+            for (key, value) in members {
+                let here = crate::value::child(at, key);
+                match crate::schema::member(key, value) {
+                    Member::Data => {}
+                    Member::Named(named) => {
+                        for (name, schema) in named {
+                            provisional_marks(schema, &crate::value::child(&here, name), marks);
+                        }
+                    }
+                    Member::Walked if key == crate::schema::ANNOTATION => {
+                        let decision = value.as_str().unwrap_or("an unnamed decision");
+                        marks.push((
+                            if at.is_empty() {
+                                "/".to_string()
+                            } else {
+                                at.to_string()
+                            },
+                            decision.to_string(),
+                        ));
+                    }
+                    Member::Walked => provisional_marks(value, &here, marks),
                 }
             }
         }
@@ -1526,7 +1643,7 @@ fn provisional_marks(value: &Json, at: &str, marks: &mut Vec<(String, String)>) 
 }
 
 /// The state of each contract, and the `$id` of each contract schema that
-/// exists, with its file name.
+/// exists, named or reached, with its file name.
 fn states(
     inputs: &Inputs<'_>,
     dir: &Path,
@@ -1547,9 +1664,6 @@ fn states(
         {
             let full = inputs.root.join(CONTRACT_SCHEMAS).join(name);
             if let Ok(document) = reader::read_file(&full, Role::Schema) {
-                if let Some(id) = document.get("$id").and_then(Json::as_str) {
-                    ids.insert(id.to_string(), (name.to_string(), document.clone()));
-                }
                 schemas.insert(name.to_string(), document);
             }
         }
@@ -1565,6 +1679,34 @@ fn states(
             {
                 operations.insert(operation.to_string());
             }
+        }
+    }
+    // The contract schemas the named ones reach by `$ref`, from the
+    // registry lint rule 2 loaded: `contract_reasons` reads their marks.
+    let prefix = format!("{CONTRACT_SCHEMAS}/");
+    let mut pending: Vec<String> = schemas.keys().cloned().collect();
+    while let Some(name) = pending.pop() {
+        let mut references = Vec::new();
+        crate::schema::collect_references(&schemas[&name], "", &mut references);
+        for (_, reference) in references {
+            let id = referenced_id(&reference);
+            let (Some(path), Some(document)) =
+                (inputs.registry.path_of(id), inputs.registry.document(id))
+            else {
+                continue;
+            };
+            if let Some(file) = path.strip_prefix(&prefix)
+                && !schemas.contains_key(file)
+            {
+                schemas.insert(file.to_string(), document.clone());
+                pending.push(file.to_string());
+            }
+        }
+    }
+    // A reduction may name a member of any of these, named or reached.
+    for (name, document) in &schemas {
+        if let Some(id) = document.get("$id").and_then(Json::as_str) {
+            ids.insert(id.to_string(), (name.clone(), document.clone()));
         }
     }
     let mut blocked: BTreeMap<String, Vec<(String, String)>> = BTreeMap::new();
@@ -1840,6 +1982,33 @@ pub fn reduction_findings(document: &Json, ground: &Ground<'_>) -> Vec<String> {
             .filter_map(|row| row.get("contract").and_then(Json::as_str))
             .collect()
     };
+    // A contract owns the schemas it names and those they reach by `$ref`:
+    // a reduction may leave out a member of a shared definition.
+    let by_name: BTreeMap<String, Json> = ground
+        .schemas
+        .values()
+        .map(|(name, document)| (name.clone(), document.clone()))
+        .collect();
+    let owners_of = |schema: &str| -> Vec<&str> {
+        ground
+            .contracts
+            .iter()
+            .filter(|row| {
+                row.get("schemas")
+                    .and_then(Json::as_array)
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter_map(Json::as_str)
+                    .any(|named| {
+                        named == schema
+                            || reached_schemas(&[named], &by_name)
+                                .reached
+                                .contains_key(schema)
+                    })
+            })
+            .filter_map(|row| row.get("contract").and_then(Json::as_str))
+            .collect()
+    };
     let mut findings = Vec::new();
     for (position, reduction) in document
         .get("reductions")
@@ -1903,7 +2072,7 @@ pub fn reduction_findings(document: &Json, ground: &Ground<'_>) -> Vec<String> {
                 ));
                 continue;
             };
-            let owners = listing("schemas", name);
+            let owners = owners_of(name);
             let selected = schema.pointer(pointer);
             if selected.is_none() {
                 findings.push(format!(
@@ -2068,6 +2237,199 @@ mod tests {
         assert_eq!(
             reasons(&world),
             ["`mini.schema.json` /properties/name carries `x-provisional` R3"]
+        );
+    }
+
+    /// A schema document `$id` `urn:<name>` whose property `p` refers to
+    /// `reference`, or carries `x-provisional` R3 when `reference` is `None`.
+    fn linked(name: &str, reference: Option<&str>) -> Json {
+        let property = match reference {
+            Some(reference) => json(vec![("$ref", Json::String(reference.to_string()))]),
+            None => json(vec![("x-provisional", Json::String("R3".to_string()))]),
+        };
+        json(vec![
+            ("$id", Json::String(format!("urn:{name}"))),
+            ("properties", json(vec![("p", property)])),
+        ])
+    }
+
+    /// The reasons of `world` computed on another thread, which must end
+    /// within ten seconds: a walk that does not end fails, never hangs.
+    fn bounded_reasons(world: World) -> Vec<String> {
+        let (send, receive) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = send.send(reasons(&world));
+        });
+        let reasons = receive.recv_timeout(std::time::Duration::from_secs(10));
+        assert!(reasons.is_ok(), "the walk of the references does not end");
+        reasons.unwrap_or_default()
+    }
+
+    #[test]
+    fn a_mark_in_a_schema_reached_by_ref_leaves_the_contract_open() {
+        let mut world = world();
+        world.schemas.insert(
+            "mini.schema.json".to_string(),
+            linked("a", Some("urn:b#/$defs/d")),
+        );
+        world
+            .schemas
+            .insert("b.schema.json".to_string(), linked("b", None));
+        assert_eq!(
+            bounded_reasons(world),
+            [
+                "`b.schema.json` /properties/p carries `x-provisional` R3, reached from `mini.schema.json`"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_mark_two_references_away_leaves_the_contract_open() {
+        let mut world = world();
+        world
+            .schemas
+            .insert("mini.schema.json".to_string(), linked("a", Some("urn:b")));
+        world
+            .schemas
+            .insert("b.schema.json".to_string(), linked("b", Some("urn:c")));
+        world
+            .schemas
+            .insert("c.schema.json".to_string(), linked("c", None));
+        assert_eq!(
+            bounded_reasons(world),
+            [
+                "`c.schema.json` /properties/p carries `x-provisional` R3, reached from `mini.schema.json`"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_reference_beneath_a_property_named_enum_reaches_its_mark() {
+        let mut world = world();
+        world.schemas.insert(
+            "mini.schema.json".to_string(),
+            json(vec![
+                ("$id", Json::String("urn:a".to_string())),
+                (
+                    "properties",
+                    json(vec![(
+                        "enum",
+                        json(vec![("$ref", Json::String("urn:b".to_string()))]),
+                    )]),
+                ),
+            ]),
+        );
+        world
+            .schemas
+            .insert("b.schema.json".to_string(), linked("b", None));
+        assert_eq!(
+            bounded_reasons(world),
+            [
+                "`b.schema.json` /properties/p carries `x-provisional` R3, reached from `mini.schema.json`"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_reference_two_named_schemas_reach_gives_one_reason() {
+        let mut world = world();
+        world.schemas.remove("mini.schema.json");
+        world
+            .schemas
+            .insert("a.schema.json".to_string(), linked("a", Some("urn:b")));
+        world
+            .schemas
+            .insert("b.schema.json".to_string(), linked("b", Some("urn:format")));
+        let mut row = row();
+        if let Json::Object(members) = &mut row {
+            for (key, value) in members.iter_mut() {
+                if key == "schemas" {
+                    *value = strings(&["b.schema.json", "a.schema.json"]);
+                }
+            }
+        }
+        let reasons = contract_reasons(
+            &row,
+            &Facts {
+                schemas: &world.schemas,
+                operations: &world.operations,
+                blocked: &world.blocked,
+                status: &world.status,
+                cells: &world.cells,
+            },
+        );
+        assert_eq!(
+            reasons,
+            [
+                "`b.schema.json` /properties/p refers to `urn:format`, which names no contract schema"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_cycle_of_references_ends_and_keeps_nothing_open() {
+        let mut world = world();
+        world
+            .schemas
+            .insert("mini.schema.json".to_string(), linked("a", Some("urn:b")));
+        world.schemas.insert(
+            "b.schema.json".to_string(),
+            linked("b", Some("urn:a#/$defs/d")),
+        );
+        assert_eq!(bounded_reasons(world), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_reference_to_no_contract_schema_leaves_the_contract_open() {
+        let mut world = world();
+        world
+            .schemas
+            .insert("mini.schema.json".to_string(), linked("a", Some("urn:b")));
+        world
+            .schemas
+            .insert("b.schema.json".to_string(), linked("b", Some("urn:none")));
+        assert_eq!(
+            bounded_reasons(world),
+            [
+                "`b.schema.json` /properties/p refers to `urn:none`, which names no contract schema, reached from `mini.schema.json`"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_mark_in_a_const_or_an_enum_value_is_data_and_keeps_nothing_open() {
+        let mut world = world();
+        let data = || json(vec![("x-provisional", Json::String("R3".to_string()))]);
+        world.schemas.insert(
+            "mini.schema.json".to_string(),
+            json(vec![(
+                "properties",
+                json(vec![
+                    ("fixed", json(vec![("const", data())])),
+                    ("listed", json(vec![("enum", Json::Array(vec![data()]))])),
+                ]),
+            )]),
+        );
+        assert_eq!(reasons(&world), Vec::<String>::new());
+    }
+
+    #[test]
+    fn a_property_named_const_or_enum_is_a_schema_whose_mark_is_seen() {
+        let mut world = world();
+        let marked = || json(vec![("x-provisional", Json::String("R3".to_string()))]);
+        world.schemas.insert(
+            "mini.schema.json".to_string(),
+            json(vec![
+                ("properties", json(vec![("const", marked())])),
+                ("$defs", json(vec![("enum", marked())])),
+            ]),
+        );
+        assert_eq!(
+            reasons(&world),
+            [
+                "`mini.schema.json` /properties/const carries `x-provisional` R3",
+                "`mini.schema.json` /$defs/enum carries `x-provisional` R3"
+            ]
         );
     }
 

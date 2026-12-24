@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 1279 rows, each a mutation seen red, in eleven tables.
+It is a list of 1294 rows, each a mutation seen red, in eleven tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -180,7 +180,7 @@ It is a list of 1279 rows, each a mutation seen red, in eleven tables.
   change data, not code, as in the seventh table. The row of a step
   number read modulo 256 first left its test green: the test then gained
   the number 262, and the row was run again.
-- The tenth holds the 121 rows of the record lock, the coverage and the
+- The tenth holds the 136 rows of the record lock, the coverage and the
   state of each contract (#48): lint rules 10 and 11 (b) in
   `coverage.rs`, their hook in `lint.rs`, the states and counts the
   binary prints in `main.rs`, and the committed lock, annex and shards,
@@ -230,7 +230,39 @@ It is a list of 1279 rows, each a mutation seen red, in eleven tables.
   before them did, one test target per row (`--test lint` holding 209,
   210 or 212 tests as they came, `--lib` 51, `--test coverage` 5); an
   unmutated copy passed each, and each copy differed from the original
-  in the one file its row names.
+  in the one file its row names. Its last seven rows came with the
+  state read through `$ref` (#48, revealed by #49): a contract is open
+  while a schema its schemas reach, transitively, carries
+  `x-provisional`, or a reference names no contract schema. They ran
+  as the rows before them did, on a copy of the workspace with `docs`,
+  one test target per row (`--lib` holding 55 tests, `--test lint`
+  213); an unmutated copy passed each, and each copy differed from the
+  original in `coverage.rs` alone. The mutation without the cycle guard
+  failed its test on the ten-second bound the test puts on the walk,
+  never by hanging. The mutation that stops the walk at the schemas of
+  the row ran twice: the first edit, a schema followed only from the
+  row's, still reached the second hop and left the test green, and the
+  row was rewritten to read the references of the row's schema alone.
+  Its last five rows came with the first review round of that change: a
+  reduction may name a member of a schema its contract reaches, owned
+  by each contract that reaches it; the values of `const` and `enum` are
+  data, never a mark, while a property named `const` is a schema; and
+  the reached schemas are loaded past the first hop. They ran the same
+  way (`--lib` holding 57 tests, `--test lint` 216); an unmutated copy
+  passed each, and each copy differed from the original in
+  `coverage.rs` alone, one replacement matched exactly once. The two
+  rows after them read the references of a schema the way the marks are
+  read, through one decision in `schema.rs` between a keyword and a
+  name: a `$ref` beneath a property named `const` is judged by lint
+  rule 2 and followed by the state, and the value of the keyword `const`
+  stays data. They ran the same way on `--lib` (59 tests), each copy
+  differing in `schema.rs` alone; `--test lint` stays green under the
+  first, which no binary miniature reaches. The last row came with the
+  second review round: a row's schemas are walked as one closure, in
+  sorted order, so a reference two of them reach is reported once, and
+  a schema several of them reach is reported through the first that
+  reaches it. It ran the same way on `--lib` (60 tests), its copy
+  differing in `coverage.rs` alone.
 - The eleventh holds the 49 rows of the scalar grammars and the schemas
   of the signed and stored documents (#49): the contract schemas under
   `crates/equipage-contract/schemas/`, the scalar tables under
@@ -1797,6 +1829,21 @@ test: write the test, then run the row again.
 | lint-10 | `coverage.rs`: any non-empty first cell read as an open point, the identifier grammar no longer checked | `a_point_is_the_trimmed_first_cell_of_a_row_in_the_identifier_grammar` (+1 more) |
 | lint-10 | `vector.schema.json`: the suffix dropped from the pattern of `decision`, the lint's grammar left as it is | `the_decision_grammar_of_the_vector_schema_is_the_lint_s` |
 | lint-10 | `coverage.rs`: an `open` entry on R4, a point record 0007 still lists, refused | `an_open_entry_on_a_point_record_0007_still_lists_passes` |
+| lint-11b | `coverage.rs`: the references of a contract schema no longer followed | `a_mark_in_a_schema_reached_by_ref_leaves_the_contract_open` (+2 more) |
+| lint-11b | `coverage.rs`: the references of a contract schema no longer followed | `a_contract_is_open_while_a_schema_it_reaches_by_ref_carries_x_provisional` |
+| lint-11b | `coverage.rs`: only the references of the schema the row names followed, one hop | `a_mark_two_references_away_leaves_the_contract_open` (+1 more) |
+| lint-11b | `coverage.rs`: a schema reached twice followed again, the cycle guard removed | `a_cycle_of_references_ends_and_keeps_nothing_open` |
+| lint-11b | `coverage.rs`: the marks of a reached schema found, then dropped before they are reported | `a_mark_in_a_schema_reached_by_ref_leaves_the_contract_open` (+1 more) |
+| lint-11b | `coverage.rs`: a reference that names no contract schema left unreported | `a_reference_to_no_contract_schema_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: the schemas the named ones reach no longer loaded from the registry | `a_contract_is_open_while_a_schema_it_reaches_by_ref_carries_x_provisional` |
+| lint-11b | `coverage.rs`: a reduction's member owned only by the contracts that name its schema, not by those that reach it | `a_reduction_of_a_member_only_frozen_contracts_reach_is_red` (+1 more) |
+| lint-11b | `coverage.rs`: the `$id` of a schema given to the reductions only when a row names it | `a_reduction_of_a_member_its_contract_reaches_by_ref_passes` (+1 more) |
+| lint-11b | `coverage.rs`: the values of `const` and `enum` read as schemas, their `x-provisional` member counted as a mark | `a_mark_in_a_const_or_an_enum_value_is_data_and_keeps_nothing_open` |
+| lint-11b | `coverage.rs`: the names under `properties` and `$defs` read as keywords | `a_property_named_const_or_enum_is_a_schema_whose_mark_is_seen` |
+| lint-11b | `coverage.rs`: the reached schemas loaded one hop only | `a_contract_is_open_while_a_schema_two_references_away_carries_x_provisional` |
+| lint-2 | `schema.rs`: the names under `properties` and `$defs` read as keywords by the references, a property named `const` or `enum` skipped | `a_reference_beneath_a_property_named_const_is_read_and_one_in_a_const_value_is_data` (+1 more) |
+| lint-2 | `schema.rs`: the value of the keyword `const` read as a schema by the references | `a_reference_beneath_a_property_named_const_is_read_and_one_in_a_const_value_is_data` |
+| lint-11b | `coverage.rs`: one walk per schema the row names again, a reference two of them reach reported twice | `a_reference_two_named_schemas_reach_gives_one_reason` |
 
 ### The scalar grammars and the schemas of the signed and stored documents (#49), run inside the sandbox
 
