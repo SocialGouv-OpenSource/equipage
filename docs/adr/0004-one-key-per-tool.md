@@ -1,6 +1,6 @@
 # 0004 — One key per tool
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 6 and 8, by the owner's answers on #42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 6 and 8, by the owner's answers on #42. Amended on 2026-12-24: rules 6 and 8, by the owner's answer B1 on #78, recorded in decision record 0007.
 
 ## Context
 
@@ -196,6 +196,12 @@ asked for.
    *Amended on 2026-12-23 by the owner's answers to decisions 10 and 18 of
    the design page of #42.*
 
+   *Amended on 2026-12-24 by the owner's answer B1, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The named code of a binding mismatch is
+   `key_binding_mismatch`, of the class `host`: the host's own code compares
+   the binding and refuses.
+
    **The exception is part of the guarantee.** It holds per site, not per
    request. Inside a Sepia session that is already open, the agent's model
    client reads the address and the key by itself: no request of that
@@ -253,6 +259,11 @@ asked for.
 
    *Amended on 2026-12-23 by the owner's answer to decision 18 of the design
    page of #42.*
+
+   *Amended on 2026-12-24 by the owner's answer B1, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A consent passed to the binary as an option is
+   refused with `usage_invalid`.
 9. A key typed for a hand-entered address is bound to that address and, in
    Sepia, to its `api`. It is never released to a profile's destination
    that differs from it by the predicate across kinds stated above: the
