@@ -10,7 +10,7 @@ traps. The runner contract and how to add a vector are in
 
 | Piece | Where | Why there |
 |---|---|---|
-| Restricted schema validator, lint rules 1, 2, 3, 9 and 11 (a), the index | `crates/equipage-conformance`, its binary | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
+| Restricted schema validator, lint rules 1, 2, 3, 6, 9, 11 (a) and 12, the index | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
 | Source rule of `conformance:check` (S1 to S3) | `xtask conformance-sources` | A text guard over the tree git lists, as `contract-sources` is |
 | Dependency set of the crate (D1 to D6, D9, D10) | `xtask deps` | One guard for both crates of lot 1; D7 and D8 stay the contract crate's |
 
@@ -46,6 +46,33 @@ index matches its roots.
   `openssl` that is not 3.5 or that fails is exit 2. The last line names
   how many files, schemas, vectors, blocked vectors and scalar rows were
   judged.
+
+## The registry: one owner, two forms
+
+The codes, the vocabularies, the constants, the identifiers, the contracts
+and their rules of evolution are written once, as Rust lists of
+`crates/equipage-contract` (`code.rs`, `vocab.rs`, `limits.rs`, `id.rs`,
+`evolution.rs`), and published as `registry/errors.json`,
+`registry/constants.json` and `registry/contracts.json`. Lint rule 6
+renders each Rust entry and compares it with the published entry of the
+same key, both ways, member by member (record 0001, Verification row "One
+owner per contract").
+
+- **Change both forms in one commit.** A finding names the side that
+  lacks the entry ("in the crate and not in the published registry", or
+  the reverse) and the member that differs, with the crate's value.
+- **No unconfirmed spelling.** A refusal the records leave unnamed is a
+  `pending` entry waiting for B1, never a code; a vocabulary whose names
+  wait for B2 holds no word, so a `detail` or `document` of it is red
+  unless the vector is provisional and writes `unset`.
+- **A bound in bytes only.** Lint rule 12 measures a `b64u` input decoded,
+  an `assemble` input by its `len`, a string by its UTF-8 length; `at`
+  names a whole byte input, never its `b64u` text; a constant counted in characters waits for R3 and is red as a bound.
+- **Host tables** `conformance/hosts/<host>/efforts.json` follow
+  `format/efforts.schema.json`, which names no effort: lint rule 6 holds
+  each effort of the vocabulary to exactly one row.
+- The test `tests/annex.rs` holds the 84 code entries of the
+  traceability annex to the registry both ways.
 
 ## Traps
 

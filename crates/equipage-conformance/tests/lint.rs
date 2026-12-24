@@ -18,13 +18,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// The format schemas of the repository, which every miniature holds.
-const FORMAT_SCHEMAS: [&str; 5] = [
+const FORMAT_SCHEMAS: [&str; 6] = [
     "vector.schema.json",
     "scalar-table.schema.json",
     "bindings.schema.json",
     "reductions.schema.json",
     "index.schema.json",
+    "efforts.schema.json",
 ];
+
+/// The published registry of the repository, which every miniature holds
+/// as it is (lint rule 6).
+const REGISTRY_FILES: [&str; 3] = ["errors.json", "constants.json", "contracts.json"];
+const REGISTRY_DIR: &str = "crates/equipage-contract/registry";
 
 const INPUT_SCHEMA: &str = r#"{
   "$id": "urn:mini:operation:endpoint.canonical:input",
@@ -160,6 +166,12 @@ impl Mini {
             mini.write(&format!("conformance/format/{schema}"), &text);
         }
         mini.write("conformance/format/bindings.json", &bindings(&[]));
+        let registry = Path::new(env!("CARGO_MANIFEST_DIR")).join("../equipage-contract/registry");
+        for file in REGISTRY_FILES {
+            let text = fs::read_to_string(registry.join(file))
+                .expect("a published registry file of the repository");
+            mini.write(&format!("{REGISTRY_DIR}/{file}"), &text);
+        }
         mini.write(
             "conformance/format/operations/endpoint.canonical/input.schema.json",
             INPUT_SCHEMA,
@@ -321,7 +333,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     assert_eq!(
         run.stderr,
         "note: conformance/vectors/endpoint.canonical/basic/provisional.json: `endpoint/basic/provisional` is blocked: it waits for B1\n\
-         conformance: ok (18 indexed file(s), 8 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle)\n"
+         conformance: ok (19 indexed file(s), 9 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 182 registry entries compared both ways, 0 host table(s), 0 bound(s) measured)\n"
     );
 }
 
@@ -1375,4 +1387,515 @@ fn the_repository_tree_passes() {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
+}
+
+// Lint rule 6: the registries, the codes of the vectors, the host tables.
+
+const ERRORS: &str = "crates/equipage-contract/registry/errors.json";
+const CONSTANTS: &str = "crates/equipage-contract/registry/constants.json";
+const CONTRACTS: &str = "crates/equipage-contract/registry/contracts.json";
+
+/// The line of a published file that holds `needle`, exactly one.
+fn line_of(mini: &Mini, path: &str, needle: &str) -> String {
+    let text = mini.read(path);
+    let lines: Vec<&str> = text.lines().filter(|line| line.contains(needle)).collect();
+    assert_eq!(lines.len(), 1, "{path}: `{needle}`: {lines:#?}");
+    lines[0].to_string()
+}
+
+#[test]
+fn a_code_missing_from_the_published_registry_is_red_alone() {
+    let mini = Mini::new("registry-code-missing");
+    let line = line_of(&mini, ERRORS, "\"code\": \"state_locked\"");
+    mini.edit(ERRORS, &format!("{line}\n"), "");
+    assert_eq!(
+        one(&mini.check()),
+        "crates/equipage-contract/registry/errors.json: lint-6: /codes: `state_locked` is in the crate and not in the published registry"
+    );
+}
+
+#[test]
+fn a_code_the_crate_does_not_hold_is_red_alone() {
+    let mini = Mini::new("registry-code-extra");
+    let line = line_of(&mini, ERRORS, "\"code\": \"state_locked\"");
+    let extra = line.replace("\"state_locked\"", "\"state_unlocked\"");
+    mini.edit(ERRORS, &format!("{line}\n"), &format!("{line}\n{extra}\n"));
+    let finding = one(&mini.check());
+    assert!(
+        finding.starts_with("crates/equipage-contract/registry/errors.json: lint-6: /codes/")
+            && finding
+                .ends_with(": `state_unlocked` is in the published registry and not in the crate"),
+        "{finding}"
+    );
+}
+
+#[test]
+fn a_member_of_a_published_code_that_differs_is_red() {
+    let mini = Mini::new("registry-code-class");
+    let line = line_of(&mini, ERRORS, "\"code\": \"redirect_refused\"");
+    let changed = line.replace("\"class\": \"host\"", "\"class\": \"refusal\"");
+    mini.edit(ERRORS, &line, &changed);
+    let finding = one(&mini.check());
+    assert!(
+        finding.ends_with(
+            ": `redirect_refused`: the member `class` is \"refusal\"; the crate gives \"host\""
+        ),
+        "{finding}"
+    );
+}
+
+#[test]
+fn a_pending_refusal_missing_from_the_published_registry_is_red() {
+    let mini = Mini::new("registry-pending");
+    let line = line_of(&mini, ERRORS, "\"pending\": \"signature-length\"");
+    mini.edit(ERRORS, &format!("{line}\n"), "");
+    assert_eq!(
+        one(&mini.check()),
+        "crates/equipage-contract/registry/errors.json: lint-6: /pending: `signature-length` is in the crate and not in the published registry"
+    );
+}
+
+#[test]
+fn a_vocabulary_word_removed_or_added_on_the_published_side_is_red() {
+    let mini = Mini::new("registry-vocabulary-removed");
+    mini.edit(
+        CONSTANTS,
+        "\"high\", \"xhigh\", \"max\"",
+        "\"high\", \"max\"",
+    );
+    let finding = one(&mini.check());
+    assert!(
+        finding.ends_with(": `effort`: the member `words` is [\"none\", \"minimal\", \"low\", \"medium\", \"high\", \"max\"]; the crate gives [\"none\", \"minimal\", \"low\", \"medium\", \"high\", \"xhigh\", \"max\"]"),
+        "{finding}"
+    );
+    let mini = Mini::new("registry-vocabulary-added");
+    mini.edit(
+        CONSTANTS,
+        "\"words\": [\"public\", \"private\"]",
+        "\"words\": [\"public\", \"private\", \"internal\"]",
+    );
+    let finding = one(&mini.check());
+    assert!(
+        finding.contains(": `network`: the member `words` is "),
+        "{finding}"
+    );
+}
+
+#[test]
+fn a_constant_changed_or_missing_on_the_published_side_is_red() {
+    let mini = Mini::new("registry-constant-changed");
+    mini.edit(CONSTANTS, "\"value\": 131072", "\"value\": 131073");
+    let finding = one(&mini.check());
+    assert!(
+        finding.ends_with(
+            ": `bundle_max_bytes`: the member `value` is 131073; the crate gives 131072"
+        ),
+        "{finding}"
+    );
+    let mini = Mini::new("registry-constant-missing");
+    let line = line_of(&mini, CONSTANTS, "\"name\": \"clock_tolerance_seconds\"");
+    mini.edit(CONSTANTS, &format!("{line}\n"), "");
+    assert_eq!(
+        one(&mini.check()),
+        "crates/equipage-contract/registry/constants.json: lint-6: /constants: `clock_tolerance_seconds` is in the crate and not in the published registry"
+    );
+}
+
+#[test]
+fn an_evolution_row_or_a_contract_code_missing_on_the_published_side_is_red() {
+    let mini = Mini::new("registry-evolution");
+    let line = line_of(&mini, CONTRACTS, "\"meets\": \"format-w-plus-1-known\"");
+    mini.edit(CONTRACTS, &format!("{line}\n"), "");
+    assert_eq!(
+        one(&mini.check()),
+        "crates/equipage-contract/registry/contracts.json: lint-6: /evolution: `state_format 1 format-w-plus-1-known` is in the crate and not in the published registry"
+    );
+    let mini = Mini::new("registry-contract-code");
+    let line = line_of(
+        &mini,
+        CONTRACTS,
+        "\"contract\": \"equipage.consent/1\", \"record\"",
+    );
+    let changed = line.replace("\"codes\": [\"consent_required\"]", "\"codes\": []");
+    mini.edit(CONTRACTS, &line, &changed);
+    let finding = one(&mini.check());
+    assert!(
+        finding.ends_with(": `equipage.consent/1`: the member `codes` is []; the crate gives [\"consent_required\"]"),
+        "{finding}"
+    );
+}
+
+#[test]
+fn a_missing_published_file_or_a_table_the_crate_does_not_hold_is_red() {
+    let mini = Mini::new("registry-missing");
+    fs::rename(
+        mini.root.join(CONTRACTS),
+        mini.base.join("tmp").join("contracts.json"),
+    )
+    .expect("moved aside");
+    assert_eq!(
+        one(&mini.check()),
+        "crates/equipage-contract/registry/contracts.json: lint-6: the published form of the registry is missing: nothing of it is compared with the crate"
+    );
+    let mini = Mini::new("registry-table");
+    mini.edit(
+        ERRORS,
+        "\"registry_format\": 1,",
+        "\"registry_format\": 1, \"aliases\": [],",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "crates/equipage-contract/registry/errors.json: lint-6: /aliases: no table of the crate is published under this name"
+    );
+}
+
+const READ_INPUT: &str = r#"{
+  "$id": "urn:mini:operation:state-read:input",
+  "$comment": "0007#3.1 The input of state/read in the miniature.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {}
+}
+"#;
+
+const READ_EXPECT: &str = r#"{
+  "$id": "urn:mini:operation:state-read:expect",
+  "$comment": "0007#3.1 The projection of state/read in the miniature: a refusal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome", "code", "document", "signer", "detail"],
+  "properties": {
+    "outcome": { "$comment": "0007#3.2 Refused.", "const": "refused" },
+    "code": { "$comment": "0001#1.3 A code.", "type": "string" },
+    "document": { "$comment": "0002#7.5 The kind of the document.", "oneOf": [{ "type": "null" }, { "type": "string" }] },
+    "signer": { "$comment": "0002#7.5 The signer.", "oneOf": [{ "type": "null" }, { "type": "string" }] },
+    "detail": { "$comment": "0002#7.5 The detail.", "oneOf": [{ "type": "null" }, { "type": "string" }] }
+  }
+}
+"#;
+
+const READ_VECTOR: &str = "conformance/vectors/state/read/basic/conflict.json";
+
+/// A miniature with one refusal vector of `state/read`, whose expectation
+/// holds `code`, `document` and `detail` as given.
+fn with_refusal(name: &str, code: &str, document: &str, detail: &str) -> Mini {
+    let mini = Mini::new(name);
+    mini.write(
+        "conformance/format/operations/state/read/input.schema.json",
+        READ_INPUT,
+    );
+    mini.write(
+        "conformance/format/operations/state/read/expect.schema.json",
+        READ_EXPECT,
+    );
+    mini.write(
+        READ_VECTOR,
+        &format!(
+            "{{\n  \"vector_format\": 1, \"id\": \"state/read/conflict\", \"kind\": \"negative\",\n  \"operation\": \"state/read\", \"layer\": \"state\",\n  \"rules\": [\"0006#13\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"mutations\": [], \"seen_red\": null,\n  \"input\": {{}},\n  \"expect\": {{ \"outcome\": \"refused\", \"code\": {code}, \"document\": {document}, \"signer\": null, \"detail\": {detail} }}\n}}\n"
+        ),
+    );
+    mini
+}
+
+#[test]
+fn a_code_with_a_word_of_its_detail_passes() {
+    let run = with_refusal("code-known", "\"state_conflict\"", "null", "\"behind\"").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    let run = with_refusal("code-plain", "\"state_locked\"", "null", "null").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_code_outside_the_registry_is_red() {
+    let mini = with_refusal("code-unknown", "\"state_conflicting\"", "null", "null");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/code: `state_conflicting` is no code of the registry"
+    );
+}
+
+#[test]
+fn a_detail_outside_the_vocabulary_of_its_code_is_red() {
+    let mini = with_refusal("detail-other", "\"state_conflict\"", "null", "\"ahead\"");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: \"ahead\" is no word of `conflict_reason`, the detail of the code `state_conflict`"
+    );
+    let mini = with_refusal("detail-none", "\"state_locked\"", "null", "\"behind\"");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: the code `state_locked` carries no detail, and the expectation holds \"behind\""
+    );
+}
+
+#[test]
+fn a_detail_or_a_document_whose_words_wait_for_b2_is_red_unless_unset_in_a_provisional_vector() {
+    let mini = with_refusal("detail-b2", "\"profile_invalid\"", "null", "\"rule-9\"");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: \"rule-9\" is no word of `profile_rule`, the detail of the code `profile_invalid` (its words wait for B2: a vector that needs one is provisional and writes `unset`)"
+    );
+    let mini = with_refusal("document-b2", "\"expired\"", "\"delegation\"", "null");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/document: `delegation` is no word of `document_kind` (its words wait for B2: a vector that needs one is provisional and writes `unset`)"
+    );
+    let mini = with_refusal("unset-not-provisional", "\"unset\"", "null", "null");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/code: `unset` is no code of the registry"
+    );
+}
+
+const HOST_TABLE: &str = "conformance/hosts/host-a/efforts.json";
+
+/// A host table that passes: every effort once, two refused.
+fn host_table(rows_after: &str) -> String {
+    format!(
+        "{{\n  \"efforts_format\": 1, \"rules\": [\"0003#28\"],\n  \"absent\": {{ \"sends\": null }},\n  \"efforts\": [\n    {{ \"effort\": \"none\", \"refused\": \"effort_unsupported_by_host\" }},\n    {{ \"effort\": \"minimal\", \"refused\": \"effort_unsupported_by_host\" }},\n    {{ \"effort\": \"low\", \"sends\": \"low\" }},\n    {{ \"effort\": \"medium\", \"sends\": \"medium\" }},\n    {{ \"effort\": \"high\", \"sends\": \"high\" }},\n    {{ \"effort\": \"xhigh\", \"sends\": \"xhigh\" }},\n    {{ \"effort\": \"max\", \"sends\": \"max\" }}{rows_after}\n  ]\n}}\n"
+    )
+}
+
+#[test]
+fn a_host_table_that_answers_for_every_effort_passes_and_is_counted() {
+    let mini = Mini::new("host-table");
+    mini.write(HOST_TABLE, &host_table(""));
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(run.stderr.contains(", 1 host table(s), "), "{}", run.stderr);
+}
+
+#[test]
+fn an_effort_outside_the_vocabulary_in_a_host_table_is_red() {
+    let mini = Mini::new("host-table-word");
+    mini.write(
+        HOST_TABLE,
+        &host_table(",\n    { \"effort\": \"ultra\", \"sends\": \"ultra\" }"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/hosts/host-a/efforts.json: lint-6: /efforts/7/effort: `ultra` is no word of the effort vocabulary"
+    );
+}
+
+#[test]
+fn an_effort_twice_or_without_a_row_in_a_host_table_is_red() {
+    let mini = Mini::new("host-table-twice");
+    mini.write(
+        HOST_TABLE,
+        &host_table(",\n    { \"effort\": \"low\", \"sends\": \"low\" }"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/hosts/host-a/efforts.json: lint-6: /efforts/7/effort: `low` has a row already: one row per effort"
+    );
+    let mini = Mini::new("host-table-missing");
+    mini.write(
+        HOST_TABLE,
+        &host_table("").replace("\n    { \"effort\": \"xhigh\", \"sends\": \"xhigh\" },", ""),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/hosts/host-a/efforts.json: lint-6: /efforts: the effort `xhigh` has no row: the table answers for every effort of the vocabulary"
+    );
+}
+
+#[test]
+fn a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red() {
+    let mini = Mini::new("host-table-code");
+    mini.write(
+        HOST_TABLE,
+        &host_table("").replacen("effort_unsupported_by_host", "effort_unsupported", 1),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/hosts/host-a/efforts.json: lint-6: /efforts/0/refused: `effort_unsupported` is no code of the registry"
+    );
+    let mini = Mini::new("host-table-other-code");
+    mini.write(
+        HOST_TABLE,
+        &host_table("").replacen("effort_unsupported_by_host", "expired", 1),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/hosts/host-a/efforts.json: lint-6: /efforts/0/refused: `expired`, where record 0003, rule 28 has a host refuse an effort it cannot express with `effort_unsupported_by_host` alone"
+    );
+    let mini = Mini::new("host-table-schema");
+    mini.write(
+        HOST_TABLE,
+        &host_table("").replace("\"absent\": { \"sends\": null }", "\"absent\": {}"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/hosts/host-a/efforts.json: lint-1: /absent: `required`: the member `sends` is missing"
+    );
+}
+
+// Lint rule 12: the bounds.
+
+/// The semantic vector of the miniature with a bound and, when given, a
+/// `key` in its input.
+fn with_bound(name: &str, key: &str, bound: &str) -> Mini {
+    let mini = Mini::new(name);
+    let path = format!("{VECTOR_DIR}/semantic.json");
+    mini.edit(
+        &path,
+        "\"seen_red\": null,",
+        &format!("\"seen_red\": null, \"bound\": {bound},"),
+    );
+    if !key.is_empty() {
+        mini.edit(
+            &path,
+            "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+            &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"),
+        );
+    }
+    mini
+}
+
+#[test]
+fn a_boundary_vector_at_the_length_its_constant_and_offset_give_passes() {
+    for (name, key, bound) in [
+        (
+            "bound-string",
+            "",
+            r#"{ "constant": "endpoint_input_max_bytes", "offset": -1004, "at": "/input/endpoint" }"#,
+        ),
+        (
+            "bound-b64u",
+            r#"{ "b64u": "AAA" }"#,
+            r#"{ "constant": "signature_bytes_es384", "offset": -94, "at": "/input/key" }"#,
+        ),
+        (
+            "bound-assemble",
+            r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 131073 }"#,
+            r#"{ "constant": "bundle_max_bytes", "offset": 1, "at": "/input/key" }"#,
+        ),
+    ] {
+        let run = with_bound(name, key, bound).check();
+        assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
+        assert!(
+            run.stderr.contains(", 1 bound(s) measured)"),
+            "{name}: {}",
+            run.stderr
+        );
+    }
+}
+
+#[test]
+fn a_boundary_vector_one_byte_off_its_constant_and_offset_is_red() {
+    let mini = with_bound(
+        "bound-off-string",
+        "",
+        r#"{ "constant": "endpoint_input_max_bytes", "offset": -1005, "at": "/input/endpoint" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /input/endpoint: measures 20 byte(s); the constant `endpoint_input_max_bytes` (1024) plus the offset -1005 gives 19"
+    );
+    let mini = with_bound(
+        "bound-off-b64u",
+        r#"{ "b64u": "AAA" }"#,
+        r#"{ "constant": "signature_bytes_es384", "offset": -95, "at": "/input/key" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /input/key: measures 2 byte(s); the constant `signature_bytes_es384` (96) plus the offset -95 gives 1"
+    );
+    let mini = with_bound(
+        "bound-off-assemble",
+        r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 131072 }"#,
+        r#"{ "constant": "bundle_max_bytes", "offset": 1, "at": "/input/key" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /input/key: measures 131072 byte(s); the constant `bundle_max_bytes` (131072) plus the offset 1 gives 131073"
+    );
+}
+
+#[test]
+fn a_bound_on_a_constant_that_is_no_length_in_bytes_is_red() {
+    for (name, constant, said) in [
+        (
+            "bound-characters",
+            "resource_label_max_characters",
+            "/bound/constant: `resource_label_max_characters` counts characters, in a unit that waits for R3: no length is measured against it",
+        ),
+        (
+            "bound-seconds",
+            "clock_tolerance_seconds",
+            "/bound/constant: `clock_tolerance_seconds` counts seconds, and a bound measures a length in bytes",
+        ),
+        (
+            "bound-list",
+            "algorithms",
+            "/bound/constant: `algorithms` is a list, and a bound measures a length in bytes",
+        ),
+        (
+            "bound-unknown",
+            "max_endpoint",
+            "/bound/constant: `max_endpoint` is no constant of the registry",
+        ),
+    ] {
+        let mini = with_bound(
+            name,
+            "",
+            &format!(r#"{{ "constant": "{constant}", "offset": 0, "at": "/input/endpoint" }}"#),
+        );
+        assert_eq!(
+            one(&mini.check()),
+            format!("conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: {said}"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_bound_inside_a_byte_input_is_red() {
+    // The text of a `b64u` is three characters, its bytes two: a bound
+    // that names the text would pass at the wrong length.
+    let mini = with_bound(
+        "bound-inside-b64u",
+        r#"{ "b64u": "AAA" }"#,
+        r#"{ "constant": "signature_bytes_es384", "offset": -93, "at": "/input/key/b64u" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /bound/at: `/input/key/b64u` lies inside the byte input `/input/key`: a bound names the whole input and measures its bytes"
+    );
+    let mini = with_bound(
+        "bound-inside-assemble",
+        r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 1 }"#,
+        r#"{ "constant": "bundle_max_bytes", "offset": 0, "at": "/input/key/len" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /bound/at: `/input/key/len` lies inside the byte input `/input/key`: a bound names the whole input and measures its bytes"
+    );
+}
+
+#[test]
+fn an_absent_effort_that_sends_a_setting_or_refuses_is_red() {
+    for (name, absent) in [
+        ("host-table-absent-sends", "{ \"sends\": \"off\" }"),
+        (
+            "host-table-absent-refused",
+            "{ \"refused\": \"effort_unsupported_by_host\" }",
+        ),
+    ] {
+        let mini = Mini::new(name);
+        mini.write(
+            HOST_TABLE,
+            &host_table("").replace(
+                "\"absent\": { \"sends\": null }",
+                &format!("\"absent\": {absent}"),
+            ),
+        );
+        let findings = red(&mini.check());
+        assert!(
+            findings.iter().all(|finding| finding
+                .starts_with("conformance/hosts/host-a/efforts.json: lint-1: /absent")),
+            "{name}: {findings:#?}"
+        );
+    }
 }

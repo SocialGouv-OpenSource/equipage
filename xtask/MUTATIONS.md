@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 940 rows, each a mutation seen red, in six tables.
+It is a list of 993 rows, each a mutation seen red, in seven tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -96,6 +96,36 @@ It is a list of 940 rows, each a mutation seen red, in six tables.
   `not-assigned`, so a cell that changes changes its `by` too, which a
   row of the table sees. The third round adds one row, run on the code as
   it stands.
+- The seventh holds the 53 rows of the registries (#47): the
+  contract crate's `code.rs`, `vocab.rs`, `refusal.rs`, `limits.rs`,
+  `id.rs` and `evolution.rs`, lint rules 6 and 12 in `registries.rs` and
+  their hook in `lint.rs`, `efforts.schema.json`, and the data rows that
+  remove an entry from the crate while the published registry stays as it
+  was. They ran on the code as it stands, each through
+  `xtask sandbox --root target/sandbox`, the command `sandbox:run` runs,
+  on a fresh copy of the whole workspace with `docs`, its crates.io
+  packages read from the vendored directory, one test target per row and
+  its "+N more" counts within that target. The copies shared one cargo
+  target directory under the scratch, so that the vendored packages build
+  once; each copy's own crates rebuild from their own path. An unmutated
+  copy passed each of the four targets (`--test lint`, `--test annex`, and
+  `--lib` of both crates). Each edit was matched exactly once and the
+  copy compared with the original before the run. The data rows that
+  remove a code, an effort or a constant from the crate turn the test of
+  the repository tree red, and every miniature with it, since each copies
+  the published registry of the repository: hence their "+76 more". A row
+  whose named test went red on `one`, the helper of `tests/lint.rs` that
+  asserts a single finding, saw the lint pass the broken miniature.
+  The six rows written with the fixes of the first review round ran the
+  same way; three of them change data, not code (the annex text, the
+  pending entries, the record of a contract), since what `tests/annex.rs`
+  guards is the agreement of two texts: a test that reads data is seen
+  red on broken data. Removing its own comparison of a witness kind leaves
+  it green on the true annex, and is no row.
+  The second round made `absent` of a host table `{ "sends": null }`
+  alone: the row that relaxed the conversion `absent` used to share is
+  replaced by the three rows of that round, run on the code as it stands.
+  The third round adds one row, run on the code as it stands.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -1296,3 +1326,61 @@ test: write the test, then run the row again.
 | lint-3 | `lint.rs`: a `$ref` no longer followed to the rule that judges a row | `a_pattern_row_is_judged_through_a_reference` |
 | lint-3 | `lint.rs`: a row rejected by a `oneOf` judged by `oneOf`, not by the keywords of its branches | `a_pattern_row_is_judged_through_the_branches_of_one_of` |
 | lint-3 | `lint.rs`: an accepted row judged by its kind though the branch it matches holds no rule of that kind | `an_accepted_pattern_row_decided_by_another_branch_is_red` |
+
+### The registries, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-6 | `registries.rs`: an entry of the crate missing from the published registry no longer reported | `a_code_missing_from_the_published_registry_is_red_alone` (+3 more) |
+| lint-6 | `registries.rs`: a published entry the crate does not hold no longer reported | `a_code_the_crate_does_not_hold_is_red_alone` |
+| lint-6 | `registries.rs`: a member whose published value differs from the crate's no longer reported | `a_member_of_a_published_code_that_differs_is_red` (+3 more) |
+| lint-6 | `registries.rs`: a published member the crate does not render no longer reported | `a_member_that_differs_or_is_added_or_missing_is_red` |
+| lint-6 | `registries.rs`: a published table the crate does not hold no longer reported | `a_missing_published_file_or_a_table_the_crate_does_not_hold_is_red` |
+| lint-6 | `registries.rs`: a missing published file skipped, no finding | `a_missing_published_file_or_a_table_the_crate_does_not_hold_is_red` |
+| lint-6 | `registries.rs`: the table `pending` no longer compared | `a_pending_refusal_missing_from_the_published_registry_is_red` (+1 more) |
+| lint-6 | `registries.rs`: a code of a vector outside the registry no longer reported | `a_code_outside_the_registry_is_red` (+1 more) |
+| lint-6 | `registries.rs`: a detail no longer compared with the words of its code's vocabulary | `a_detail_outside_the_vocabulary_of_its_code_is_red` (+1 more) |
+| lint-6 | `registries.rs`: any detail accepted on a code that carries none | `a_detail_outside_the_vocabulary_of_its_code_is_red` |
+| lint-6 | `registries.rs`: `unset` accepted in a vector that is not provisional | `a_detail_or_a_document_whose_words_wait_for_b2_is_red_unless_unset_in_a_provisional_vector` |
+| lint-6 | `registries.rs`: the `document` of a vector no longer judged | `a_detail_or_a_document_whose_words_wait_for_b2_is_red_unless_unset_in_a_provisional_vector` |
+| lint-6 | `registries.rs`: an effort of a host table no longer looked for in the vocabulary | `an_effort_outside_the_vocabulary_in_a_host_table_is_red` |
+| lint-6 | `registries.rs`: an effort with two rows in a host table accepted | `an_effort_twice_or_without_a_row_in_a_host_table_is_red` |
+| lint-6 | `registries.rs`: an effort of the vocabulary without a row in a host table accepted | `an_effort_twice_or_without_a_row_in_a_host_table_is_red` |
+| lint-6 | `registries.rs`: the code a host table refuses with no longer looked for in the registry | `a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red` |
+| lint-1 | `registries.rs`: a host table no longer validated against `efforts.schema.json` | `a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red` |
+| lint-12 | `registries.rs`: the measured length no longer compared with the constant plus the offset | `a_boundary_vector_one_byte_off_its_constant_and_offset_is_red` |
+| lint-12 | `registries.rs`: a `b64u` input measured by its encoded length | `a_boundary_vector_at_the_length_its_constant_and_offset_give_passes` (+1 more) |
+| lint-12 | `registries.rs`: the `len` of an `assemble` input no longer read | `a_boundary_vector_at_the_length_its_constant_and_offset_give_passes` (+1 more) |
+| lint-12 | `registries.rs`: a constant counted in characters measured as bytes | `a_bound_on_a_constant_that_is_no_length_in_bytes_is_red` |
+| lint-12 | `registries.rs`: a constant counted in seconds measured as bytes | `a_bound_on_a_constant_that_is_no_length_in_bytes_is_red` |
+| lint-12 | `registries.rs`: a bound on a constant the registry does not hold skipped, no finding | `a_bound_on_a_constant_that_is_no_length_in_bytes_is_red` |
+| lint-6 | `registries.rs`: an operation of a contract outside the closed list accepted | `an_operation_outside_the_list_or_in_no_contract_is_red` |
+| lint-6 | `registries.rs`: an operation of the closed list that no contract names accepted | `an_operation_outside_the_list_or_in_no_contract_is_red` |
+| lint-6, lint-12 | `lint.rs`: rules 6 and 12 no longer run by `check` | `the_miniature_as_built_passes_and_names_what_it_judged` (+19 more) |
+| refusal | `refusal.rs`: a detail accepted, and dropped, on a code that carries none | `a_detail_outside_the_vocabulary_of_its_code_fails` |
+| refusal | `refusal.rs`: no detail accepted on a code that carries one | `a_detail_outside_the_vocabulary_of_its_code_fails` |
+| refusal | `refusal.rs`: a word outside the vocabulary of the code read as a detail | `a_detail_outside_the_vocabulary_of_its_code_fails` |
+| refusal | `refusal.rs`: an unknown member read and dropped | `an_unknown_code_or_member_and_a_missing_or_repeated_member_fail` |
+| refusal | `refusal.rs`: a member written twice accepted, its last value kept | `an_unknown_code_or_member_and_a_missing_or_repeated_member_fail` |
+| refusal | `refusal.rs`: a missing `detail` read as null | `an_unknown_code_or_member_and_a_missing_or_repeated_member_fail` |
+| refusal | `refusal.rs`: `detail_fits` true for a detail of another vocabulary | `a_refusal_built_by_hand_says_whether_its_detail_fits` |
+| code | `code.rs`: `ErrorCode::parse` folds case and trims | `every_code_deserialises_and_an_unknown_string_fails` |
+| vocab | `vocab.rs`: a vocabulary's `parse` matches a word inside a longer one | `every_word_deserialises_to_its_value_and_an_unknown_word_fails` |
+| lint-6 | `code.rs` and `id.rs`: the code `state_locked` removed from the crate, the published registry left as it was | `the_repository_tree_passes` (+76 more) |
+| lint-6 | `vocab.rs`: the effort `xhigh` removed from the crate, the published registry left as it was | `the_repository_tree_passes` (+76 more) |
+| lint-6 | `limits.rs`: the constant `clock_tolerance_seconds` removed from the crate, the published registry left as it was | `the_repository_tree_passes` (+76 more) |
+| annex | `code.rs`: the annex entry 0003-C24 dropped from `root_mismatch` | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | `code.rs`: the ticket #61 dropped from the witness of `root_mismatch` | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| constants | `limits.rs`: a bound counted in characters marked confirmed | `a_bound_in_characters_waits_for_r3_and_no_other_does` |
+| contracts | `id.rs`: `consent_required` named by no contract | `every_code_belongs_to_a_contract` |
+| evolution | `evolution.rs`: two rows of one contract that meet the same case | `each_row_is_unique_in_its_contract_and_names_what_exists` |
+| lint-12 | `registries.rs`: a place inside a byte input measured as a string (the reviewed defect) | `a_bound_inside_a_byte_input_is_red` |
+| lint-12 | `registries.rs`: a place that holds no bytes measured as zero bytes | `a_bound_at_a_place_that_holds_no_bytes_is_red` |
+| annex | annex: the witness of 0003-C24 rewritten `waiver: lot 61`, the registry left as it was (the reviewed case) | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | `code.rs`: 0001-C01 and 0004-C01 swapped between `usage` and `key-binding-mismatch` (the reviewed case) | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | `annex.rs`: every unnamed row read as the usage refusal | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
+| annex | `id.rs`: `equipage.cli-test/1` said frozen by record 0001 (the reviewed defect) | `the_record_each_contract_names_defines_it` |
+| contracts | `id.rs`: `json_duplicate_name` dropped from the snapshot's row | `every_signed_kind_with_a_row_names_the_codes_of_every_signed_kind` |
+| lint-1 | `efforts.schema.json`: `absent` takes any object | `an_absent_effort_that_sends_a_setting_or_refuses_is_red` (+2 more) |
+| lint-6 | `registries.rs`: `absent` no longer held to `{ "sends": null }` | `an_absent_effort_that_sends_or_refuses_is_red_without_the_schema` |
+| lint-6 | `registries.rs`: a refused row of a host table accepted with any code of the registry, `expired` included (the reviewed defect) | `a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red` |

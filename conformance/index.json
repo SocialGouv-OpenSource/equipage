@@ -3,6 +3,7 @@
   "files": [
     { "path": "format/bindings.json", "sha384": "8c48f806da477db1c0fb760b9b21d9d9e8f508b8ac42596282345deaca6c74499acc305ad3815c43e1305de99d4b1f5b", "len": 3730 },
     { "path": "format/bindings.schema.json", "sha384": "0c0bedf7caaff1cd67edd11cd6c7bb95b55bb88f1a2f511831a09d6adf43f69470fe1d280dfaa572e00127770ed0b24a", "len": 6351 },
+    { "path": "format/efforts.schema.json", "sha384": "63375e5c3acf624054b0209e7b9fc6e34c005b9b2bbbc272209b2286a31e847ef5c03599bbcc7f49586c700a4a282aa3", "len": 2953 },
     { "path": "format/index.schema.json", "sha384": "9daf134b49a1ed749d0a9358fe89a92f459c3f441b8f45c7289ca9cb1b6214fa15de64e99f12556276c906adcc863181", "len": 1278 },
     { "path": "format/reductions.schema.json", "sha384": "8dfe19acf4e57de1d77788b7fb0852cea1a6c585bd2aa277354c101d240fcaf63e592381572a531c0a1d695bbdb07cd3", "len": 3029 },
     { "path": "format/scalar-table.schema.json", "sha384": "8514d37f7b0045e9c8db2c9cbaaeb9d19acd937d734f3dc3a5dcf65c545b7376888c0362d6208619413b3c1815acb08c", "len": 2515 },

@@ -1,6 +1,7 @@
 //! The lint of the vector format: rules 1, 2, 3, 9 and 11 (a) of decision
-//! record 0007, section 6. Every other rule of that table belongs to a
-//! later ticket and is not judged here.
+//! record 0007, section 6, here, and rules 6 and 12 in
+//! [`crate::registries`], which [`check`] runs last. Every other rule of
+//! that table belongs to a later ticket and is not judged here.
 //!
 //! - **lint-1** Format: `index.json` matches its roots both ways, digest
 //!   and length ([`crate::index`]); every clear file the lint reads is read
@@ -92,6 +93,8 @@ pub struct Summary {
     /// that it is of the vector's class is not checked before the recipe
     /// schema (#54).
     pub fixtures_class_unchecked: usize,
+    /// What lint rules 6 and 12 judged.
+    pub registries: crate::registries::Judged,
 }
 
 /// The findings and the summary of one run.
@@ -135,7 +138,7 @@ pub fn index_text(
     Ok((index::text(&entries), violations))
 }
 
-/// Runs lint rules 1, 2, 3, 9 and 11 (a) over the repository.
+/// Runs lint rules 1, 2, 3, 6, 9, 11 (a) and 12 over the repository.
 pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String> {
     let dir = repo.conformance();
     if !dir.is_dir() {
@@ -273,6 +276,8 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
         out.summary.scalar_tables += 1;
         scalar_table(&registry, &path, grammar, &table, &mut out);
     }
+
+    out.summary.registries = crate::registries::check(&repo.root, &found, &registry, &mut out);
 
     out.violations.sort();
     out.violations.dedup();
