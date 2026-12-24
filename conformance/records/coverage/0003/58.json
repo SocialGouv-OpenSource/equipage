@@ -25,6 +25,7 @@
     {"code": "effort_unsupported_by_host", "detail": null, "disposition": {"planned": "#58"}}
   ],
   "rules": [
+    {"rule": "0003#10", "disposition": {"planned": "#58"}},
     {"rule": "0003#14", "disposition": {"planned": "#58"}},
     {"rule": "0003#20", "disposition": {"planned": "#58"}},
     {"rule": "0003#22", "disposition": {"planned": "#58"}},
@@ -32,6 +33,7 @@
     {"rule": "0003#26", "disposition": {"planned": "#58"}},
     {"rule": "0003#27", "disposition": {"planned": "#58"}},
     {"rule": "0003#28", "disposition": {"planned": "#58"}},
-    {"rule": "0003#29", "disposition": {"planned": "#58"}}
+    {"rule": "0003#29", "disposition": {"planned": "#58"}},
+    {"rule": "0003#32", "disposition": {"planned": "#58"}}
   ]
 }

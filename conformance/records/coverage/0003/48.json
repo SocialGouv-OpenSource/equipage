@@ -16,9 +16,7 @@
     {"code": "view_unsupported", "detail": null, "disposition": {"waiver": "lots 4 and 5", "reason": "Named by B1 at rule 38, of class `host`: the host's adapter refuses a major it does not know"}}
   ],
   "rules": [
-    {"rule": "0003#10", "disposition": {"open": "R3"}},
     {"rule": "0003#23", "disposition": {"waiver": "lots 4 and 5", "reason": "Every code that cites it is waived: `redirect_refused`"}},
-    {"rule": "0003#32", "disposition": {"open": "R3"}},
     {"rule": "0003#37", "disposition": {"waiver": "lots 4 and 5", "reason": "Every code that cites it is waived: `role_not_offered`"}},
     {"rule": "0003#38", "disposition": {"waiver": "lots 4 and 5", "reason": "Every code that cites it is waived: `view_unsupported`"}},
     {"rule": "0003#39", "disposition": {"waiver": "lot 4", "reason": "Every code that cites it is waived: `provider_id_taken`"}}

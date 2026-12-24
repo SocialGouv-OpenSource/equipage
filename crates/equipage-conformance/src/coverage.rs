@@ -17,7 +17,8 @@
 //!     entry of the published registry cites has exactly one disposition,
 //!     in exactly one shard: vector identifiers, `guard`, `planned`,
 //!     `not-data` with its reason, `host-data`, `waiver` with its reason,
-//!     or `open`. A row the annex gives to a later lot is `not-data` with
+//!     or `open`, which names a point record 0007 still lists under "What
+//!     stays open". A row the annex gives to a later lot is `not-data` with
 //!     the annex's lot; no other row is. A pair follows the witness the
 //!     registry gives its code: a waived code is that waiver, a planned
 //!     pair names one of its witness tickets. A `planned` entry lives in
@@ -64,7 +65,7 @@ use crate::reader::{self, Role};
 use crate::registries::{REGISTRY_DIR, compact};
 use crate::relational::ReadVector;
 use crate::report::Violation;
-use crate::schema::{Context, Registry};
+use crate::schema::{Context, Registry, is_decision};
 use crate::value::Json;
 
 /// Lint rule 10: the record lock and the coverage.
@@ -939,6 +940,21 @@ fn coverage(
             ));
         }
     }
+    // Record 0007 is read whatever the shards hold, and before they are
+    // read: without its gates, an `open` entry added later would pass
+    // unjudged, so a record 0007 that is missing or unreadable is red on
+    // its own, once, even when the shards cannot be read.
+    let open_points = match record_texts(inputs.root).get("0007") {
+        Some(text) => open_points(text),
+        None => Err("record 0007 is not under docs/adr, or cannot be read as text".to_string()),
+    };
+    if let Err(error) = &open_points {
+        out.violations.push(Violation::new(
+            RECORDS,
+            RULE_COVERAGE,
+            format!("{error}: no `open` entry of the shards is judged"),
+        ));
+    }
     let Some(shards) = shards(dir, out) else {
         return;
     };
@@ -1012,7 +1028,11 @@ fn coverage(
         }
     }
     let shards_path = shown(SHARDS);
-    let judge = Judge { vectors, root: dir };
+    let judge = Judge {
+        vectors,
+        root: dir,
+        open_points: open_points.as_ref().ok(),
+    };
 
     // The lines of the annex.
     for line in &annex {
@@ -1281,6 +1301,9 @@ fn witness_rule(
 struct Judge<'a> {
     vectors: &'a BTreeMap<String, VectorFacts>,
     root: &'a Path,
+    /// The points record 0007 still lists under "What stays open"; none
+    /// when they were not read, which is reported once for the record.
+    open_points: Option<&'a BTreeSet<String>>,
 }
 
 impl Judge<'_> {
@@ -1363,6 +1386,20 @@ impl Judge<'_> {
             push(format!(
                 "{label}: planned for {ticket}, in the shard of {}: a planned entry lives in the shard of the ticket that fills it",
                 found.shard.ticket
+            ));
+        }
+        // An `open` entry names a point record 0007 still lists: once the
+        // owner answers, the entry is owed its disposition. The threat is
+        // an honest contributor's mistake, a row left open after its answer
+        // landed; a point added back to the record to keep a row open is
+        // caught by review. The lint holds that the point is still open;
+        // whether the point concerns the row is the reviewer's to judge.
+        if let Some(point) = disposition.get("open").and_then(Json::as_str)
+            && let Some(points) = self.open_points
+            && !points.contains(point)
+        {
+            push(format!(
+                "{label}: open on `{point}`, which record 0007 no longer lists under \"What stays open\": the entry is owed its disposition"
             ));
         }
         if let Some(file) = disposition.get("host-data").and_then(Json::as_str) {
@@ -1621,7 +1658,8 @@ pub const GATE_SUBSECTIONS: [&str; 2] = [
 ];
 
 /// The gates a record still lists under "What stays open": the first
-/// cell of each table row that is a decision identifier, in a subsection
+/// cell of each table row that is a decision identifier
+/// ([`crate::schema::DECISION`]), in a subsection
 /// of [`GATE_SUBSECTIONS`]; a row before any subsection, or under another
 /// one, is no gate. Each heading of [`GATE_SUBSECTIONS`] is found exactly
 /// once there and holds one point at least, or the gates are not read: a
@@ -1655,17 +1693,15 @@ pub fn open_points(text: &str) -> Result<BTreeSet<String>, String> {
         let Some(index) = gate else {
             continue;
         };
-        let Some(cell) = line
-            .strip_prefix("| ")
-            .and_then(|rest| rest.split(" |").next())
-        else {
+        // A row is any line that opens with a pipe, its first cell trimmed:
+        // `|R4|` and `| R4 |` are the same row in Markdown. The cell is a
+        // point when it is a decision identifier, in the one grammar of
+        // `schema::DECISION`, which an `x-provisional` mark uses too.
+        let Some(rest) = line.trim_start().strip_prefix('|') else {
             continue;
         };
-        let bytes = cell.as_bytes();
-        let is_point = bytes.len() >= 2
-            && bytes[0].is_ascii_uppercase()
-            && bytes[1..].iter().all(u8::is_ascii_digit);
-        if is_point {
+        let cell = rest.split('|').next().unwrap_or_default().trim();
+        if is_decision(cell) {
             held[index] += 1;
             points.insert(cell.to_string());
         }
@@ -2400,6 +2436,15 @@ mod tests {
                 "/reductions/0/blocked_vectors/1: `resolve/view/gone` is no vector",
                 "/reductions/0/blocked_tickets: it names no lot 2 ticket that the gate blocks",
             ]
+        );
+    }
+
+    #[test]
+    fn a_point_is_the_trimmed_first_cell_of_a_row_in_the_identifier_grammar() {
+        let text = "**What stays open.**\n\n*These block a freeze or the close of the lot.*\n\n| Point | Question |\n| --- | --- |\n|A5| Where? |\n  |  E3  | When? |\n| R4a | A suffixed point |\n| r4 | small |\n| R | no digit |\n| RR4 | two letters |\n| R4ab | two suffixes |\n| A5 B1 | two points |\n\n*These amend a record.*\n\n|R4|Absent?|\n";
+        assert_eq!(
+            open_points(text),
+            Ok(["A5", "E3", "R4", "R4a"].map(str::to_string).into())
         );
     }
 

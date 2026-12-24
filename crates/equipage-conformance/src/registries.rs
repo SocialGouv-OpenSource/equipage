@@ -20,16 +20,20 @@
 //!   vocabulary exactly once and no other word, and refuses with
 //!   `effort_unsupported_by_host` alone (record 0003, rule 28).
 //! - **lint-12** Bounds. A vector that declares `bound` has, at the place
-//!   it names, the length its constant plus its offset gives, in bytes: a
-//!   `b64u` input its decoded length, an `assemble` input its `len`, a
-//!   string its UTF-8 length. The place names a whole byte input, never a
-//!   member inside one: the text of a `b64u` is not its bytes. A
-//!   constant that is not a length in bytes is red: one counted in
-//!   characters waits for R3, and nothing measures it.
+//!   it names, the length its constant plus its offset gives, in the
+//!   constant's unit. A constant in bytes measures a `b64u` input by its
+//!   decoded length, an `assemble` input by its `len`, a string by its
+//!   UTF-8 length. A constant in characters measures a string by its count
+//!   of Unicode scalar values (record 0003, rule 10), neither its UTF-8
+//!   bytes nor its UTF-16 units; on a byte input it is red, since bytes
+//!   have no characters. The place names a whole byte input, never a
+//!   member inside one: the text of a `b64u` is not its bytes. A constant
+//!   that is no length, in bytes or in characters, is red.
 //!
 //! The threat these rules answer is an honest contributor's mistake: a
 //! code added to one form and not the other, a word misspelt, a boundary
-//! vector one byte off. A deliberate bypass in a public, reviewed pull
+//! vector one byte off, a label sized in bytes or in UTF-16 units where its
+//! bound counts characters. A deliberate bypass in a public, reviewed pull
 //! request is caught by review: the lint does not claim to stop it.
 //! What they do not see: a code a vector should carry and does not (that
 //! is the coverage of lint rule 10), and whether a host table says what
@@ -924,7 +928,7 @@ fn bound(path: &str, vector: &Json, out: &mut Outcome) -> bool {
     };
     if let Some(input) = inside_byte_input(vector, at) {
         add(format!(
-            "/bound/at: `{at}` lies inside the byte input `{input}`: a bound names the whole input and measures its bytes"
+            "/bound/at: `{at}` lies inside the byte input `{input}`: a bound names a whole input, never a place inside one"
         ));
         return false;
     }
@@ -934,52 +938,75 @@ fn bound(path: &str, vector: &Json, out: &mut Outcome) -> bool {
         ));
         return false;
     };
-    let value = match constant.value {
-        Value::Integer(value, Unit::Bytes) => value,
-        Value::Integer(_, Unit::Characters) => {
-            add(format!(
-                "/bound/constant: `{name}` counts characters, in a unit that waits for R3: no length is measured against it"
-            ));
-            return false;
-        }
+    let (value, unit) = match constant.value {
+        Value::Integer(value, unit @ (Unit::Bytes | Unit::Characters)) => (value, unit),
         Value::Integer(_, unit) => {
             add(format!(
-                "/bound/constant: `{name}` counts {}, and a bound measures a length in bytes",
+                "/bound/constant: `{name}` counts {}, and a bound measures a length in bytes or in characters",
                 unit.word()
             ));
             return false;
         }
         Value::Closed(_) | Value::Open(_) => {
             add(format!(
-                "/bound/constant: `{name}` is a list, and a bound measures a length in bytes"
+                "/bound/constant: `{name}` is a list, and a bound measures a length in bytes or in characters"
             ));
             return false;
         }
     };
-    let measured = match place {
-        Json::String(text) => Some(text.len() as i128),
-        Json::Object(_) => match (place.get("b64u"), place.get("len")) {
-            (Some(Json::String(text)), _) => base64::engine::general_purpose::URL_SAFE_NO_PAD
-                .decode(text)
-                .ok()
-                .map(|bytes| bytes.len() as i128),
-            (None, Some(Json::Integer(len))) if place.get("assemble").is_some() => {
-                Some(i128::from(*len))
+    let measured = if unit == Unit::Characters {
+        // A character is a Unicode scalar value (record 0003, rule 10). The
+        // lint's reader holds every string as Rust text, which refuses a
+        // lone surrogate, so each `char` here is one scalar value. The
+        // threat is an honest mistake, a label sized in UTF-8 bytes or in
+        // UTF-16 units; a deliberate bypass is caught by review.
+        match place {
+            Json::String(text) => text.chars().count() as i128,
+            Json::Object(_) if place.get("b64u").is_some() || place.get("assemble").is_some() => {
+                add(format!(
+                    "/bound/at: `{at}` is a byte input, and `{name}` counts characters: bytes have no characters"
+                ));
+                return false;
             }
+            _ => {
+                add(format!(
+                    "/bound/at: `{at}` holds no string to measure, and `{name}` counts characters"
+                ));
+                return false;
+            }
+        }
+    } else {
+        let bytes = match place {
+            Json::String(text) => Some(text.len() as i128),
+            Json::Object(_) => match (place.get("b64u"), place.get("len")) {
+                (Some(Json::String(text)), _) => base64::engine::general_purpose::URL_SAFE_NO_PAD
+                    .decode(text)
+                    .ok()
+                    .map(|bytes| bytes.len() as i128),
+                (None, Some(Json::Integer(len))) if place.get("assemble").is_some() => {
+                    Some(i128::from(*len))
+                }
+                _ => None,
+            },
             _ => None,
-        },
-        _ => None,
-    };
-    let Some(measured) = measured else {
-        add(format!(
-            "/bound/at: `{at}` holds no bytes to measure: a string, a `b64u` input or an `assemble` input with its `len`"
-        ));
-        return false;
+        };
+        let Some(bytes) = bytes else {
+            add(format!(
+                "/bound/at: `{at}` holds no bytes to measure: a string, a `b64u` input or an `assemble` input with its `len`"
+            ));
+            return false;
+        };
+        bytes
     };
     let expected = i128::from(value) + i128::from(offset);
     if measured != expected {
+        let counted = if unit == Unit::Characters {
+            "character(s)"
+        } else {
+            "byte(s)"
+        };
         add(format!(
-            "{at}: measures {measured} byte(s); the constant `{name}` ({value}) plus the offset {offset} gives {expected}"
+            "{at}: measures {measured} {counted}; the constant `{name}` ({value}) plus the offset {offset} gives {expected}"
         ));
     }
     true
@@ -1085,6 +1112,30 @@ mod tests {
             findings,
             vec![
                 "v.json: lint-12: /bound/at: `/input/count` holds no bytes to measure: a string, a `b64u` input or an `assemble` input with its `len`"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_bound_in_characters_at_a_place_that_holds_no_string_is_red() {
+        let vector = object(vec![
+            (
+                "bound",
+                object(vec![
+                    ("constant", string("notice_text_max_characters")),
+                    ("offset", Json::Integer(0)),
+                    ("at", string("/input/count")),
+                ]),
+            ),
+            ("input", object(vec![("count", Json::Integer(3))])),
+        ]);
+        let mut out = Outcome::default();
+        assert!(!bound("v.json", &vector, &mut out));
+        let findings: Vec<String> = out.violations.iter().map(ToString::to_string).collect();
+        assert_eq!(
+            findings,
+            vec![
+                "v.json: lint-12: /bound/at: `/input/count` holds no string to measure, and `notice_text_max_characters` counts characters"
             ]
         );
     }

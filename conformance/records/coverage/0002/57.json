@@ -59,6 +59,7 @@
   ],
   "rules": [
     {"rule": "0002#1.11", "disposition": {"planned": "#57"}},
+    {"rule": "0002#3.2", "disposition": {"planned": "#57"}},
     {"rule": "0002#3.3", "disposition": {"planned": "#57"}},
     {"rule": "0002#3.8", "disposition": {"planned": "#57"}},
     {"rule": "0002#3.9", "disposition": {"planned": "#57"}},

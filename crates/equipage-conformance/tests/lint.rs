@@ -45,6 +45,7 @@ const INPUT_SCHEMA: &str = r#"{
   "properties": {
     "endpoint": { "$comment": "0003#19 The endpoint as written.", "type": "string" },
     "time": { "$comment": "0007#3.2 A time.", "type": "string" },
+    "label": { "$comment": "0003#2 A display string.", "type": "string" },
     "key": { "$comment": "0007#3.2 Bytes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }
   }
 }
@@ -81,6 +82,7 @@ const CONTRACT_SCHEMA: &str = r#"{
 
 const VECTOR_DIR: &str = "conformance/vectors/endpoint.canonical/basic";
 const ANNEX: &str = "docs/adr/0007-annex-traceability.md";
+const RECORD_0007: &str = "docs/adr/0007-conformance-vectors-and-the-tools-of-lot-1.md";
 const SHARDS: &str = "conformance/records/coverage";
 const LOCK: &str = "conformance/records/lock.json";
 const MUTATION_SHARD: &str = "conformance/mutations/endpoint.canonical/basic.json";
@@ -248,12 +250,18 @@ impl Mini {
             &format!("{VECTOR_DIR}/provisional.json"),
             &vector("provisional", "positive", "semantic", "\"B1\"", PROVISIONAL),
         );
-        // Lint rule 10: the annex, the coverage shards of the repository
-        // as they are, and a lock written over the miniature's one record.
+        // Lint rule 10: the annex and record 0007, whose open points it
+        // reads, the coverage shards of the repository as they are, and a
+        // lock written over the miniature's two records.
         let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
         mini.write(
             ANNEX,
             &fs::read_to_string(repository.join(ANNEX)).expect("the annex of the repository"),
+        );
+        mini.write(
+            RECORD_0007,
+            &fs::read_to_string(repository.join(RECORD_0007))
+                .expect("record 0007 of the repository"),
         );
         let shards = repository.join(SHARDS);
         for record in fs::read_dir(&shards).expect("the coverage shards") {
@@ -405,7 +413,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[13],
-        "conformance: ok (25 indexed file(s), 13 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 1 record(s) locked, 335 annex line(s) in 70 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (25 indexed file(s), 13 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 2 record(s) locked, 335 annex line(s) in 70 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -1899,6 +1907,12 @@ fn a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red() 
 /// The semantic vector of the miniature with a bound and, when given, a
 /// `key` in its input.
 fn with_bound(name: &str, key: &str, bound: &str) -> Mini {
+    with_bound_on(name, "key", key, bound)
+}
+
+/// The semantic vector of the miniature with a bound and, when given, the
+/// input member `member` holding `value`.
+fn with_bound_on(name: &str, member: &str, value: &str, bound: &str) -> Mini {
     let mini = Mini::new(name);
     let path = format!("{VECTOR_DIR}/semantic.json");
     mini.edit(
@@ -1906,14 +1920,16 @@ fn with_bound(name: &str, key: &str, bound: &str) -> Mini {
         "\"seen_red\": null,",
         &format!("\"seen_red\": null, \"bound\": {bound},"),
     );
-    if !key.is_empty() {
-        // The twins of `semantic` and `bad-scheme` hold the same key: the
+    if !value.is_empty() {
+        // The twins of `semantic` and `bad-scheme` hold the same member: the
         // bound is the one thing judged.
         for file in [path.as_str(), ACCEPTED_FILE, BAD_FILE] {
             mini.edit(
                 file,
                 "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
-                &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"),
+                &format!(
+                    "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"{member}\": {value} }}"
+                ),
             );
         }
     }
@@ -1980,23 +1996,78 @@ fn a_boundary_vector_one_byte_off_its_constant_and_offset_is_red() {
     );
 }
 
+/// A string of three Unicode scalar values that holds eight bytes of UTF-8
+/// and four UTF-16 units: each of the three counts gives another length.
+const THREE_CHARACTERS: &str = "\"a\u{20ac}\u{1f600}\"";
+
 #[test]
-fn a_bound_on_a_constant_that_is_no_length_in_bytes_is_red() {
-    for (name, constant, said) in [
+fn a_bound_in_characters_counts_the_unicode_scalar_values_of_a_string() {
+    assert_eq!(THREE_CHARACTERS.len() - 2, 8);
+    assert_eq!(THREE_CHARACTERS.encode_utf16().count() - 2, 4);
+    let mini = with_bound_on(
+        "bound-characters",
+        "label",
+        THREE_CHARACTERS,
+        r#"{ "constant": "resource_label_max_characters", "offset": -61, "at": "/input/label" }"#,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(", 1 bound(s) measured; "),
+        "{}",
+        run.stderr
+    );
+    let mini = with_bound_on(
+        "bound-characters-off",
+        "label",
+        THREE_CHARACTERS,
+        r#"{ "constant": "resource_label_max_characters", "offset": -62, "at": "/input/label" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /input/label: measures 3 character(s); the constant `resource_label_max_characters` (64) plus the offset -62 gives 2"
+    );
+}
+
+#[test]
+fn a_bound_in_characters_on_a_byte_input_is_red() {
+    for (name, key, said) in [
         (
-            "bound-characters",
-            "resource_label_max_characters",
-            "/bound/constant: `resource_label_max_characters` counts characters, in a unit that waits for R3: no length is measured against it",
+            "bound-characters-b64u",
+            r#"{ "b64u": "AAA" }"#,
+            "/bound/at: `/input/key` is a byte input, and `notice_text_max_characters` counts characters: bytes have no characters",
         ),
+        (
+            "bound-characters-assemble",
+            r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 2 }"#,
+            "/bound/at: `/input/key` is a byte input, and `notice_text_max_characters` counts characters: bytes have no characters",
+        ),
+    ] {
+        let mini = with_bound(
+            name,
+            key,
+            r#"{ "constant": "notice_text_max_characters", "offset": -1998, "at": "/input/key" }"#,
+        );
+        assert_eq!(
+            one(&mini.check()),
+            format!("conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: {said}"),
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_bound_on_a_constant_that_is_no_length_is_red() {
+    for (name, constant, said) in [
         (
             "bound-seconds",
             "clock_tolerance_seconds",
-            "/bound/constant: `clock_tolerance_seconds` counts seconds, and a bound measures a length in bytes",
+            "/bound/constant: `clock_tolerance_seconds` counts seconds, and a bound measures a length in bytes or in characters",
         ),
         (
             "bound-list",
             "algorithms",
-            "/bound/constant: `algorithms` is a list, and a bound measures a length in bytes",
+            "/bound/constant: `algorithms` is a list, and a bound measures a length in bytes or in characters",
         ),
         (
             "bound-unknown",
@@ -2028,7 +2099,7 @@ fn a_bound_inside_a_byte_input_is_red() {
     );
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /bound/at: `/input/key/b64u` lies inside the byte input `/input/key`: a bound names the whole input and measures its bytes"
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /bound/at: `/input/key/b64u` lies inside the byte input `/input/key`: a bound names a whole input, never a place inside one"
     );
     let mini = with_bound(
         "bound-inside-assemble",
@@ -2037,7 +2108,16 @@ fn a_bound_inside_a_byte_input_is_red() {
     );
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /bound/at: `/input/key/len` lies inside the byte input `/input/key`: a bound names the whole input and measures its bytes"
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /bound/at: `/input/key/len` lies inside the byte input `/input/key`: a bound names a whole input, never a place inside one"
+    );
+    let mini = with_bound(
+        "bound-inside-b64u-characters",
+        r#"{ "b64u": "AAA" }"#,
+        r#"{ "constant": "notice_text_max_characters", "offset": -1997, "at": "/input/key/b64u" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /bound/at: `/input/key/b64u` lies inside the byte input `/input/key`: a bound names a whole input, never a place inside one"
     );
 }
 
@@ -3675,6 +3755,104 @@ fn a_rule_in_two_shards_is_red() {
     );
 }
 
+/// The shard of `ticket` with the rule `rule` of record `record` left
+/// open on `point`.
+fn with_rule_open_on(mini: &Mini, record: &str, ticket: &str, rule: &str, point: &str) {
+    mini.edit(
+        &format!("{SHARDS}/{record}/{ticket}.json"),
+        &format!(r##"{{"rule": "{rule}", "disposition": {{"planned": "#{ticket}"}}}}"##),
+        &format!(r##"{{"rule": "{rule}", "disposition": {{"open": "{point}"}}}}"##),
+    );
+}
+
+/// Moves record 0007 out of the miniature and locks what is left.
+fn without_record_0007(mini: &Mini) {
+    fs::rename(mini.root.join(RECORD_0007), mini.base.join("0007.md"))
+        .expect("record 0007 moved out");
+    mini.lock();
+}
+
+const NO_RECORD_0007: &str = "docs/adr: lint-10: record 0007 is not under docs/adr, or cannot be read as text: no `open` entry of the shards is judged";
+
+#[test]
+fn an_open_entry_on_a_point_record_0007_still_lists_passes() {
+    // R4 amends rule 34 of record 0003, whose entry #50 owes.
+    let mini = Mini::new("open-listed");
+    with_rule_open_on(&mini, "0003", "50", "0003#34", "R4");
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_open_entry_passes_on_a_row_written_without_spaces_or_with_more() {
+    for (name, row) in [("open-row-tight", "|R4|"), ("open-row-loose", " |  R4  |")] {
+        let mini = Mini::new(name);
+        mini.edit(RECORD_0007, "| R4 |", row);
+        mini.lock();
+        with_rule_open_on(&mini, "0003", "50", "0003#34", "R4");
+        let run = mini.check();
+        assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
+    }
+}
+
+#[test]
+fn an_open_entry_passes_on_a_suffixed_point_record_0007_lists() {
+    let mini = Mini::new("open-row-suffixed");
+    mini.edit(
+        RECORD_0007,
+        "| R4 |",
+        "| R4a | A suffixed point | 0003 rule 34 | none | none |\n| R4 |",
+    );
+    mini.lock();
+    with_rule_open_on(&mini, "0003", "50", "0003#34", "R4a");
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_open_entry_on_a_point_record_0007_no_longer_lists_is_red() {
+    // R3 amended rule 10 of record 0003, whose entry #58 owes.
+    let mini = Mini::new("open-answered");
+    with_rule_open_on(&mini, "0003", "58", "0003#10", "R3");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: `0003#10`: open on `R3`, which record 0007 no longer lists under \"What stays open\": the entry is owed its disposition"
+    );
+}
+
+#[test]
+fn a_missing_record_0007_is_red_without_any_open_entry() {
+    let mini = Mini::new("record-0007-missing");
+    without_record_0007(&mini);
+    assert_eq!(one(&mini.check()), NO_RECORD_0007);
+}
+
+#[test]
+fn a_missing_record_0007_is_red_beside_missing_shards() {
+    let mini = Mini::new("record-0007-and-shards-missing");
+    without_record_0007(&mini);
+    fs::rename(mini.root.join(SHARDS), mini.base.join("coverage")).expect("the shards moved out");
+    let findings = red(&mini.check());
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    for expected in [
+        NO_RECORD_0007,
+        "conformance/records/coverage: lint-10: the coverage shards are missing: nothing of the annex is covered",
+    ] {
+        assert!(
+            findings.iter().any(|line| line == expected),
+            "`{expected}` is not among {findings:#?}"
+        );
+    }
+}
+
+#[test]
+fn an_open_entry_without_record_0007_is_reported_once_for_the_record() {
+    let mini = Mini::new("open-unread");
+    with_rule_open_on(&mini, "0003", "50", "0003#34", "R4");
+    without_record_0007(&mini);
+    assert_eq!(one(&mini.check()), NO_RECORD_0007);
+}
+
 #[test]
 fn a_rule_no_entry_of_the_registry_cites_is_red() {
     let mini = Mini::new("rule-uncited");
@@ -3947,10 +4125,10 @@ fn reductions_of(answer: &str, omits: &str, left_out: &str) -> String {
     )
 }
 
-/// A reduction on R3, the unit of the character bounds, which record 0007
+/// A reduction on R4, the `notice` of a resource in the view, which record 0007
 /// still lists as open, omitting rule 34 of record 0003.
 fn reductions(left_out: &str) -> String {
-    reductions_of("R3", "\"0003#34\"", left_out)
+    reductions_of("R4", "\"0003#34\"", left_out)
 }
 
 /// Copies records 0003 and 0007 of the repository into the miniature, for
@@ -4008,10 +4186,11 @@ fn a_lock_out_of_order_is_red() {
     mini.lock();
     let text = mini.read(LOCK);
     let lines: Vec<&str> = text.lines().collect();
-    let (annex, later) = (lines[3].trim_end_matches(','), lines[4]);
-    let swapped = text.replacen(lines[3], &format!("{later},"), 1).replacen(
-        &format!("\n{later}\n"),
-        &format!("\n{annex}\n"),
+    // The annex, then record 0007, each followed by a comma: swapped.
+    let (annex, record) = (lines[3], lines[4]);
+    let swapped = text.replacen(
+        &format!("{annex}\n{record}\n"),
+        &format!("{record}\n{annex}\n"),
         1,
     );
     mini.write(LOCK, &swapped);
@@ -4161,7 +4340,7 @@ fn a_reduction_that_omits_a_rule_its_record_does_not_hold_is_red() {
     with_records(&mini);
     mini.write(
         REDUCTIONS,
-        &reductions_of("R3", "\"0003#9999\"", "{ \"operation\": \"resolve\" }"),
+        &reductions_of("R4", "\"0003#9999\"", "{ \"operation\": \"resolve\" }"),
     );
     assert_eq!(
         one(&mini.check()),
@@ -4257,7 +4436,7 @@ fn a_reduction_that_omits_a_step_its_rule_does_not_write_is_red() {
     with_records(&mini);
     mini.write(
         REDUCTIONS,
-        &reductions_of("R3", "\"0003#34.zzz\"", "{ \"operation\": \"resolve\" }"),
+        &reductions_of("R4", "\"0003#34.zzz\"", "{ \"operation\": \"resolve\" }"),
     );
     assert_eq!(
         one(&mini.check()),
@@ -4309,17 +4488,24 @@ fn a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged() {
     mini.lock();
     mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
     assert_eq!(
-        one(&mini.check()),
-        "docs/adr: lint-11b: the heading *These amend a record.* is found 0 time(s) under \"What stays open\", where it is found once: the gates are not read, so no reduction is judged"
+        red(&mini.check()),
+        [
+            "docs/adr: lint-10: the heading *These amend a record.* is found 0 time(s) under \"What stays open\", where it is found once: the gates are not read: no `open` entry of the shards is judged",
+            "docs/adr: lint-11b: the heading *These amend a record.* is found 0 time(s) under \"What stays open\", where it is found once: the gates are not read, so no reduction is judged",
+        ]
     );
 }
 
 #[test]
 fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
     let mini = Mini::new("reduction-no-record");
+    without_record_0007(&mini);
     mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
     assert_eq!(
-        one(&mini.check()),
-        "docs/adr: lint-11b: record 0007 is not under docs/adr: the gates are not read, so no reduction is judged"
+        red(&mini.check()),
+        [
+            NO_RECORD_0007,
+            "docs/adr: lint-11b: record 0007 is not under docs/adr: the gates are not read, so no reduction is judged",
+        ]
     );
 }

@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 1213 rows, each a mutation seen red, in ten tables.
+It is a list of 1230 rows, each a mutation seen red, in ten tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -96,7 +96,7 @@ It is a list of 1213 rows, each a mutation seen red, in ten tables.
   `not-assigned`, so a cell that changes changes its `by` too, which a
   row of the table sees. The third round adds one row, run on the code as
   it stands.
-- The seventh holds the 53 rows of the registries (#47): the
+- The seventh holds the 61 rows of the registries (#47): the
   contract crate's `code.rs`, `vocab.rs`, `refusal.rs`, `limits.rs`,
   `id.rs` and `evolution.rs`, lint rules 6 and 12 in `registries.rs` and
   their hook in `lint.rs`, `efforts.schema.json`, and the data rows that
@@ -126,6 +126,24 @@ It is a list of 1213 rows, each a mutation seen red, in ten tables.
   alone: the row that relaxed the conversion `absent` used to share is
   replaced by the three rows of that round, run on the code as it stands.
   The third round adds one row, run on the code as it stands.
+  The owner's answer R3 (#85) has lint rule 12 measure a constant in
+  characters by the Unicode scalar values of a string: seven rows join
+  the table, six of `registries.rs` and one of `limits.rs`, and the seven
+  earlier rows of lint rule 12 ran again on the new code, two of them
+  under the test's new name. They ran each inside `task -x sandbox:run`,
+  on a fresh copy of the whole workspace with `docs`, its crates.io
+  packages read from the vendored directory and a target directory
+  shared in the scratch, one test target per row, and its "+N more"
+  counts within that target: 205 tests of `--test lint`, 50 of the
+  conformance crate's `--lib`, 24 of the contract crate's `--lib`. An
+  unmutated copy passed the three. Each edit was one exact text
+  replacement, matched exactly once, and the copy was compared with the
+  original before the run: one file differed, the one the row names.
+  The message of a place inside a byte input then stopped claiming a
+  measurement, and its test gained the case of a constant in characters:
+  the row of that place measured as a string ran again, and one row
+  joins it, the same check skipped for a constant in characters, both
+  among the 212 tests `--test lint` then held.
 - The eighth holds the 66 rows of the relational rules of the
   lint (#46): `relational.rs` (lint rules 4, 5, 7 and 8 in their share of
   #46, with `SHAPES`, the five shapes the record fixes, which
@@ -162,7 +180,7 @@ It is a list of 1213 rows, each a mutation seen red, in ten tables.
   change data, not code, as in the seventh table. The row of a step
   number read modulo 256 first left its test green: the test then gained
   the number 262, and the row was run again.
-- The tenth holds the 112 rows of the record lock, the coverage and the
+- The tenth holds the 121 rows of the record lock, the coverage and the
   state of each contract (#48): lint rules 10 and 11 (b) in
   `coverage.rs`, their hook in `lint.rs`, the states and counts the
   binary prints in `main.rs`, and the committed lock, annex and shards,
@@ -197,6 +215,22 @@ It is a list of 1213 rows, each a mutation seen red, in ten tables.
   the test text then gained a gate subsection last and an indented
   word, and every row of that test ran again.
   The five data rows change data, not code, as in the seventh table.
+  Its last nine rows came with the owner's answer R3 (#85). The first
+  five: an `open` entry of a shard names a point record 0007 still lists,
+  and a record 0007 that cannot be read is red on its own, whatever the
+  shards hold, and before they are read. Every miniature then holds
+  record 0007, and three tests of the lock and of the reductions changed
+  with it: the four rows that name them, the order of the lock and the
+  three rows of lint rule 11 (b) on a gate heading missing, gates that
+  cannot be read and reductions without record 0007, ran again. The last
+  four: a row of the open points is any line that opens with a pipe, its
+  first cell trimmed and held to the identifier grammar `DECISION`, which
+  the `decision` definition of the vector schema writes again and a test
+  holds to it. These thirteen ran on the code as it stands, as the rows
+  before them did, one test target per row (`--test lint` holding 209,
+  210 or 212 tests as they came, `--lib` 51, `--test coverage` 5); an
+  unmutated copy passed each, and each copy differed from the original
+  in the one file its row names.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -224,6 +258,13 @@ change to the new code, where one exists, stands in the ninth table.
 - `registries.rs`: the `document` of a vector no longer judged; its row now: "the `document` of a vector no longer judged".
 - `code.rs`: 0001-C01 and 0004-C01 swapped between `usage` and `key-binding-mismatch`; no row now: both refusals are codes, and the rows "the annex entry 0006-C12 dropped from `state_org_invalid`" and "the witness of 0001-C01 rewritten" change what the annex binds them by.
 - `annex.rs`: every unnamed row read as the usage refusal; no row now: no row of the annex is unnamed, and one that is turns `every_code_entry_of_the_annex_points_at_the_registry_and_back` red.
+
+Two rows of the seventh table are not run again: the answer R3 changed
+the code and the test they name, and the rows that make the change the
+new code allows stand in the same table.
+
+- `registries.rs`: a constant counted in characters measured as bytes; its rows now: "a string under a constant in characters measured by its UTF-8 bytes" and "a constant counted in characters refused as no length, as before the answer R3".
+- `limits.rs`: a bound counted in characters marked confirmed; its row now: "a bound counted in characters left provisional on R3".
 
 No other row describes code that has changed since the row was run. The board
 check and then the sandbox each add a command to `cli.rs` and a task to
@@ -1429,12 +1470,18 @@ test: write the test, then run the row again.
 | lint-6 | `registries.rs`: an effort of the vocabulary without a row in a host table accepted | `an_effort_twice_or_without_a_row_in_a_host_table_is_red` |
 | lint-6 | `registries.rs`: the code a host table refuses with no longer looked for in the registry | `a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red` |
 | lint-1 | `registries.rs`: a host table no longer validated against `efforts.schema.json` | `a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red` |
-| lint-12 | `registries.rs`: the measured length no longer compared with the constant plus the offset | `a_boundary_vector_one_byte_off_its_constant_and_offset_is_red` |
+| lint-12 | `registries.rs`: the measured length no longer compared with the constant plus the offset | `a_boundary_vector_one_byte_off_its_constant_and_offset_is_red` (+1 more) |
 | lint-12 | `registries.rs`: a `b64u` input measured by its encoded length | `a_boundary_vector_at_the_length_its_constant_and_offset_give_passes` (+1 more) |
 | lint-12 | `registries.rs`: the `len` of an `assemble` input no longer read | `a_boundary_vector_at_the_length_its_constant_and_offset_give_passes` (+1 more) |
 | lint-12 | `registries.rs`: a constant counted in characters measured as bytes | `a_bound_on_a_constant_that_is_no_length_in_bytes_is_red` |
-| lint-12 | `registries.rs`: a constant counted in seconds measured as bytes | `a_bound_on_a_constant_that_is_no_length_in_bytes_is_red` |
-| lint-12 | `registries.rs`: a bound on a constant the registry does not hold skipped, no finding | `a_bound_on_a_constant_that_is_no_length_in_bytes_is_red` |
+| lint-12 | `registries.rs`: a constant counted in seconds measured as bytes | `a_bound_on_a_constant_that_is_no_length_is_red` |
+| lint-12 | `registries.rs`: a bound on a constant the registry does not hold skipped, no finding | `a_bound_on_a_constant_that_is_no_length_is_red` |
+| lint-12 | `registries.rs`: a string under a constant in characters measured by its UTF-8 bytes | `a_bound_in_characters_counts_the_unicode_scalar_values_of_a_string` |
+| lint-12 | `registries.rs`: a string under a constant in characters measured by its UTF-16 units | `a_bound_in_characters_counts_the_unicode_scalar_values_of_a_string` |
+| lint-12 | `registries.rs`: a constant counted in characters refused as no length, as before the answer R3 | `a_bound_in_characters_counts_the_unicode_scalar_values_of_a_string` (+1 more) |
+| lint-12 | `registries.rs`: a length in characters reported in bytes | `a_bound_in_characters_counts_the_unicode_scalar_values_of_a_string` |
+| lint-12 | `registries.rs`: a byte input under a constant in characters no longer told apart, read as no string | `a_bound_in_characters_on_a_byte_input_is_red` |
+| lint-12 | `registries.rs`: a place that holds no string measured as zero characters | `a_bound_in_characters_at_a_place_that_holds_no_string_is_red` |
 | lint-6 | `registries.rs`: an operation of a contract outside the closed list accepted | `an_operation_outside_the_list_or_in_no_contract_is_red` |
 | lint-6 | `registries.rs`: an operation of the closed list that no contract names accepted | `an_operation_outside_the_list_or_in_no_contract_is_red` |
 | lint-6, lint-12 | `lint.rs`: rules 6 and 12 no longer run by `check` | `the_miniature_as_built_passes_and_names_what_it_judged` (+20 more) |
@@ -1453,10 +1500,12 @@ test: write the test, then run the row again.
 | annex | `code.rs`: the annex entry 0003-C24 dropped from `root_mismatch` | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
 | annex | `code.rs`: the ticket #61 dropped from the witness of `root_mismatch` | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
 | constants | `limits.rs`: a bound counted in characters marked confirmed | `a_bound_in_characters_waits_for_r3_and_no_other_does` |
+| constants | `limits.rs`: a bound counted in characters left provisional on R3 | `every_constant_is_confirmed_the_three_bounds_in_characters_included` |
 | contracts | `id.rs`: `consent_required` named by no contract | `every_code_belongs_to_a_contract` |
 | evolution | `evolution.rs`: two rows of one contract that meet the same case | `each_row_is_unique_in_its_contract_and_names_what_exists` |
 | lint-12 | `registries.rs`: a place inside a byte input measured as a string (the reviewed defect) | `a_bound_inside_a_byte_input_is_red` |
 | lint-12 | `registries.rs`: a place that holds no bytes measured as zero bytes | `a_bound_at_a_place_that_holds_no_bytes_is_red` |
+| lint-12 | `registries.rs`: a place inside a byte input measured as a string when the constant counts characters | `a_bound_inside_a_byte_input_is_red` |
 | annex | annex: the witness of 0003-C24 rewritten `waiver: lot 61`, the registry left as it was (the reviewed case) | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
 | annex | `code.rs`: 0001-C01 and 0004-C01 swapped between `usage` and `key-binding-mismatch` (the reviewed case) | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
 | annex | `annex.rs`: every unnamed row read as the usage refusal | `every_code_entry_of_the_annex_points_at_the_registry_and_back` |
@@ -1593,7 +1642,7 @@ test: write the test, then run the row again.
 | lint-10 | `coverage.rs`: a record the lock does not name skipped | `a_record_the_lock_does_not_name_is_red` |
 | lint-10 | `coverage.rs`: a lock entry that names no record left unreported | `a_lock_that_names_no_record_is_red` |
 | lint-10 | `coverage.rs`: a missing lock no longer named as such | `a_missing_lock_is_red` |
-| lint-10 | `coverage.rs`: the order of the lock no longer checked | `a_lock_out_of_order_is_red` (+4 more) |
+| lint-10 | `coverage.rs`: the order of the lock no longer checked | `a_lock_out_of_order_is_red` |
 | lint-10 | `coverage.rs`: any `.md` file read as a record | `a_record_name_is_four_digits_a_dash_and_a_lowercase_name` |
 | lint-10 | `coverage.rs`: the lock no longer validated against its schema | `a_lock_outside_its_schema_is_red` |
 | lint-10 | `coverage.rs`: any file under `records/` accepted | `a_file_under_records_that_is_no_shard_is_red` |
@@ -1697,6 +1746,15 @@ test: write the test, then run the row again.
 | lint-11b | `coverage.rs`: a gate heading that is missing accepted | `a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged` |
 | lint-11b | `coverage.rs`: a gate heading written twice accepted | `the_open_points_and_the_rules_are_read_from_the_record_text` |
 | lint-11b | `coverage.rs`: a gate subsection that holds no point accepted | `the_open_points_and_the_rules_are_read_from_the_record_text` |
-| lint-11b | `coverage.rs`: gates that cannot be read taken as none | `a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged` |
-| lint-11b | `coverage.rs`: reductions without record 0007 judged against no gate | `a_reduction_without_record_0007_is_not_judged_and_is_red` (+2 more) |
+| lint-11b | `coverage.rs`: gates that cannot be read taken as none | `a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged` (+1 more) |
+| lint-11b | `coverage.rs`: reductions without record 0007 judged against no gate | `a_reduction_without_record_0007_is_not_judged_and_is_red` |
 | lint-10 | `coverage.rs`: the rules a pending refusal cites no longer collected | `a_rule_a_pending_refusal_cites_needs_a_disposition` |
+| lint-10 | `coverage.rs`: an `open` entry no longer judged | `an_open_entry_on_a_point_record_0007_no_longer_lists_is_red` |
+| lint-10 | `coverage.rs`: an `open` entry accepted on any point while record 0007 lists one | `an_open_entry_on_a_point_record_0007_no_longer_lists_is_red` |
+| lint-10 | `coverage.rs`: a record 0007 that cannot be read left unreported | `a_missing_record_0007_is_red_without_any_open_entry` (+4 more) |
+| lint-10 | `coverage.rs`: record 0007 read after the shards, so missing shards return before it is reported | `a_missing_record_0007_is_red_beside_missing_shards` |
+| lint-10 | `coverage.rs`: the first cell of a row of the open points no longer trimmed | `a_point_is_the_trimmed_first_cell_of_a_row_in_the_identifier_grammar` (+2 more) |
+| lint-10 | `coverage.rs`: the first cell of a row of the open points no longer trimmed | `an_open_entry_passes_on_a_row_written_without_spaces_or_with_more` (+184 more) |
+| lint-10 | `coverage.rs`: any non-empty first cell read as an open point, the identifier grammar no longer checked | `a_point_is_the_trimmed_first_cell_of_a_row_in_the_identifier_grammar` (+1 more) |
+| lint-10 | `vector.schema.json`: the suffix dropped from the pattern of `decision`, the lint's grammar left as it is | `the_decision_grammar_of_the_vector_schema_is_the_lint_s` |
+| lint-10 | `coverage.rs`: an `open` entry on R4, a point record 0007 still lists, refused | `an_open_entry_on_a_point_record_0007_still_lists_passes` |

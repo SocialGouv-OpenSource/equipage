@@ -8,8 +8,8 @@
 //!
 //! The values are those the records state; the records that call them
 //! proposals are accepted with what they propose. A bound counted in
-//! characters is provisional: in which unit a character is counted waits
-//! for the owner's answer R3, and lint rule 12 measures none of them.
+//! characters counts Unicode scalar values (record 0003, rule 10), and
+//! lint rule 12 measures it on a string by that count.
 
 use crate::Status;
 
@@ -20,7 +20,9 @@ pub const DAY_SECONDS: u64 = 86_400;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unit {
     Bytes,
-    /// Characters, in a unit R3 has not fixed.
+    /// Characters: Unicode scalar values, that is, code points other than
+    /// a surrogate; neither bytes of UTF-8 nor UTF-16 units (record 0003,
+    /// rule 10).
     Characters,
     Seconds,
     /// A count of signers.
@@ -123,12 +125,7 @@ const fn integer(
 }
 
 const fn characters(name: &'static str, value: u64, rules: &'static [&'static str]) -> Constant {
-    Constant {
-        name,
-        value: Value::Integer(value, Unit::Characters),
-        rules,
-        status: Status::Provisional("R3"),
-    }
+    integer(name, value, Unit::Characters, rules)
 }
 
 /// Every constant of format version 1, in the order of the published
@@ -330,19 +327,21 @@ mod tests {
     }
 
     #[test]
-    fn a_bound_in_characters_waits_for_r3_and_no_other_does() {
+    fn every_constant_is_confirmed_the_three_bounds_in_characters_included() {
         for entry in CONSTANTS {
-            let in_characters = matches!(entry.value, Value::Integer(_, Unit::Characters));
-            assert_eq!(
-                entry.status,
-                if in_characters {
-                    Status::Provisional("R3")
-                } else {
-                    Status::Confirmed
-                },
-                "{}",
-                entry.name
-            );
+            assert_eq!(entry.status, Status::Confirmed, "{}", entry.name);
         }
+        let mut in_characters = CONSTANTS
+            .iter()
+            .filter(|entry| matches!(entry.value, Value::Integer(_, Unit::Characters)))
+            .map(|entry| entry.name);
+        for name in [
+            "resource_label_max_characters",
+            "organisation_name_max_characters",
+            "notice_text_max_characters",
+        ] {
+            assert_eq!(in_characters.next(), Some(name));
+        }
+        assert_eq!(in_characters.next(), None);
     }
 }

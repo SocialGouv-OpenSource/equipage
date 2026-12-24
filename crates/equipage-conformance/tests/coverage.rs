@@ -115,9 +115,8 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
         (("pair", "planned"), 107),
         (("pair", "waiver"), 12),
         (("rule", "guard"), 5),
-        (("rule", "planned"), 77),
+        (("rule", "planned"), 80),
         (("rule", "waiver"), 7),
-        (("rule", "open"), 3),
         (("row", "share"), 7),
         (("rule", "share"), 6),
     ]
@@ -166,9 +165,7 @@ fn record_0007_lists_its_open_points_and_every_cited_rule_resolves() {
         .collect();
     assert_eq!(
         points,
-        [
-            "A5", "E3", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "W1"
-        ]
+        ["A5", "E3", "R1", "R2", "R4", "R5", "R7", "R8", "W1"]
     );
     for rule in Defined::from_crate().rules {
         let (record, number) = rule.split_once('#').expect("a cited rule");
@@ -177,4 +174,24 @@ fn record_0007_lists_its_open_points_and_every_cited_rule_resolves() {
             "`{rule}` is no rule of its record"
         );
     }
+}
+
+/// The grammar of a decision identifier is written twice, for two readers:
+/// the `decision` definition of the vector schema, which validates a
+/// vector's `blocked` and a shard's `open`, and the lint's `DECISION`,
+/// which reads the points of record 0007 and the `x-provisional` marks.
+#[test]
+fn the_decision_grammar_of_the_vector_schema_is_the_lint_s() {
+    let schema = read_file(
+        &repository().join("conformance/format/vector.schema.json"),
+        Role::Schema,
+    )
+    .expect("the vector schema reads");
+    let pattern = schema
+        .get("$defs")
+        .and_then(|defs| defs.get("decision"))
+        .and_then(|decision| decision.get("pattern"))
+        .and_then(Json::as_str)
+        .expect("the pattern of `decision`");
+    assert_eq!(pattern, equipage_conformance::schema::DECISION);
 }
