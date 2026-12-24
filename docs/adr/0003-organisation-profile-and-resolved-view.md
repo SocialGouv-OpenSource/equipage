@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort
@@ -430,6 +430,12 @@ owns that bound; no bundle was built to measure it.
     characters at most), `default` (a key of `text`). A changed text takes a
     higher `version`: the lint that runs where profiles are signed holds
     that, the core compares no texts.
+
+    *Amended on 2026-12-24 by the owner's answer B2, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* The `id` of each entry of `notices` is unique; a
+    profile that repeats one is refused with `profile_invalid`, its rule
+    name `notice-id-duplicate`.
 33. A tool shows the text of its interface language, otherwise the `default`
     one. It shows it as plain text, as the organisation's words, under a
     sentence of its own that names the organisation and the endpoint's host.
@@ -504,6 +510,11 @@ owns that bound; no bundle was built to measure it.
     | `validity` | Decision record 0002, rules 6.1 and 6.2 | The candidate verdict: `state`, `cause`, `valid_until`. The verdict on what a tool applied travels beside the view, never in it |
     | `generation` | Decision record 0006, section 10; its `position` is 0002, rule 5.3 | The identity of the generation the view was built from, and the hint of the light read |
     | `consents_required` | Rule 42 of this record | One entry per resource: the key of the consent a tool records |
+
+    *Amended on 2026-12-24 by the owner's answer B2, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* The `kind` of an entry of `reports` is `resource`,
+    `model`, `role` or `alias`: the kind of what rule 12 skipped or dropped.
 35. The view is a function of the current generation, the compiled root,
     the time and the release of the core that builds it, and of nothing
     else: an applied record or an identity handed in changes nothing in it,
@@ -539,6 +550,12 @@ owns that bound; no bundle was built to measure it.
     ignores a member it does not know. A member a reader must honour is a
     new major, and a reader refuses a major it does not know.
 
+    *Amended on 2026-12-24 by the owner's answer B1, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* A major of the view the reader does not know is
+    refused with `view_unsupported`, of the class `host`: the host's adapter
+    reports it from its own code.
+
 ### The provider identifier in Sepia
 
 39. Sepia's adapter names the provider of a resource `org-` followed by the
@@ -566,6 +583,25 @@ owns that bound; no bundle was built to measure it.
     the other names are proposed to the registry that lot 1 freezes. Each
     guard has its own code, or its own rule name under `profile_invalid`, so
     that a witness can tell its guard from a neighbour's.
+
+    *Amended on 2026-12-24 by the owner's answer B2, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* The rule names under `profile_invalid` are, one per
+    guard: `member-missing` and `member-type` (rules 2 and 9);
+    `integer-range` and `control-character` (rule 10); `org-id-grammar`,
+    `resource-id-grammar`, `notice-id-grammar`, `model-id-grammar`,
+    `role-name-grammar`, `capability-id-grammar`, `feature-token-grammar`
+    and `extension-key-grammar` (rules 12 and 15); `resource-id-duplicate`,
+    `label-length`, `hosts-not-endpoint-host`, `network-unknown`,
+    `effort-unknown`, `auth-empty` and `notice-unknown` (rules 2, 3, 12 and
+    26); `model-resource-unknown`, `model-id-duplicate`,
+    `efforts-without-reasoning` and `efforts-duplicate` (rule 24);
+    `role-model-unknown` and `role-effort-not-offered` (rule 27);
+    `alias-to-unknown`, `alias-from-listed`, `alias-chain` and
+    `alias-duplicate` (rule 31); `notice-default-missing`,
+    `notice-text-length`, `notice-language-grammar` and
+    `notice-id-duplicate` (rule 32); and `dates-order` (decision record
+    0002, rule 1.11).
 
 ### Admission
 
