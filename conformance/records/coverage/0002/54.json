@@ -3,7 +3,8 @@
   "lines": [
     {"line": "0002-D10", "ticket": "#54, #41, #53"},
     {"line": "0002-D36", "ticket": "#54, #59"},
-    {"line": "0002-V28", "ticket": "#46, #54", "disposition": {"planned": "#54"}, "share": {"guard": ["lint-4", "lint-5", "lint-7"], "by": "#46"}, "note": "Landed: the clear-file share of twins, mutation lists and permutation siblings (#46); owed: the recipe share (#54)"}
+    {"line": "0002-V28", "ticket": "#46, #54", "disposition": {"planned": "#54"}, "share": {"guard": ["lint-4", "lint-5", "lint-7"], "by": "#46"}, "note": "Landed: the clear-file share of twins, mutation lists and permutation siblings (#46); owed: the recipe share (#54)"},
+    {"line": "0002-V29", "ticket": "#53, #46", "disposition": {"planned": "#54"}, "share": {"guard": ["conformance:crypto"], "by": "#53"}, "note": "Landed: each kid assembled from its raw key in the manifest of the test keys, and the golden envelope rebuilt from its segments and its two signing inputs, each verified with the committed keys (#53); owed: the golden envelope written again as a recipe, which enters the row (#54)"}
   ],
   "pairs": [],
   "rules": []

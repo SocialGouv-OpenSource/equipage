@@ -1,12 +1,15 @@
 //! The command line of the conformance tools: `check` runs the lint over
 //! the repository of the current directory, `index` writes
-//! `conformance/index.json` from the index roots.
+//! `conformance/index.json` from the index roots, `crypto` runs the oracle
+//! of the `crypto` layer over the test keys, their controls, the triples
+//! and the golden envelope.
 
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use equipage_conformance::coverage;
+use equipage_conformance::crypto;
 use equipage_conformance::index::OpenSsl;
 use equipage_conformance::lint::{self, Repo, Summary};
 
@@ -22,9 +25,13 @@ usage: equipage-conformance <command>
            registry and the decision records
   index    write conformance/index.json from the files of the index roots
   lock     write conformance/records/lock.json from the decision records
+  crypto   judge, with the pinned openssl, the test keys of conformance/keys/test
+           (encodings, kid, import), each key's positive control, a negative
+           control per algorithm, every declared triple and the golden
+           envelope (record 0007, section 4)
 
 exit codes: 0 clean, 1 findings (standard output), 2 an error that left
-nothing judged";
+nothing judged, or, for crypto, an outcome that could not be judged";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -143,6 +150,38 @@ fn run(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) -> Resul
             .map_err(write_error)?;
             Ok(0)
         }
+        [command] if command == "crypto" => {
+            let mut openssl = OpenSsl::start()?;
+            let outcome = crypto::check(&repo.root, &mut openssl)?;
+            for violation in &outcome.violations {
+                writeln!(stdout, "{violation}").map_err(write_error)?;
+            }
+            for what in &outcome.unjudged {
+                writeln!(stderr, "could not judge: {what}").map_err(write_error)?;
+            }
+            let scope = crypto_scope(&outcome.judged);
+            if !outcome.unjudged.is_empty() {
+                writeln!(
+                    stderr,
+                    "conformance:crypto: {} outcome(s) could not be judged, {} finding(s) ({scope})",
+                    outcome.unjudged.len(),
+                    outcome.violations.len()
+                )
+                .map_err(write_error)?;
+                Ok(2)
+            } else if outcome.violations.is_empty() {
+                writeln!(stderr, "conformance:crypto: ok ({scope})").map_err(write_error)?;
+                Ok(0)
+            } else {
+                writeln!(
+                    stderr,
+                    "conformance:crypto: {} finding(s) ({scope})",
+                    outcome.violations.len()
+                )
+                .map_err(write_error)?;
+                Ok(1)
+            }
+        }
         [flag] if flag == "-h" || flag == "--help" || flag == "help" => {
             writeln!(stdout, "{USAGE}").map_err(write_error)?;
             Ok(0)
@@ -188,5 +227,33 @@ fn scope(summary: &Summary) -> String {
         coverage.states.len(),
         frozen,
         coverage.reductions
+    )
+}
+
+/// What the oracle judged, in words.
+fn crypto_scope(judged: &crypto::Judged) -> String {
+    let golden = match &judged.golden {
+        Some((len, payload, inputs)) => format!(
+            "the golden envelope rebuilt from its segments, {len} bytes, payload segment {payload} bytes, signing inputs {} bytes",
+            inputs
+                .iter()
+                .map(usize::to_string)
+                .collect::<Vec<_>>()
+                .join(" and ")
+        ),
+        None => "the golden envelope not rebuilt".to_string(),
+    };
+    format!(
+        "{} signer(s), {} key(s) compared, {} imported in a fresh scratch, {} kid(s) recomputed; {} positive control(s) verified, {} negative control(s) failed exactly; triples: {} verified, {} failed, {} not judged by their form; {golden}; {} openssl call(s)",
+        judged.signers,
+        judged.keys_compared,
+        judged.keys_imported,
+        judged.kids_recomputed,
+        judged.controls_verified,
+        judged.negative_controls,
+        judged.verified,
+        judged.failed,
+        judged.not_judged,
+        judged.openssl_calls
     )
 }

@@ -9,6 +9,7 @@
 //! cargo run -q -p equipage-conformance -- check
 //! cargo run -q -p equipage-conformance -- index [--write]
 //! cargo run -q -p equipage-conformance -- lock
+//! cargo run -q -p equipage-conformance -- crypto
 //! ```
 //!
 //! Exit codes: 0 clean; 1 findings, one per line on standard output as
@@ -17,10 +18,13 @@
 //!
 //! The lint follows the rule of section 2: declare, assemble, compare;
 //! never parse and decide. It reads clear files only, through
-//! [`reader`], the one module that calls `serde_json`.
+//! [`reader`], the one module that calls `serde_json`. [`crypto`] is the
+//! oracle of the `crypto` layer: only the `openssl` command line says
+//! whether one signature verifies.
 
 pub mod assembled;
 pub mod coverage;
+pub mod crypto;
 pub mod index;
 pub mod lint;
 pub mod reader;

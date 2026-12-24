@@ -20,7 +20,8 @@ vector.
 | `scalars/<grammar>.json` | One scalar table each |
 | `mutations/<operation>/<group>.json` | One shard of the mutation list each: entries that vectors cite, each with every vector it reddens |
 | `payloads/fixtures/<schema>/` | The accept and reject fixtures of the document schemas (root, delegation, snapshot, profile, generation file); `tests/schemas.rs` of the conformance crate judges every fixture against its schema, in the place its table states |
-| `recipes/`, `segments/`, `payloads/`, `keys/test/`, `corpora/`, `hosts/` | The other roots, each written by its ticket |
+| `keys/test/` | The test signing keys: the manifest, the private halves, each key's control, the declared triples, the golden envelope; judged by `task conformance:crypto` ([the page](../docs/agents/testing/test-keys.md)) |
+| `recipes/`, `segments/`, `payloads/`, `corpora/`, `hosts/` | The other roots, each written by its ticket |
 | `records/lock.json` | Every decision record under `docs/adr` with its SHA-384 and its length. Written by `task conformance:lock` |
 | `records/coverage/<record>/<ticket>.json` | One coverage shard each, written by one ticket: lines of the traceability annex, (code, detail) pairs and cited rules, each with its disposition (lint rule 10) |
 | `README.md`, `gen/`, `records/` | No runner input: outside the index roots |

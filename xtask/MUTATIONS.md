@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 1294 rows, each a mutation seen red, in eleven tables.
+It is a list of 1361 rows, each a mutation seen red, in twelve tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -302,6 +302,78 @@ It is a list of 1294 rows, each a mutation seen red, in eleven tables.
   word deny-list green: the inventory alone sees it. After the rebase onto
   the answer R3 (#85), every row ran again on the code as it stands, with
   the counts above.
+- The twelfth holds the 67 rows of the oracle of the test keys (#53):
+  `crypto.rs` (the manifest and its inventory, the import in a fresh scratch, the raw key
+  `asn1parse` locates, the `kid`, the positive and negative controls,
+  the triples and their `not-judged` forms, the golden envelope, the
+  files under `keys/`), the pinned release in `index.rs`,
+  `key-manifest.schema.json`, the committed keys, controls and golden
+  envelope, `conformance:crypto` in `Taskfile.yml`, and the guard a
+  coverage share may name in `coverage.rs`. They ran on the code as it
+  stands, inside `task -x sandbox:run`, each on a fresh copy of the
+  whole workspace with `docs`, every file of the copy given a fresh
+  modification time so that the target directory the copies share never
+  holds the build of another row, its crates.io packages read from the
+  vendored directory, one test target per row, and its "+N more" counts
+  within that target: 39 tests of `--test crypto` (44 for the rows of the
+  fifth round, 46 for the sixth, 47 for the seventh), 55 of the conformance
+  crate's `--lib`, 203 of `--test lint` and 7 of `xtask`'s `--test
+  gate`. An unmutated copy passed each of the five targets the campaign
+  ran (those four and `--test coverage`). Each edit was one exact text
+  replacement, matched exactly once, and the copy was compared with the
+  original before the run: one file differed, two for the row that swaps
+  two private halves. Each named test failed on an assertion of its own
+  or of `red`, `green` and `unjudged`, never on a compile error, an
+  `expect` or an `unwrap`. The rows of another release of OpenSSL, of an
+  outcome that is neither, and of a negative control that verifies run
+  the real binary behind a double of `openssl` the test writes in its
+  scratch; the double answers `version` or `pkeyutl` and hands every
+  other call to the real program. The five data rows change data, not
+  code, as in the seventh table. Not mutated, so unguarded as far as this
+  table says: the removal of what the run writes in its scratch, the
+  count of `openssl` calls, and the summary words beyond what
+  `the_repository_keys_pass_and_the_member_says_what_it_judged` pins.
+  All 46 ran again after the first review round, which added the
+  inventory, the whole walk of a DER signature, the structure of a wrapped
+  key and the refusal of a triple declared twice, and rewrote the test of
+  the `not-judged` forms: two rows of that round first left their test
+  green (bytes after the INTEGERs and a sequence length off its body,
+  each seen by both checks), the test then gained a case for each check
+  alone, and every row ran again. The second round restricted a judged
+  triple to an input the oracle assembles, refused every `held_for` that
+  is not `null` (which removed the row of a held signer counted), and
+  held the key a wrapped key holds to the form of rule 2.1: its three
+  rows came with it, and all 48 ran again. The third round decided the
+  DER form of a signature by its walk at any length, checked a triple
+  declared twice before any expectation, and carried the findings of the
+  walk of `conformance/`: its four rows came with it, and all 52 ran
+  again. The fourth round carried the schema-profile findings of the
+  schemas the member loads and recorded each verified control among the
+  triples judged once: its two rows came with it, and all 54 ran again
+  on the code of that round. The fifth round told a completed refusal of
+  `asn1parse` or of the import from a failure of the tool (a signal, an
+  exit code or an outcome that matches neither), which can never judge:
+  its three rows ran on the code as it stands, each behind a double of
+  `openssl` that dies by a signal, and the 54 rows before them were not
+  run again after it. The sixth round closed the refusals of `asn1parse`
+  and of the import on the outcomes measured on OpenSSL 3.5 (`0680007B
+  header too long`, `0680009B too long` and `offset out of range`; the
+  `unsupported` lines of the store and of the decoder), and made a zero
+  exit of `version` or `dgst` with anything on standard error an error:
+  its three rows ran on the code as it stands, the two of the closed sets
+  against the unit test of the outcomes, and the earlier rows were not
+  run again after it. The seventh round required at least one measured
+  line in a refused import, listing lines only before `Error in encoding`,
+  a `version` of one line, and read a single zero byte as the minimal
+  INTEGER 0: its four rows ran on the code as it stands, and the earlier
+  rows were not run again after it. The eighth round required a listing
+  of listing lines for a parse that succeeds, and the measured
+  `EncryptedPrivateKeyInfo` structure in the decoder line of a refused
+  import: its two rows ran on the code as it stands. The rebase onto the
+  shared grammars of #49 made the member load the contract schemas too,
+  as the lint does: the `id.slug` input refers to `scalars.schema.json`.
+  Its row is the code before that change, run on the rebased tree: the
+  test of the repository's keys went red on two dangling references.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -1898,3 +1970,75 @@ test: write the test, then run the row again.
 | fixture | `format/fixtures/profile/`: a profile fixture added under the root of the containers | `each_schema_keeps_its_fixtures_under_the_root_of_its_kind` (+1 more) |
 | fixture | `format/fixtures/profile/`: the same fixture added, and the document fixture of that name made invalid | `every_fixture_gets_the_verdict_its_table_states` (+2 more) |
 | members | `profile.schema.json`: a member `access_code` added to a resource | `the_member_names_of_the_schemas_are_the_pinned_inventory` |
+
+### The oracle of the test keys, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| crypto | `crypto.rs`: a key whose control is missing skipped without a finding | `a_control_removed_is_red` |
+| crypto | `crypto.rs`: a control that gives the failure outcome taken as verified | `a_flipped_byte_of_a_control_signature_is_red_for_each_algorithm` |
+| crypto | `crypto.rs`: a triple's key found by its algorithm alone, not by its signer | `a_swapped_key_is_red` (+21 more) |
+| crypto | `crypto.rs`: the public key an import gives no longer compared with the manifest's | `a_private_key_swapped_in_the_manifest_is_red` |
+| crypto | `crypto.rs`: an import that fails no longer a finding | `a_private_key_that_does_not_load_is_a_finding_and_never_a_refused_signature` |
+| crypto | `index.rs`: the pinned release `OpenSSL 3.5.` widened to `OpenSSL 3.` | `an_openssl_of_another_minor_could_not_judge` |
+| crypto | `crypto.rs`: the failure line on standard output alone taken as a failed verification | `an_outcome_that_is_neither_success_nor_failure_could_not_judge` |
+| crypto | `crypto.rs`: the failure line on standard output alone taken as a failed verification | `only_the_exact_outcomes_are_a_success_or_a_failure` (+1 more) |
+| crypto | `crypto.rs`: a negative control that verifies counted as one that failed | `a_negative_control_that_verifies_could_not_judge` |
+| crypto | `crypto.rs`: `not-judged` (length) accepted on a signature of the right length | `not_judged_on_a_well_formed_signature_is_red_and_its_twin_verifies` |
+| crypto | `crypto.rs`: a signature of another length handed to OpenSSL under `fails` | `fails_on_a_signature_of_another_length_is_red_and_its_twin_is_not_judged` |
+| crypto | `crypto.rs`: `fails` read as `verifies` | `a_flipped_signature_declared_fails_is_confirmed` (+2 more) |
+| crypto | `crypto.rs`: the raw key no longer compared with the bytes asn1parse locates | `a_raw_key_that_is_not_the_located_bytes_is_red` |
+| crypto | `crypto.rs`: the lines asn1parse prints no longer compared with the structure of the algorithm | `the_raw_key_is_the_bit_string_asn1parse_locates` |
+| crypto | `crypto.rs`: the kid no longer compared with its derivation | `a_kid_off_its_derivation_is_red` |
+| crypto | `crypto.rs`: a kid shared by two keys no longer a finding | `a_kid_shared_by_two_keys_is_red` |
+| crypto | `crypto.rs`: a control's signing input no longer compared with its signer's entry | `a_control_signed_over_another_signers_payload_is_red` |
+| crypto | `crypto.rs`: the golden envelope no longer compared with its rebuilt bytes | `the_golden_envelope_changed_by_one_byte_is_red` |
+| crypto | `crypto.rs`: the golden payload segment no longer compared with its clear twin | `a_golden_segment_off_its_clear_twin_is_red` (+1 more) |
+| crypto | `crypto.rs`: a golden signing input no longer compared with its segments | `a_golden_signing_input_off_its_segments_is_red` |
+| crypto | `crypto.rs`: a file under keys/ no one names left unreported | `a_file_under_keys_no_one_names_is_red` |
+| crypto | `key-manifest.schema.json`: `test_only` any boolean | `a_manifest_that_is_not_marked_test_only_is_red` |
+| crypto | `crypto.rs`: the ML-DSA-87 failure line read with the function of ECDSA | `the_outcomes_are_the_committed_measure` (+1 more) |
+| crypto | `crypto.rs`: `not-judged` (der-signature) accepted on R then S of 96 bytes | `each_not_judged_reason_is_held_to_its_declared_form` |
+| crypto | `crypto.rs`: the DER form of a signature decided only off the length of R and S, a DER of 96 bytes read as R and S | `a_der_signature_of_96_bytes_is_not_judged_and_never_read_as_r_and_s` |
+| crypto | `crypto.rs`: a judged triple on a DER of 96 bytes handed to OpenSSL as R and S | `a_der_signature_of_96_bytes_is_not_judged_and_never_read_as_r_and_s` |
+| crypto | `crypto.rs`: the duplicate check left after the return of a `not-judged` triple | `a_not_judged_triple_declared_twice_is_red_and_counted_once` |
+| crypto | `crypto.rs`: the findings of the walk of `conformance/` dropped | `a_symbolic_link_under_the_triples_is_red_for_the_member_alone` (+1 more) |
+| crypto | `crypto.rs`: `not-judged` (compressed-point) accepted on an uncompressed prefix | `each_not_judged_reason_is_held_to_its_declared_form` |
+| crypto | `crypto.rs`: a judged triple under a key file left unreported | `a_judged_triple_under_a_key_file_is_red` |
+| crypto | `crypto.rs`: an issuer with fewer signers than the inventory gives accepted | `L` (+2 more) |
+| crypto | `crypto.rs`: a signer of an issuer outside the inventory counted without a finding | `a_signer_of_an_issuer_outside_the_inventory_is_red` |
+| crypto | `crypto.rs`: two signers per organisation in the inventory | `the_repository_keys_pass_and_the_member_says_what_it_judged` (+21 more) |
+| crypto | `crypto.rs`: `example-org` dropped from the organisations of the inventory | `an_organisation_removed_is_red` (+20 more) |
+| crypto | `crypto.rs`: one `snapshot` signer per test root in the inventory | `a_root_signer_removed_is_red` (+20 more) |
+| crypto | `crypto.rs`: a DER INTEGER negative or padded with a zero accepted | `a_der_signature_is_walked_whole` (+3 more) |
+| crypto | `crypto.rs`: bytes after the two INTEGERs of a DER signature accepted | `each_not_judged_reason_is_held_to_its_declared_form` |
+| crypto | `crypto.rs`: the sequence length of a DER signature no longer compared with its body | `each_not_judged_reason_is_held_to_its_declared_form` |
+| crypto | `crypto.rs`: a wrapped key whose BIT STRING holds another length than rule 2.1 accepted | `each_not_judged_reason_is_held_to_its_declared_form` |
+| crypto | `crypto.rs`: a wrapped key recognised by its leading `0x30` alone | `each_not_judged_reason_is_held_to_its_declared_form` |
+| crypto | `crypto.rs`: a triple declared twice judged and counted twice | `a_triple_declared_twice_is_judged_once_and_red` (+2 more) |
+| crypto | `crypto.rs`: a judged triple over a signing input the oracle did not assemble (neither the key's control nor its golden entry) judged | `a_triple_over_an_input_the_oracle_did_not_assemble_is_red_until_54` (+1 more) |
+| crypto | `crypto.rs`: a signer held for a vector accepted before #54 | `a_fourth_organisation_signer_held_for_a_vector_is_red` (+1 more) |
+| crypto | `crypto.rs`: the key a wrapped key holds judged by its length alone, not its form | `each_not_judged_reason_is_held_to_its_declared_form` |
+| crypto | `crypto.rs`: the schema-profile findings of the schemas the member loads dropped | `a_schema_outside_the_profile_is_red_for_the_member_alone` |
+| crypto | `crypto.rs`: the identity of a verified control not recorded among the triples judged once | `a_control_declared_again_as_a_triple_is_red_and_not_judged_again` |
+| crypto | `crypto.rs`: a failed `asn1parse` of a wrapped key taken as proof that the key is not wrapped | `a_wrapped_key_whose_parse_dies_by_a_signal_could_not_judge` |
+| crypto | `crypto.rs`: every `asn1parse` run that is neither a listing nor its exact refusal classed as a refusal | `a_manifest_key_whose_parse_dies_by_a_signal_could_not_judge` |
+| crypto | `crypto.rs`: every import run that is neither an import nor its exact refusal classed as a refusal | `an_import_that_dies_by_a_signal_could_not_judge` |
+| crypto | `index.rs`: a zero exit of `openssl` with something on standard error taken as a success | `a_version_that_writes_on_its_standard_error_could_not_judge` (+1 more) |
+| crypto | `crypto.rs`: any `068000xx` code and reason of `ASN1_get_object` taken as the refusal of `asn1parse` | `asn1parse_and_pkey_outcomes_are_read_exactly` |
+| crypto | `crypto.rs`: any error line of the store taken as part of the refusal of an import | `asn1parse_and_pkey_outcomes_are_read_exactly` |
+| crypto | `crypto.rs`: a refused import with no diagnostic line taken as a refusal | `asn1parse_and_pkey_outcomes_are_read_exactly` |
+| crypto | `crypto.rs`: any text before `Error in encoding` taken as part of the refusal of `asn1parse` | `asn1parse_and_pkey_outcomes_are_read_exactly` |
+| crypto | `crypto.rs`: a single zero byte of an INTEGER read as padding | `a_der_signature_is_walked_whole` |
+| crypto | `index.rs`: a `version` with a line after it taken as the release | `a_version_with_a_line_after_it_could_not_judge` |
+| crypto | `crypto.rs`: a zero exit of `asn1parse` taken as a listing whatever it printed | `asn1parse_and_pkey_outcomes_are_read_exactly` |
+| crypto | `crypto.rs`: any input structure taken in the decoder line of a refused import | `asn1parse_and_pkey_outcomes_are_read_exactly` |
+| crypto | `crypto.rs`: the contract schemas not loaded beside those of the format | `the_repository_keys_pass_and_the_member_says_what_it_judged` |
+| crypto data | a committed control triple moved out of the tree | `the_repository_keys_pass_and_the_member_says_what_it_judged` (+19 more) |
+| crypto data | one byte of a committed control signature flipped | `the_repository_keys_pass_and_the_member_says_what_it_judged` (+19 more) |
+| crypto data | two committed private halves of one algorithm swapped | `the_repository_keys_pass_and_the_member_says_what_it_judged` (+21 more) |
+| crypto data | one byte of the committed golden envelope flipped | `the_repository_keys_pass_and_the_member_says_what_it_judged` (+18 more) |
+| crypto data | one byte of the golden ES384 signature flipped | `the_repository_keys_pass_and_the_member_says_what_it_judged` (+20 more) |
+| gate | `Taskfile.yml`: `conformance:crypto` removed from `check` | `check_runs_its_members_in_order` (+3 more) |
+| gate | `Taskfile.yml`: `conformance:crypto` runs `check` | `the_gate_tasks_run_their_guards` (+1 more) |
+| lint-10 | `coverage.rs`: `conformance:crypto` no member of the guards a share may name | `the_repository_tree_passes` (+179 more) |

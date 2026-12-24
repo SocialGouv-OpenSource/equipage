@@ -13,6 +13,7 @@ traps. The runner contract and how to add a vector are in
 | Restricted schema validator, lint rules 1, 2, 3, 6, 9, 10, 11 and 12, the share of #46 of rules 4, 5, 7 and 8, the index, the record lock | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, the share of #46 in `relational.rs`, rules 10 and 11 (b) in `coverage.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
 | Source rule of `conformance:check` (S1 to S3) | `xtask conformance-sources` | A text guard over the tree git lists, as `contract-sources` is |
 | Dependency set of the crate (D1 to D6, D9, D10) | `xtask deps` | One guard for both crates of lot 1; D7 and D8 stay the contract crate's |
+| The oracle of the `crypto` layer: test keys, controls, triples, golden envelope | `crypto.rs`, `task conformance:crypto` ([test-keys.md](test-keys.md)) | Only the `openssl` command line says whether a signature verifies (record 0007, section 2) |
 
 `task conformance:check` runs the lint, then the source rule; it is a
 member of `task check`. `task conformance:index` rewrites

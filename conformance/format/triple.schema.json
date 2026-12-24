@@ -1,0 +1,69 @@
+{
+  "$id": "urn:equipage:conformance:triple:1",
+  "$comment": "0007#2.5 A declared triple: a key, a signing input file, a signature and its expectation; the whole input of the oracle of conformance:crypto (0007#4.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["triple_format", "alg", "key", "input", "signature", "expect"],
+  "properties": {
+    "triple_format": {
+      "$comment": "0007#2.5 The format of a triple: 1.",
+      "const": 1
+    },
+    "alg": {
+      "$comment": "0002#1.8 The algorithm of the signature, one of the set of format version 1.",
+      "enum": ["ML-DSA-87", "ES384"]
+    },
+    "key": {
+      "$comment": "0007#4.8 The key: the half of alg of a signer of keys/test/manifest.json, or a file of public key bytes, which only a not-judged triple of reason wrapped-key or compressed-point names.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["signer"],
+          "properties": {
+            "signer": {
+              "$comment": "0002#2.1 The identifier of a signer of the manifest.",
+              "$ref": "urn:equipage:conformance:key-manifest:1#/$defs/signer_id"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file"],
+          "properties": {
+            "file": {
+              "$comment": "0007#4.3 A file of public key bytes, from conformance/.",
+              "$ref": "urn:equipage:conformance:vector:1#/$defs/path"
+            }
+          }
+        }
+      ]
+    },
+    "input": {
+      "$comment": "0002#1.9 The file of the signing input, from conformance/: ASCII(protected), the byte 0x2E, ASCII(payload).",
+      "$ref": "urn:equipage:conformance:vector:1#/$defs/path"
+    },
+    "signature": {
+      "$comment": "0002#1.10 The file of the signature, from conformance/: 4 627 bytes for ML-DSA-87, R then S in 96 bytes for ES384.",
+      "$ref": "urn:equipage:conformance:vector:1#/$defs/path"
+    },
+    "expect": {
+      "$comment": "0007#4.3 verifies, the exact success outcome; fails, the exact outcome of a failed verification; not-judged with its reason, checked by length and form and never handed to OpenSSL.",
+      "oneOf": [
+        { "enum": ["verifies", "fails"] },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["not-judged"],
+          "properties": {
+            "not-judged": {
+              "$comment": "0007#4.3 The closed list of reasons: a signature of another length, a DER signature where R and S are expected, a wrapped key, a compressed point.",
+              "enum": ["length", "der-signature", "wrapped-key", "compressed-point"]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

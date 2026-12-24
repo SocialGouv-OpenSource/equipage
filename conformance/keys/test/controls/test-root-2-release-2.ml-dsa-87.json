@@ -1,0 +1,4 @@
+{ "triple_format": 1, "alg": "ML-DSA-87", "key": { "signer": "test-root-2-release-2" },
+  "input": "keys/test/controls/test-root-2-release-2.ml-dsa-87.input",
+  "signature": "keys/test/controls/test-root-2-release-2.ml-dsa-87.sig",
+  "expect": "verifies" }

@@ -236,6 +236,16 @@ pub struct OpenSsl {
     program: PathBuf,
     scratch: PathBuf,
     config: PathBuf,
+    calls: usize,
+}
+
+/// What one run of `openssl` gave: its exit code (`None` when a signal
+/// ended it), its standard output and its standard error.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ran {
+    pub code: Option<i32>,
+    pub stdout: Vec<u8>,
+    pub stderr: Vec<u8>,
 }
 
 impl OpenSsl {
@@ -261,13 +271,17 @@ impl OpenSsl {
         let config = scratch.join("empty.cnf");
         fs::write(&config, b"")
             .map_err(|error| format!("cannot write {}: {error}", config.display()))?;
-        let openssl = OpenSsl {
+        let mut openssl = OpenSsl {
             program,
             scratch,
             config,
+            calls: 0,
         };
         let version = openssl.run(Path::new("/"), &["version".into()])?;
-        if !version.starts_with(OPENSSL_RELEASE) {
+        let one_line = version
+            .strip_suffix('\n')
+            .is_some_and(|line| !line.contains('\n'));
+        if !one_line || !version.starts_with(OPENSSL_RELEASE) {
             return Err(format!(
                 "`openssl version` says `{}`: the digests of lot 1 come from {OPENSSL_RELEASE}x",
                 version.trim()
@@ -276,9 +290,22 @@ impl OpenSsl {
         Ok(openssl)
     }
 
-    /// Runs `openssl` with `args` in `dir`, isolated, and returns its
-    /// standard output; a non-zero exit is an error with what it said.
-    fn run(&self, dir: &Path, args: &[OsString]) -> Result<String, String> {
+    /// The scratch directory of this run: its home and its temporary
+    /// directory. A caller that writes in it removes what it wrote.
+    pub fn scratch(&self) -> &Path {
+        &self.scratch
+    }
+
+    /// How many times `openssl` was started.
+    pub fn calls(&self) -> usize {
+        self.calls
+    }
+
+    /// Runs `openssl` with `args` in `dir`, isolated, and returns what it
+    /// gave, whatever its exit code: the caller judges the outcome. An
+    /// `openssl` that cannot start is an error.
+    pub fn ran(&mut self, dir: &Path, args: &[OsString]) -> Result<Ran, String> {
+        self.calls += 1;
         let output = Command::new(&self.program)
             .args(args)
             .current_dir(dir)
@@ -289,16 +316,39 @@ impl OpenSsl {
             .stdin(Stdio::null())
             .output()
             .map_err(|error| format!("cannot start {}: {error}", self.program.display()))?;
+        Ok(Ran {
+            code: output.status.code(),
+            stdout: output.stdout,
+            stderr: output.stderr,
+        })
+    }
+
+    /// Runs `openssl` with `args` in `dir`, isolated, and returns its
+    /// standard output. A non-zero exit is an error with what it said, and
+    /// so is a zero exit with anything on standard error: the measured
+    /// success of `version` and `dgst` writes nothing there.
+    fn run(&mut self, dir: &Path, args: &[OsString]) -> Result<String, String> {
+        let output = self.ran(dir, args)?;
         let shown = args
             .iter()
             .take(4)
             .map(|arg| arg.to_string_lossy().into_owned())
             .collect::<Vec<_>>()
             .join(" ");
-        if !output.status.success() {
+        if output.code != Some(0) {
             return Err(format!(
                 "`openssl {shown} …` failed ({}): {}",
-                output.status,
+                output
+                    .code
+                    .map_or("ended by a signal".to_string(), |code| format!(
+                        "exit {code}"
+                    )),
+                String::from_utf8_lossy(&output.stderr).trim()
+            ));
+        }
+        if !output.stderr.is_empty() {
+            return Err(format!(
+                "`openssl {shown} …` exited 0 and wrote on its standard error, an outcome outside the measured success: {}",
                 String::from_utf8_lossy(&output.stderr).trim()
             ));
         }

@@ -348,7 +348,7 @@ pub(crate) fn read(full: &Path, shown: &str, role: Role, out: &mut Outcome) -> O
 
 /// The schema files under the contract crate's `schemas/`, sorted; none
 /// when the directory does not exist yet.
-fn contract_schemas(dir: &Path) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn contract_schemas(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let mut found = Vec::new();
     if !dir.exists() {
         return Ok(found);
@@ -523,6 +523,7 @@ pub fn clear_role(relative: &str) -> Option<Role> {
         "payloads" => Role::Payload,
         "recipes" => Role::Recipe,
         "hosts" => Role::HostTable,
+        "keys" if relative == crate::crypto::MANIFEST => Role::Registry,
         "keys" => Role::Triple,
         "vectors" | "scalars" => Role::Vector,
         "format" if relative.starts_with("format/fixtures/") => Role::FormatFixture,

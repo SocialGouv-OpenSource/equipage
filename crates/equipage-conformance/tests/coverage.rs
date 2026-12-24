@@ -101,7 +101,7 @@ fn dispositions() -> BTreeMap<(&'static str, String), usize> {
             }
         }
     }
-    assert_eq!(shards, 70, "the shards of the repository");
+    assert_eq!(shards, 69, "the shards of the repository");
     found
 }
 
@@ -117,7 +117,7 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
         (("rule", "guard"), 14),
         (("rule", "planned"), 71),
         (("rule", "waiver"), 7),
-        (("row", "share"), 7),
+        (("row", "share"), 8),
         (("rule", "share"), 3),
     ]
     .into_iter()

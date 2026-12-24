@@ -9,7 +9,7 @@ use std::fs;
 use std::path::Path;
 
 /// The members of the gate, in the order they run.
-const MEMBERS: [&str; 10] = [
+const MEMBERS: [&str; 11] = [
     "fmt:check",
     "lint",
     "test",
@@ -20,13 +20,14 @@ const MEMBERS: [&str; 10] = [
     "contract:sources",
     "contract:cross",
     "conformance:check",
+    "conformance:crypto",
 ];
 
 /// What each member of the gate, and the internal task the guards share,
 /// holds besides its description: every line, indentation relative to the
 /// task. A member that runs something else, a `status:` that skips it, a
 /// precondition that stops it, all change these lines.
-const BODIES: [(&str, &[&str]); 12] = [
+const BODIES: [(&str, &[&str]); 13] = [
     (
         "check",
         &[
@@ -41,6 +42,7 @@ const BODIES: [(&str, &[&str]); 12] = [
             "  - task: contract:sources",
             "  - task: contract:cross",
             "  - task: conformance:check",
+            "  - task: conformance:crypto",
         ],
     ),
     ("fmt:check", &["cmds:", "  - cargo fmt --all -- --check"]),
@@ -92,6 +94,13 @@ const BODIES: [(&str, &[&str]); 12] = [
             "  - cargo run -q -p equipage-conformance -- check",
             "  - task: guard",
             "    vars: { GUARD: conformance-sources }",
+        ],
+    ),
+    (
+        "conformance:crypto",
+        &[
+            "cmds:",
+            "  - cargo run -q -p equipage-conformance -- crypto",
         ],
     ),
     (

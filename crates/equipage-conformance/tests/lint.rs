@@ -413,7 +413,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[13],
-        "conformance: ok (25 indexed file(s), 13 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 2 record(s) locked, 335 annex line(s) in 70 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (25 indexed file(s), 13 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 2 record(s) locked, 335 annex line(s) in 69 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 

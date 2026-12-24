@@ -1,0 +1,4 @@
+{ "triple_format": 1, "alg": "ES384", "key": { "signer": "test-root-2-release-2" },
+  "input": "keys/test/controls/test-root-2-release-2.es384.input",
+  "signature": "keys/test/controls/test-root-2-release-2.es384.sig",
+  "expect": "verifies" }

@@ -26,7 +26,7 @@ tasks:
       - '{{.TASK_EXE}} --list'
 
   check:
-    desc: 'The gate, pass or fail, in sequence: formatting, lints, tests, agent-rules tree, links, public-repository rule, dependency sets, sources of the contract crate, its build for the phone targets, lint of the vector format'
+    desc: 'The gate, pass or fail, in sequence: formatting, lints, tests, agent-rules tree, links, public-repository rule, dependency sets, sources of the contract crate, its build for the phone targets, lint of the vector format, oracle of the test keys and signatures'
     cmds:
       - task: fmt:check
       - task: lint
@@ -38,6 +38,7 @@ tasks:
       - task: contract:sources
       - task: contract:cross
       - task: conformance:check
+      - task: conformance:crypto
 
   fmt:
     desc: Format the Rust sources of the workspace
@@ -105,6 +106,11 @@ tasks:
       - cargo run -q -p equipage-conformance -- check
       - task: guard
         vars: { GUARD: conformance-sources }
+
+  conformance:crypto:
+    desc: 'Judge with the pinned openssl the test keys of conformance/keys/test (encodings, kid, import in a fresh scratch), the positive control of each key, a negative control per algorithm, every declared triple and the golden envelope (record 0007, section 4); exit 2 when an outcome is neither the exact success nor the exact failure'
+    cmds:
+      - cargo run -q -p equipage-conformance -- crypto
 
   conformance:index:
     desc: 'Write conformance/index.json: every file of the index roots with its SHA-384 from openssl and its length; not a member of the gate'
