@@ -1,0 +1,29 @@
+{
+  "scalar_format": 1, "grammar": "time",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/time"},
+  "rules": ["0002#1.11"],
+  "rows": [
+    {"value": "2026-12-22T00:00:00Z", "verdict": "accept", "kind": "pattern"},
+    {"value": "2028-02-29T23:59:59Z", "verdict": "accept", "kind": "pattern"},
+    {"value": "0000-01-01T00:00:00Z", "verdict": "accept", "kind": "pattern"},
+    {"value": "2026-12-31T23:59:59Z", "verdict": "accept", "kind": "pattern"},
+    {"value": "2026-12-22T00:00:60Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-13-01T00:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-00-10T00:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-32T00:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-00T00:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22T24:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22T00:60:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22T00:00:00.5Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22T00:00:00+00:00", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22T00:00:00z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22t00:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22 00:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-12-22T00:00:00", "verdict": "reject", "kind": "pattern"},
+    {"value": "26-12-22T00:00:00Z", "verdict": "reject", "kind": "pattern"},
+    {"value": "2026-02-30T00:00:00Z", "verdict": "reject", "kind": "calendar"},
+    {"value": "2027-02-29T00:00:00Z", "verdict": "reject", "kind": "calendar"},
+    {"value": "2026-04-31T00:00:00Z", "verdict": "reject", "kind": "calendar"},
+    {"value": "2100-02-29T00:00:00Z", "verdict": "reject", "kind": "calendar"}
+  ]
+}

@@ -10,10 +10,10 @@
   ],
   "pairs": [],
   "rules": [
-    {"rule": "0003#1", "disposition": {"planned": "#49"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"},
-    {"rule": "0003#15", "disposition": {"planned": "#49"}},
-    {"rule": "0003#2", "disposition": {"planned": "#49"}},
-    {"rule": "0003#3", "disposition": {"planned": "#49"}},
-    {"rule": "0003#4", "disposition": {"planned": "#49"}}
+    {"rule": "0003#1", "disposition": {"guard": ["lint-2", "test"]}, "note": "profile.schema.json, open at every depth, with its fixtures, an unknown member accepted among them (tests/schemas.rs); the registry entry that cites it is held to the crate by lint-6 (#47)"},
+    {"rule": "0003#15", "disposition": {"guard": ["lint-2", "lint-3"]}, "note": "The definitions identifier, model_id, dotted_name and extension_key of scalars.schema.json, each with its table under conformance/scalars/ judged by lint rule 3"},
+    {"rule": "0003#2", "disposition": {"guard": ["lint-2", "test"]}, "note": "The members of the profile schema, required as the rule says, and their fixtures (tests/schemas.rs)"},
+    {"rule": "0003#3", "disposition": {"guard": ["lint-2", "test"]}, "note": "network, public or private, in the profile schema; a value outside refused by a fixture (tests/schemas.rs)"},
+    {"rule": "0003#4", "disposition": {"guard": ["lint-2", "test"]}, "note": "auth[], ordered and not empty, each entry with a kind, in the profile schema; an empty list refused by a fixture (tests/schemas.rs)"}
   ]
 }

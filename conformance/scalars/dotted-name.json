@@ -1,0 +1,21 @@
+{
+  "scalar_format": 1, "grammar": "dotted-name",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/dotted_name"},
+  "rules": ["0003#15"],
+  "rows": [
+    {"value": "llm.gateway", "verdict": "accept", "kind": "pattern"},
+    {"value": "digest.fast", "verdict": "accept", "kind": "pattern"},
+    {"value": "agent.reasoning", "verdict": "accept", "kind": "pattern"},
+    {"value": "a.b.c", "verdict": "accept", "kind": "pattern"},
+    {"value": "a-1.b-2", "verdict": "accept", "kind": "pattern"},
+    {"value": "a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "verdict": "accept", "kind": "value"},
+    {"value": "a.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "verdict": "reject", "kind": "value"},
+    {"value": "gateway", "verdict": "reject", "kind": "pattern"},
+    {"value": "llm.Gateway", "verdict": "reject", "kind": "pattern"},
+    {"value": "llm.1gateway", "verdict": "reject", "kind": "pattern"},
+    {"value": "llm..gateway", "verdict": "reject", "kind": "pattern"},
+    {"value": ".llm.gateway", "verdict": "reject", "kind": "pattern"},
+    {"value": "llm.gateway.", "verdict": "reject", "kind": "pattern"},
+    {"value": "llm_x.gateway", "verdict": "reject", "kind": "pattern"}
+  ]
+}

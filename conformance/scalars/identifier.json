@@ -1,0 +1,20 @@
+{
+  "scalar_format": 1, "grammar": "identifier",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/identifier"},
+  "rules": ["0003#15", "0002#2.1"],
+  "rows": [
+    {"value": "org-a", "verdict": "accept", "kind": "pattern"},
+    {"value": "a", "verdict": "accept", "kind": "pattern"},
+    {"value": "0", "verdict": "accept", "kind": "pattern"},
+    {"value": "example-org", "verdict": "accept", "kind": "pattern"},
+    {"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "verdict": "accept", "kind": "value"},
+    {"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "verdict": "reject", "kind": "value"},
+    {"value": "", "verdict": "reject", "kind": "pattern"},
+    {"value": "-org", "verdict": "reject", "kind": "pattern"},
+    {"value": "org-", "verdict": "reject", "kind": "pattern"},
+    {"value": "org.a", "verdict": "reject", "kind": "pattern"},
+    {"value": "Org-a", "verdict": "reject", "kind": "pattern"},
+    {"value": "org_a", "verdict": "reject", "kind": "pattern"},
+    {"value": "org a", "verdict": "reject", "kind": "pattern"}
+  ]
+}

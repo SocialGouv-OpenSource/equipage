@@ -1,0 +1,17 @@
+{
+  "scalar_format": 1, "grammar": "extension-key",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/extension_key"},
+  "rules": ["0003#15"],
+  "rows": [
+    {"value": "org.example.notes", "verdict": "accept", "kind": "pattern"},
+    {"value": "org.example.notes.v2", "verdict": "accept", "kind": "pattern"},
+    {"value": "0.1-a.b", "verdict": "accept", "kind": "pattern"},
+    {"value": "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.bc", "verdict": "accept", "kind": "value"},
+    {"value": "a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.bcd", "verdict": "reject", "kind": "value"},
+    {"value": "example.notes", "verdict": "reject", "kind": "pattern"},
+    {"value": "org.example.", "verdict": "reject", "kind": "pattern"},
+    {"value": "org..example.notes", "verdict": "reject", "kind": "pattern"},
+    {"value": "Org.example.notes", "verdict": "reject", "kind": "pattern"},
+    {"value": "org.example_x.notes", "verdict": "reject", "kind": "pattern"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "scalar_format": 1, "grammar": "model-id",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/model_id"},
+  "rules": ["0003#15"],
+  "rows": [
+    {"value": "example-large", "verdict": "accept", "kind": "pattern"},
+    {"value": "example/small:2026-06", "verdict": "accept", "kind": "pattern"},
+    {"value": "!", "verdict": "accept", "kind": "pattern"},
+    {"value": "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~", "verdict": "accept", "kind": "value"},
+    {"value": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm", "verdict": "reject", "kind": "value"},
+    {"value": "", "verdict": "reject", "kind": "pattern"},
+    {"value": "example large", "verdict": "reject", "kind": "pattern"},
+    {"value": "exemple-modèle", "verdict": "reject", "kind": "pattern"}
+  ]
+}

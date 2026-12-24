@@ -6,20 +6,12 @@
   "required": ["organisation", "resource"],
   "properties": {
     "organisation": {
-      "$comment": "0003#15 The organisation identifier: small letters, digits and dashes, no dash first or last, no dot, 1 to 63 characters.",
-      "$ref": "#/$defs/identifier"
+      "$comment": "0003#15 The organisation identifier, the shared definition of the contract crate.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
     },
     "resource": {
       "$comment": "0003#15 The resource identifier, of the same grammar.",
-      "$ref": "#/$defs/identifier"
-    }
-  },
-  "$defs": {
-    "identifier": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 63,
-      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$"
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
     }
   }
 }

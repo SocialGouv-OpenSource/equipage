@@ -1,7 +1,8 @@
 {
   "coverage_format": 1, "record": "0004", "ticket": "#52",
   "lines": [
-    {"line": "0004-D03", "ticket": "#52"}
+    {"line": "0004-D03", "ticket": "#52"},
+    {"line": "0004-V07", "ticket": "#43, #49, #52", "disposition": {"planned": "#52"}, "share": {"guard": ["deps:check", "test"], "by": "#49"}, "note": "Landed: no keychain crate in the contract crate (#43); the inventory of every member name the schemas of the signed and stored documents define, pinned in tests/schema-members.txt so that a reviewer reads each member added, and a word deny-list tripwire beside it (#49, tests/schemas.rs): neither proves that no member holds a secret or a tool's key; owed: a surface without a key verb (#52), and the marker run in the output, the diagnostics and the state, which needs the binary and both stores (lot 2 and later)"}
   ],
   "pairs": [],
   "rules": []

@@ -17,7 +17,7 @@
   ],
   "pairs": [],
   "rules": [
-    {"rule": "0002#3.1", "disposition": {"planned": "#49"}},
-    {"rule": "0002#3.4", "disposition": {"planned": "#49"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"}
+    {"rule": "0002#3.1", "disposition": {"guard": ["lint-2", "test"]}, "note": "root.schema.json, closed, with its signer table, signer and keys, and its fixtures (tests/schemas.rs); the fingerprint is a derivation (#46, #54)"},
+    {"rule": "0002#3.4", "disposition": {"guard": ["lint-2", "test"]}, "note": "snapshot.schema.json, closed, and its fixtures (tests/schemas.rs); the registry entry that cites it is held to the crate by lint-6 (#47)"}
   ]
 }

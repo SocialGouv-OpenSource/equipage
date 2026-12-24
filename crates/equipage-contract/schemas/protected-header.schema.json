@@ -1,0 +1,28 @@
+{
+  "$id": "urn:equipage:contract:protected-header:1",
+  "$comment": "0002#1.6 The protected header of an envelope entry, decoded: one JSON object with exactly three members, all strings. Closed: a fourth member refuses the envelope (crit, jwk, jku, x5c, x5u, x5t, x5t#S256, cty or any other). The header literal of a recipe is a clear file this schema validates (0007#2).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["alg", "kid", "typ"],
+  "properties": {
+    "alg": {
+      "$comment": "0002#1.8 The algorithm: ML-DSA-87 or ES384, a constant of format version 1, never read from a document, a parent or a caller.",
+      "enum": ["ML-DSA-87", "ES384"]
+    },
+    "kid": {
+      "$comment": "0002#2.3 The key identifier, derived and never stored by a parent: BASE64URL of a SHA-384, 64 characters. Matched against the keys of the table by the core (0002#2.4), not here.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{64}$"
+    },
+    "typ": {
+      "$comment": "0002#1.7 The kind of the signed document, one of the five strings of 0002#1.1; that it is the kind the verifier is called for is compared byte for byte by the core.",
+      "enum": [
+        "equipage-root-v1+json",
+        "equipage-delegation-v1+json",
+        "equipage-profile-v1+json",
+        "equipage-snapshot-v1+json",
+        "equipage-release-v1+json"
+      ]
+    }
+  }
+}

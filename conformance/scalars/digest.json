@@ -1,0 +1,14 @@
+{
+  "scalar_format": 1, "grammar": "digest",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/digest"},
+  "rules": ["0002#5.3", "0002#3.1", "0006#3"],
+  "rows": [
+    {"value": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "verdict": "accept", "kind": "pattern"},
+    {"value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "verdict": "accept", "kind": "pattern"},
+    {"value": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "verdict": "reject", "kind": "pattern"},
+    {"value": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "verdict": "reject", "kind": "pattern"},
+    {"value": "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF", "verdict": "reject", "kind": "pattern"},
+    {"value": "g00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "verdict": "reject", "kind": "pattern"},
+    {"value": "", "verdict": "reject", "kind": "pattern"}
+  ]
+}

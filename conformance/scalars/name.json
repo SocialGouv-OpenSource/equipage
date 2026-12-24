@@ -1,0 +1,12 @@
+{
+  "scalar_format": 1, "grammar": "name",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/name"},
+  "rules": ["0002#3.2", "0003#10"],
+  "rows": [
+    {"value": "Example Organisation", "verdict": "accept", "kind": "value"},
+    {"value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé", "verdict": "accept", "kind": "value"},
+    {"value": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé", "verdict": "reject", "kind": "value"},
+    {"value": "ooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo", "verdict": "reject", "kind": "value"},
+    {"value": "", "verdict": "reject", "kind": "value"}
+  ]
+}

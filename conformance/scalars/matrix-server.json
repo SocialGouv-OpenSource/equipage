@@ -1,0 +1,22 @@
+{
+  "scalar_format": 1, "grammar": "matrix-server",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/matrix_server"},
+  "rules": ["0002#3.2"],
+  "rows": [
+    {"value": "matrix.org-a.example", "verdict": "accept", "kind": "pattern"},
+    {"value": "matrix.org-a.example:443", "verdict": "accept", "kind": "pattern"},
+    {"value": "matrix.org-a.example:8448", "verdict": "accept", "kind": "pattern"},
+    {"value": "matrix.org-a.example:1", "verdict": "accept", "kind": "pattern"},
+    {"value": "matrix.org-a.example:65535", "verdict": "accept", "kind": "pattern"},
+    {"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:1", "verdict": "accept", "kind": "value"},
+    {"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:65535", "verdict": "accept", "kind": "value"},
+    {"value": "matrix.org-a.example:0", "verdict": "reject", "kind": "pattern"},
+    {"value": "matrix.org-a.example:65536", "verdict": "reject", "kind": "pattern"},
+    {"value": "matrix.org-a.example:08448", "verdict": "reject", "kind": "pattern"},
+    {"value": "matrix.org-a.example:", "verdict": "reject", "kind": "pattern"},
+    {"value": "Matrix.org-a.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "matrix", "verdict": "reject", "kind": "pattern"},
+    {"value": "192.0.2.1:8448", "verdict": "reject", "kind": "pattern"},
+    {"value": "matrix.org-a.example:99999", "verdict": "reject", "kind": "pattern"}
+  ]
+}

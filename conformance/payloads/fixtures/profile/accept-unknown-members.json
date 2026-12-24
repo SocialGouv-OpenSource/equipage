@@ -1,0 +1,136 @@
+{
+  "schema": "equipage.profile/1",
+  "must_understand": [
+    "later.feature"
+  ],
+  "org": {
+    "id": "example-org",
+    "later_member": 1
+  },
+  "delegation_version": 4,
+  "version": 12,
+  "issued_at": "2026-12-22T10:00:00Z",
+  "expires_at": "2027-01-21T10:00:00Z",
+  "resources": [
+    {
+      "id": "llm-main",
+      "capability": {
+        "id": "later.capability",
+        "v": 1,
+        "later_member": "x"
+      },
+      "label": "Model gateway",
+      "root": "https://llm.example.org/gateway",
+      "hosts": [
+        "llm.example.org"
+      ],
+      "network": "public",
+      "auth": [
+        {
+          "kind": "typed-key"
+        },
+        {
+          "kind": "later-kind",
+          "later_member": 2
+        }
+      ],
+      "notice": "llm-content",
+      "later_member": true
+    }
+  ],
+  "models": [
+    {
+      "resource": "llm-main",
+      "id": "example-large",
+      "context_window": 200000,
+      "reasoning": true,
+      "images": true,
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "later_member": null
+    },
+    {
+      "resource": "llm-main",
+      "id": "example-small",
+      "context_window": 128000,
+      "reasoning": true,
+      "images": false,
+      "efforts": [
+        "none",
+        "low",
+        "medium"
+      ]
+    },
+    {
+      "resource": "llm-main",
+      "id": "example-tiny",
+      "context_window": 32000,
+      "reasoning": false,
+      "images": false,
+      "efforts": []
+    }
+  ],
+  "roles": {
+    "digest.fast": {
+      "resource": "llm-main",
+      "model": "example-small",
+      "effort": "low",
+      "later_member": []
+    },
+    "agent.reasoning": {
+      "resource": "llm-main",
+      "model": "example-large",
+      "effort": "high",
+      "limits": {
+        "later.limit": 1
+      }
+    },
+    "agent.classifier": {
+      "resource": "llm-main",
+      "model": "example-tiny"
+    },
+    "later.role": {
+      "resource": "llm-main",
+      "model": "example-tiny"
+    }
+  },
+  "aliases": [
+    {
+      "resource": "llm-main",
+      "from": "example-small-2026-06",
+      "to": "example-small",
+      "later_member": {}
+    }
+  ],
+  "notices": [
+    {
+      "id": "llm-content",
+      "version": 3,
+      "default": "en",
+      "text": {
+        "en": "Your messages are sent to the model gateway of Example Organisation.",
+        "fr": "Vos messages sont envoyés à la passerelle de modèles d'Example Organisation."
+      },
+      "later_member": "x"
+    }
+  ],
+  "policy": {
+    "enforced": {
+      "later.key": true
+    },
+    "later_member": 1
+  },
+  "extensions": {
+    "org.example.notes": {
+      "contact": "see the intranet"
+    }
+  },
+  "later_member": {
+    "any": [
+      "content"
+    ]
+  }
+}

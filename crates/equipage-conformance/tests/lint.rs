@@ -2885,10 +2885,17 @@ const SLUG_MUTATIONS: &str = r#"{ "mutations_format": 1, "entries": [
 "#;
 
 impl Mini {
-    /// The miniature with the schemas of `id.slug` of the repository and
-    /// the four vectors of record 0003, rule 17.
+    /// The miniature with the schemas of `id.slug` of the repository, the
+    /// shared scalar definitions their identifiers refer to, and the four
+    /// vectors of record 0003, rule 17.
     fn with_slug(name: &str) -> Self {
         let mini = Mini::new(name);
+        let scalars = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../equipage-contract/schemas/scalars.schema.json");
+        mini.write(
+            "crates/equipage-contract/schemas/scalars.schema.json",
+            &fs::read_to_string(scalars).expect("the shared scalars of the repository"),
+        );
         let operations = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../conformance/format/operations/id.slug");
         for part in ["input", "expect"] {

@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 1230 rows, each a mutation seen red, in ten tables.
+It is a list of 1279 rows, each a mutation seen red, in eleven tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -231,6 +231,45 @@ It is a list of 1230 rows, each a mutation seen red, in ten tables.
   210 or 212 tests as they came, `--lib` 51, `--test coverage` 5); an
   unmutated copy passed each, and each copy differed from the original
   in the one file its row names.
+- The eleventh holds the 49 rows of the scalar grammars and the schemas
+  of the signed and stored documents (#49): the contract schemas under
+  `crates/equipage-contract/schemas/`, the scalar tables under
+  `conformance/scalars/` that lint rule 3 judges, the schema fixtures
+  that `tests/schemas.rs` judges, the shards it fills, and one line of
+  `schema.rs`. Each grammar has one row that widens its definition and
+  turns the test of the repository tree red on that grammar's table
+  alone; each closed object has one row that sets its
+  `additionalProperties: false` to `{}`, the effect of removing it, which
+  turns its unknown-member fixture accepted (removing the line is also
+  red under lint rule 2, which these rows keep apart); the profile has two
+  rows that close an object it leaves open. They ran on the code as it
+  stands, each inside `xtask sandbox --root target/sandbox`, the command
+  `sandbox:run` runs, on a fresh copy of the whole workspace with `docs`,
+  its crates.io packages read from the vendored directory and a target
+  directory shared in the scratch, one test target per row, and its "+N
+  more" counts within that target: 212 tests of `--test lint`, 5 of
+  `--test schemas` and 5 of `--test coverage`. An unmutated copy passed
+  each of the three. Each edit was one exact text replacement, matched
+  exactly once, or one file added, and the copy was compared with the
+  original before the run: one file differed, the one the row names.
+  Each named test failed on an assertion of its own, never on a compile
+  error, an `expect` or an `unwrap`, and the finding it printed named the
+  row of the table or the fixture the mutation aims at. All rows but one
+  change data, not code, as in the seventh table; the row of `schema.rs`
+  counts a length in bytes, which the label, name and notice rows of 64,
+  128 and 2 000 scalar values over that many bytes see (answer R3). The
+  input schema of `id.slug` refers to the shared identifier, and the
+  miniature of its vectors copies `scalars.schema.json` of the
+  repository: the row that narrows the shared pattern turns those
+  vectors red through the reference. The first review round added nine
+  rows (the host part of a Matrix server bounded in each branch of its
+  port, the first two characters of an ES384 key, the fixtures keyed by
+  their full path under the root of their kind, the inventory of member
+  names) and changed `tests/schemas.rs`, so every row of the table ran
+  again on the code as it stands. The row of `access_code` leaves the
+  word deny-list green: the inventory alone sees it. After the rebase onto
+  the answer R3 (#85), every row ran again on the code as it stands, with
+  the counts above.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -1758,3 +1797,57 @@ test: write the test, then run the row again.
 | lint-10 | `coverage.rs`: any non-empty first cell read as an open point, the identifier grammar no longer checked | `a_point_is_the_trimmed_first_cell_of_a_row_in_the_identifier_grammar` (+1 more) |
 | lint-10 | `vector.schema.json`: the suffix dropped from the pattern of `decision`, the lint's grammar left as it is | `the_decision_grammar_of_the_vector_schema_is_the_lint_s` |
 | lint-10 | `coverage.rs`: an `open` entry on R4, a point record 0007 still lists, refused | `an_open_entry_on_a_point_record_0007_still_lists_passes` |
+
+### The scalar grammars and the schemas of the signed and stored documents (#49), run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-3 | `scalars.schema.json`: a dot allowed inside an identifier | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a dash refused inside an identifier, which the input of `id.slug` refers to | `the_four_slug_vectors_pass_each_slug_recomputed_by_openssl` (+8 more) |
+| lint-3 | `scalars.schema.json`: a space allowed in a model identifier | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a dotted name of one segment accepted | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: an extension key of two segments accepted | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a digest of 95 to 97 digits accepted | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a second 60 accepted in a time | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: the integer bound raised to 2^53 | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: the unused bits of a last group of two characters no longer checked (R6) | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a last label of a host that starts with a digit accepted | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a Matrix port up to 65539 accepted | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a label of 65 scalar values accepted (R3) | `the_repository_tree_passes` |
+| fixture | `scalars.schema.json`: a label of 65 scalar values accepted (R3) | `every_fixture_gets_the_verdict_its_table_states` |
+| lint-3 | `scalars.schema.json`: an organisation name of 129 scalar values accepted (R3) | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a notice text of 2 001 scalar values accepted (R3) | `the_repository_tree_passes` |
+| lint-3 | `scalars.schema.json`: a language code of three letters accepted | `the_repository_tree_passes` |
+| lint-3 | `root.schema.json`: an ML-DSA-87 key of 3 455 to 3 457 characters accepted | `the_repository_tree_passes` |
+| lint-3 | `root.schema.json`: the unused bits of an ES384 key no longer checked (R6) | `the_repository_tree_passes` |
+| lint-3 | `schema.rs`: `minLength` and `maxLength` count bytes, not scalar values (R3) | `the_repository_tree_passes` |
+| fixture | `envelope.schema.json`: the envelope left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `envelope.schema.json`: a signature entry left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `protected-header.schema.json`: the protected header left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `bundle.schema.json`: the bundle left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `root.schema.json`: the root left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `root.schema.json`: `roles` left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `root.schema.json`: a signer table left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `root.schema.json`: a signer left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `root.schema.json`: `keys` left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `delegation.schema.json`: the delegation left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `snapshot.schema.json`: the snapshot left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `snapshot.schema.json`: `floor` left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `generation-file.schema.json`: the generation file left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `generation-file.schema.json`: the position of `trust` left open | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `profile.schema.json`: the profile closed to an unknown member | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `profile.schema.json`: a resource closed to an unknown member | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `root.schema.json`: `keys` no longer required in a signer | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `root.schema.json`: the ES384 key no longer required in `keys` | `every_fixture_gets_the_verdict_its_table_states` |
+| members | `profile.schema.json`: a member `api_key` added to a resource | `no_schema_defines_a_member_for_a_secret_a_tool_key_a_tier_or_a_tool` (+1 more) |
+| fixture | `payloads/fixtures/snapshot/`: a fixture added that the table does not list | `the_fixtures_on_disk_are_the_fixtures_of_the_table` |
+| coverage | `coverage/0003/49.json`: rule 3 of record 0003 left `planned` | `the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned` |
+| fixture | `scalars.schema.json`: a Matrix server with a port of one digit bounded at 259 characters, not 255 | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `scalars.schema.json`: a Matrix server with a port of two digits bounded at 259 characters, not 256 | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `scalars.schema.json`: a Matrix server with a port of three digits bounded at 259 characters, not 257 | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `scalars.schema.json`: a Matrix server with a port of four digits bounded at 259 characters, not 258 | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `scalars.schema.json`: a Matrix server with a port of five digits bounded at 260 characters, not 259 | `every_fixture_gets_the_verdict_its_table_states` |
+| lint-3 | `root.schema.json`: the second character of an ES384 key any of the alphabet, the first byte no longer 0x04 | `the_repository_tree_passes` |
+| fixture | `format/fixtures/profile/`: a profile fixture added under the root of the containers | `each_schema_keeps_its_fixtures_under_the_root_of_its_kind` (+1 more) |
+| fixture | `format/fixtures/profile/`: the same fixture added, and the document fixture of that name made invalid | `every_fixture_gets_the_verdict_its_table_states` (+2 more) |
+| members | `profile.schema.json`: a member `access_code` added to a resource | `the_member_names_of_the_schemas_are_the_pinned_inventory` |

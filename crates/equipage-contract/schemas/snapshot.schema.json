@@ -1,0 +1,45 @@
+{
+  "$id": "urn:equipage:contract:snapshot:1",
+  "$comment": "0002#3.4 The snapshot equipage.snapshot/1, one per organisation, signed under the role snapshot. It signs no host and no key. Closed: an unknown member refuses it (0002#1.11).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "org", "version", "issued_at", "expires_at", "floor"],
+  "properties": {
+    "schema": {
+      "$comment": "0002#1.7 The schema of the snapshot payload: exactly equipage.snapshot/1.",
+      "const": "equipage.snapshot/1"
+    },
+    "org": {
+      "$comment": "0002#3.4 The one organisation the snapshot names (0003#15).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+    },
+    "version": {
+      "$comment": "0002#5.1 The version of the snapshot, per organisation, an integer.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+    },
+    "issued_at": {
+      "$comment": "0002#1.11 When the snapshot was issued, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "expires_at": {
+      "$comment": "0002#1.11 Until when its statement holds, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "floor": {
+      "$comment": "0002#3.4 The floor: no pair under it is acceptable any more (0002#6.8). Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["delegation", "profile"],
+      "properties": {
+        "delegation": {
+          "$comment": "0002#5.2 The delegation version of the floor pair, an integer.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        },
+        "profile": {
+          "$comment": "0002#5.2 The profile version of the floor pair, an integer.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "$id": "urn:equipage:contract:scalars:1",
+  "$comment": "0001#6 The scalar grammars every contract schema shares, one definition per grammar. A definition judges a value, never a spelling: the reader refuses a number with a fraction or an exponent before any schema runs (0003#10, 0003#11), and each grammar has its table of accepted and refused values under conformance/scalars/.",
+  "$defs": {
+    "identifier": {
+      "$comment": "0003#15 An organisation, resource or notice identifier, and a signer id (0002#2.1): small letters, digits and dashes, no dash first or last, no dot, 1 to 63 characters; the pattern holds the grammar, maxLength the length.",
+      "type": "string",
+      "pattern": "^[a-z0-9]([a-z0-9-]*[a-z0-9])?$",
+      "maxLength": 63
+    },
+    "model_id": {
+      "$comment": "0003#15 A model identifier: visible ASCII, U+0021 to U+007E, sent to the gateway unchanged, 1 to 200 characters.",
+      "type": "string",
+      "pattern": "^[!-~]+$",
+      "maxLength": 200
+    },
+    "dotted_name": {
+      "$comment": "0003#15 A role name, a capability id or a feature token: two or more segments [a-z][a-z0-9-]* joined by dots, 64 characters at most.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)+$",
+      "maxLength": 64
+    },
+    "extension_key": {
+      "$comment": "0003#15 An extension key: reverse-DNS, three or more segments [a-z0-9-]+ joined by dots, 128 characters at most.",
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+){2,}$",
+      "maxLength": 128
+    },
+    "digest": {
+      "$comment": "0002#5.3 A digest, as the notation of record 0002 writes it: SHA-384, 96 lowercase hexadecimal digits. The root fingerprint (0002#3.1), the digests of a position and bundle_sha384 (0006#3) are digests.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{96}$"
+    },
+    "time": {
+      "$comment": "0002#1.11 A time, as the notation of record 0002 writes it: exactly 20 characters, YYYY-MM-DDThh:mm:ssZ, UTC, no fraction, no offset, no second 60, month 01 to 12, hour 00 to 23, minute and second 00 to 59. The pattern holds the shape and day 01 to 31; a day that does not exist in its month and year (a 30 February) is the core's to refuse, and no lot 1 tool decides it (0007#2).",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z$"
+    },
+    "integer": {
+      "$comment": "0003#10 An integer, the range record 0002 states in its notation and the only one: 1 to 2^53 - 1. Its spelling, decimal digits without leading zero, fraction or exponent, is the reader's (0003#9, 0003#11), not a schema's.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "base64url": {
+      "$comment": "0002#1.3 BASE64URL without padding: the URL-safe alphabet; no padding character, white space or line break; a length that is not 1 modulo 4; a last character whose unused bits are zero. The keys of a signer (0002#2.1) and the stored bundle (0006#3.2) are as strict, as the owner's answer R6 amends those rules. The empty string, the encoding of no bytes, is in the grammar; what decodes to no bytes fails where those bytes are read.",
+      "type": "string",
+      "pattern": "^([A-Za-z0-9_-]{4})*([A-Za-z0-9_-][AQgw]|[A-Za-z0-9_-]{2}[AEIMQUYcgkosw048])?$"
+    },
+    "host": {
+      "$comment": "0003#20 A host: labels of small letters, digits and dashes, 1 to 63 each, no dash first or last, joined by dots, two labels or more, the last one starting with a letter, 253 characters at most. No final dot, no wildcard, no capital, no address literal: an exact name (0002#3.2).",
+      "type": "string",
+      "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?$",
+      "maxLength": 253
+    },
+    "matrix_server": {
+      "$comment": "0002#3.2 A Matrix server name as it stands in a user identifier: a host, then, when the identifier has one, a colon and a port from 1 to 65535 in decimal without leading zero. One branch per length of the port, each bounded at the host's 253 characters, the colon and that length, so that the host part keeps its bound of 0003#20 exactly.",
+      "oneOf": [
+        { "$ref": "#/$defs/host" },
+        { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?:[1-9]$", "maxLength": 255 },
+        { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?:[1-9][0-9]$", "maxLength": 256 },
+        { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?:[1-9][0-9]{2}$", "maxLength": 257 },
+        { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?:[1-9][0-9]{3}$", "maxLength": 258 },
+        { "type": "string", "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]([a-z0-9-]{0,61}[a-z0-9])?:([1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$", "maxLength": 259 }
+      ]
+    },
+    "label": {
+      "$comment": "0003#2 A resource label: a display string of 1 to 64 characters, counted in Unicode scalar values (0003#10, as the owner's answer R3 amends it). No character in U+0000 to U+001F or U+007F to U+009F (0003#10): that rule is not written in this subset, which has no pattern beyond printable ASCII, and is the core's.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "name": {
+      "$comment": "0002#3.2 The organisation name of a delegation, the only one a tool displays: 1 to 128 characters, counted in Unicode scalar values (0003#10, as the owner's answer R3 amends it). No control character (0002#3.2, 0003#10): not written in this subset, and the core's.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "notice_text": {
+      "$comment": "0003#32 The text of a notice in one language: 2 000 characters at most, counted in Unicode scalar values (0003#10, as the owner's answer R3 amends it). It holds no control character but line feeds (0003#10): not written in this subset, and the core's.",
+      "type": "string",
+      "maxLength": 2000
+    },
+    "language": {
+      "$comment": "0003#32 A language code of a notice text: two small letters.",
+      "type": "string",
+      "pattern": "^[a-z]{2}$"
+    }
+  }
+}

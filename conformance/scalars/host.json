@@ -1,0 +1,30 @@
+{
+  "scalar_format": 1, "grammar": "host",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/host"},
+  "rules": ["0003#20", "0002#3.2"],
+  "rows": [
+    {"value": "gateway.org-a.example", "verdict": "accept", "kind": "pattern"},
+    {"value": "org-a.example", "verdict": "accept", "kind": "pattern"},
+    {"value": "llm.example.org", "verdict": "accept", "kind": "pattern"},
+    {"value": "a.b", "verdict": "accept", "kind": "pattern"},
+    {"value": "1.a", "verdict": "accept", "kind": "pattern"},
+    {"value": "x--y.example", "verdict": "accept", "kind": "pattern"},
+    {"value": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbc.example", "verdict": "accept", "kind": "pattern"},
+    {"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "verdict": "accept", "kind": "value"},
+    {"value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "verdict": "reject", "kind": "value"},
+    {"value": "example", "verdict": "reject", "kind": "pattern"},
+    {"value": "Gateway.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "gateway.example.", "verdict": "reject", "kind": "pattern"},
+    {"value": ".gateway.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "*.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "gateway..example", "verdict": "reject", "kind": "pattern"},
+    {"value": "-gateway.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "gateway-.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "gate_way.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "abbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbcd.example", "verdict": "reject", "kind": "pattern"},
+    {"value": "gateway.example.9z", "verdict": "reject", "kind": "pattern"},
+    {"value": "192.0.2.1", "verdict": "reject", "kind": "pattern"},
+    {"value": "gateway.example:8443", "verdict": "reject", "kind": "pattern"},
+    {"value": "", "verdict": "reject", "kind": "pattern"}
+  ]
+}

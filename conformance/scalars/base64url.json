@@ -1,0 +1,30 @@
+{
+  "scalar_format": 1, "grammar": "base64url",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/base64url"},
+  "rules": ["0002#1.3"],
+  "rows": [
+    {"value": "", "verdict": "accept", "kind": "pattern"},
+    {"value": "AA", "verdict": "accept", "kind": "pattern"},
+    {"value": "AAA", "verdict": "accept", "kind": "pattern"},
+    {"value": "AAAA", "verdict": "accept", "kind": "pattern"},
+    {"value": "_-_-", "verdict": "accept", "kind": "pattern"},
+    {"value": "AQ", "verdict": "accept", "kind": "pattern"},
+    {"value": "AAE", "verdict": "accept", "kind": "pattern"},
+    {"value": "eyJhbGciOiJFUzM4NCJ9", "verdict": "accept", "kind": "pattern"},
+    {"value": "Zm9vYg", "verdict": "accept", "kind": "pattern"},
+    {"value": "Zm9vYmE", "verdict": "accept", "kind": "pattern"},
+    {"value": "AB", "verdict": "reject", "kind": "pattern"},
+    {"value": "AAB", "verdict": "reject", "kind": "pattern"},
+    {"value": "Zm9vYh", "verdict": "reject", "kind": "pattern"},
+    {"value": "Zm9vYmF", "verdict": "reject", "kind": "pattern"},
+    {"value": "A", "verdict": "reject", "kind": "pattern"},
+    {"value": "AAAAA", "verdict": "reject", "kind": "pattern"},
+    {"value": "AA==", "verdict": "reject", "kind": "pattern"},
+    {"value": "AAA=", "verdict": "reject", "kind": "pattern"},
+    {"value": "A+AA", "verdict": "reject", "kind": "pattern"},
+    {"value": "A/AA", "verdict": "reject", "kind": "pattern"},
+    {"value": "AA AA", "verdict": "reject", "kind": "pattern"},
+    {"value": "AA\nAA", "verdict": "reject", "kind": "pattern"},
+    {"value": "AA.A", "verdict": "reject", "kind": "pattern"}
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "equipage.delegation/1",
+  "org": "org-a",
+  "version": 4,
+  "issued_at": "2026-12-22T00:00:00Z",
+  "expires_at": "2028-01-22T00:00:00Z",
+  "name": "Example Organisation",
+  "email_domains": [
+    "org-a.example"
+  ],
+  "matrix_servers": [
+    "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb:10"
+  ],
+  "hosts": [
+    "gateway.org-a.example"
+  ],
+  "standby_hosts": [
+    "gateway-standby.org-a.example"
+  ],
+  "threshold": 1,
+  "signers": []
+}

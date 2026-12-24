@@ -1,0 +1,268 @@
+{
+  "$id": "urn:equipage:contract:profile:1",
+  "$comment": "0003#1 The profile equipage.profile/1, the payload of the profile envelope: the whole shape the first slice consumes (0001#7). Open: a member it does not define is accepted at any depth, ignored and preserved (0003#12). It defines no member for a secret, an endpoint of administration, a command, an environment variable, a header, a proxy, a certificate authority, a file path, an identifier of a person, a team or a key, a class of data or a consent (0003#6). Rules across members (unique ids, an entry named by another, efforts within a model's, one host for llm.gateway 1) and what a reader does with an unknown capability, authentication kind, limit key, feature token or enforced key are the core's (0003#12).",
+  "type": "object",
+  "additionalProperties": {},
+  "required": ["schema", "must_understand", "org", "delegation_version", "version", "issued_at", "expires_at", "resources", "models", "roles"],
+  "properties": {
+    "schema": {
+      "$comment": "0003#2 Exactly equipage.profile/1; another value is schema_unsupported (0003#12).",
+      "const": "equipage.profile/1"
+    },
+    "must_understand": {
+      "$comment": "0003#2 The feature tokens a reader must know (0003#12), each a dotted name of 0003#15; the first slice defines none.",
+      "type": "array",
+      "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/dotted_name" }
+    },
+    "org": {
+      "$comment": "0003#2 The organisation: its identifier alone; the name, the e-mail domains and the Matrix servers are the delegation's.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "$comment": "0003#2 The organisation identifier (0003#15), equal to the delegation's (0002#3.3).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        }
+      }
+    },
+    "delegation_version": {
+      "$comment": "0002#3.3 The version of the delegation this profile is signed for, an integer (0003#2).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+    },
+    "version": {
+      "$comment": "0002#5.1 The version of the profile, per organisation and delegation version, an integer.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+    },
+    "issued_at": {
+      "$comment": "0002#1.11 When the profile was issued, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "expires_at": {
+      "$comment": "0002#1.11 When the profile expires, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "resources": {
+      "$comment": "0003#2 The resources; may be empty.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/resource" }
+    },
+    "models": {
+      "$comment": "0003#24 The catalogue.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/model" }
+    },
+    "roles": {
+      "$comment": "0003#27 An object from role name, a dotted name of 0003#15, to role; may be empty. A role name the reader does not know is carried (0003#12).",
+      "type": "object",
+      "propertyNames": { "$ref": "urn:equipage:contract:scalars:1#/$defs/dotted_name" },
+      "additionalProperties": { "$ref": "#/$defs/role" }
+    },
+    "aliases": {
+      "$comment": "0003#31 The aliases, optional.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/alias" }
+    },
+    "notices": {
+      "$comment": "0003#32 The notices, optional.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/notice" }
+    },
+    "policy": {
+      "$comment": "0003#2 The policy, optional.",
+      "type": "object",
+      "additionalProperties": {},
+      "properties": {
+        "enforced": {
+          "$comment": "0003#12 The enforced keys, optional; the first slice knows none, and a key the reader does not know is enforced_key_unknown.",
+          "type": "object",
+          "additionalProperties": {}
+        }
+      }
+    },
+    "extensions": {
+      "$comment": "0003#12 Extensions, optional: an object whose keys are extension keys of 0003#15, whose content a reader ignores.",
+      "type": "object",
+      "propertyNames": { "$ref": "urn:equipage:contract:scalars:1#/$defs/extension_key" },
+      "additionalProperties": {}
+    }
+  },
+  "$defs": {
+    "resource": {
+      "$comment": "0003#2 A resource. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["id", "capability", "label", "root", "hosts", "network", "auth"],
+      "properties": {
+        "id": {
+          "$comment": "0003#2 The resource identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "capability": {
+          "$comment": "0003#2 The capability the resource offers: { id, v }; the first slice knows llm.gateway at v 1 (0001#7).",
+          "type": "object",
+          "additionalProperties": {},
+          "required": ["id", "v"],
+          "properties": {
+            "id": {
+              "$comment": "0003#15 The capability id, a dotted name.",
+              "$ref": "urn:equipage:contract:scalars:1#/$defs/dotted_name"
+            },
+            "v": {
+              "$comment": "0003#2 The version of the capability, an integer.",
+              "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+            }
+          }
+        },
+        "label": {
+          "$comment": "0003#2 The display string of the resource: 1 to 64 characters, counted in Unicode scalar values (0003#10, as the owner's answer R3 amends it).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/label"
+        },
+        "root": {
+          "$comment": "0003#22 The canonical root of the endpoint, a string; its grammar and its canonical form are judged by the one constructor of 0003#19 to 0003#21 (endpoint_invalid, endpoint_not_canonical), never by a second grammar here.",
+          "type": "string"
+        },
+        "hosts": {
+          "$comment": "0003#2 The exact host names of the resource, each in the host grammar of 0003#20.",
+          "type": "array",
+          "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/host" }
+        },
+        "network": {
+          "$comment": "0003#3 Where the endpoint answers: public or private, a closed vocabulary.",
+          "enum": ["public", "private"]
+        },
+        "auth": {
+          "$comment": "0003#4 The ways a tool may obtain a credential, in the organisation's order, not empty; the first slice knows typed-key.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/auth" }
+        },
+        "notice": {
+          "$comment": "0003#2 The id of an entry of notices (0003#15), optional.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        }
+      }
+    },
+    "auth": {
+      "$comment": "0003#4 One way to obtain a credential. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "$comment": "0003#4 The authentication kind, a string: typed-key in the first slice (0004#11); a kind the reader does not know is skipped by the rule of 0003#12.",
+          "type": "string"
+        }
+      }
+    },
+    "model": {
+      "$comment": "0003#24 An entry of the catalogue: six members, all mandatory. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["resource", "id", "context_window", "reasoning", "images", "efforts"],
+      "properties": {
+        "resource": {
+          "$comment": "0003#24 The resource that serves the model, a resource identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "id": {
+          "$comment": "0003#24 The exact string a tool sends as the model, a model identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/model_id"
+        },
+        "context_window": {
+          "$comment": "0003#24 The tokens the model accepts, an integer.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        },
+        "reasoning": {
+          "$comment": "0003#24 Whether the model reasons before answering.",
+          "type": "boolean"
+        },
+        "images": {
+          "$comment": "0003#24 Whether the model accepts images as input.",
+          "type": "boolean"
+        },
+        "efforts": {
+          "$comment": "0003#24 The efforts the gateway accepts for the model, distinct, each of the closed vocabulary of 0003#26.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/effort" }
+        }
+      }
+    },
+    "effort": {
+      "$comment": "0003#26 The closed and ordered effort vocabulary.",
+      "enum": ["none", "minimal", "low", "medium", "high", "xhigh", "max"]
+    },
+    "role": {
+      "$comment": "0003#27 A role: a model of the catalogue for a job. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["resource", "model"],
+      "properties": {
+        "resource": {
+          "$comment": "0003#27 The resource of the model, a resource identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "model": {
+          "$comment": "0003#27 The model, a model identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/model_id"
+        },
+        "effort": {
+          "$comment": "0003#27 The recommended effort, optional, of the vocabulary of 0003#26.",
+          "$ref": "#/$defs/effort"
+        },
+        "limits": {
+          "$comment": "0003#27 The limits, optional; the first slice defines no key, and a key the reader does not know drops the role (0003#12).",
+          "type": "object",
+          "additionalProperties": {}
+        }
+      }
+    },
+    "alias": {
+      "$comment": "0003#31 An alias: a model identifier the resource formerly served, now to. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["resource", "from", "to"],
+      "properties": {
+        "resource": {
+          "$comment": "0003#31 The resource, a resource identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "from": {
+          "$comment": "0003#31 The former model identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/model_id"
+        },
+        "to": {
+          "$comment": "0003#31 The model identifier now served (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/model_id"
+        }
+      }
+    },
+    "notice": {
+      "$comment": "0003#32 A notice. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["id", "version", "text", "default"],
+      "properties": {
+        "id": {
+          "$comment": "0003#32 The notice identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "version": {
+          "$comment": "0003#32 The version of the notice, an integer.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        },
+        "text": {
+          "$comment": "0003#32 An object from a language code of two small letters to a text of 2 000 characters at most.",
+          "type": "object",
+          "propertyNames": { "$ref": "urn:equipage:contract:scalars:1#/$defs/language" },
+          "additionalProperties": { "$ref": "urn:equipage:contract:scalars:1#/$defs/notice_text" }
+        },
+        "default": {
+          "$comment": "0003#32 The language of the text shown by default, a key of text.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/language"
+        }
+      }
+    }
+  }
+}

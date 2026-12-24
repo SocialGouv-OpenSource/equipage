@@ -7,7 +7,7 @@
   ],
   "pairs": [],
   "rules": [
-    {"rule": "0001#6", "disposition": {"planned": "#49"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"},
-    {"rule": "0001#7", "disposition": {"planned": "#49"}}
+    {"rule": "0001#6", "disposition": {"guard": ["lint-2", "test"]}, "note": "The schemas of the signed documents and of the generation file under the contract crate, in the profile of lint rule 2, each with its accept and reject fixtures (tests/schemas.rs); equipage.release/1 by its name alone (0001-D10); the registry entry that cites it is held to the crate by lint-6 (#47)"},
+    {"rule": "0001#7", "disposition": {"guard": ["lint-2", "test"]}, "note": "The first-slice members of the profile schema: resources[], capability, auth[] and the organisation identifier, with their fixtures (tests/schemas.rs)"}
   ]
 }

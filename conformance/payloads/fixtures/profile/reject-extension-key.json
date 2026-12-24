@@ -1,0 +1,106 @@
+{
+  "schema": "equipage.profile/1",
+  "must_understand": [],
+  "org": {
+    "id": "example-org"
+  },
+  "delegation_version": 4,
+  "version": 12,
+  "issued_at": "2026-12-22T10:00:00Z",
+  "expires_at": "2027-01-21T10:00:00Z",
+  "resources": [
+    {
+      "id": "llm-main",
+      "capability": {
+        "id": "llm.gateway",
+        "v": 1
+      },
+      "label": "Model gateway",
+      "root": "https://llm.example.org/gateway",
+      "hosts": [
+        "llm.example.org"
+      ],
+      "network": "public",
+      "auth": [
+        {
+          "kind": "typed-key"
+        }
+      ],
+      "notice": "llm-content"
+    }
+  ],
+  "models": [
+    {
+      "resource": "llm-main",
+      "id": "example-large",
+      "context_window": 200000,
+      "reasoning": true,
+      "images": true,
+      "efforts": [
+        "low",
+        "medium",
+        "high"
+      ]
+    },
+    {
+      "resource": "llm-main",
+      "id": "example-small",
+      "context_window": 128000,
+      "reasoning": true,
+      "images": false,
+      "efforts": [
+        "none",
+        "low",
+        "medium"
+      ]
+    },
+    {
+      "resource": "llm-main",
+      "id": "example-tiny",
+      "context_window": 32000,
+      "reasoning": false,
+      "images": false,
+      "efforts": []
+    }
+  ],
+  "roles": {
+    "digest.fast": {
+      "resource": "llm-main",
+      "model": "example-small",
+      "effort": "low"
+    },
+    "agent.reasoning": {
+      "resource": "llm-main",
+      "model": "example-large",
+      "effort": "high"
+    },
+    "agent.classifier": {
+      "resource": "llm-main",
+      "model": "example-tiny"
+    }
+  },
+  "aliases": [
+    {
+      "resource": "llm-main",
+      "from": "example-small-2026-06",
+      "to": "example-small"
+    }
+  ],
+  "notices": [
+    {
+      "id": "llm-content",
+      "version": 3,
+      "default": "en",
+      "text": {
+        "en": "Your messages are sent to the model gateway of Example Organisation.",
+        "fr": "Vos messages sont envoyés à la passerelle de modèles d'Example Organisation."
+      }
+    }
+  ],
+  "policy": {
+    "enforced": {}
+  },
+  "extensions": {
+    "notes": {}
+  }
+}

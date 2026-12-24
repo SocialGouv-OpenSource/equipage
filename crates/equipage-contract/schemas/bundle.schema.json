@@ -1,0 +1,29 @@
+{
+  "$id": "urn:equipage:contract:bundle:1",
+  "$comment": "0002#3.6 The bundle equipage.bundle/1, what is imported: one JSON object with exactly five members. The container is not signed and grants nothing. Closed: a root document inside a bundle is an unknown member, hence a refusal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundle", "root", "delegation", "profile", "snapshot"],
+  "properties": {
+    "bundle": {
+      "$comment": "0002#3.6 The kind and major of the container: exactly equipage.bundle/1.",
+      "const": "equipage.bundle/1"
+    },
+    "root": {
+      "$comment": "0002#3.6 The root fingerprint (0002#3.1) the bundle is for, a digest; compared with the pinned root by the core (root_mismatch), a malformed one being bundle_invalid (0002#3.7).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+    },
+    "delegation": {
+      "$comment": "0002#3.6 The envelope of the delegation, required.",
+      "$ref": "urn:equipage:contract:envelope:1"
+    },
+    "profile": {
+      "$comment": "0002#3.6 The envelope of the profile, required.",
+      "$ref": "urn:equipage:contract:envelope:1"
+    },
+    "snapshot": {
+      "$comment": "0002#3.6 The envelope of the snapshot, required: without a snapshot nothing is imported.",
+      "$ref": "urn:equipage:contract:envelope:1"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "scalar_format": 1, "grammar": "label",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/label"},
+  "rules": ["0003#2", "0003#10"],
+  "rows": [
+    {"value": "Model gateway", "verdict": "accept", "kind": "value"},
+    {"value": "M", "verdict": "accept", "kind": "value"},
+    {"value": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé", "verdict": "accept", "kind": "value"},
+    {"value": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm", "verdict": "accept", "kind": "value"},
+    {"value": "ééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé", "verdict": "reject", "kind": "value"},
+    {"value": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm", "verdict": "reject", "kind": "value"},
+    {"value": "", "verdict": "reject", "kind": "value"}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "scalar_format": 1, "grammar": "language",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/language"},
+  "rules": ["0003#32"],
+  "rows": [
+    {"value": "en", "verdict": "accept", "kind": "pattern"},
+    {"value": "fr", "verdict": "accept", "kind": "pattern"},
+    {"value": "EN", "verdict": "reject", "kind": "pattern"},
+    {"value": "eng", "verdict": "reject", "kind": "pattern"},
+    {"value": "e", "verdict": "reject", "kind": "pattern"},
+    {"value": "", "verdict": "reject", "kind": "pattern"},
+    {"value": "e1", "verdict": "reject", "kind": "pattern"}
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "$id": "urn:equipage:contract:delegation:1",
+  "$comment": "0002#3.2 The delegation equipage.delegation/1, one per organisation, signed under the role root. Closed: an unknown member refuses it (0002#1.11). Rules across members (one entry at least in the two identity lists, no standby host also in hosts, the dates in order and the lifetime) are the core's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "org", "version", "issued_at", "expires_at", "name", "email_domains", "matrix_servers", "hosts", "standby_hosts", "threshold", "signers"],
+  "properties": {
+    "schema": {
+      "$comment": "0002#1.7 The schema of the delegation payload: exactly equipage.delegation/1.",
+      "const": "equipage.delegation/1"
+    },
+    "org": {
+      "$comment": "0002#3.2 The organisation identifier (0003#15).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+    },
+    "version": {
+      "$comment": "0002#5.1 The version of the delegation, per organisation, an integer.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+    },
+    "issued_at": {
+      "$comment": "0002#1.11 When the delegation was issued, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "expires_at": {
+      "$comment": "0002#1.11 When the delegation expires, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "name": {
+      "$comment": "0002#3.2 The only organisation name a tool displays: 1 to 128 characters, counted in Unicode scalar values (0003#10, as the owner's answer R3 amends it).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/name"
+    },
+    "email_domains": {
+      "$comment": "0002#3.2 E-mail domains, each in the host grammar of 0003#20, compared byte for byte; may be empty.",
+      "type": "array",
+      "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/host" }
+    },
+    "matrix_servers": {
+      "$comment": "0002#3.2 Matrix server names, each a host and an optional port, compared byte for byte; may be empty.",
+      "type": "array",
+      "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/matrix_server" }
+    },
+    "hosts": {
+      "$comment": "0002#3.2 The exact hosts the organisation's profiles may name, at least one, each in the host grammar of 0003#20, no port.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/host" }
+    },
+    "standby_hosts": {
+      "$comment": "0002#3.2 Hosts approved in advance as the target of a move, each in the host grammar; may be empty.",
+      "type": "array",
+      "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/host" }
+    },
+    "threshold": {
+      "$comment": "0002#2.2 The threshold of the organisation's signer table, an integer.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+    },
+    "signers": {
+      "$comment": "0002#2.2 The signers of the organisation's table, each with its two public keys (0002#2.1).",
+      "type": "array",
+      "items": { "$ref": "urn:equipage:contract:root:1#/$defs/signer" }
+    }
+  }
+}

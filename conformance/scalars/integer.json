@@ -1,0 +1,18 @@
+{
+  "scalar_format": 1, "grammar": "integer",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/integer"},
+  "rules": ["0003#10"],
+  "rows": [
+    {"value": 1, "verdict": "accept", "kind": "value"},
+    {"value": 4, "verdict": "accept", "kind": "value"},
+    {"value": 9007199254740991, "verdict": "accept", "kind": "value"},
+    {"value": 0, "verdict": "reject", "kind": "value"},
+    {"value": -1, "verdict": "reject", "kind": "value"},
+    {"value": 9007199254740992, "verdict": "reject", "kind": "value"},
+    {"value": "1e3", "verdict": "reject", "kind": "lexeme"},
+    {"value": "1.0", "verdict": "reject", "kind": "lexeme"},
+    {"value": "1E0", "verdict": "reject", "kind": "lexeme"},
+    {"value": "4.5", "verdict": "reject", "kind": "lexeme"},
+    {"value": "01", "verdict": "reject", "kind": "lexeme"}
+  ]
+}

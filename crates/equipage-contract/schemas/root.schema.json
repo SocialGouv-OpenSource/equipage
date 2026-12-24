@@ -1,0 +1,98 @@
+{
+  "$id": "urn:equipage:contract:root:1",
+  "$comment": "0002#3.1 The root document equipage.root/1, whose payload bytes each artefact compiles; its digest is the root fingerprint. Closed: an unknown member refuses it (0002#1.11). The bounds of a signer table (0002#2.2) and the uniqueness of ids and kid are the core's table check, not this schema's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "kind", "issued_at", "expires_at", "roles"],
+  "properties": {
+    "schema": {
+      "$comment": "0002#1.7 The schema of the root payload: exactly equipage.root/1.",
+      "const": "equipage.root/1"
+    },
+    "kind": {
+      "$comment": "0002#3.1 The kind of the root: test, pilot or production (0001#3.2).",
+      "enum": ["test", "pilot", "production"]
+    },
+    "issued_at": {
+      "$comment": "0002#1.11 When the root was issued, a time; earlier than expires_at, which the core judges.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "expires_at": {
+      "$comment": "0002#5.4 When the root expires, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "roles": {
+      "$comment": "0002#3.1 The three roles, all required, each a signer table (0002#2.2).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "snapshot", "release"],
+      "properties": {
+        "root": {
+          "$comment": "0002#3.1 The role root, which signs the root and the delegations (0002#1.1).",
+          "$ref": "#/$defs/signer_table"
+        },
+        "snapshot": {
+          "$comment": "0002#3.4 The role snapshot, which signs the snapshots.",
+          "$ref": "#/$defs/signer_table"
+        },
+        "release": {
+          "$comment": "0002#3.5 The role release, which signs the release manifests.",
+          "$ref": "#/$defs/signer_table"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "signer_table": {
+      "$comment": "0002#2.2 A signer table: a threshold and its signers. Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["threshold", "signers"],
+      "properties": {
+        "threshold": {
+          "$comment": "0002#2.2 The number of distinct signers a document needs, an integer; that it is at most the number of signers, and the shape of the role root, are the core's table check.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        },
+        "signers": {
+          "$comment": "0002#2.2 The signers of the table.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/signer" }
+        }
+      }
+    },
+    "signer": {
+      "$comment": "0002#2.1 A signer: exactly one ML-DSA-87 key and one ECDSA P-384 key under an id. Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "keys"],
+      "properties": {
+        "id": {
+          "$comment": "0002#2.1 The signer id, in the identifier grammar of 0003#15; unique in the document, which the core judges (0002#2.2).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "keys": {
+          "$comment": "0002#2.1 The two public keys of the signer, both required, and no other member.",
+          "$ref": "#/$defs/keys"
+        }
+      }
+    },
+    "keys": {
+      "$comment": "0002#2.1 The two public keys of a signer, each BASE64URL of exactly its length, as strict as 0002#1.3 (0002#2.1, as the owner's answer R6 amends it). Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ML-DSA-87", "ES384"],
+      "properties": {
+        "ML-DSA-87": {
+          "$comment": "0002#2.1 The ML-DSA-87 public key encoding of FIPS 204 (pkEncode), exactly 2 592 bytes: 3 456 characters, with no unused bits.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{3456}$"
+        },
+        "ES384": {
+          "$comment": "0002#2.1 The uncompressed P-384 point 0x04 || X || Y, exactly 97 bytes: 130 characters, B and one of A to P for the six bits and the two bits of the byte 0x04, the last one with its four unused bits zero.",
+          "type": "string",
+          "pattern": "^B[A-P][A-Za-z0-9_-]{127}[AQgw]$"
+        }
+      }
+    }
+  }
+}

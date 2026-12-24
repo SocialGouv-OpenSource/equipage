@@ -1,0 +1,17 @@
+{
+  "state_format": 1,
+  "root": "c716527a99265a149a1882ade6190e3437cb7986e84b8cfbc8dfef3a39c4596ff55ff35caae7cc1e2a312619f5ebc003",
+  "org": "org-a",
+  "bundle": "AAAA",
+  "bundle_sha384": "cd6bd1dcfebeffe9bb9ee705724f0312b5972417bc69473b520598d6d3ab910cebbdff8bdcc9cfbbe6ae543d2657b2ab",
+  "trust": {
+    "delegation_version": 4,
+    "profile_version": 12,
+    "snapshot_version": 9,
+    "delegation_sha384": "81536ed7e078229db48e88d55104ee621709b7f8f266583524c070d4ce6bde4cd7b36f29c22164b817461376e7c8c4cc",
+    "profile_sha384": "d92e3614463e8760fe97ab07464f2e0f13626d2a1afe92317edbb3945abe8d6aa4ad15cadde3ece7db68ba0ed52e840f",
+    "snapshot_sha384": "d3c7f9dfd242f02c05a61954f9552d460a609989465d2af4617d1de532fdf082cb4683cf0efbfd9315dbe4895f1d5c96"
+  },
+  "writer": "equipage-host-std 0.0.0",
+  "verdict": "valid"
+}
