@@ -1,6 +1,6 @@
 # 0005 — Threat model
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42. Amended on 2026-12-24: the bullet of "Not verified" in the sources on how each host's release is authenticated; Alpaga's consent row in section 3; rule 4 (the Alpaga row of its table, point 2 and a point 4); the risk R2 of section 8; and four rows of the open questions (consent in Alpaga, each host's delivery channel and the tools of Alpaga's summary run, amended; a private address for Alpaga's engine, added), by the owner's decision on #75, from Alpaga's public issues.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42. Amended on 2026-12-24: the bullet of "Not verified" in the sources on how each host's release is authenticated; Alpaga's consent row in section 3; rule 4 (the Alpaga row of its table, point 2 and a point 4); the risk R2 of section 8; and four rows of the open questions (consent in Alpaga, each host's delivery channel and the tools of Alpaga's summary run, amended; a private address for Alpaga's engine, added), by the owner's decision on #75, from Alpaga's public issues. Amended on 2026-12-24: rule 5, by the owner's answer B1 on #78, recorded in decision record 0007.
 
 This record says who may attack Equipage, what each attacker can do, which
 guard answers, and what no guard answers. MUST and MUST NOT are used as in
@@ -298,6 +298,12 @@ being judged.
 
 *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
 page of #42.*
+
+*Amended on 2026-12-24 by the owner's answer B1, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* A release binary given one of these inputs by an option,
+a file or an environment variable refuses it with `usage_invalid`, before
+any read.
 
 Test variants live in a **distinct binary** whose `version --json` announces
 `root: "test"`; a release binary announces the `kind` of the root it pins,
