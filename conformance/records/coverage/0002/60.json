@@ -1,0 +1,10 @@
+{
+  "coverage_format": 1, "record": "0002", "ticket": "#60",
+  "lines": [],
+  "pairs": [
+    {"code": "state_corrupt", "detail": null, "disposition": {"planned": "#60"}}
+  ],
+  "rules": [
+    {"rule": "0002#5.5", "disposition": {"planned": "#60"}}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "coverage_format": 1, "record": "0001", "ticket": "#52",
+  "lines": [
+    {"line": "0001-D05", "ticket": "#52"},
+    {"line": "0001-D06", "ticket": "#52"},
+    {"line": "0001-V04", "ticket": "#52", "disposition": {"planned": "#52"}},
+    {"line": "0001-V05", "ticket": "#45, #52", "disposition": {"planned": "#52"}, "share": {"guard": ["lint-9"], "by": "#45"}, "note": "Landed: a time appears only in input.time, with requires time (#45); owed: the test surface that receives it (#52, C2), then the guard on the adapters (lots 4 and 5)"}
+  ],
+  "pairs": [
+    {"code": "usage_invalid", "detail": null, "disposition": {"planned": "#52"}}
+  ],
+  "rules": [
+    {"rule": "0001#3.2", "disposition": {"planned": "#52"}},
+    {"rule": "0001#3.4", "disposition": {"planned": "#52"}}
+  ]
+}

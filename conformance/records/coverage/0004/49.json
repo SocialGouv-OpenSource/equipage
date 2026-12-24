@@ -1,0 +1,9 @@
+{
+  "coverage_format": 1, "record": "0004", "ticket": "#49",
+  "lines": [
+    {"line": "0004-D04", "ticket": "#49, #50, #51"},
+    {"line": "0004-V07", "ticket": "#43, #49, #52", "disposition": {"planned": "#49"}, "share": {"guard": ["deps:check"], "by": "#43"}, "note": "Landed: no keychain crate in the contract crate (#43); owed: schemas without a member for a tool's key (#49), a surface without a key verb (#52), and the marker run in the output, the diagnostics and the state, which needs the binary and both stores (lot 2 and later)"}
+  ],
+  "pairs": [],
+  "rules": []
+}

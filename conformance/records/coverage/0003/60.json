@@ -1,0 +1,10 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#60",
+  "lines": [],
+  "pairs": [
+    {"code": "state_conflict", "detail": "missing", "disposition": {"planned": "#60"}},
+    {"code": "state_conflict", "detail": "behind", "disposition": {"planned": "#60"}},
+    {"code": "state_conflict", "detail": "diverged", "disposition": {"planned": "#60"}}
+  ],
+  "rules": []
+}

@@ -1,0 +1,41 @@
+{
+  "$id": "urn:equipage:conformance:lock:1",
+  "$comment": "0007#6.2 records/lock.json: every decision record file under docs/adr with its SHA-384 and its length, sorted by name; written by task conformance:lock. Lint rule 10 holds it to the records both ways.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["lock_format", "records"],
+  "properties": {
+    "lock_format": {
+      "$comment": "0007#6.2 The format of the lock: 1.",
+      "const": 1
+    },
+    "records": {
+      "$comment": "0007#6.2 The record files the coverage was written against.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/record" }
+    }
+  },
+  "$defs": {
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "sha384", "len"],
+      "properties": {
+        "path": {
+          "$comment": "0007#6.2 The name of the record file under docs/adr.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[a-z0-9-]+[.]md$"
+        },
+        "sha384": {
+          "$comment": "0007#1.2 The SHA-384 of its bytes, as openssl dgst -sha384 prints it.",
+          "$ref": "urn:equipage:conformance:vector:1#/$defs/sha384"
+        },
+        "len": {
+          "$comment": "0007#6.2 Its length in bytes.",
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

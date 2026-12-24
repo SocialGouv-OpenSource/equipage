@@ -1,0 +1,13 @@
+{
+  "coverage_format": 1, "record": "0001", "ticket": "#49",
+  "lines": [
+    {"line": "0001-D10", "ticket": "#49"},
+    {"line": "0001-D11", "ticket": "#49"},
+    {"line": "0001-D17", "ticket": "#49, #50, #52"}
+  ],
+  "pairs": [],
+  "rules": [
+    {"rule": "0001#6", "disposition": {"planned": "#49"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"},
+    {"rule": "0001#7", "disposition": {"planned": "#49"}}
+  ]
+}

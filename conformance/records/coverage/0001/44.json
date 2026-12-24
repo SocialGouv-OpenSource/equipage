@@ -1,0 +1,9 @@
+{
+  "coverage_format": 1, "record": "0001", "ticket": "#44",
+  "lines": [
+    {"line": "0001-D21", "ticket": "#44"},
+    {"line": "0001-V06", "ticket": "#44, #43", "disposition": {"not-data": "lot 2", "reason": "equipage-core, its build for the phone targets and the calls planted in it are lot 2"}, "share": {"guard": ["contract:cross"], "by": "#44"}, "note": "Landed: equipage-contract builds for both phone targets (#44); its absence of std and its dependency set are the guards of #43"}
+  ],
+  "pairs": [],
+  "rules": []
+}

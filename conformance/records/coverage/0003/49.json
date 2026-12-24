@@ -1,0 +1,19 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#49",
+  "lines": [
+    {"line": "0003-D01", "ticket": "#49"},
+    {"line": "0003-D04", "ticket": "#49"},
+    {"line": "0003-D07", "ticket": "#49, #50, #58"},
+    {"line": "0003-D11", "ticket": "#49, #58"},
+    {"line": "0003-D12", "ticket": "#49, #50"},
+    {"line": "0003-D21", "ticket": "#49, #58"}
+  ],
+  "pairs": [],
+  "rules": [
+    {"rule": "0003#1", "disposition": {"planned": "#49"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"},
+    {"rule": "0003#15", "disposition": {"planned": "#49"}},
+    {"rule": "0003#2", "disposition": {"planned": "#49"}},
+    {"rule": "0003#3", "disposition": {"planned": "#49"}},
+    {"rule": "0003#4", "disposition": {"planned": "#49"}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "coverage_format": 1, "record": "0005", "ticket": "#52",
+  "lines": [
+    {"line": "0005-D01", "ticket": "#52"},
+    {"line": "0005-D02", "ticket": "#52"},
+    {"line": "0005-D03", "ticket": "#52"},
+    {"line": "0005-V13", "ticket": "#52", "disposition": {"planned": "#52"}}
+  ],
+  "pairs": [],
+  "rules": [
+    {"rule": "0005#5", "disposition": {"planned": "#52"}}
+  ]
+}

@@ -8,6 +8,7 @@
 //! ```text
 //! cargo run -q -p equipage-conformance -- check
 //! cargo run -q -p equipage-conformance -- index [--write]
+//! cargo run -q -p equipage-conformance -- lock
 //! ```
 //!
 //! Exit codes: 0 clean; 1 findings, one per line on standard output as
@@ -19,6 +20,7 @@
 //! [`reader`], the one module that calls `serde_json`.
 
 pub mod assembled;
+pub mod coverage;
 pub mod index;
 pub mod lint;
 pub mod reader;

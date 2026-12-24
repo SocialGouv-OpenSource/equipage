@@ -1,0 +1,8 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#43",
+  "lines": [
+    {"line": "0003-V16", "ticket": "#43", "disposition": {"not-data": "lot 2", "reason": "The views of both bindings of one release, and the source guard over equipage-core, are lot 2"}, "share": {"guard": ["contract:sources"], "by": "#43"}, "note": "Landed: host names and listed host words refused in equipage-contract, with the closed-sample gap (#43)"}
+  ],
+  "pairs": [],
+  "rules": []
+}

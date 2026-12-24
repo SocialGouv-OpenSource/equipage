@@ -1,0 +1,34 @@
+{
+  "coverage_format": 1, "record": "0006", "ticket": "#48",
+  "lines": [
+    {"line": "0006-D07", "ticket": "not lot 1: lot 2"},
+    {"line": "0006-D09", "ticket": "not lot 1: lot 2"},
+    {"line": "0006-D10", "ticket": "not lot 1: lot 2"},
+    {"line": "0006-D13", "ticket": "not lot 1: lot 2"},
+    {"line": "0006-D18", "ticket": "not lot 1: lots 4 and 5"},
+    {"line": "0006-V03", "ticket": "not lot 1: lots 2 and 3a", "disposition": {"not-data": "lots 2 and 3a", "reason": "Process kill"}},
+    {"line": "0006-V04", "ticket": "not lot 1: lot 2", "disposition": {"not-data": "lot 2", "reason": "Threads and a system-call trace"}},
+    {"line": "0006-V05", "ticket": "not lot 1: lot 2", "disposition": {"not-data": "lot 2", "reason": "A source guard"}},
+    {"line": "0006-V07", "ticket": "not lot 1: lot 2", "disposition": {"not-data": "lot 2", "reason": "A system-call trace"}},
+    {"line": "0006-V09", "ticket": "not lot 1: when a second format is frozen", "disposition": {"not-data": "when a second format is frozen", "reason": "No fixture can exist today"}},
+    {"line": "0006-V14", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Each adapter"}},
+    {"line": "0006-V16", "ticket": "not lot 1: lots 2 and 3a", "disposition": {"not-data": "lots 2 and 3a", "reason": "Two processes, a second user"}},
+    {"line": "0006-V19", "ticket": "not lot 1: lot 3b", "disposition": {"not-data": "lot 3b", "reason": "Two tools on one state"}},
+    {"line": "0006-V20", "ticket": "not lot 1: lot 3b", "disposition": {"not-data": "lot 3b", "reason": "Two tools on one state"}},
+    {"line": "0006-V24", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "The host's own code, no binding of Equipage"}}
+  ],
+  "pairs": [
+    {"code": "state_locked", "detail": null, "disposition": {"waiver": "lot 2", "reason": "Needs a held lock"}},
+    {"code": "state_lock_unsupported", "detail": null, "disposition": {"waiver": "lot 2", "reason": "The record names no witness"}},
+    {"code": "state_io", "detail": {"step": 2, "uncertain": false}, "disposition": {"waiver": "lot 2", "reason": "Fault injection"}},
+    {"code": "state_io", "detail": {"step": 3, "uncertain": false}, "disposition": {"waiver": "lot 2", "reason": "Fault injection"}},
+    {"code": "state_io", "detail": {"step": 6, "uncertain": false}, "disposition": {"waiver": "lot 2", "reason": "Fault injection"}},
+    {"code": "state_io", "detail": {"step": 7, "uncertain": false}, "disposition": {"waiver": "lot 2", "reason": "Fault injection"}},
+    {"code": "state_io", "detail": {"step": 8, "uncertain": true}, "disposition": {"waiver": "lot 2", "reason": "Fault injection"}}
+  ],
+  "rules": [
+    {"rule": "0006#5", "disposition": {"waiver": "lot 2", "reason": "Every code that cites it is waived: `state_locked`"}},
+    {"rule": "0006#5.4", "disposition": {"waiver": "lot 2", "reason": "Every code that cites it is waived: `state_lock_unsupported`"}},
+    {"rule": "0006#7", "disposition": {"waiver": "lot 2", "reason": "Every code that cites it is waived: `state_io`"}}
+  ]
+}

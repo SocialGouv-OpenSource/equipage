@@ -1,0 +1,13 @@
+{
+  "coverage_format": 1, "record": "0001", "ticket": "#48",
+  "lines": [
+    {"line": "0001-V07", "ticket": "not lot 1: lot 2", "disposition": {"not-data": "lot 2", "reason": "\"To be written with lot 2\"; #43 runs the same guard over the contract crate"}},
+    {"line": "0001-V08", "ticket": "not lot 1: lots 2 and 3a", "disposition": {"not-data": "lots 2 and 3a", "reason": "Trace of the binary"}},
+    {"line": "0001-V09", "ticket": "not lot 1: lots 2 and 3a", "disposition": {"not-data": "lots 2 and 3a", "reason": "Process witness"}},
+    {"line": "0001-V10", "ticket": "not lot 1: lot 4", "disposition": {"not-data": "lot 4", "reason": "Sepia's egress check"}},
+    {"line": "0001-V11", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Each host's own gate"}},
+    {"line": "0001-V12", "ticket": "not lot 1: lot 3b", "disposition": {"not-data": "lot 3b", "reason": "Cross proof"}}
+  ],
+  "pairs": [],
+  "rules": []
+}

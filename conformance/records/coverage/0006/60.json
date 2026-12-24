@@ -1,0 +1,33 @@
+{
+  "coverage_format": 1, "record": "0006", "ticket": "#60",
+  "lines": [
+    {"line": "0006-D04", "ticket": "#60, #45"},
+    {"line": "0006-D14", "ticket": "#60"},
+    {"line": "0006-V01", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V02", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V06", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V08", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V10", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V15", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V17", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V18", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V22", "ticket": "#60", "disposition": {"planned": "#60"}},
+    {"line": "0006-V23", "ticket": "#60", "disposition": {"planned": "#60"}}
+  ],
+  "pairs": [
+    {"code": "state_dir_unavailable", "detail": null, "disposition": {"planned": "#60"}},
+    {"code": "state_dir_untrusted", "detail": null, "disposition": {"planned": "#60"}},
+    {"code": "state_format_unsupported", "detail": null, "disposition": {"planned": "#60"}},
+    {"code": "state_org_invalid", "detail": null, "disposition": {"planned": "#60"}}
+  ],
+  "rules": [
+    {"rule": "0006#10", "disposition": {"planned": "#60"}},
+    {"rule": "0006#2.2", "disposition": {"planned": "#60"}},
+    {"rule": "0006#2.4", "disposition": {"planned": "#60"}},
+    {"rule": "0006#3.2", "disposition": {"planned": "#60"}},
+    {"rule": "0006#3.3", "disposition": {"planned": "#60"}},
+    {"rule": "0006#3.6", "disposition": {"planned": "#60"}},
+    {"rule": "0006#4", "disposition": {"planned": "#60"}},
+    {"rule": "0006#9", "disposition": {"planned": "#60"}}
+  ]
+}

@@ -18,8 +18,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// The format schemas of the repository, which every miniature holds.
-const FORMAT_SCHEMAS: [&str; 8] = [
+const FORMAT_SCHEMAS: [&str; 10] = [
     "vector.schema.json",
+    "coverage.schema.json",
+    "lock.schema.json",
     "derivations.schema.json",
     "mutations.schema.json",
     "scalar-table.schema.json",
@@ -78,6 +80,9 @@ const CONTRACT_SCHEMA: &str = r#"{
 "#;
 
 const VECTOR_DIR: &str = "conformance/vectors/endpoint.canonical/basic";
+const ANNEX: &str = "docs/adr/0007-annex-traceability.md";
+const SHARDS: &str = "conformance/records/coverage";
+const LOCK: &str = "conformance/records/lock.json";
 const MUTATION_SHARD: &str = "conformance/mutations/endpoint.canonical/basic.json";
 
 /// A vector of the miniature, with `members` written last.
@@ -243,7 +248,37 @@ impl Mini {
             &format!("{VECTOR_DIR}/provisional.json"),
             &vector("provisional", "positive", "semantic", "\"B1\"", PROVISIONAL),
         );
+        // Lint rule 10: the annex, the coverage shards of the repository
+        // as they are, and a lock written over the miniature's one record.
+        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        mini.write(
+            ANNEX,
+            &fs::read_to_string(repository.join(ANNEX)).expect("the annex of the repository"),
+        );
+        let shards = repository.join(SHARDS);
+        for record in fs::read_dir(&shards).expect("the coverage shards") {
+            let record = record.expect("a record directory");
+            for shard in fs::read_dir(record.path()).expect("a record's shards") {
+                let shard = shard.expect("a shard");
+                let name = format!(
+                    "{SHARDS}/{}/{}",
+                    record.file_name().to_string_lossy(),
+                    shard.file_name().to_string_lossy()
+                );
+                mini.write(
+                    &name,
+                    &fs::read_to_string(shard.path()).expect("a shard of the repository"),
+                );
+            }
+        }
+        mini.lock();
         mini
+    }
+
+    /// Writes the record lock of the miniature as its records stand.
+    fn lock(&self) {
+        let run = self.run("lock", &Self::path());
+        assert_eq!(run.code, Some(0), "lock: {}{}", run.stdout, run.stderr);
     }
 
     fn write(&self, path: &str, content: &str) {
@@ -353,10 +388,24 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     let run = Mini::new("clean").check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert_eq!(run.stdout, "");
+    let lines: Vec<&str> = run.stderr.lines().collect();
+    assert_eq!(lines.len(), 14, "{}", run.stderr);
     assert_eq!(
-        run.stderr,
-        "note: conformance/vectors/endpoint.canonical/basic/provisional.json: `endpoint/basic/provisional` is blocked: it waits for B1\n\
-         conformance: ok (23 indexed file(s), 11 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed)\n"
+        lines[0],
+        "note: conformance/vectors/endpoint.canonical/basic/provisional.json: `endpoint/basic/provisional` is blocked: it waits for B1"
+    );
+    // One state per row of the published contracts, none frozen: the
+    // miniature holds none of their schemas.
+    for line in &lines[1..13] {
+        assert!(
+            line.starts_with("note: crates/equipage-contract/registry/contracts.json: `")
+                && line.contains("` is open: the schema `"),
+            "{line}"
+        );
+    }
+    assert_eq!(
+        lines[13],
+        "conformance: ok (25 indexed file(s), 13 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 1 record(s) locked, 335 annex line(s) in 70 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -2223,7 +2272,7 @@ fn a_recomputed_dependent_declared_passes() {
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert!(
         run.stderr.contains(
-            "2 twin pair(s) compared, 2 mutation entr(y/ies), 2 derived value(s) recomputed)"
+            "2 twin pair(s) compared, 2 mutation entr(y/ies), 2 derived value(s) recomputed;"
         ),
         "{}",
         run.stderr
@@ -2791,7 +2840,7 @@ fn the_four_slug_vectors_pass_each_slug_recomputed_by_openssl() {
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert!(
         run.stderr.contains(
-            "; 2 twin pair(s) compared, 3 mutation entr(y/ies), 4 derived value(s) recomputed)"
+            "; 2 twin pair(s) compared, 3 mutation entr(y/ies), 4 derived value(s) recomputed;"
         ),
         "{}",
         run.stderr
@@ -3290,5 +3339,987 @@ fn an_entry_in_the_shard_of_another_operation_is_red() {
         format!(
             "{other}: lint-5: /entries/0/reddens/0: `endpoint/basic/bad-scheme` is a vector of `endpoint.canonical`, and the shard holds the entries of `id.slug`: an entry lies in the shard of the operation of the vectors it reddens"
         )
+    );
+}
+
+// Lint rule 10: the record lock and the coverage shards.
+
+const SHARD_0001_47: &str = "conformance/records/coverage/0001/47.json";
+const SHARD_0002_56: &str = "conformance/records/coverage/0002/56.json";
+const SHARD_0003_58: &str = "conformance/records/coverage/0003/58.json";
+const SHARD_0006_47: &str = "conformance/records/coverage/0006/47.json";
+const SHARD_0006_48: &str = "conformance/records/coverage/0006/48.json";
+const ROW_0006_V19: &str = r#"{"line": "0006-V19", "ticket": "not lot 1: lot 3b", "disposition": {"not-data": "lot 3b", "reason": "Two tools on one state"}}"#;
+const ROW_0003_V07: &str =
+    r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"planned": "#58"}}"##;
+const PAIR_STATE_LOCKED: &str = r#"{"code": "state_locked", "detail": null, "disposition": {"waiver": "lot 2", "reason": "Needs a held lock"}}"#;
+const PAIR_BUNDLE_INVALID: &str =
+    r##"{"code": "bundle_invalid", "detail": null, "disposition": {"planned": "#56"}}"##;
+const RULE_0002_11: &str = r#"{"rule": "0002#11", "disposition": {"guard": ["lint-6", "test"]}}"#;
+
+/// The findings of a run, which must hold `expected` among them.
+fn red_with(run: &Run, expected: &str) {
+    let lines = red(run);
+    assert!(
+        lines.iter().any(|line| line == expected),
+        "`{expected}` is not among {lines:#?}"
+    );
+}
+
+#[test]
+fn an_edited_record_byte_is_red() {
+    let mini = Mini::new("record-byte");
+    mini.edit(ANNEX, "This annex gives", "This annex Gives");
+    let finding = one(&mini.check());
+    assert!(
+        finding.starts_with("docs/adr/0007-annex-traceability.md: lint-10: its SHA-384 is ")
+            && finding.ends_with(": the record changed since its coverage was written"),
+        "{finding}"
+    );
+}
+
+#[test]
+fn a_record_of_another_length_is_red_by_its_length_and_its_digest() {
+    let mini = Mini::new("record-length");
+    let before = mini.read(ANNEX).len();
+    mini.edit(ANNEX, "This annex gives", "This annex gives,");
+    let lines = red(&mini.check());
+    assert_eq!(lines.len(), 2, "{lines:#?}");
+    assert!(lines[0].contains(": its SHA-384 is "), "{lines:#?}");
+    let length = format!(": its length is {}, the lock says {before}:", before + 1);
+    assert!(lines[1].contains(&length), "{lines:#?}");
+}
+
+#[test]
+fn a_record_the_lock_does_not_name_is_red() {
+    let mini = Mini::new("record-unlocked");
+    mini.write("docs/adr/0009-a-later-record.md", "# 0009\n");
+    assert_eq!(
+        one(&mini.check()),
+        "docs/adr/0009-a-later-record.md: lint-10: a record the lock does not name: run `task conformance:lock`"
+    );
+}
+
+#[test]
+fn a_lock_that_names_no_record_is_red() {
+    let mini = Mini::new("record-gone");
+    mini.write("docs/adr/0009-a-later-record.md", "# 0009\n");
+    mini.lock();
+    fs::rename(
+        mini.root.join("docs/adr/0009-a-later-record.md"),
+        mini.root.join("docs/adr/README.md"),
+    )
+    .expect("the record renamed to no record name");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/lock.json: lint-10: names `0009-a-later-record.md`, which is no record under docs/adr"
+    );
+}
+
+#[test]
+fn a_missing_lock_is_red() {
+    let mini = Mini::new("lock-missing");
+    fs::rename(mini.root.join(LOCK), mini.base.join("lock.json")).expect("the lock moved out");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/lock.json: lint-10: the record lock is missing: run `task conformance:lock`"
+    );
+}
+
+#[test]
+fn a_row_without_disposition_is_red() {
+    let mini = Mini::new("row-bare");
+    mini.edit(
+        SHARD_0006_48,
+        ROW_0006_V19,
+        r#"{"line": "0006-V19", "ticket": "not lot 1: lot 3b"}"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0006/48.json: lint-10: `0006-V19` is a Verification row without a disposition"
+    );
+}
+
+#[test]
+fn a_row_in_two_shards_is_red() {
+    let mini = Mini::new("row-twice");
+    mini.edit(
+        SHARD_0006_47,
+        "\"lines\": [\n",
+        &format!("\"lines\": [\n    {ROW_0006_V19},\n"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0006/48.json: lint-10: `0006-V19` is written 2 times across the shards (conformance/records/coverage/0006/47.json, conformance/records/coverage/0006/48.json): exactly once"
+    );
+}
+
+#[test]
+fn a_line_of_the_annex_in_no_shard_is_red() {
+    let mini = Mini::new("line-missing");
+    mini.edit(SHARD_0006_48, &format!("    {ROW_0006_V19},\n"), "");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage: lint-10: `0006-V19` of the annex is in no shard"
+    );
+}
+
+#[test]
+fn a_shard_line_that_is_no_line_of_the_annex_is_red() {
+    let mini = Mini::new("line-unknown");
+    mini.edit(
+        SHARD_0006_48,
+        "\"lines\": [\n",
+        "\"lines\": [\n    {\"line\": \"0006-D99\", \"ticket\": \"#60\"},\n",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0006/48.json: lint-10: `0006-D99` is no line of the annex"
+    );
+}
+
+#[test]
+fn a_ticket_other_than_the_annex_writes_is_red() {
+    let mini = Mini::new("line-ticket");
+    mini.edit(
+        SHARD_0001_47,
+        r##"{"line": "0001-D01", "ticket": "#47"}"##,
+        r##"{"line": "0001-D01", "ticket": "#46"}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0001/47.json: lint-10: `0001-D01`: its ticket is `#46`, where the annex writes `#47`"
+    );
+}
+
+#[test]
+fn a_witness_other_than_the_annex_writes_is_red() {
+    let mini = Mini::new("line-witness");
+    mini.edit(
+        SHARD_0001_47,
+        r##""witness": "#52""##,
+        r##""witness": "#53""##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0001/47.json: lint-10: `0001-C01`: its witness is `#53`, where the annex writes `#52`"
+    );
+}
+
+#[test]
+fn a_deliverable_with_a_disposition_is_red() {
+    let mini = Mini::new("line-disposed");
+    mini.edit(
+        SHARD_0001_47,
+        r##"{"line": "0001-D01", "ticket": "#47"}"##,
+        r##"{"line": "0001-D01", "ticket": "#47", "disposition": {"guard": ["lint-6"]}}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0001/47.json: lint-10: `0001-D01` is no Verification row: it has no disposition (a code's pairs have theirs)"
+    );
+}
+
+#[test]
+fn a_row_of_a_later_lot_that_is_not_not_data_is_red() {
+    let mini = Mini::new("row-later-lot");
+    mini.edit(
+        SHARD_0006_48,
+        ROW_0006_V19,
+        &ROW_0006_V19.replace("\"not-data\": \"lot 3b\"", "\"waiver\": \"lot 3\""),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0006/48.json: lint-10: `0006-V19`: the annex gives it to lot 3b: its disposition is `not-data` `lot 3b`, with its reason"
+    );
+}
+
+#[test]
+fn a_row_of_lot_1_written_not_data_is_red() {
+    let mini = Mini::new("row-lot-1");
+    mini.edit(
+        SHARD_0003_58,
+        ROW_0003_V07,
+        r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"not-data": "lot 4", "reason": "A host's"}}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: `0003-V07`: the annex gives it to a ticket of lot 1: it is no `not-data`, unless the share of lot 1 has landed and its `share` says so"
+    );
+}
+
+#[test]
+fn a_line_in_the_shard_of_another_record_is_red() {
+    let mini = Mini::new("line-record");
+    mini.edit(SHARD_0006_48, &format!("    {ROW_0006_V19},\n"), "");
+    let shard = "conformance/records/coverage/0005/48.json";
+    mini.edit(
+        shard,
+        "\"lines\": [\n",
+        &format!("\"lines\": [\n    {ROW_0006_V19},\n"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0005/48.json: lint-10: `0006-V19` belongs to record 0006: its shard is under records/coverage/0006/"
+    );
+}
+
+#[test]
+fn a_pair_without_disposition_is_red() {
+    let mini = Mini::new("pair-missing");
+    mini.edit(SHARD_0006_48, &format!("    {PAIR_STATE_LOCKED},\n"), "");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage: lint-10: the pair (`state_locked`, null) is in no shard"
+    );
+}
+
+#[test]
+fn a_pair_in_two_shards_is_red() {
+    let mini = Mini::new("pair-twice");
+    mini.edit(
+        SHARD_0006_47,
+        "\"pairs\": [],",
+        &format!("\"pairs\": [\n    {PAIR_STATE_LOCKED}\n  ],"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0006/48.json: lint-10: (`state_locked`, null) is written 2 times across the shards (conformance/records/coverage/0006/47.json, conformance/records/coverage/0006/48.json): exactly once"
+    );
+}
+
+#[test]
+fn a_pair_the_registry_does_not_define_is_red() {
+    let mini = Mini::new("pair-unknown");
+    mini.edit(
+        SHARD_0006_48,
+        PAIR_STATE_LOCKED,
+        &format!("{PAIR_STATE_LOCKED},\n    {{\"code\": \"state_locked\", \"detail\": \"behind\", \"disposition\": {{\"waiver\": \"lot 2\", \"reason\": \"Needs a held lock\"}}}}"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0006/48.json: lint-10: (`state_locked`, \"behind\") is no pair of the registry"
+    );
+}
+
+#[test]
+fn a_waived_pair_written_otherwise_is_red() {
+    let mini = Mini::new("pair-waiver");
+    mini.edit(
+        SHARD_0006_48,
+        PAIR_STATE_LOCKED,
+        r#"{"code": "state_locked", "detail": null, "disposition": {"waiver": "lots 2 and 3a", "reason": "Needs a held lock"}}"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0006/48.json: lint-10: (`state_locked`, null): the registry waives its code to lot 2: its disposition is `waiver` `lot 2`, with its reason"
+    );
+}
+
+#[test]
+fn a_waiver_of_a_pair_whose_code_has_vectors_is_red() {
+    let mini = Mini::new("pair-waived-vector");
+    mini.edit(
+        SHARD_0002_56,
+        PAIR_BUNDLE_INVALID,
+        r#"{"code": "bundle_invalid", "detail": null, "disposition": {"waiver": "lot 2", "reason": "None"}}"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0002/56.json: lint-10: (`bundle_invalid`, null): the registry gives its code a vector witness, no waiver"
+    );
+}
+
+#[test]
+fn a_pair_planned_for_no_witness_ticket_of_its_code_is_red() {
+    let mini = Mini::new("pair-planned");
+    mini.edit(
+        SHARD_0002_56,
+        PAIR_BUNDLE_INVALID,
+        &PAIR_BUNDLE_INVALID.replace("#56", "#57"),
+    );
+    red_with(
+        &mini.check(),
+        "conformance/records/coverage/0002/56.json: lint-10: (`bundle_invalid`, null): planned for #57, which is no witness ticket of its code (#56)",
+    );
+}
+
+#[test]
+fn a_rule_the_registry_cites_in_no_shard_is_red() {
+    let mini = Mini::new("rule-missing");
+    let shard = "conformance/records/coverage/0002/47.json";
+    let text = mini.read(shard);
+    let lines: Vec<&str> = text
+        .lines()
+        .filter(|line| !line.contains("\"rule\": \"0002#11\""))
+        .collect();
+    assert_eq!(lines.len() + 1, text.lines().count());
+    mini.write(shard, &(lines.join("\n").replace(",\n  ]", "\n  ]") + "\n"));
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage: lint-10: the rule `0002#11`, which the registry cites, is in no shard"
+    );
+}
+
+#[test]
+fn a_rule_in_two_shards_is_red() {
+    let mini = Mini::new("rule-twice");
+    mini.edit(
+        SHARD_0002_56,
+        "\"rules\": [\n",
+        &format!("\"rules\": [\n    {RULE_0002_11},\n"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0002/56.json: lint-10: `0002#11` is written 2 times across the shards (conformance/records/coverage/0002/47.json, conformance/records/coverage/0002/56.json): exactly once"
+    );
+}
+
+#[test]
+fn a_rule_no_entry_of_the_registry_cites_is_red() {
+    let mini = Mini::new("rule-uncited");
+    mini.edit(
+        SHARD_0002_56,
+        "\"rules\": [\n",
+        "\"rules\": [\n    {\"rule\": \"0002#99\", \"disposition\": {\"planned\": \"#56\"}},\n",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0002/56.json: lint-10: `0002#99` is cited by no entry of the registry"
+    );
+}
+
+#[test]
+fn a_provisional_vector_counted_as_coverage_is_red() {
+    let mini = Mini::new("coverage-blocked");
+    let path = format!("{VECTOR_DIR}/provisional.json");
+    mini.edit(&path, "\"coverage\": []", "\"coverage\": [\"0003-V07\"]");
+    mini.edit(
+        SHARD_0003_58,
+        ROW_0003_V07,
+        r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"vectors": ["endpoint/basic/provisional"]}}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: `0003-V07`: `endpoint/basic/provisional` is blocked, it waits for B1: a blocked vector counts as no coverage"
+    );
+}
+
+#[test]
+fn a_vector_that_covers_its_row_is_counted() {
+    let mini = Mini::new("coverage-vector");
+    let path = format!("{VECTOR_DIR}/provisional.json");
+    mini.edit(&path, "\"provisional\": \"B1\"", "\"provisional\": null");
+    mini.edit(
+        &path,
+        "\"canonical\": \"unset\"",
+        "\"canonical\": \"https://b.example\"",
+    );
+    mini.edit(&path, "\"coverage\": []", "\"coverage\": [\"0003-V07\"]");
+    mini.edit(
+        SHARD_0003_58,
+        ROW_0003_V07,
+        r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"vectors": ["endpoint/basic/provisional"]}}"##,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(", 1 of them by vectors;"),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_vector_that_does_not_name_its_row_or_does_not_exist_is_red() {
+    let mini = Mini::new("coverage-unnamed");
+    mini.edit(
+        SHARD_0003_58,
+        ROW_0003_V07,
+        r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"vectors": ["endpoint/basic/accepted", "endpoint/basic/gone"]}}"##,
+    );
+    let lines = red(&mini.check());
+    assert_eq!(
+        lines,
+        [
+            "conformance/records/coverage/0003/58.json: lint-10: `0003-V07`: `endpoint/basic/accepted` does not name it in its `coverage`",
+            "conformance/records/coverage/0003/58.json: lint-10: `0003-V07`: `endpoint/basic/gone` is no vector",
+        ]
+    );
+}
+
+#[test]
+fn a_guard_that_is_no_member_of_the_gate_is_red() {
+    let mini = Mini::new("guard-unknown");
+    mini.edit(
+        "conformance/records/coverage/0002/47.json",
+        RULE_0002_11,
+        r#"{"rule": "0002#11", "disposition": {"guard": ["lint-6", "lint-66"]}}"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0002/47.json: lint-10: `0002#11`: `lint-66` is no member of the gate and no rule of the lint"
+    );
+}
+
+#[test]
+fn a_planned_entry_in_the_shard_of_another_ticket_is_red() {
+    let mini = Mini::new("planned-elsewhere");
+    mini.edit(
+        SHARD_0003_58,
+        ROW_0003_V07,
+        r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"planned": "#61"}}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: `0003-V07`: planned for #61, in the shard of #58: a planned entry lives in the shard of the ticket that fills it"
+    );
+}
+
+#[test]
+fn host_data_that_names_no_host_table_is_red() {
+    let mini = Mini::new("host-data");
+    mini.edit(
+        SHARD_0003_58,
+        ROW_0003_V07,
+        r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"host-data": "hosts/example/efforts.json"}}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: `0003-V07`: `hosts/example/efforts.json` is no host table of conformance/hosts/"
+    );
+    mini.edit(
+        SHARD_0003_58,
+        "hosts/example/efforts.json",
+        "payloads/endpoint-good.json",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: `0003-V07`: `payloads/endpoint-good.json` is no host table of conformance/hosts/"
+    );
+}
+
+#[test]
+fn a_lock_outside_its_schema_is_red() {
+    let mini = Mini::new("lock-schema");
+    mini.edit(LOCK, "\"lock_format\": 1,", "\"lock_format\": 2,");
+    let finding = one(&mini.check());
+    assert!(
+        finding.starts_with("conformance/records/lock.json: lint-10: /lock_format: `const`"),
+        "{finding}"
+    );
+}
+
+#[test]
+fn a_shard_whose_record_or_ticket_is_not_its_place_is_red() {
+    let mini = Mini::new("shard-place");
+    mini.edit(
+        SHARD_0006_48,
+        r##""record": "0006", "ticket": "#48""##,
+        r##""record": "0005", "ticket": "#47""##,
+    );
+    assert_eq!(
+        red(&mini.check()),
+        [
+            "conformance/records/coverage/0006/48.json: lint-10: its `record` is not `0006`, the name of its directory",
+            "conformance/records/coverage/0006/48.json: lint-10: its `ticket` is not `#48`, the name of its file",
+        ]
+    );
+}
+
+#[test]
+fn a_file_under_records_that_is_no_shard_is_red() {
+    let mini = Mini::new("shard-name");
+    mini.write("conformance/records/coverage/0006/notes.json", "{}\n");
+    mini.write("conformance/records/coverage/misc/48.json", "{}\n");
+    mini.write("conformance/records/notes.txt", "notes\n");
+    assert_eq!(
+        red(&mini.check()),
+        [
+            "conformance/records/coverage/0006/notes.json: lint-10: a shard is a file `<ticket number>.json`",
+            "conformance/records/coverage/misc: lint-10: coverage/ holds one directory per record, named by its four digits",
+            "conformance/records/notes.txt: lint-10: records/ holds lock.json and the directory coverage/ alone",
+        ]
+    );
+}
+
+#[test]
+fn a_shard_outside_its_schema_is_red() {
+    let mini = Mini::new("shard-schema");
+    mini.edit(
+        SHARD_0006_48,
+        ROW_0006_V19,
+        &ROW_0006_V19.replace("Two tools on one state", ""),
+    );
+    let lines = red(&mini.check());
+    assert!(
+        !lines.is_empty()
+            && lines.iter().all(|line| line
+                .starts_with("conformance/records/coverage/0006/48.json: lint-10: /lines/")),
+        "{lines:#?}"
+    );
+}
+
+// Lint rule 11 (b): the state of each contract, and the reductions.
+
+/// A schema for `equipage.cli/1`, the one contract of the registry with
+/// no operation: with it, the miniature computes that contract frozen.
+const CLI_SCHEMA: &str = r#"{
+  "$id": "urn:mini:contract:cli",
+  "$comment": "0001#3.2 The surface of the miniature.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "verb": { "$comment": "0001#3.2 A verb.", "type": "string" }
+  }
+}
+"#;
+
+fn state_of<'a>(run: &'a Run, contract: &str) -> &'a str {
+    let prefix =
+        format!("note: crates/equipage-contract/registry/contracts.json: `{contract}` is ");
+    let state = run
+        .stderr
+        .lines()
+        .find_map(|line| line.strip_prefix(&prefix));
+    assert!(state.is_some(), "no state of `{contract}`: {}", run.stderr);
+    state.unwrap_or_default()
+}
+
+#[test]
+fn a_blocked_vector_leaves_the_contract_of_its_operation_open() {
+    let run = Mini::new("state-blocked").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        state_of(&run, "equipage.resolved/1").contains(
+            "; the vector `endpoint/basic/provisional` of `endpoint.canonical` is blocked: it waits for B1;"
+        ),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_contract_whose_schema_exists_and_waits_for_nothing_is_computed_frozen() {
+    let mini = Mini::new("state-frozen");
+    assert_eq!(
+        state_of(&mini.check(), "equipage.cli/1"),
+        "open: the schema `cli.schema.json` does not exist"
+    );
+    mini.write(
+        "crates/equipage-contract/schemas/cli.schema.json",
+        CLI_SCHEMA,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(state_of(&run, "equipage.cli/1"), "frozen");
+    assert!(
+        run.stderr
+            .contains("; 12 contract(s) of which 1 frozen, 0 reduction(s))"),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_contract_whose_schema_carries_x_provisional_is_computed_open() {
+    let mini = Mini::new("state-provisional");
+    mini.write(
+        "crates/equipage-contract/schemas/cli.schema.json",
+        &CLI_SCHEMA.replace(
+            "\"type\": \"string\" }",
+            "\"type\": \"string\", \"x-provisional\": \"C2\" }",
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        state_of(&run, "equipage.cli/1"),
+        "open: `cli.schema.json` /properties/verb carries `x-provisional` C2"
+    );
+}
+
+const REDUCTIONS: &str = "conformance/reductions.json";
+
+fn reductions_of(answer: &str, omits: &str, left_out: &str) -> String {
+    format!(
+        "{{ \"reductions_format\": 1, \"reductions\": [\n  {{ \"answer\": \"{answer}\", \"text\": \"Left out.\", \"left_out\": {left_out}, \"omits\": [{omits}], \"blocked_vectors\": [], \"blocked_tickets\": [\"#90\"] }}\n] }}\n"
+    )
+}
+
+/// A reduction on R3, the unit of the character bounds, which record 0007
+/// still lists as open, omitting rule 34 of record 0003.
+fn reductions(left_out: &str) -> String {
+    reductions_of("R3", "\"0003#34\"", left_out)
+}
+
+/// Copies records 0003 and 0007 of the repository into the miniature, for
+/// a reduction to be judged against, and locks them.
+fn with_records(mini: &Mini) {
+    let records = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr");
+    for entry in fs::read_dir(&records).expect("the decision records") {
+        let name = entry
+            .expect("a record")
+            .file_name()
+            .to_string_lossy()
+            .into_owned();
+        if (name.starts_with("0003-") || name.starts_with("0007-c")) && name.ends_with(".md") {
+            mini.write(
+                &format!("docs/adr/{name}"),
+                &fs::read_to_string(records.join(&name)).expect("a record of the repository"),
+            );
+        }
+    }
+    mini.lock();
+}
+
+#[test]
+fn a_reduction_of_an_open_operation_passes() {
+    let mini = Mini::new("reduction-open");
+    with_records(&mini);
+    mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(run.stderr.contains(", 1 reduction(s))"), "{}", run.stderr);
+}
+
+#[test]
+fn a_reduction_that_names_nothing_open_is_red() {
+    let mini = Mini::new("reduction-frozen");
+    with_records(&mini);
+    mini.write(
+        "crates/equipage-contract/schemas/cli.schema.json",
+        CLI_SCHEMA,
+    );
+    mini.write(
+        REDUCTIONS,
+        &reductions("{ \"member\": \"urn:mini:contract:cli#/properties/verb\" }"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/reductions.json: lint-11b: /reductions/0/left_out: the member `urn:mini:contract:cli#/properties/verb` belongs to frozen contracts only (equipage.cli/1): the reduction names nothing open"
+    );
+}
+
+#[test]
+fn a_lock_out_of_order_is_red() {
+    let mini = Mini::new("lock-order");
+    mini.write("docs/adr/0009-a-later-record.md", "# 0009\n");
+    mini.lock();
+    let text = mini.read(LOCK);
+    let lines: Vec<&str> = text.lines().collect();
+    let (annex, later) = (lines[3].trim_end_matches(','), lines[4]);
+    let swapped = text.replacen(lines[3], &format!("{later},"), 1).replacen(
+        &format!("\n{later}\n"),
+        &format!("\n{annex}\n"),
+        1,
+    );
+    mini.write(LOCK, &swapped);
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/lock.json: lint-10: `0007-annex-traceability.md` is out of order or written twice: the lock lists each record once, sorted by name"
+    );
+}
+
+#[test]
+fn a_missing_annex_is_red() {
+    let mini = Mini::new("annex-missing");
+    fs::rename(mini.root.join(ANNEX), mini.base.join("annex.md")).expect("the annex moved out");
+    mini.write("docs/adr/0009-a-later-record.md", "# 0009\n");
+    mini.lock();
+    let run = mini.check();
+    red_with(
+        &run,
+        "docs/adr/0007-annex-traceability.md: lint-10: cannot read the traceability annex: No such file or directory (os error 2)",
+    );
+    assert!(
+        !red(&run)
+            .iter()
+            .any(|line| line.contains("of the annex is in no shard")),
+        "{:#?}",
+        red(&run)
+    );
+}
+
+#[test]
+fn a_line_written_twice_in_the_annex_is_red() {
+    let mini = Mini::new("annex-twice");
+    let text = mini.read(ANNEX);
+    let row = text
+        .lines()
+        .find(|line| line.starts_with("| 0001-D01 |"))
+        .expect("the row 0001-D01")
+        .to_string();
+    mini.edit(ANNEX, &format!("{row}\n"), &format!("{row}\n{row}\n"));
+    mini.lock();
+    assert_eq!(
+        one(&mini.check()),
+        "docs/adr/0007-annex-traceability.md: lint-10: `0001-D01` is written twice in the annex"
+    );
+}
+
+#[test]
+fn host_data_for_a_pair_whose_code_has_a_vector_witness_is_red() {
+    let mini = Mini::new("pair-host-data");
+    mini.write("conformance/hosts/example/efforts.json", "{}\n");
+    mini.edit(
+        SHARD_0002_56,
+        PAIR_BUNDLE_INVALID,
+        r#"{"code": "bundle_invalid", "detail": null, "disposition": {"host-data": "hosts/example/efforts.json"}}"#,
+    );
+    red_with(
+        &mini.check(),
+        "conformance/records/coverage/0002/56.json: lint-10: (`bundle_invalid`, null): the registry gives its code a vector witness, no host data",
+    );
+}
+
+const RULE_0003_20: &str = r##"{"rule": "0003#20", "disposition": {"planned": "#58"}}"##;
+const PAIR_ENDPOINT_INVALID: &str =
+    r##"{"code": "endpoint_invalid", "detail": null, "disposition": {"planned": "#58"}}"##;
+
+/// The provisional vector of the miniature made plain, so that it may
+/// count as coverage.
+fn plain_vector(mini: &Mini) -> String {
+    let path = format!("{VECTOR_DIR}/provisional.json");
+    mini.edit(&path, "\"provisional\": \"B1\"", "\"provisional\": null");
+    mini.edit(
+        &path,
+        "\"canonical\": \"unset\"",
+        "\"canonical\": \"https://b.example\"",
+    );
+    path
+}
+
+#[test]
+fn a_vector_counts_for_a_rule_it_cites_and_no_other() {
+    let mini = Mini::new("coverage-rule");
+    plain_vector(&mini);
+    mini.edit(
+        SHARD_0003_58,
+        RULE_0003_20,
+        r#"{"rule": "0003#20", "disposition": {"vectors": ["endpoint/basic/provisional"]}}"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: `0003#20`: `endpoint/basic/provisional` does not name it in its `rules`"
+    );
+    let path = format!("{VECTOR_DIR}/provisional.json");
+    mini.edit(
+        &path,
+        "\"rules\": [\"0003#19\"]",
+        "\"rules\": [\"0003#20\"]",
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_vector_counts_for_a_pair_it_expects_and_no_other() {
+    let mini = Mini::new("coverage-pair");
+    let path = plain_vector(&mini);
+    mini.edit(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        "\"outcome\": { \"$comment\": \"0007#3.2 Accepted or refused.\", \"enum\": [\"accepted\", \"refused\"] },",
+        "\"outcome\": { \"$comment\": \"0007#3.2 Accepted or refused.\", \"enum\": [\"accepted\", \"refused\"] },\n    \"code\": { \"$comment\": \"0001#1.3 A code.\", \"type\": \"string\" },\n    \"detail\": { \"$comment\": \"0002#7.5 Its detail.\", \"type\": \"null\" },",
+    );
+    mini.edit(
+        &path,
+        "\"canonical\": \"https://b.example\"",
+        "\"canonical\": \"https://b.example\", \"code\": \"endpoint_not_canonical\", \"detail\": null",
+    );
+    mini.edit(
+        SHARD_0003_58,
+        PAIR_ENDPOINT_INVALID,
+        r#"{"code": "endpoint_invalid", "detail": null, "disposition": {"vectors": ["endpoint/basic/provisional"]}}"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: (`endpoint_invalid`, null): `endpoint/basic/provisional` does not name it as the code and detail of an expectation"
+    );
+    mini.edit(&path, "\"endpoint_not_canonical\"", "\"endpoint_invalid\"");
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_reduction_of_a_gate_the_record_does_not_list_is_red() {
+    let mini = Mini::new("reduction-gate");
+    with_records(&mini);
+    mini.write(
+        REDUCTIONS,
+        &reductions_of("R9", "\"0003#34\"", "{ \"operation\": \"resolve\" }"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/reductions.json: lint-11b: /reductions/0/answer: `R9` is no point that record 0007 still lists under \"What stays open\""
+    );
+}
+
+#[test]
+fn a_reduction_that_omits_a_rule_its_record_does_not_hold_is_red() {
+    let mini = Mini::new("reduction-omits");
+    with_records(&mini);
+    mini.write(
+        REDUCTIONS,
+        &reductions_of("R3", "\"0003#9999\"", "{ \"operation\": \"resolve\" }"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/reductions.json: lint-11b: /reductions/0/omits/0: `0003#9999` is no rule of its record"
+    );
+}
+
+#[test]
+fn a_misnamed_record_is_red_and_cannot_be_locked() {
+    let mini = Mini::new("record-misnamed");
+    mini.write("docs/adr/0008-Changed.md", "# 0008\n");
+    assert_eq!(
+        one(&mini.check()),
+        "docs/adr/0008-Changed.md: lint-10: a file of the records whose name is no record name (`<nnnn>-<lowercase name>.md`): the lock cannot hold it"
+    );
+    let run = mini.run("lock", &Mini::path());
+    assert_eq!(run.code, Some(2), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr
+            .contains("docs/adr/0008-Changed.md is no record name"),
+        "{}",
+        run.stderr
+    );
+}
+
+const ROW_0001_V05_IN_52: &str =
+    r##"{"line": "0001-V05", "ticket": "#45, #52", "disposition": {"planned": "#52"}"##;
+
+#[test]
+fn a_share_beside_a_guard_that_claims_the_whole_row_is_red() {
+    let mini = Mini::new("share-guard");
+    let shard = "conformance/records/coverage/0001/52.json";
+    mini.edit(
+        shard,
+        ROW_0001_V05_IN_52,
+        r##"{"line": "0001-V05", "ticket": "#45, #52", "disposition": {"guard": ["lint-9"]}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0001/52.json: lint-10: `0001-V05`: a `share` names what has landed of an entry still owed: its disposition names what owes the rest, never a guard or vectors, which claim the whole"
+    );
+}
+
+#[test]
+fn a_share_that_names_no_guard_of_the_gate_is_red() {
+    let mini = Mini::new("share-unknown");
+    let shard = "conformance/records/coverage/0001/52.json";
+    mini.edit(
+        shard,
+        r##""share": {"guard": ["lint-9"], "by": "#45"}"##,
+        r##""share": {"guard": ["lint-99"], "by": "#45"}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0001/52.json: lint-10: `0001-V05`: the share's `lint-99` is no member of the gate and no rule of the lint"
+    );
+}
+
+#[test]
+fn a_row_of_lot_1_whose_share_landed_may_leave_the_rest_to_a_later_lot() {
+    let mini = Mini::new("share-not-data");
+    let shard = "conformance/records/coverage/0001/44.json";
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    mini.edit(
+        shard,
+        r##", "share": {"guard": ["contract:cross"], "by": "#44"}"##,
+        "",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0001/44.json: lint-10: `0001-V06`: the annex gives it to a ticket of lot 1: it is no `not-data`, unless the share of lot 1 has landed and its `share` says so"
+    );
+}
+
+#[test]
+fn a_reduction_of_a_point_that_blocks_nothing_is_red() {
+    let mini = Mini::new("reduction-blocks-nothing");
+    with_records(&mini);
+    mini.write(
+        REDUCTIONS,
+        &reductions_of("W2", "\"0003#34\"", "{ \"operation\": \"resolve\" }"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/reductions.json: lint-11b: /reductions/0/answer: `W2` is no point that record 0007 still lists under \"What stays open\""
+    );
+}
+
+#[test]
+fn a_reduction_that_omits_a_step_its_rule_does_not_write_is_red() {
+    let mini = Mini::new("reduction-step");
+    with_records(&mini);
+    mini.write(
+        REDUCTIONS,
+        &reductions_of("R3", "\"0003#34.zzz\"", "{ \"operation\": \"resolve\" }"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/reductions.json: lint-11b: /reductions/0/omits/0: `0003#34.zzz` is no rule of its record"
+    );
+}
+
+#[test]
+fn an_annex_row_without_its_outer_pipes_is_read() {
+    let mini = Mini::new("annex-bare-row");
+    let text = mini.read(ANNEX);
+    let row = text
+        .lines()
+        .find(|line| line.starts_with("| 0003-V20 |"))
+        .expect("the row 0003-V20")
+        .to_string();
+    mini.edit(
+        ANNEX,
+        &format!("{row}\n"),
+        &format!("{row}\n0003-V99 | rule 40 | New verification | #58 | witness\n"),
+    );
+    mini.lock();
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage: lint-10: `0003-V99` of the annex is in no shard"
+    );
+}
+
+#[test]
+fn a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged() {
+    let mini = Mini::new("reduction-heading");
+    with_records(&mini);
+    let record = fs::read_dir(mini.root.join("docs/adr"))
+        .expect("the miniature's records")
+        .map(|entry| {
+            entry
+                .expect("a record")
+                .file_name()
+                .to_string_lossy()
+                .into_owned()
+        })
+        .find(|name| name.starts_with("0007-c"))
+        .expect("record 0007");
+    mini.edit(
+        &format!("docs/adr/{record}"),
+        "*These amend a record.*",
+        "*These change a record.*",
+    );
+    mini.lock();
+    mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
+    assert_eq!(
+        one(&mini.check()),
+        "docs/adr: lint-11b: the heading *These amend a record.* is found 0 time(s) under \"What stays open\", where it is found once: the gates are not read, so no reduction is judged"
+    );
+}
+
+#[test]
+fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
+    let mini = Mini::new("reduction-no-record");
+    mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
+    assert_eq!(
+        one(&mini.check()),
+        "docs/adr: lint-11b: record 0007 is not under docs/adr: the gates are not read, so no reduction is judged"
     );
 }

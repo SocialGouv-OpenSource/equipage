@@ -1,0 +1,26 @@
+{
+  "coverage_format": 1, "record": "0006", "ticket": "#47",
+  "lines": [
+    {"line": "0006-C01", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C02", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C03", "ticket": "#47", "witness": "waiver: lot 2"},
+    {"line": "0006-C04", "ticket": "#47", "witness": "waiver: lot 2"},
+    {"line": "0006-C05", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C06", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C07", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C08", "ticket": "#47", "witness": "waiver: lot 2"},
+    {"line": "0006-C09", "ticket": "#47", "witness": "#59"},
+    {"line": "0006-C10", "ticket": "#47", "witness": "#59"},
+    {"line": "0006-C11", "ticket": "#47", "witness": "#59"},
+    {"line": "0006-C12", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C13", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-D08", "ticket": "#47"},
+    {"line": "0006-D16", "ticket": "#47"},
+    {"line": "0006-D17", "ticket": "#47, #60"},
+    {"line": "0006-V21", "ticket": "#47", "disposition": {"guard": ["lint-6", "test"]}}
+  ],
+  "pairs": [],
+  "rules": [
+    {"rule": "0006#13", "disposition": {"guard": ["lint-6", "test"]}}
+  ]
+}

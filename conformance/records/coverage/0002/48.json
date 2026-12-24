@@ -1,0 +1,10 @@
+{
+  "coverage_format": 1, "record": "0002", "ticket": "#48",
+  "lines": [
+    {"line": "0002-V27", "ticket": "not lot 1: the later record that defines the release manifest", "disposition": {"not-data": "the later record that defines the release manifest", "reason": "A later record defines the release manifest"}}
+  ],
+  "pairs": [],
+  "rules": [
+    {"rule": "0002#3.2", "disposition": {"open": "R3"}}
+  ]
+}

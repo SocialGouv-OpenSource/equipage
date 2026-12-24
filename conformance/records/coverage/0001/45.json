@@ -1,0 +1,10 @@
+{
+  "coverage_format": 1, "record": "0001", "ticket": "#45",
+  "lines": [
+    {"line": "0001-D14", "ticket": "#45"},
+    {"line": "0001-D20", "ticket": "#45, #50, #51, #52, #54"},
+    {"line": "0001-V03", "ticket": "#45, #43", "disposition": {"not-data": "lot 2", "reason": "The same verdict and code through both bindings needs a runner that drives a core, which lot 1 has not"}, "share": {"guard": ["deps:check"], "by": "#45"}, "note": "Landed: runner contract clauses 4 and 5 in conformance/README.md, and no cryptographic crate in either deps.allow (D10 with D8 of #43); owed by lot 2: both bindings run"}
+  ],
+  "pairs": [],
+  "rules": []
+}

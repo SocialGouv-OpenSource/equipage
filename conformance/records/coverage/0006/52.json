@@ -1,0 +1,8 @@
+{
+  "coverage_format": 1, "record": "0006", "ticket": "#52",
+  "lines": [
+    {"line": "0006-D12", "ticket": "#52, #50, #51"}
+  ],
+  "pairs": [],
+  "rules": []
+}

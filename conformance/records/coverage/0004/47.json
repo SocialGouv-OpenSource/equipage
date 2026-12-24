@@ -1,0 +1,15 @@
+{
+  "coverage_format": 1, "record": "0004", "ticket": "#47",
+  "lines": [
+    {"line": "0004-D01", "ticket": "#47, #49"},
+    {"line": "0004-C01", "ticket": "#47", "witness": "waiver: lots 4 and 5"},
+    {"line": "0004-C02", "ticket": "#47", "witness": "#52"},
+    {"line": "0004-C03", "ticket": "#47", "witness": "#61"},
+    {"line": "0004-C04", "ticket": "#47", "witness": "#61"},
+    {"line": "0004-C05", "ticket": "#47", "witness": "#61"},
+    {"line": "0004-C06", "ticket": "#47", "witness": "#58"},
+    {"line": "0004-C07", "ticket": "#47", "witness": "#58"}
+  ],
+  "pairs": [],
+  "rules": []
+}

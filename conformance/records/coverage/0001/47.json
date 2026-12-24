@@ -1,0 +1,15 @@
+{
+  "coverage_format": 1, "record": "0001", "ticket": "#47",
+  "lines": [
+    {"line": "0001-D01", "ticket": "#47"},
+    {"line": "0001-D03", "ticket": "#47"},
+    {"line": "0001-D04", "ticket": "#47"},
+    {"line": "0001-D07", "ticket": "#47, #49, #52"},
+    {"line": "0001-D16", "ticket": "#47, #49"},
+    {"line": "0001-D18", "ticket": "#47"},
+    {"line": "0001-C01", "ticket": "#47", "witness": "#52"},
+    {"line": "0001-V01", "ticket": "#47", "disposition": {"guard": ["lint-6"]}}
+  ],
+  "pairs": [],
+  "rules": []
+}

@@ -10,7 +10,7 @@ traps. The runner contract and how to add a vector are in
 
 | Piece | Where | Why there |
 |---|---|---|
-| Restricted schema validator, lint rules 1, 2, 3, 6, 9, 11 (a) and 12, the share of #46 of rules 4, 5, 7 and 8, the index | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, the share of #46 in `relational.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
+| Restricted schema validator, lint rules 1, 2, 3, 6, 9, 10, 11 and 12, the share of #46 of rules 4, 5, 7 and 8, the index, the record lock | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, the share of #46 in `relational.rs`, rules 10 and 11 (b) in `coverage.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
 | Source rule of `conformance:check` (S1 to S3) | `xtask conformance-sources` | A text guard over the tree git lists, as `contract-sources` is |
 | Dependency set of the crate (D1 to D6, D9, D10) | `xtask deps` | One guard for both crates of lot 1; D7 and D8 stay the contract crate's |
 
@@ -89,6 +89,36 @@ owner per contract").
 - The test `tests/annex.rs` holds the 88 code entries of the
   traceability annex to the registry both ways.
 
+## Coverage, the lock, the state of a contract
+
+- **`records/lock.json`** holds the SHA-384 and length of every record
+  under `docs/adr`. A record amended turns the gate red until
+  `task conformance:lock` runs; run it after reading again the coverage
+  the amendment moves, in the same change.
+- **Shards** `records/coverage/<record>/<ticket>.json`: every line of the
+  annex once, with its cells as the annex writes them; every
+  Verification row, (code, detail) pair and rule the registry cites once,
+  with one disposition. A `planned` entry lives in the shard of the
+  ticket it names: that ticket rewrites its own file, and no other. A
+  row the annex gives to a later lot is `not-data` with that lot; a
+  waived code's pairs are its waiver. A `guard` or `vectors` disposition
+  claims the whole entry: a guard that holds part of a row is its
+  `share` (guards, and the ticket that landed them), beside the
+  `planned` ticket that owes the rest, or `not-data` when only a later
+  lot does. Every `.md` under `docs/adr` but `README.md` is a record
+  name, or red. The pairs and the cited rules come
+  from the crate's Rust lists, the states from the published files.
+- **The state of each contract** is printed, one note per row of
+  `contracts.json`: `frozen`, or `open` with what it waits for. Nothing
+  refuses an `open` contract before the close of the lot (#62). A
+  reduction answers a point record 0007 still lists under "What stays
+  open" as blocking a freeze or the close (never one that blocks
+  nothing), omits rules and steps its records write, leaves out an
+  operation that is itself open or a member whose own `x-provisional`
+  is that gate, names only
+  blocked vectors, and one lot 2 ticket at least.
+- `tests/coverage.rs` pins the counts of the annex and of the shards.
+
 ## Traps
 
 - **A vector cannot land before its operation.** `bindings.json` holds
@@ -101,7 +131,12 @@ owner per contract").
   schema of #54: the lint checks that the fixture exists, and its last
   line counts those fixtures apart.
 - **`index.json` is regenerated, never merged**: after a rebase, run
-  `task conformance:index` again rather than resolving a conflict by hand.
+  `task conformance:index` again rather than resolving a conflict by hand;
+  so is `records/lock.json`, by `task conformance:lock`.
+- **The miniature of `tests/lint.rs` copies the shards** of the
+  repository: a shard that names a vector the miniature does not hold
+  turns its tests red, so the ticket that first fills a row with vectors
+  also gives the miniature a copy of that shard it can pass.
 - **The lint walks the file system**, not the files git lists: an
   untracked file left under `conformance/` turns it red locally, where CI,
   which sees only the commit, stays green. Remove the file or commit it.

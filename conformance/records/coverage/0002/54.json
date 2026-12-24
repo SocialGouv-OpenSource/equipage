@@ -1,0 +1,10 @@
+{
+  "coverage_format": 1, "record": "0002", "ticket": "#54",
+  "lines": [
+    {"line": "0002-D10", "ticket": "#54, #41, #53"},
+    {"line": "0002-D36", "ticket": "#54, #59"},
+    {"line": "0002-V28", "ticket": "#46, #54", "disposition": {"planned": "#54"}, "share": {"guard": ["lint-4", "lint-5", "lint-7"], "by": "#46"}, "note": "Landed: the clear-file share of twins, mutation lists and permutation siblings (#46); owed: the recipe share (#54)"}
+  ],
+  "pairs": [],
+  "rules": []
+}

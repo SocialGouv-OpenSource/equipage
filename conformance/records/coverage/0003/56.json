@@ -1,0 +1,8 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#56",
+  "lines": [],
+  "pairs": [],
+  "rules": [
+    {"rule": "0003#41", "disposition": {"planned": "#56"}}
+  ]
+}

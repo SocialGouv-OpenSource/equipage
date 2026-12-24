@@ -1,6 +1,7 @@
 //! The lint of the vector format: rules 1, 2, 3, 9 and 11 (a) of decision
-//! record 0007, section 6, here; rules 6 and 12 in [`crate::registries`],
-//! which [`check`] runs last; and the share of rules 4, 5, 7 and 8 that
+//! record 0007, section 6, here; rules 6 and 12 in [`crate::registries`]
+//! and rules 10 and 11 (b) in [`crate::coverage`], which [`check`] runs
+//! last; and the share of rules 4, 5, 7 and 8 that
 //! [`crate::relational`] holds. Every other rule of that table belongs to
 //! a later ticket and is not judged here.
 //!
@@ -35,6 +36,9 @@
 //! - **lint-4, lint-5, lint-7, lint-8** The relational rules, in their
 //!   share of #46: twins, mutation lists, permutation siblings and
 //!   derivations ([`crate::relational`]).
+//! - **lint-10, lint-11b** The record lock, the coverage shards, the
+//!   state of each contract and the reductions ([`crate::coverage`]),
+//!   run last.
 //! - **lint-11a** A `provisional` vector has its contested member, each
 //!   property of its operation's expect schema whose `x-provisional` names
 //!   the vector's decision, present and `unset`; such a vector is blocked,
@@ -106,6 +110,8 @@ pub struct Summary {
     pub mutation_entries: usize,
     /// Derived values assembled, hashed and compared by lint rule 8.
     pub derived_recomputed: usize,
+    /// What lint rules 10 and 11 (b) judged.
+    pub coverage: crate::coverage::Judged,
 }
 
 /// The findings and the summary of one run.
@@ -149,7 +155,7 @@ pub fn index_text(
     Ok((index::text(&entries), violations))
 }
 
-/// Runs lint rules 1, 2, 3, 6, 9, 11 (a) and 12, and the relational
+/// Runs lint rules 1, 2, 3, 6, 9, 10, 11 and 12, and the relational
 /// rules, over the repository.
 pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String> {
     let dir = repo.conformance();
@@ -215,7 +221,7 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
     if let Some(document) = &bindings_document {
         matrix_rules(document, &mut out);
     }
-    format_file(
+    let reductions = format_file(
         &dir,
         "reductions.json",
         REDUCTIONS_SCHEMA,
@@ -312,6 +318,14 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
     }
 
     out.summary.registries = crate::registries::check(&repo.root, &found, &registry, &mut out);
+    let coverage = crate::coverage::Inputs {
+        root: &repo.root,
+        registry: &registry,
+        vectors: &read_vectors,
+        cells: &bindings,
+        reductions: reductions.as_ref(),
+    };
+    out.summary.coverage = crate::coverage::check(&coverage, digester, &mut out)?;
 
     out.violations.sort();
     out.violations.dedup();

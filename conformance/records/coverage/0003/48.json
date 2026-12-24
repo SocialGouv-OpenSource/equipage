@@ -1,0 +1,26 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#48",
+  "lines": [
+    {"line": "0003-D15", "ticket": "not lot 1: lots 4 and 5"},
+    {"line": "0003-D16", "ticket": "not lot 1: lot 4"},
+    {"line": "0003-V04", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Real apply in each tool"}},
+    {"line": "0003-V05", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Test installation and fake gateway"}},
+    {"line": "0003-V10", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Each real client"}},
+    {"line": "0003-V15", "ticket": "not lot 1: lot 4", "disposition": {"not-data": "lot 4", "reason": "Sepia's own command"}},
+    {"line": "0003-V17", "ticket": "not lot 1: after a first release (lot 2 and later)", "disposition": {"not-data": "after a first release (lot 2 and later)", "reason": "The runner validates the actual view against its schema, where `core_version` is required, before it compares the projection"}}
+  ],
+  "pairs": [
+    {"code": "redirect_refused", "detail": null, "disposition": {"waiver": "lots 4 and 5", "reason": "Class `host`"}},
+    {"code": "role_not_offered", "detail": null, "disposition": {"waiver": "lots 4 and 5", "reason": "Class `host`"}},
+    {"code": "provider_id_taken", "detail": null, "disposition": {"waiver": "lot 4", "reason": "Class `host`"}},
+    {"code": "view_unsupported", "detail": null, "disposition": {"waiver": "lots 4 and 5", "reason": "Named by B1 at rule 38, of class `host`: the host's adapter refuses a major it does not know"}}
+  ],
+  "rules": [
+    {"rule": "0003#10", "disposition": {"open": "R3"}},
+    {"rule": "0003#23", "disposition": {"waiver": "lots 4 and 5", "reason": "Every code that cites it is waived: `redirect_refused`"}},
+    {"rule": "0003#32", "disposition": {"open": "R3"}},
+    {"rule": "0003#37", "disposition": {"waiver": "lots 4 and 5", "reason": "Every code that cites it is waived: `role_not_offered`"}},
+    {"rule": "0003#38", "disposition": {"waiver": "lots 4 and 5", "reason": "Every code that cites it is waived: `view_unsupported`"}},
+    {"rule": "0003#39", "disposition": {"waiver": "lot 4", "reason": "Every code that cites it is waived: `provider_id_taken`"}}
+  ]
+}

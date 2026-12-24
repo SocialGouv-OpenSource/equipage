@@ -1,0 +1,14 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#57",
+  "lines": [
+    {"line": "0003-D02", "ticket": "#57, #47"}
+  ],
+  "pairs": [
+    {"code": "schema_unsupported", "detail": null, "disposition": {"planned": "#57"}}
+  ],
+  "rules": [
+    {"rule": "0003#11", "disposition": {"planned": "#57"}},
+    {"rule": "0003#12", "disposition": {"planned": "#57"}},
+    {"rule": "0003#9", "disposition": {"planned": "#57"}}
+  ]
+}

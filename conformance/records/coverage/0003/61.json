@@ -1,0 +1,13 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#61",
+  "lines": [
+    {"line": "0003-V08", "ticket": "#61", "disposition": {"planned": "#61"}},
+    {"line": "0003-V09", "ticket": "#61, #52", "disposition": {"planned": "#61"}}
+  ],
+  "pairs": [
+    {"code": "resource_unknown", "detail": null, "disposition": {"planned": "#61"}},
+    {"code": "destination_mismatch", "detail": null, "disposition": {"planned": "#61"}},
+    {"code": "consent_required", "detail": null, "disposition": {"planned": "#61"}}
+  ],
+  "rules": []
+}

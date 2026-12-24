@@ -1,0 +1,37 @@
+{
+  "coverage_format": 1, "record": "0003", "ticket": "#58",
+  "lines": [
+    {"line": "0003-D10", "ticket": "#58, #47"},
+    {"line": "0003-V01", "ticket": "#58, #57", "disposition": {"planned": "#58"}},
+    {"line": "0003-V02", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V03", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V06", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V07", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V11", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V12", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V13", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V18", "ticket": "#58", "disposition": {"planned": "#58"}},
+    {"line": "0003-V20", "ticket": "#58", "disposition": {"planned": "#58"}}
+  ],
+  "pairs": [
+    {"code": "must_understand_unknown", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "enforced_key_unknown", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "capability_unknown", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "auth_unknown", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "limit_unknown", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "endpoint_invalid", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "endpoint_not_canonical", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "host_not_listed", "detail": null, "disposition": {"planned": "#58"}},
+    {"code": "effort_unsupported_by_host", "detail": null, "disposition": {"planned": "#58"}}
+  ],
+  "rules": [
+    {"rule": "0003#14", "disposition": {"planned": "#58"}},
+    {"rule": "0003#20", "disposition": {"planned": "#58"}},
+    {"rule": "0003#22", "disposition": {"planned": "#58"}},
+    {"rule": "0003#24", "disposition": {"planned": "#58"}},
+    {"rule": "0003#26", "disposition": {"planned": "#58"}},
+    {"rule": "0003#27", "disposition": {"planned": "#58"}},
+    {"rule": "0003#28", "disposition": {"planned": "#58"}},
+    {"rule": "0003#29", "disposition": {"planned": "#58"}}
+  ]
+}

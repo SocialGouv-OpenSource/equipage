@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 1101 rows, each a mutation seen red, in nine tables.
+It is a list of 1213 rows, each a mutation seen red, in ten tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -162,6 +162,41 @@ It is a list of 1101 rows, each a mutation seen red, in nine tables.
   change data, not code, as in the seventh table. The row of a step
   number read modulo 256 first left its test green: the test then gained
   the number 262, and the row was run again.
+- The tenth holds the 112 rows of the record lock, the coverage and the
+  state of each contract (#48): lint rules 10 and 11 (b) in
+  `coverage.rs`, their hook in `lint.rs`, the states and counts the
+  binary prints in `main.rs`, and the committed lock, annex and shards,
+  which `tests/coverage.rs` pins. Of its last rows, 21 came with the
+  first review round (a `share` for a guard that holds part of a row, a
+  misnamed record, a reduction held to a gate record 0007 still lists,
+  to rules its records hold and to an operation or member that keeps
+  its contract open), and 9 with the second (an annex row without its
+  outer pipes, the gates read only from the subsections that block a
+  freeze or the close, the lettered steps a rule writes, a member's own
+  mark and the gate it waits for), and 5 after it (each gate heading of
+  record 0007 found exactly once and holding a point, or no reduction
+  judged). Each round changed the code of earlier rows too, so all 111
+  ran again on the code as it stands (the last row, the rules of a
+  pending refusal, came after and ran alone, among the 49 tests the
+  `--lib` target then held: it changes only the code it adds), each inside
+  `task -x sandbox:run`, on a fresh copy of the whole workspace with
+  `docs`, its crates.io packages read from the vendored directory and a
+  target directory shared in the scratch, one test target per row, and
+  its "+N more" counts within that target: 48 tests of the conformance
+  crate's `--lib`, 203 of `--test lint` and 4 of `--test coverage`. An
+  unmutated copy passed each of the three. Each edit was one exact text
+  replacement, matched exactly once, and the copy was compared with the
+  original before and after it: one file differed, the one the row
+  names. Each named test failed on an assertion of its own or of `red`,
+  `one`, `red_with` and `state_of`, never on a compile error, an
+  `expect` or an `unwrap`. Two rows of the first run did not compile (a
+  filter that borrowed the lock map the loop changes, a match whose arm
+  lost its type); each was rewritten to another edit of the same check.
+  Two rows of the second round first left their test green (the open
+  points read past their section, any indented word read as a step):
+  the test text then gained a gate subsection last and an indented
+  word, and every row of that test ran again.
+  The five data rows change data, not code, as in the seventh table.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -1548,3 +1583,120 @@ test: write the test, then run the row again.
 | refusal | `refusal.rs`: `uncertain` no longer compared with the step when a refusal is read | `a_detail_of_state_io_off_its_shape_fails` |
 | refusal | `refusal.rs`: `detail_fits` true for a publication whatever its `uncertain` | `a_publication_built_by_hand_fits_only_when_uncertain_is_true_at_step_8_alone` |
 | lint-6 | `registries.rs`: the `uncertain` of an expected detail no longer compared with its step | `an_expected_detail_of_state_io_is_judged_member_by_member` |
+
+### The record lock, the coverage and the state of each contract, run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-10 | `coverage.rs`: the SHA-384 of a record no longer compared with the lock | `an_edited_record_byte_is_red` (+1 more) |
+| lint-10 | `coverage.rs`: the length of a record no longer compared with the lock | `a_record_of_another_length_is_red_by_its_length_and_its_digest` |
+| lint-10 | `coverage.rs`: a record the lock does not name skipped | `a_record_the_lock_does_not_name_is_red` |
+| lint-10 | `coverage.rs`: a lock entry that names no record left unreported | `a_lock_that_names_no_record_is_red` |
+| lint-10 | `coverage.rs`: a missing lock no longer named as such | `a_missing_lock_is_red` |
+| lint-10 | `coverage.rs`: the order of the lock no longer checked | `a_lock_out_of_order_is_red` (+4 more) |
+| lint-10 | `coverage.rs`: any `.md` file read as a record | `a_record_name_is_four_digits_a_dash_and_a_lowercase_name` |
+| lint-10 | `coverage.rs`: the lock no longer validated against its schema | `a_lock_outside_its_schema_is_red` |
+| lint-10 | `coverage.rs`: any file under `records/` accepted | `a_file_under_records_that_is_no_shard_is_red` |
+| lint-10 | `coverage.rs`: a record directory of any name accepted | `a_file_under_records_that_is_no_shard_is_red` |
+| lint-10 | `coverage.rs`: a shard of any name accepted | `a_file_under_records_that_is_no_shard_is_red` |
+| lint-10 | `coverage.rs`: the `record` of a shard no longer compared with its directory | `a_shard_whose_record_or_ticket_is_not_its_place_is_red` |
+| lint-10 | `coverage.rs`: the `ticket` of a shard no longer compared with its file | `a_shard_whose_record_or_ticket_is_not_its_place_is_red` |
+| lint-10 | `coverage.rs`: a shard no longer validated against its schema | `a_shard_outside_its_schema_is_red` |
+| lint-10 | `coverage.rs`: a row of the annex of another shape read | `annex_lines_are_read_by_their_cells_and_a_row_of_another_shape_is_an_error` |
+| lint-10 | `coverage.rs`: a line written twice in the annex accepted | `a_line_written_twice_in_the_annex_is_red` |
+| lint-10 | `coverage.rs`: a missing annex read as an empty one | `a_missing_annex_is_red` |
+| lint-10 | `coverage.rs`: a line of the annex in no shard left unreported | `a_line_of_the_annex_in_no_shard_is_red` (+1 more) |
+| lint-10 | `coverage.rs`: an entry in two shards accepted | `a_row_in_two_shards_is_red` (+2 more) |
+| lint-10 | `coverage.rs`: a shard line that is no line of the annex skipped | `a_shard_line_that_is_no_line_of_the_annex_is_red` |
+| lint-10 | `coverage.rs`: the ticket of a line no longer compared with the annex | `a_ticket_other_than_the_annex_writes_is_red` |
+| lint-10 | `coverage.rs`: the witness of a code entry no longer compared with the annex | `a_witness_other_than_the_annex_writes_is_red` |
+| lint-10 | `coverage.rs`: a Verification row without a disposition accepted | `a_row_without_disposition_is_red` |
+| lint-10 | `coverage.rs`: a row of a later lot accepted whatever its disposition | `a_row_of_a_later_lot_that_is_not_not_data_is_red` |
+| lint-10 | `coverage.rs`: a row of lot 1 accepted as `not-data` | `a_row_of_lot_1_written_not_data_is_red` (+1 more) |
+| lint-10 | `coverage.rs`: a disposition on a deliverable or a code entry ignored | `a_deliverable_with_a_disposition_is_red` |
+| lint-10 | `coverage.rs`: an entry in the shard of another record accepted | `a_line_in_the_shard_of_another_record_is_red` |
+| lint-10 | `coverage.rs`: a pair in no shard left unreported | `a_pair_without_disposition_is_red` |
+| lint-10 | `coverage.rs`: a pair the registry does not define skipped | `a_pair_the_registry_does_not_define_is_red` |
+| lint-10 | `coverage.rs`: the disposition of a pair no longer held to its code's witness | `a_waived_pair_written_otherwise_is_red` (+3 more) |
+| lint-10 | `coverage.rs`: the lot of a waived pair no longer compared | `a_waived_pair_written_otherwise_is_red` |
+| lint-10 | `coverage.rs`: a waiver accepted on a pair whose code has vectors | `a_waiver_of_a_pair_whose_code_has_vectors_is_red` |
+| lint-10 | `coverage.rs`: host data accepted on a pair whose code has vectors | `host_data_for_a_pair_whose_code_has_a_vector_witness_is_red` |
+| lint-10 | `coverage.rs`: a pair planned for any ticket | `a_pair_planned_for_no_witness_ticket_of_its_code_is_red` |
+| lint-10 | `coverage.rs`: the pairs of `state_io` all certain | `the_miniature_as_built_passes_and_names_what_it_judged` (+179 more) |
+| lint-10 | `coverage.rs`: one pair alone for a code whose detail is a word | `the_miniature_as_built_passes_and_names_what_it_judged` (+179 more) |
+| lint-10 | `coverage.rs`: a cited rule in no shard left unreported | `a_rule_the_registry_cites_in_no_shard_is_red` |
+| lint-10 | `coverage.rs`: a rule no entry cites accepted | `a_rule_no_entry_of_the_registry_cites_is_red` |
+| lint-10 | `coverage.rs`: the rules the constants cite no longer collected | `the_miniature_as_built_passes_and_names_what_it_judged` (+179 more) |
+| lint-10 | `coverage.rs`: a disposition that names no vector accepted | `a_vector_that_does_not_name_its_row_or_does_not_exist_is_red` |
+| lint-10 | `coverage.rs`: a blocked vector counted as coverage | `a_provisional_vector_counted_as_coverage_is_red` |
+| lint-10 | `coverage.rs`: a vector counted for what it does not name | `a_vector_that_does_not_name_its_row_or_does_not_exist_is_red` (+4 more) |
+| lint-10 | `coverage.rs`: a row looked for in the vector's rules, not its coverage | `a_vector_that_covers_its_row_is_counted` (+1 more) |
+| lint-10 | `coverage.rs`: a vector counted for any pair | `a_vector_counts_for_a_pair_it_expects_and_no_other` |
+| lint-10 | `coverage.rs`: a vector counted for any rule | `a_vector_counts_for_a_rule_it_cites_and_no_other` |
+| lint-10 | `coverage.rs`: the steps of a vector no longer read | `the_facts_of_a_vector_read_the_expectation_of_each_step` (+2 more) |
+| lint-10 | `coverage.rs`: a guard of any name accepted | `a_guard_that_is_no_member_of_the_gate_is_red` |
+| lint-10 | `coverage.rs`: a planned entry accepted in the shard of another ticket | `a_planned_entry_in_the_shard_of_another_ticket_is_red` |
+| lint-10 | `coverage.rs`: a host table that does not exist accepted | `host_data_that_names_no_host_table_is_red` |
+| lint-10 | `coverage.rs`: any file accepted as a host table | `host_data_that_names_no_host_table_is_red` |
+| lint-11b | `coverage.rs`: `x-provisional` no longer seen in a contract schema | `a_property_that_carries_x_provisional_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: a schema that does not exist left out of the state | `a_schema_it_names_that_does_not_exist_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: an operation without its schemas left out of the state | `an_operation_without_its_schemas_or_a_missing_cell_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: an `open` cell counted as filled | `an_open_cell_of_its_operation_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: a missing cell counted as filled | `an_operation_without_its_schemas_or_a_missing_cell_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: a blocked vector left out of the state | `a_blocked_vector_of_its_operation_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: an unconfirmed code left out of the state | `an_unconfirmed_code_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: a code outside the registry left out of the state | `a_code_outside_the_registry_or_a_pending_refusal_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: a pending refusal left out of the state | `a_code_outside_the_registry_or_a_pending_refusal_leaves_the_contract_open` |
+| lint-11b | `coverage.rs`: the blocked vectors no longer gathered by operation | `a_blocked_vector_leaves_the_contract_of_its_operation_open` |
+| lint-11b | `coverage.rs`: the contract schemas no longer read | `a_contract_whose_schema_exists_and_waits_for_nothing_is_computed_frozen` (+2 more) |
+| lint-11b | `main.rs`: the states no longer printed | `a_contract_whose_schema_carries_x_provisional_is_computed_open` (+3 more) |
+| lint-11b | `main.rs`: the frozen contracts no longer counted | `a_contract_whose_schema_exists_and_waits_for_nothing_is_computed_frozen` |
+| lint-11b | `coverage.rs`: a reduction of an operation of frozen contracts accepted | `a_reduction_that_names_nothing_open_is_red` |
+| lint-11b | `coverage.rs`: a reduction of a member of frozen contracts accepted | `a_reduction_that_names_nothing_open_is_red` |
+| lint-11b | `coverage.rs`: a reduction of no contract no longer named as such | `a_reduction_of_no_contract_or_of_a_schema_that_does_not_exist_is_red` |
+| lint-11b | `coverage.rs`: a member of an unknown schema read as one of a known schema | `a_reduction_of_no_contract_or_of_a_schema_that_does_not_exist_is_red` |
+| lint-11b | `coverage.rs`: a reduction that names a vector not blocked accepted | `a_reduction_that_names_a_vector_not_blocked_or_no_ticket_is_red` |
+| lint-11b | `coverage.rs`: a reduction that names no vector accepted | `a_reduction_that_names_a_vector_not_blocked_or_no_ticket_is_red` |
+| lint-11b | `coverage.rs`: a reduction that names no lot 2 ticket accepted | `a_reduction_that_names_a_vector_not_blocked_or_no_ticket_is_red` |
+| lint-11b | `coverage.rs`: the findings on the reductions dropped | `a_reduction_that_names_nothing_open_is_red` (+4 more) |
+| lint-10 | `lint.rs`: `check` no longer runs rules 10 and 11 (b) | `a_row_without_disposition_is_red` (+56 more) |
+| lint-11b | `lint.rs`: the reductions no longer handed to rule 11 (b) | `a_reduction_that_names_nothing_open_is_red` (+9 more) |
+| coverage | `records/coverage/0006/48.json`: the row 0006-V19 removed | `the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned` |
+| coverage | annex: the row 0006-V20 removed | `the_annex_holds_335_lines_as_its_counts_state` (+1 more) |
+| coverage | annex: the row 0006-V20 given to #60 | `the_dispositions_of_the_annex_point_at_tickets_as_its_counts_state` |
+| coverage | `records/coverage/0004/49.json`: 0004-V07 written `guard: deps:check` again | `the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned` |
+| lint-10 | `records/lock.json`: the length of record 0001 off by one | `the_repository_tree_passes` |
+| lint-10 | `coverage.rs`: a share accepted beside a guard that claims the whole row | `a_share_beside_a_guard_that_claims_the_whole_row_is_red` |
+| lint-10 | `coverage.rs`: a share of any guard name accepted | `a_share_that_names_no_guard_of_the_gate_is_red` |
+| lint-10 | `coverage.rs`: a row of lot 1 accepted as `not-data` without a share | `a_row_of_lot_1_written_not_data_is_red` (+1 more) |
+| lint-10 | `coverage.rs`: the share of a row of lot 1 left to a later lot ignored | `a_row_of_lot_1_whose_share_landed_may_leave_the_rest_to_a_later_lot` (+179 more) |
+| lint-10 | `coverage.rs`: a misnamed record skipped by the lock | `a_misnamed_record_is_red_and_cannot_be_locked` |
+| lint-10 | `coverage.rs`: `lock` writes a lock beside a misnamed record | `a_misnamed_record_is_red_and_cannot_be_locked` |
+| lint-11b | `coverage.rs`: a reduction of any gate accepted | `a_reduction_of_a_gate_the_record_does_not_list_is_red` (+1 more) |
+| lint-11b | `coverage.rs`: a reduction that omits any rule accepted | `a_reduction_that_omits_a_rule_its_record_does_not_hold_is_red` (+1 more) |
+| lint-11b | `coverage.rs`: any step of an existing rule accepted | `a_reduction_that_omits_a_step_its_rule_does_not_write_is_red` |
+| lint-11b | `coverage.rs`: any capitalised cell read as an open point | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: the open points read past their section | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: the rules read outside the section "Decision" | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: a rule read without its section | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: the pointer of a member left out no longer resolved | `a_reduction_of_a_member_that_does_not_exist_is_red` |
+| lint-11b | `coverage.rs`: a member left out that carries no `x-provisional` accepted | `a_reduction_of_what_keeps_nothing_open_in_an_open_contract_is_red` (+1 more) |
+| lint-11b | `coverage.rs`: an operation left out that keeps nothing open accepted | `a_reduction_of_what_keeps_nothing_open_in_an_open_contract_is_red` |
+| lint-11b | `coverage.rs`: an operation without its schemas no longer open on its own | `a_reduction_of_an_open_operation_passes` (+4 more) |
+| lint-11b | `coverage.rs`: the open points of record 0007 no longer read | `a_reduction_of_an_open_operation_passes` (+4 more) |
+| lint-11b | `coverage.rs`: the rules of the records no longer read | `a_reduction_of_an_open_operation_passes` (+3 more) |
+| lint-10 | `coverage.rs`: an annex row read only behind a leading pipe | `an_annex_row_without_its_outer_pipes_is_read` |
+| lint-10 | `coverage.rs`: a row whose identifier is not its first cell skipped | `annex_lines_are_read_by_their_cells_and_a_row_of_another_shape_is_an_error` |
+| lint-10 | `coverage.rs`: an identifier read inside a longer word | `annex_lines_are_read_by_their_cells_and_a_row_of_another_shape_is_an_error` (+4 more) |
+| lint-11b | `coverage.rs`: a point that blocks nothing read as a gate | `a_reduction_of_a_point_that_blocks_nothing_is_red` (+7 more) |
+| lint-11b | `coverage.rs`: a point outside any subsection read as a gate | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: the steps a rule writes in a table no longer read | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: any indented word read as a step | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: a member that waits for another gate accepted | `a_reduction_of_a_member_is_judged_by_its_own_mark_and_the_gate_it_answers` |
+| lint-11b | `coverage.rs`: a mark below the member read as its own | `a_reduction_of_a_member_is_judged_by_its_own_mark_and_the_gate_it_answers` |
+| lint-11b | `coverage.rs`: a gate heading that is missing accepted | `a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged` |
+| lint-11b | `coverage.rs`: a gate heading written twice accepted | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: a gate subsection that holds no point accepted | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+| lint-11b | `coverage.rs`: gates that cannot be read taken as none | `a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged` |
+| lint-11b | `coverage.rs`: reductions without record 0007 judged against no gate | `a_reduction_without_record_0007_is_not_judged_and_is_red` (+2 more) |
+| lint-10 | `coverage.rs`: the rules a pending refusal cites no longer collected | `a_rule_a_pending_refusal_cites_needs_a_disposition` |

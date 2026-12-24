@@ -1,0 +1,20 @@
+{
+  "coverage_format": 1, "record": "0005", "ticket": "#48",
+  "lines": [
+    {"line": "0005-D04", "ticket": "not lot 1: lot 2"},
+    {"line": "0005-D18", "ticket": "not lot 1: no lot, labels of the record"},
+    {"line": "0005-V06", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Two fake gateways and a real client; the contract side is the fixtures of #61"}},
+    {"line": "0005-V09", "ticket": "not lot 1: lot 4", "disposition": {"not-data": "lot 4", "reason": "Sepia's own denies"}},
+    {"line": "0005-V10", "ticket": "not lot 1: lot 4", "disposition": {"not-data": "lot 4", "reason": "Sepia's own start-up"}},
+    {"line": "0005-V11", "ticket": "not lot 1: lot 4", "disposition": {"not-data": "lot 4", "reason": "Sepia's own mounts"}},
+    {"line": "0005-V12", "ticket": "not lot 1: lots 2 and 3a", "disposition": {"not-data": "lots 2 and 3a", "reason": "The file-system layer; its data part (modes, links) is 0006-V15"}},
+    {"line": "0005-V14", "ticket": "not lot 1: lot 2, then lots 4 and 5", "disposition": {"not-data": "lot 2, then lots 4 and 5", "reason": "In-process binding and the guard on each adapter"}},
+    {"line": "0005-V15", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Each real client"}},
+    {"line": "0005-V16", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Each real client"}},
+    {"line": "0005-V17", "ticket": "not lot 1: the network gate", "disposition": {"not-data": "the network gate", "reason": "A live measure"}},
+    {"line": "0005-V18", "ticket": "not lot 1: the network gate", "disposition": {"not-data": "the network gate", "reason": "A review gate, no test"}},
+    {"line": "0005-V19", "ticket": "not lot 1: the later record that defines the release manifest", "disposition": {"not-data": "the later record that defines the release manifest", "reason": "A later record defines the release manifest"}}
+  ],
+  "pairs": [],
+  "rules": []
+}

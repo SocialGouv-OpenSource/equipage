@@ -1,0 +1,17 @@
+{
+  "coverage_format": 1, "record": "0004", "ticket": "#48",
+  "lines": [
+    {"line": "0004-D06", "ticket": "not lot 1: lots 4 and 5"},
+    {"line": "0004-D07", "ticket": "not lot 1: lots 4 and 5"},
+    {"line": "0004-D09", "ticket": "not lot 1: lots 4 and 5"},
+    {"line": "0004-V01", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "The fixture pair (two generations one `root` apart) is the moved destination of #61"}},
+    {"line": "0004-V05", "ticket": "not lot 1: lot 4", "disposition": {"not-data": "lot 4", "reason": "Sepia's own writer"}},
+    {"line": "0004-V06", "ticket": "not lot 1: lot 4", "disposition": {"not-data": "lot 4", "reason": "Reuses the `admit` fixtures of #61"}},
+    {"line": "0004-V08", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Each host's own store"}},
+    {"line": "0004-V09", "ticket": "not lot 1: lots 4 and 5", "disposition": {"not-data": "lots 4 and 5", "reason": "Reuses the raised-floor fixture of #59"}}
+  ],
+  "pairs": [
+    {"code": "key_binding_mismatch", "detail": null, "disposition": {"waiver": "lots 4 and 5", "reason": "Named by B1 at rule 6, of class `host`: the comparison is host code"}}
+  ],
+  "rules": []
+}

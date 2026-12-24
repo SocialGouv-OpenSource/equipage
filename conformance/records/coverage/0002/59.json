@@ -1,0 +1,33 @@
+{
+  "coverage_format": 1, "record": "0002", "ticket": "#59",
+  "lines": [
+    {"line": "0002-D29", "ticket": "#59"},
+    {"line": "0002-D32", "ticket": "#59, #51"},
+    {"line": "0002-D34", "ticket": "#59, #61"},
+    {"line": "0002-V14", "ticket": "#59", "disposition": {"planned": "#59"}},
+    {"line": "0002-V15", "ticket": "#59", "disposition": {"planned": "#59"}},
+    {"line": "0002-V16", "ticket": "#59", "disposition": {"planned": "#59"}},
+    {"line": "0002-V17", "ticket": "#59, #61", "disposition": {"planned": "#59"}},
+    {"line": "0002-V19", "ticket": "#59", "disposition": {"planned": "#59"}},
+    {"line": "0002-V20", "ticket": "#59", "disposition": {"planned": "#59"}},
+    {"line": "0002-V21", "ticket": "#59", "disposition": {"planned": "#59"}},
+    {"line": "0002-V22", "ticket": "#59", "disposition": {"planned": "#59"}},
+    {"line": "0002-V23", "ticket": "#59, #60", "disposition": {"planned": "#59"}},
+    {"line": "0002-V25", "ticket": "#59, #61", "disposition": {"planned": "#59"}}
+  ],
+  "pairs": [
+    {"code": "not_yet_valid", "detail": null, "disposition": {"planned": "#59"}},
+    {"code": "expired", "detail": null, "disposition": {"planned": "#59"}},
+    {"code": "below_root_floor", "detail": null, "disposition": {"planned": "#59"}},
+    {"code": "revoked", "detail": null, "disposition": {"planned": "#59"}},
+    {"code": "version_fork", "detail": null, "disposition": {"planned": "#59"}},
+    {"code": "rollback", "detail": null, "disposition": {"planned": "#59"}},
+    {"code": "clock_regressed", "detail": null, "disposition": {"planned": "#59"}}
+  ],
+  "rules": [
+    {"rule": "0002#5.8", "disposition": {"planned": "#59"}},
+    {"rule": "0002#6.1", "disposition": {"planned": "#59"}},
+    {"rule": "0002#6.3", "disposition": {"planned": "#59"}},
+    {"rule": "0002#6.6", "disposition": {"planned": "#59"}}
+  ]
+}
