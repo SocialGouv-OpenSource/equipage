@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -311,6 +311,11 @@ never accepted "as well" inside version 1.
 
     Another length refuses the envelope before any verification: a DER
     `Ecdsa-Sig-Value` is not an ES384 signature here.
+
+    *Amended on 2026-12-24 by the owner's answer B1, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* A signature of another length is refused with
+    `signature_invalid`.
 11. Reading. A size is checked before the bytes it bounds are parsed, and a
     longer text is refused with `document_too_large`:
 
@@ -525,6 +530,11 @@ never accepted "as well" inside version 1.
    envelope, then its payload; the profile's and the snapshot's envelopes,
    then their payloads; the checks of rule 3; then rule 5.4. No payload is
    parsed before its signatures are verified.
+
+   *Amended on 2026-12-24 by the owner's answer B1, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A malformed `root` is refused with `bundle_invalid`,
+   at the step `root` of this order.
 8. Size. A signer costs about 6.7 KB for each document it signs and about
    4.9 KB in each envelope whose payload lists it. A profile at the bound of
    0003 (32 768 bytes) gives a bundle of about 77 KB with two root signers,
@@ -876,6 +886,11 @@ organisation for this identity.
    content of a document that did not verify: a forbidden header member is
    named only from the closed list of rule 1.6.
 
+   *Amended on 2026-12-24 by the owner's answer B2, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The kind of the document is one of `root`,
+   `delegation`, `profile`, `snapshot`, `release` and `bundle`.
+
 ### 8. Leaving the pilot
 
 1. State is kept per root fingerprint (0006, section 2). A build reads the
@@ -1014,6 +1029,7 @@ final spelling is fixed. Reading errors reuse the codes of 0003, rule 9.
 | `envelope_invalid` | Rules 1.2 and 1.3, with the name of the rule broken |
 | `header_unprotected` | A `header` member |
 | `header_member_forbidden` | Rule 1.6, with the member's name when it is on that rule's list, else `other` |
+| `header_member_invalid` | Rule 1.6: `alg`, `kid` or `typ` is missing or is not a string, with that member's name |
 | `document_too_large` | Rule 1.11: the code of 0003, rule 9, for every bound of that table |
 | `typ_mismatch`, `alg_unsupported` | Rules 1.7 and 1.8 |
 | `kid_unknown`, `alg_key_mismatch`, `signature_duplicate`, `signer_incomplete`, `signature_invalid`, `threshold_not_met` | Rule 2.4 |
@@ -1027,6 +1043,18 @@ final spelling is fixed. Reading errors reuse the codes of 0003, rule 9.
 
 *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
 page of #42.*
+
+*Amended on 2026-12-24 by the owner's answers B1 and B2, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* The row `header_member_invalid` is added. The name of
+the rule broken that `envelope_invalid` carries is `envelope-members` (the
+envelope's members, rule 1.2), `signatures-empty` (no signature entry, rule
+1.2), `entry-members` (the members of an entry, rule 1.2) or `base64url`
+(rule 1.3). The bound broken that `signer_table_invalid` carries is, in the
+order of the table of rule 2.2, `threshold-range`, `root-role-shape`,
+`signer-id-duplicate`, `kid-duplicate` or `keys-shape`. The member names of
+the details of `header_member_forbidden` and `header_member_invalid` are
+spelled as rule 1.6 spells them.
 
 ## Consequences
 
