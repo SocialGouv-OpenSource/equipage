@@ -27,7 +27,7 @@ of record 0007 (section 6) holds the data and the records to each other.
   marks a member that stays `provisional`, and its vectors `blocked`, until
   the owner answers (record 0007, section 6, the state of a contract). The
   decisions are those of "What stays open" in record 0007; A1 to A4, A6, A7,
-  W4 and W5 are answered there, and B3, C1 and C2 on the design page of #42. A bare R1 to R8 names a decision of group R of
+  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, and B1 and B2 on #78. A bare R1 to R8 names a decision of group R of
   record 0007; a residual risk of record 0005 is written "risk R*n*".
 - "No lot 1 oracle" in a note: the vector is entered with `seen_red: null`;
   its mutation is a mutation of the core, owed by lot 2.
@@ -41,26 +41,26 @@ of record 0007 (section 6) holds the data and the records to each other.
 | Record | Deliverables | Codes | Vectors | Lines |
 |---|---|---|---|---|
 | 0001 | 21 | 1 | 13 | 35 |
-| 0002 | 40 | 31 | 31 | 102 |
-| 0003 | 22 | 30 | 20 | 72 |
+| 0002 | 40 | 32 | 31 | 103 |
+| 0003 | 22 | 31 | 20 | 73 |
 | 0004 | 9 | 7 | 9 | 25 |
 | 0005 | 18 | 4 | 20 | 42 |
-| 0006 | 20 | 11 | 24 | 55 |
-| Total | 130 | 84 | 117 | 331 |
+| 0006 | 20 | 13 | 24 | 57 |
+| Total | 130 | 88 | 117 | 335 |
 
 By disposition, per record:
 
 | Record | Deliverables: ticket | Deliverables: not lot 1 | Vector rows: ticket | Vector rows: not lot 1 | Codes, registry: #47 | Codes, registry: owner decision | Codes, witness: vector | Codes, witness: host data | Codes, witness: waiver | Codes, witness: waits for a name |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 0001 | 21 | 0 | 7 | 6 | 0 | 1 | 0 | 0 | 0 | 1 |
-| 0002 | 40 | 0 | 30 | 1 | 31 | 0 | 31 | 0 | 0 | 0 |
-| 0003 | 20 | 2 | 15 | 5 | 30 | 0 | 26 | 1 | 3 | 0 |
-| 0004 | 6 | 3 | 4 | 5 | 5 | 2 | 5 | 0 | 0 | 2 |
-| 0005 | 16 | 2 | 9 | 11 | 3 | 1 | 3 | 0 | 0 | 1 |
-| 0006 | 15 | 5 | 14 | 10 | 11 | 0 | 8 | 0 | 3 | 0 |
-| Total | 118 | 12 | 79 | 38 | 80 | 4 | 73 | 1 | 6 | 4 |
+| 0001 | 21 | 0 | 7 | 6 | 1 | 0 | 1 | 0 | 0 | 0 |
+| 0002 | 40 | 0 | 30 | 1 | 32 | 0 | 32 | 0 | 0 | 0 |
+| 0003 | 20 | 2 | 15 | 5 | 31 | 0 | 26 | 1 | 4 | 0 |
+| 0004 | 6 | 3 | 4 | 5 | 7 | 0 | 6 | 0 | 1 | 0 |
+| 0005 | 16 | 2 | 9 | 11 | 4 | 0 | 4 | 0 | 0 | 0 |
+| 0006 | 15 | 5 | 14 | 10 | 13 | 0 | 10 | 0 | 3 | 0 |
+| Total | 118 | 12 | 79 | 38 | 88 | 0 | 79 | 1 | 8 | 0 |
 
-The 84 code entries hold 58 distinct named strings (28 of 0002 section 11, 22 more of 0003, 8 of 0006) and two unnamed refusals (a usage refusal, the key-binding mismatch of 0004 rule 6) met in four entries. Entry 0002-C30 groups five strings. By distinct string, taking the first entry that names it: 51 get an executable lot 1 vector, 1 is host data (`effort_unsupported_by_host`), 6 carry a waiver (`redirect_refused`, `role_not_offered`, `provider_id_taken`, `state_locked`, `state_lock_unsupported`, `state_io`). The counts are recomputed after B1, which adds strings.
+The 88 code entries hold 63 distinct named strings (1 of 0001, 29 of 0002 section 11, 23 more of 0003, 1 more of 0004, 9 more of 0006); no entry waits for a name since the owner's answer B1. Entry 0002-C30 groups five strings. By distinct string, taking the first entry that names it: 54 get an executable lot 1 vector, 1 is host data (`effort_unsupported_by_host`), 8 carry a waiver (`redirect_refused`, `role_not_offered`, `provider_id_taken`, `view_unsupported`, `key_binding_mismatch`, `state_locked`, `state_lock_unsupported`, `state_io`).
 
 ## Load per ticket
 
@@ -74,24 +74,24 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | #44 | 1 |  | 1 | 0001: 1 |
 | #45 | 3 |  | 2 | 0001: 2 |
 | #46 | 2 |  | 2 | 0002: 1, 0003: 1 |
-| #47 | 26 | registry: 80 entries, 58 strings | 3 | 0001: 1, 0003: 1, 0006: 1 |
+| #47 | 26 | registry: 88 entries, 63 strings | 3 | 0001: 1, 0003: 1, 0006: 1 |
 | #48 |  |  |  |  |
 | #49 | 31 |  |  |  |
 | #50 | 15 |  |  |  |
 | #51 | 9 |  |  |  |
-| #52 | 8 |  | 3 | 0001: 1, 0002: 1, 0005: 1 |
+| #52 | 8 | 1 | 3 | 0001: 1, 0002: 1, 0005: 1 |
 | #53 |  |  | 1 | 0002: 1 |
 | #54 | 2 |  | 2 | 0001: 1, 0005: 1 |
 | #55 | 1 |  | 1 | 0002: 1 |
-| #56 | 2 | 14 | 10 | 0002: 9, 0005: 1 |
+| #56 | 2 | 15 | 10 | 0002: 9, 0005: 1 |
 | #57 | 4 | 12 | 7 | 0002: 5, 0005: 2 |
 | #58 | 2 | 9, and 1 as host data | 13 | 0001: 1, 0003: 10, 0004: 2 |
 | #59 | 3 | 7 | 17 | 0002: 10, 0005: 4, 0006: 3 |
-| #60 | 3 | 5 | 10 | 0006: 10 |
+| #60 | 3 | 6 | 10 | 0006: 10 |
 | #61 | 1 | 4 | 5 | 0002: 2, 0003: 2, 0004: 1 |
 | #62 |  |  |  |  |
 | #63 |  |  |  |  |
-| Total | 118 | 51 (and 1 host data, 6 waivers) | 79 | 0001: 7, 0002: 30, 0003: 15, 0004: 4, 0005: 9, 0006: 14 |
+| Total | 118 | 54 (and 1 host data, 8 waivers) | 79 | 0001: 7, 0002: 30, 0003: 15, 0004: 4, 0005: 9, 0006: 14 |
 
 ## Record 0001 — shape and scope
 
@@ -125,7 +125,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 
 | ID | Rule | Code | Registry | Witness | Note |
 |---|---|---|---|---|---|
-| 0001-C01 | section 3 rules 2, 4; Verification row 6 | unnamed: a usage refusal | owner decision B1 | waits for a name | Then #47 (registry) and #52 (`cli.surface` vectors); designed in #42 part 2 |
+| 0001-C01 | section 3 rules 2, 4; Verification row 6 | `usage_invalid` | #47 | #52 | Named by B1 at rule 4, emitted by the binary; `cli.surface` vectors in #52; designed in #42 part 2 |
 
 ### Vectors
 
@@ -190,17 +190,17 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0002-D37 | 7.5; 11 | Content of a refusal | #47 | `Refusal` tied to its detail |
 | 0002-D38 | 3.1 | Members of `version --json` about the root | #52 |  |
 | 0002-D39 | 9.1; 9.3; 9.4 | Sources of independent vectors and the corpus mapping | #55, #53, #54 | Corpora and mapping in #55; test keys and the oracle in #53; generator and envelopes in #54 |
-| 0002-D40 | 11 | Codes of section 11 for the closed registry | #47 | 28 names, pinned |
+| 0002-D40 | 11 | Codes of section 11 for the closed registry | #47 | 29 names, pinned |
 
 ### Codes
 
 | ID | Rule | Code | Registry | Witness | Note |
 |---|---|---|---|---|---|
-| 0002-C01 | 3.6; 11 | `bundle_invalid` | #47 | #56 | The record names no fixture; rule 3.6 gives the cases. A malformed `root`: B1 |
+| 0002-C01 | 3.6; 11 | `bundle_invalid` | #47 | #56 | The record names no fixture; rule 3.6 gives the cases. A malformed `root`: rule 3.7, by B1 |
 | 0002-C02 | 3.6; 5.7; 8.5; 11 | `root_mismatch` | #47 | #56, #59, #61 | A bundle of another root at a verification and at an import; a record of another root at an admission |
 | 0002-C03 | 1.2; 1.3; 11 | `envelope_invalid` | #47 | #56 | Rule names as detail: B2 |
 | 0002-C04 | 1.5; 11 | `header_unprotected` | #47 | #56 |  |
-| 0002-C05 | 1.6; 7.5; 11 | `header_member_forbidden` | #47 | #56 | A missing or non-string member: B1 |
+| 0002-C05 | 1.6; 7.5; 11 | `header_member_forbidden` | #47 | #56 | A missing or non-string member: 0002-C32 |
 | 0002-C06 | 1.11; 11 | `document_too_large` | #47 | #57 | Owned by 0003 rule 9 |
 | 0002-C07 | 1.7; 11 | `typ_mismatch` | #47 | #56 |  |
 | 0002-C08 | 1.8; 11 | `alg_unsupported` | #47 | #56 |  |
@@ -208,7 +208,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0002-C10 | 2.4 b; 11 | `alg_key_mismatch` | #47 | #56 |  |
 | 0002-C11 | 2.4 c; 11 | `signature_duplicate` | #47 | #56 |  |
 | 0002-C12 | 2.4 d; 11 | `signer_incomplete` | #47 | #56 |  |
-| 0002-C13 | 2.4 e; 1.10; 11 | `signature_invalid` | #47 | #56 | A signature of another length: B1 |
+| 0002-C13 | 2.4 e; 1.10; 11 | `signature_invalid` | #47 | #56 | A signature of another length: rule 1.10, by B1 |
 | 0002-C14 | 2.4 f; 11 | `threshold_not_met` | #47 | #56 |  |
 | 0002-C15 | 2.2; 11 | `signer_table_invalid` | #47 | #56 | Bounds as detail: B2 |
 | 0002-C16 | 1.11; 11 | `document_invalid` | #47 | #57 |  |
@@ -227,6 +227,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0002-C29 | 1.11; 3.3 | `profile_invalid` (owned by 0003 rule 9) | #47 | #57 |  |
 | 0002-C30 | 1.11; 11 | `byte_order_mark`, `encoding_invalid`, `json_invalid`, `json_trailing_bytes`, `json_duplicate_name` (owned by 0003 rule 9) | #47 | #57 | Five strings in one entry |
 | 0002-C31 | 5.5 | `state_corrupt` (owned by 0006 section 13) | #47 | #60 |  |
+| 0002-C32 | 1.6; 11 | `header_member_invalid` | #47 | #56 | Named by B1 in section 11: `alg`, `kid` or `typ` missing or not a string, with that member's name |
 
 ### Vectors
 
@@ -327,6 +328,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0003-C28 | rule 41 check 3 | `expired` (owned by 0002) | #47 | #61 |  |
 | 0003-C29 | rule 41 check 3 | `revoked` (owned by 0002) | #47 | #61 |  |
 | 0003-C30 | rule 41 check 4 | `identity_mismatch` (owned by 0002) | #47 | #61 |  |
+| 0003-C31 | rule 38 | `view_unsupported` | #47 | waiver: lots 4 and 5 | Named by B1 at rule 38, of class `host`: the host's adapter refuses a major it does not know |
 
 ### Vectors
 
@@ -373,8 +375,8 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 
 | ID | Rule | Code | Registry | Witness | Note |
 |---|---|---|---|---|---|
-| 0004-C01 | rule 6; Verification row "Sepia at use" | unnamed: refusal of a binding mismatch | owner decision B1 | waits for a name | A registry code of class `host`, or a host code; the comparison is host code |
-| 0004-C02 | rule 8; Verification row "Host move" | unnamed: usage error for a consent given to the binary | owner decision B1 | waits for a name | Same refusal as 0001-C01 |
+| 0004-C01 | rule 6; Verification row "Sepia at use" | `key_binding_mismatch` | #47 | waiver: lots 4 and 5 | Named by B1 at rule 6, of class `host`: the comparison is host code |
+| 0004-C02 | rule 8; Verification row "Host move" | `usage_invalid` (owned by 0001) | #47 | #52 | A consent given to the binary; named by B1 at rule 8 |
 | 0004-C03 | rules 6, 8 | `revoked` (owned by 0002) | #47 | #61 |  |
 | 0004-C04 | rule 6 | `expired` (owned by 0002) | #47 | #61 |  |
 | 0004-C05 | rule 8 | `consent_required` (owned by 0003) | #47 | #61 |  |
@@ -427,7 +429,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0005-C01 | Verification row 14; rule 1 T1 | `expired` (owned by 0002) | #47 | #59 |  |
 | 0005-C02 | rule 8, risk R15 | `clock_regressed` (owned by 0002) | #47 | #59 |  |
 | 0005-C03 | rule 8, risk R14; rule 2.5 | `state_conflict`, reason `behind` (owned by 0006) | #47 | #60 |  |
-| 0005-C04 | rule 5; Verification row 13 | unnamed: usage refusal | owner decision B1 | waits for a name | Same refusal as 0001-C01 |
+| 0005-C04 | rule 5; Verification row 13 | `usage_invalid` (owned by 0001) | #47 | #52 | Named by B1 at rule 5 |
 
 ### Vectors
 
@@ -465,9 +467,9 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-D03 | section 10; section 7 step 9 | Answer member `generation` | #50 |  |
 | 0006-D04 | section 2 points 3, 5, 6 | State directory layout | #60, #45 | Trees as data: the form in #45, the layouts in #60 |
 | 0006-D05 | section 2 point 3 | `<root>` path component | #49 | The digest scalar |
-| 0006-D06 | section 2 point 4 | `<org-id>` path component, checked again by the state layer | #49 | The grammar; the check is lot 2, its missing code is B1, its vector is 0006-V23 |
+| 0006-D06 | section 2 point 4 | `<org-id>` path component, checked again by the state layer | #49 | The grammar; the check is lot 2, its code is `state_org_invalid` (0006-C12), its vector is 0006-V23 |
 | 0006-D07 | section 2 points 1, 2 | Base directory rule | not lot 1: lot 2 | `equipage-host-std`; its vector is 0006-V22 |
-| 0006-D08 | section 3 | Size and length bounds: 262 144, `writer` 64, `state_format` 1 | #47 | 262 144, `writer` 64, `state_format` 1; the code of a file over its bound: B1 |
+| 0006-D08 | section 3 | Size and length bounds: 262 144, `writer` 64, `state_format` 1 | #47 | 262 144, `writer` 64, `state_format` 1; the code of a file over its bound: `document_too_large`, by B1 |
 | 0006-D09 | section 4 points 1 to 4 | Permission modes and trust predicates | not lot 1: lot 2 | Its data part is 0006-V15 |
 | 0006-D10 | section 5 | Lock contract, 10 seconds | not lot 1: lot 2 |  |
 | 0006-D11 | section 6 point 2; section 7 steps 5, 9 | Answers of a read and of a publication | #51 | `absent`, `published` (with the `revoked` statement), `unchanged`, the step and the uncertainty of `state_io`: wire types and schemas; names in B3 |
@@ -475,7 +477,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-D13 | section 7 steps 1 to 9; section 8 | Publication steps | not lot 1: lot 2 | The step numbers are the detail of `state_io` |
 | 0006-D14 | section 7; section 5 point 4 | What a refused writer may leave | #60 | One fixture per case of section 7 |
 | 0006-D15 | section 10 | Continuity classes and conflict reasons | #51, #60, #47 | The class as an answer type in #51 (`{ class, renewal }`, by the owner's answer B3 on #42; a read in conflict is a refusal with its reason); vectors of the seven rows of the table of section 10 (four classes, and the conflict with its three reasons) in #60; reasons as a detail in #47 |
-| 0006-D16 | section 13 | Eight state codes | #47 |  |
+| 0006-D16 | section 13 | Ten codes: nine state codes, and `document_too_large` reused from 0002 | #47 |  |
 | 0006-D17 | section 9 | Format version rules | #47, #60 | Evolution table; "the format row". `0` is `state_format_unsupported` by section 3 point 1; `1.0` and `1e0`, which the record does not place: R7 |
 | 0006-D18 | section 6 point 6 | Light read answers | not lot 1: lots 4 and 5 | Read by the host's own code; the record gives the answers no identifier |
 | 0006-D19 | section 10; section 11 point 3 | Applied record, as 0006 constrains it | #51 | Where a tool stores it is lots 4 and 5 |
@@ -496,6 +498,8 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-C09 | section 7 step 1 | `revoked` (owned by 0002) | #47 | #59 |  |
 | 0006-C10 | Verification row 13 | `version_fork` (owned by 0002) | #47 | #59 |  |
 | 0006-C11 | section 10 point 3 | `rollback` (owned by 0002) | #47 | #59 |  |
+| 0006-C12 | section 2 point 4; section 13 | `state_org_invalid` | #47 | #60 | Named by B1 in section 13; see 0006-V23 |
+| 0006-C13 | section 3; section 13 | `document_too_large` (owned by 0002) | #47 | #60 | Named by B1 in section 13: the generation file over 262 144 bytes, refused by the state layer |
 
 ### Vectors
 
@@ -521,7 +525,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-V18 | section 7; section 5 point 4; row 18 | What a refusal leaves | #60 | The `state_locked` case needs a held lock: lot 2 |
 | 0006-V19 | section 2 point 6; section 11; row 19 | Nothing but the generation is shared | not lot 1: lot 3b |  |
 | 0006-V20 | Verification row 20 | One state for two tools | not lot 1: lot 3b |  |
-| 0006-V21 | section 13 | Implied: the eight codes in the registry, with the reason of `state_conflict` | #47 |  |
+| 0006-V21 | section 13 | Implied: the ten codes in the registry, with the reason of `state_conflict` and the detail of `state_io` | #47 |  |
 | 0006-V22 | section 2 points 1, 2 | Implied: the base directory from the environment alone, or refused | #60 | The environment as data; `state_dir_unavailable`; a base that is determined and absent: R8 |
-| 0006-V23 | section 2 point 4 | Implied: the state layer checks the organisation identifier itself | #60 | Blocked: its refusal has no code (B1) |
+| 0006-V23 | section 2 point 4 | Implied: the state layer checks the organisation identifier itself | #60 | Its refusal is `state_org_invalid` (0006-C12) |
 | 0006-V24 | section 6 point 6 | Implied: the light read gives one of three answers | not lot 1: lots 4 and 5 | The host's own code, no binding of Equipage |

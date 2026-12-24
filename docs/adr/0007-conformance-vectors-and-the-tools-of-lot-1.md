@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets".
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -893,6 +893,12 @@ an executable vector, 1 is host data and 6 carry a waiver naming the lot
 that witnesses them, plus four entries that wait for a name (B1). #48 enters
 it as coverage data, and lint rule 10 holds both to each other.
 
+*Amended on 2026-12-24 by the owner's answer B1, recorded under
+"What stays open":* the annex gives 335 lines (130, 88 and 117); its 88 code
+entries hold 63 named strings, of which 54 get an executable vector, 1 is
+host data and 8 carry a waiver naming the lot that witnesses them, and no
+entry waits for a name.
+
 ## Consequences
 
 **What it costs.**
@@ -993,13 +999,37 @@ answers amend section 4 rule 5, section 6 rule 9 and one Verification row
 of this record, and 0002 rules 9.1 and 9.4 and its row "Independent
 vectors", as each status line says.
 
+**B1 and B2 are answered.** The owner answered them on 2026-12-24, on #78,
+each on its recommended option. B1 names the code of each refusal the
+records left unnamed: the usage refusal is `usage_invalid`, emitted by the
+binary (0001 section 3 rule 4, 0004 rule 8, 0005 rule 5); the key-binding
+mismatch is `key_binding_mismatch`, of the class `host` (0004 rule 6); an
+invalid organisation identifier at the state layer is `state_org_invalid`
+(0006 section 13, for section 2 point 4); a missing or non-string header
+member is `header_member_invalid`, with the member's name as its detail
+(0002 section 11, for rule 1.6); a signature of another length is
+`signature_invalid` (0002 rule 1.10); a malformed bundle `root` is
+`bundle_invalid` (0002 rule 3.7); an unknown major of the view is
+`view_unsupported`, of the class `host` (0003 rule 38); a generation file
+over its bound is `document_too_large` (0006 section 13, for section 3),
+which the core and the state layer both emit. A directory or the lock file a
+publication cannot create at its step 2 or 3 is `state_io` (0006 section 7,
+by decision 8 of #42). The registry holds 63 strings, and no refusal waits
+for a name. B2 confirms the detail vocabularies as the registry of #47
+proposed them: one rule name per guard under `profile_invalid` (0003 rule
+40), the rule names of `envelope_invalid` and the bounds of
+`signer_table_invalid` (0002 section 11), the document kinds (0002 rule
+7.5), the kinds of `reports` (0003 rule 34), the detail of `state_io`, the
+object `{ step, uncertain }` of decision 8 of #42 (0006 section 7), and the
+header member names as 0002 rule 1.6 spells them. The three code counts are
+recomputed in the section "Annex" of this record and in
+[the annex](0007-annex-traceability.md).
+
 *These block a freeze or the close of the lot.*
 
 | Point | Question | Who answers | Until then |
 | --- | --- | --- | --- |
 | A5 | In which crate the runtime `Endpoint` and its constructor live: `equipage-core` beside `Destination` and `admit()` (one sentence in 0003 rule 19 on what "type of the contract" covers, and 0001 rule 1.2 read as covering wire forms), or `equipage-contract` (the core row of 0001 section 6 changes, and the source guard of #43 is amended in lot 2) | The owner | Lot 1 writes wire types either way; #50 and #51 cannot freeze; the first ticket of lot 2 does not start |
-| B1 | Which code answers each refusal the records leave unnamed: the usage refusal; the key-binding mismatch of 0004 rule 6; an invalid organisation identifier at the state layer; a missing or non-string header member; a signature of another length; a malformed bundle `root`; an unknown major of the view; a generation file over its bound. Each answer adds a row to the code table of the record that owns the guard | The owner | The four code entries without a name wait; the vectors of these refusals are `blocked`; #47, #52, #56 and #60 cannot freeze; the three code counts are recomputed after the answer |
-| B2 | The names of the detail vocabularies: rule names under `profile_invalid` and `envelope_invalid`, bounds under `signer_table_invalid`, document kinds, `reports[].kind` | The owner, name by name | Every unconfirmed name is `provisional`; #47 and every `detail` expectation cannot freeze |
 | E3 | When the `url` crate and Node's `URL` are checked against the endpoint positives: in lots 4 and 5 with the parser each client ships, or in lot 1 | The owner | Lot 1 fixes the expected strings; the row "One constructor" of record 0003 cannot close at #62 |
 | W1 | Whether vectors entered and not seen red are debt of lot 1, or an obligation of lot 2's definition of done ("every lot 1 vector seen red on its entry", with the count pinned by layer) | The owner | The [debt balance](../agents/workflow/debt-balance.md) of #62 is not written |
 
@@ -1060,7 +1090,7 @@ Commands are run unpiped and their exit code read at once
 | The generator signs what record 0002 says | The golden envelope rebuilt from its recipe equals its committed bytes (#53, #54) | The generator mutated, under the sandbox, toward each forbidden alternative: a non-empty context, the decoded payload signed, the byte `0x2E` dropped, a DER signature left; each turns the gate red |
 | Nothing internal is public | `task check` and `publish:check` on the exact commits; every payload segment has its clear twin (#54) | A payload segment with no clear twin; a root of a kind other than `test` |
 | The two endpoint hosts, and no other, pass the guard (section 5) | The shipped list allows the two names, and still refuses `test`, `invalid`, `localhost` and their neighbours (#63) | Each entry removed in turn; `test` added as an exact entry; the digits entry widened to a wildcard over its suffix, seen on a sibling name |
-| Every line of records 0001 to 0006 is traced once | 331 lines, each with one disposition; the counts pinned (#48, strict in #62) | An edited record byte; a row without disposition; a row in two shards; a (code, detail) pair without disposition; a provisional vector counted as coverage |
+| Every line of records 0001 to 0006 is traced once | 335 lines, each with one disposition; the counts pinned (#48, strict in #62) | An edited record byte; a row without disposition; a row in two shards; a (code, detail) pair without disposition; a provisional vector counted as coverage |
 | A contract is `frozen` only when nothing of it is open (section 6) | The state each row of `registry/contracts.json` computes (#48) | Computed `frozen` with, in turn and alone: an `x-provisional` property, a blocked vector, an unconfirmed code, an `open` cell, a schema it names that does not exist; a reduction that names nothing open |
 | Green means every assigned vector ran (section 3, rule 8) | The seven clauses in `conformance/README.md`; `bindings.json` in its format (#45) | Not witnessed in lot 1: no runner drives a core. Lot 2 owes a runner that skips an assigned vector, or counts a double, seen red |
 | No mutation writes outside its scratch (section 6) | `sandbox:run` checks its mounts, descriptors and filter at each start (#41) | On decoys alone, each in turn: the self-check removed; the decoy left writable; a writable mount added beside the scratch; a caller's descriptor on a decoy file handed to the command as its standard output; no test and no mutation attempts a write to the real home |
@@ -1068,6 +1098,9 @@ Commands are run unpiped and their exit code read at once
 
 *Amended on 2026-12-23 by the owner's answer E1: the row "The gate stays
 within its budgets".*
+
+*Amended on 2026-12-24 by the owner's answer B1, recorded under "What stays
+open": the row "Every line of records 0001 to 0006 is traced once".*
 
 Nothing of this record runs against a real host or a real profile: the live
 layer is not concerned ([two layers](../agents/testing/testing.md#two-layers)).
