@@ -28,6 +28,7 @@ pub mod crypto;
 pub mod index;
 pub mod lint;
 pub mod reader;
+pub mod recipes;
 pub mod registries;
 pub mod relational;
 pub mod report;

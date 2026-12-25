@@ -10,10 +10,10 @@ traps. The runner contract and how to add a vector are in
 
 | Piece | Where | Why there |
 |---|---|---|
-| Restricted schema validator, lint rules 1, 2, 3, 6, 9, 10, 11 and 12, the share of #46 of rules 4, 5, 7 and 8, the index, the record lock | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, the share of #46 in `relational.rs`, rules 10 and 11 (b) in `coverage.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
+| Restricted schema validator, lint rules 1 to 12, the index, the record lock | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, rules 4, 5, 7 and the derivations of 8 in `relational.rs`, the rest of 8 and the recipe shares of 4 and 7 in `recipes.rs` ([recipes.md](recipes.md)), rules 10 and 11 (b) in `coverage.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
 | Source rule of `conformance:check` (S1 to S3) | `xtask conformance-sources` | A text guard over the tree git lists, as `contract-sources` is |
 | Dependency set of the crate (D1 to D6, D9, D10) | `xtask deps` | One guard for both crates of lot 1; D7 and D8 stay the contract crate's |
-| The oracle of the `crypto` layer: test keys, controls, triples, golden envelope | `crypto.rs`, `task conformance:crypto` ([test-keys.md](test-keys.md)) | Only the `openssl` command line says whether a signature verifies (record 0007, section 2) |
+| The oracle of the `crypto` layer: test keys, controls, triples, the entries of the recipes | `crypto.rs`, `task conformance:crypto` ([test-keys.md](test-keys.md)) | Only the `openssl` command line says whether a signature verifies (record 0007, section 2) |
 
 `task conformance:check` runs the lint, then the source rule; it is a
 member of `task check`. `task conformance:index` rewrites
@@ -137,9 +137,9 @@ owner per contract").
   `lint.rs`), whatever the vectors: an amendment of that rule changes
   both in one change; lint rule 1 refuses a vector
   whose operation has no input or expect schema yet.
-- **A container fixture's class is not checked** before the recipe
-  schema of #54: the lint checks that the fixture exists, and its last
-  line counts those fixtures apart.
+- **A container fixture is of its class**: the reject fixture of the
+  free-shape recipe the vector assembles, or the accept fixture of its
+  standard recipe's template.
 - **`index.json` is regenerated, never merged**: after a rebase, run
   `task conformance:index` again rather than resolving a conflict by hand;
   so is `records/lock.json`, by `task conformance:lock`.
@@ -162,10 +162,11 @@ owner per contract").
   and 7 one that fails the vector format: fix the first finding, then
   read the run again. A vector file that cannot be read silences "no
   vector" findings until it can.
-- **The recipe share is not here.** A `segment-replaced` or
-  `signer-removed` change, a change in `recipes/`, a differing `sha384`
-  or `len` of an `assemble` input, and a part of `kid` or
-  `bundle-sha384` are red until #53 and #54 bring what judges them.
+- **The recipe share is in `recipes.rs`.** A `segment-replaced` or
+  `signer-removed` change, a change in `recipes/` or in the clear twin of
+  a recipe's payload, and `payload-reencoded` or `signatures-remade`, are
+  judged there ([recipes.md](recipes.md)); a differing `sha384` or `len`
+  of an `assemble` input under any other change is a second difference.
 
 ## Mutating the crate
 

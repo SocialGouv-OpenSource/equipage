@@ -1,0 +1,1958 @@
+//! Templates and recipes (decision record 0007, section 2, rules 1 to 5):
+//! lint rule 8 but its derivations, which [`crate::relational`] judges, the
+//! recipe share of rule 7, and the recipe share of rule 4 that
+//! [`crate::relational`] calls.
+//!
+//! - **Templates** (`format/templates/<name>/<version>.json`, against
+//!   `format/template.schema.json`): each, applied to the segments its
+//!   accept fixture holds, reproduces the fixture byte for byte. The
+//!   fixture is the one assembled container the lint opens as JSON
+//!   (section 2, rule 3).
+//! - **Recipes** (`recipes/<id>.json`, against
+//!   `format/recipe.schema.json`): a template and the fill of each of its
+//!   slots, or that and one structural operation with the reject fixture
+//!   of its class. Every slot holds a committed segment of its form, but
+//!   the one a `slot-form` operation names; a payload segment is the
+//!   base64url of its clear twin under `payloads/`, a protected segment
+//!   that of its header literal; each signature declares the signing input
+//!   of its slot in the template; a key of the manifest signs only for its
+//!   signer, under its own `kid` and algorithm, in a document kind of its
+//!   role, unless the manifest holds it for one negative alone, which it
+//!   then serves alone; the root slot is the fingerprint of a root of kind
+//!   `test`; a pinned recipe gives its pinned bytes; every file under
+//!   `segments/` is a segment some recipe names.
+//! - **Order, recipe share**: a recipe with two signature entries or more
+//!   names its sibling in `permutation_of`, which names it back and holds
+//!   the same slots, each envelope's entries in the reverse order.
+//! - **Assembly by a vector**: each byte input `assemble` names a recipe
+//!   whose assembled bytes have the declared digest and length.
+//!
+//! The assembled container is built by [`assembled::fill`] and only
+//! measured, hashed and compared: no reader function receives it.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use base64::Engine as _;
+
+use crate::assembled::{self, AssembledBytes, Operation, Out, Text};
+use crate::crypto::from_b64u;
+use crate::index::Digester;
+use crate::lint::{Outcome, shown, validate_into};
+use crate::reader::{self, Role};
+use crate::report::Violation;
+use crate::schema::{Context, Registry};
+use crate::value::{Json, child, index};
+
+pub const RULE_ASSEMBLY: &str = "lint-8";
+pub const RULE_ORDER: &str = "lint-7";
+
+pub const TEMPLATES: &str = "format/templates/";
+pub const RECIPES: &str = "recipes/";
+pub const SEGMENTS: &str = "segments/";
+pub const TEMPLATE_SCHEMA: &str = "urn:equipage:conformance:template:1";
+pub const RECIPE_SCHEMA: &str = "urn:equipage:conformance:recipe:1";
+
+/// The role of a slot of a template.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SlotRole {
+    Payload,
+    Protected,
+    Signature,
+    Root,
+}
+
+impl SlotRole {
+    fn from_word(word: &str) -> Option<SlotRole> {
+        Some(match word {
+            "payload" => SlotRole::Payload,
+            "protected" => SlotRole::Protected,
+            "signature" => SlotRole::Signature,
+            "root" => SlotRole::Root,
+            _ => return None,
+        })
+    }
+
+    fn word(self) -> &'static str {
+        match self {
+            SlotRole::Payload => "payload",
+            SlotRole::Protected => "protected",
+            SlotRole::Signature => "signature",
+            SlotRole::Root => "root",
+        }
+    }
+}
+
+/// One part of a signing input: a slot by its role, or the byte `0x2E`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SignPart {
+    Protected,
+    Dot,
+    Payload,
+}
+
+fn sign_parts(value: Option<&Json>) -> Option<Vec<SignPart>> {
+    value?
+        .as_array()?
+        .iter()
+        .map(|part| match part.as_str()? {
+            "protected" => Some(SignPart::Protected),
+            "2E" => Some(SignPart::Dot),
+            "payload" => Some(SignPart::Payload),
+            _ => None,
+        })
+        .collect()
+}
+
+/// One node of a skeleton.
+#[derive(Debug, Clone)]
+pub enum Node {
+    Slot {
+        role: SlotRole,
+        signs: Option<Vec<SignPart>>,
+    },
+    Entries {
+        min: usize,
+        members: Vec<Member>,
+    },
+    Template(String),
+    Literal(String),
+}
+
+#[derive(Debug, Clone)]
+pub struct Member {
+    pub name: String,
+    pub node: Node,
+}
+
+/// A template as loaded.
+#[derive(Debug, Clone)]
+pub struct Template {
+    pub id: String,
+    pub path: String,
+    pub fixture: String,
+    pub text: Text,
+    pub members: Vec<Member>,
+}
+
+/// A recipe as read.
+#[derive(Debug, Clone)]
+pub struct Recipe {
+    pub id: String,
+    pub path: String,
+    pub document: Json,
+}
+
+impl Recipe {
+    fn text(&self, name: &str) -> Option<&str> {
+        self.document.get(name).and_then(Json::as_str)
+    }
+
+    pub fn template(&self) -> &str {
+        self.text("template").unwrap_or("")
+    }
+
+    pub fn permutation_of(&self) -> Option<&str> {
+        self.text("permutation_of")
+    }
+
+    pub fn pinned(&self) -> Option<&str> {
+        self.text("pinned")
+    }
+
+    pub fn fixture(&self) -> Option<&str> {
+        self.text("fixture")
+    }
+
+    pub fn is_free_shape(&self) -> bool {
+        self.document.get("operation").is_some()
+    }
+}
+
+/// Every template and recipe that loaded.
+#[derive(Debug, Clone, Default)]
+pub struct Library {
+    pub templates: BTreeMap<String, Template>,
+    pub recipes: BTreeMap<String, Recipe>,
+    /// The identifiers of recipes and templates whose file is red by
+    /// format: a reference to one is not reported again.
+    pub broken: BTreeSet<String>,
+    pub found: BTreeSet<String>,
+}
+
+/// The path of a recipe.
+pub fn recipe_path(id: &str) -> String {
+    format!("{RECIPES}{id}.json")
+}
+
+fn validate(
+    registry: &Registry,
+    schema: &str,
+    document: &Json,
+    path: &str,
+    violations: &mut Vec<Violation>,
+) -> bool {
+    let mut out = Outcome::default();
+    let clean = validate_into(
+        registry,
+        schema,
+        document,
+        Context::default(),
+        path,
+        RULE_ASSEMBLY,
+        "",
+        &mut out,
+    );
+    violations.extend(out.violations);
+    clean
+}
+
+/// Loads every template under `format/templates/` and every recipe under
+/// `recipes/`, each against its schema.
+pub fn load(
+    dir: &Path,
+    found: &BTreeSet<String>,
+    registry: &Registry,
+    violations: &mut Vec<Violation>,
+) -> Library {
+    let mut library = Library {
+        found: found.clone(),
+        ..Library::default()
+    };
+    for file in found {
+        let (id, is_template) = if let Some(rest) = file.strip_prefix(TEMPLATES) {
+            (rest, true)
+        } else if let Some(rest) = file.strip_prefix(RECIPES) {
+            (rest, false)
+        } else {
+            continue;
+        };
+        let path = shown(file);
+        let Some(id) = id.strip_suffix(".json") else {
+            violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                if is_template {
+                    "a file under format/templates/ that is not <name>/<version>.json"
+                } else {
+                    "a file under recipes/ that is not a recipe: a recipe is a .json file"
+                },
+            ));
+            continue;
+        };
+        let role = if is_template {
+            Role::Registry
+        } else {
+            Role::Recipe
+        };
+        let document = match reader::read_file(&dir.join(file), role) {
+            Ok(document) => document,
+            Err(error) => {
+                violations.push(Violation::new(&path, RULE_ASSEMBLY, error));
+                library.broken.insert(id.to_string());
+                continue;
+            }
+        };
+        let schema = if is_template {
+            TEMPLATE_SCHEMA
+        } else {
+            RECIPE_SCHEMA
+        };
+        if !validate(registry, schema, &document, &path, violations) {
+            library.broken.insert(id.to_string());
+            continue;
+        }
+        if is_template {
+            if document.get("template").and_then(Json::as_str) != Some(id) {
+                violations.push(Violation::new(
+                    &path,
+                    RULE_ASSEMBLY,
+                    format!("`template` is not `{id}`, the name its path gives"),
+                ));
+                library.broken.insert(id.to_string());
+                continue;
+            }
+            library
+                .templates
+                .insert(id.to_string(), template_of(id, file, &document));
+        } else {
+            library.recipes.insert(
+                id.to_string(),
+                Recipe {
+                    id: id.to_string(),
+                    path: file.clone(),
+                    document,
+                },
+            );
+        }
+    }
+    library
+}
+
+fn template_of(id: &str, path: &str, document: &Json) -> Template {
+    let literal = |name: &str| {
+        document
+            .get("text")
+            .and_then(|text| text.get(name))
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string()
+    };
+    Template {
+        id: id.to_string(),
+        path: path.to_string(),
+        fixture: document
+            .get("fixture")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string(),
+        text: Text {
+            object_open: literal("object_open"),
+            object_close: literal("object_close"),
+            array_open: literal("array_open"),
+            array_close: literal("array_close"),
+            separator: literal("separator"),
+            name_open: literal("name_open"),
+            name_close: literal("name_close"),
+            string_open: literal("string_open"),
+            string_close: literal("string_close"),
+        },
+        members: members_of(document.get("skeleton")),
+    }
+}
+
+fn members_of(value: Option<&Json>) -> Vec<Member> {
+    let mut members = Vec::new();
+    for item in value.and_then(Json::as_array).unwrap_or_default() {
+        let name = item
+            .get("member")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string();
+        let node = if let Some(slot) = item.get("slot") {
+            Node::Slot {
+                role: slot
+                    .get("role")
+                    .and_then(Json::as_str)
+                    .and_then(SlotRole::from_word)
+                    .unwrap_or(SlotRole::Payload),
+                signs: sign_parts(slot.get("signs")),
+            }
+        } else if let Some(entries) = item.get("entries") {
+            Node::Entries {
+                min: entries
+                    .get("min")
+                    .and_then(Json::as_integer)
+                    .and_then(|min| usize::try_from(min).ok())
+                    .unwrap_or(0),
+                members: members_of(entries.get("object")),
+            }
+        } else if let Some(template) = item.get("template").and_then(Json::as_str) {
+            Node::Template(template.to_string())
+        } else {
+            Node::Literal(
+                item.get("literal")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            )
+        };
+        members.push(Member { name, node });
+    }
+    members
+}
+
+/// One filled slot.
+#[derive(Debug, Clone)]
+pub struct Slot {
+    /// Its place from the top recipe's fill.
+    pub pointer: String,
+    /// The recipe that fills it, and its place in that recipe's fill.
+    pub recipe: String,
+    pub at: String,
+    pub role: SlotRole,
+    pub bytes: Vec<u8>,
+    pub fill: Json,
+}
+
+/// One signature entry, as the oracle receives it.
+#[derive(Debug, Clone)]
+pub struct Entry {
+    /// The recipe that declares it, its place in that recipe's fill, and
+    /// its place from the top recipe.
+    pub recipe: String,
+    pub at: String,
+    pub pointer: String,
+    /// The place of its array of entries, from the top recipe.
+    pub envelope: String,
+    pub fill: Json,
+    pub signature: Vec<u8>,
+    pub protected: Option<Vec<u8>>,
+    pub payload: Option<Vec<u8>>,
+    pub header: Option<String>,
+    pub template_signs: Option<Vec<SignPart>>,
+}
+
+impl Entry {
+    pub fn alg(&self) -> &str {
+        self.fill.get("alg").and_then(Json::as_str).unwrap_or("")
+    }
+
+    pub fn signer(&self) -> Option<&str> {
+        self.fill
+            .get("key")
+            .and_then(|key| key.get("signer"))
+            .and_then(Json::as_str)
+    }
+
+    pub fn signs(&self) -> Option<Vec<SignPart>> {
+        sign_parts(self.fill.get("signs"))
+    }
+
+    /// The signing input its `signs` declares, from its own segments;
+    /// `None` when a part it names is missing.
+    pub fn signing_input(&self) -> Option<Vec<u8>> {
+        let mut input = Vec::new();
+        for part in self.signs()? {
+            match part {
+                SignPart::Protected => input.extend_from_slice(self.protected.as_ref()?),
+                SignPart::Dot => input.push(0x2E),
+                SignPart::Payload => input.extend_from_slice(self.payload.as_ref()?),
+            }
+        }
+        Some(input)
+    }
+}
+
+/// A recipe built: the tree to write, its slots and its entries, every
+/// recipe it reached, and what did not fit.
+#[derive(Debug, Clone, Default)]
+pub struct Built {
+    pub out: Option<Out>,
+    pub slots: Vec<Slot>,
+    pub entries: Vec<Entry>,
+    pub reached: BTreeSet<String>,
+    /// Places, from the top, of the slots a `slot-form` operation names.
+    pub waived: BTreeSet<String>,
+    /// Each finding with the recipe it belongs to.
+    pub findings: Vec<(String, String)>,
+}
+
+impl Built {
+    pub fn assembled(&self) -> Option<AssembledBytes> {
+        self.out.as_ref().map(assembled::fill)
+    }
+}
+
+/// What one object of a skeleton left once built.
+struct Level {
+    out: Out,
+    scope: BTreeMap<String, Vec<u8>>,
+    signatures: Vec<Entry>,
+}
+
+struct Builder<'a> {
+    library: &'a Library,
+    dir: &'a Path,
+    built: Built,
+    stack: Vec<String>,
+}
+
+impl Library {
+    /// Builds the recipe `id` and every recipe it names.
+    pub fn build(&self, dir: &Path, id: &str) -> Built {
+        let mut builder = Builder {
+            library: self,
+            dir,
+            built: Built::default(),
+            stack: Vec::new(),
+        };
+        builder.built.out = builder.recipe(id, "", id);
+        builder.built
+    }
+}
+
+impl Builder<'_> {
+    fn finding(&mut self, recipe: &str, detail: impl Into<String>) {
+        self.built
+            .findings
+            .push((recipe.to_string(), detail.into()));
+    }
+
+    fn recipe(&mut self, id: &str, pointer: &str, referrer: &str) -> Option<Out> {
+        if self.stack.iter().any(|seen| seen == id) {
+            self.finding(
+                referrer,
+                format!("`{id}` names itself through its nested recipes"),
+            );
+            return None;
+        }
+        let Some(recipe) = self.library.recipes.get(id) else {
+            if !self.library.broken.contains(id) {
+                self.finding(referrer, format!("`{id}` is no recipe"));
+            }
+            return None;
+        };
+        let Some(template) = self.library.templates.get(recipe.template()) else {
+            if !self.library.broken.contains(recipe.template()) {
+                let detail = format!("`{}` is no template", recipe.template());
+                self.finding(id, detail);
+            }
+            return None;
+        };
+        self.stack.push(id.to_string());
+        self.built.reached.insert(id.to_string());
+        let fill = recipe.document.get("fill").cloned().unwrap_or(Json::Null);
+        let free = recipe.is_free_shape();
+        let level = self.object(template, &template.members, &fill, pointer, "", id, free);
+        let mut level = level?;
+        let signatures = std::mem::take(&mut level.signatures);
+        self.resolve(signatures, &level.scope);
+        let mut out = level.out;
+        if let Some(operation) = recipe.document.get("operation") {
+            self.operate(id, operation, pointer, &mut out);
+        }
+        self.stack.pop();
+        Some(out)
+    }
+
+    /// Completes each entry's signing input from the scope of the object
+    /// that holds its array, and keeps it.
+    fn resolve(&mut self, signatures: Vec<Entry>, scope: &BTreeMap<String, Vec<u8>>) {
+        for mut entry in signatures {
+            if entry.protected.is_none() {
+                entry.protected = scope.get("protected").cloned();
+            }
+            if entry.payload.is_none() {
+                entry.payload = scope.get("payload").cloned();
+            }
+            self.built.entries.push(entry);
+        }
+    }
+
+    fn operate(&mut self, id: &str, operation: &Json, pointer: &str, out: &mut Out) {
+        let op = operation.get("op").and_then(Json::as_str).unwrap_or("");
+        let at = operation.get("at").and_then(Json::as_str).unwrap_or("");
+        let tokens: Vec<String> = at.split('/').skip(1).map(str::to_string).collect();
+        let edit = match op {
+            "slot-form" => {
+                let place = format!("{pointer}{at}");
+                if self.built.slots.iter().any(|slot| slot.pointer == place) {
+                    self.built.waived.insert(place);
+                } else {
+                    self.finding(
+                        id,
+                        format!("/operation/at: `{at}` names no slot of the recipe"),
+                    );
+                }
+                return;
+            }
+            "member-added" => Operation::Added {
+                name: operation
+                    .get("name")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+                value: operation
+                    .get("value")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .as_bytes()
+                    .to_vec(),
+            },
+            "member-removed" => Operation::Removed,
+            "member-repeated" => Operation::Repeated,
+            _ => Operation::Appended(
+                operation
+                    .get("text")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .as_bytes()
+                    .to_vec(),
+            ),
+        };
+        if let Err(why) = out.apply(&edit, &tokens) {
+            self.finding(id, format!("/operation: `{op}` at `{at}` {why}"));
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn object(
+        &mut self,
+        template: &Template,
+        members: &[Member],
+        fill: &Json,
+        pointer: &str,
+        at: &str,
+        id: &str,
+        free: bool,
+    ) -> Option<Level> {
+        let place = |at: &str| format!("/fill{at}");
+        let Some(given) = fill.as_object() else {
+            self.finding(
+                id,
+                format!("{}: the fill of an object is no object", place(at)),
+            );
+            return None;
+        };
+        for (name, _) in given {
+            if !members.iter().any(|member| &member.name == name) {
+                self.finding(
+                    id,
+                    format!(
+                        "{}: `{name}` is no member of the skeleton of `{}`",
+                        place(at),
+                        template.id
+                    ),
+                );
+            }
+        }
+        let text = template.text.clone();
+        let mut level = Level {
+            out: Out::Object(text.clone(), Vec::new()),
+            scope: BTreeMap::new(),
+            signatures: Vec::new(),
+        };
+        let mut nested_signatures = Vec::new();
+        let mut written = Vec::new();
+        for member in members {
+            let here = child(pointer, &member.name);
+            let here_at = child(at, &member.name);
+            let value = fill.get(&member.name);
+            let node = match &member.node {
+                Node::Literal(literal) => {
+                    if value.is_some() {
+                        self.finding(
+                            id,
+                            format!(
+                                "{}: a member whose value is a literal of the template, which no recipe fills",
+                                place(&here_at)
+                            ),
+                        );
+                    }
+                    Out::Str(text.clone(), literal.as_bytes().to_vec())
+                }
+                Node::Slot { role, signs } => {
+                    let Some(value) = value else {
+                        self.finding(id, format!("{}: the slot is not filled", place(&here_at)));
+                        continue;
+                    };
+                    let bytes = self.slot(*role, value, &here, &here_at, id)?;
+                    level.scope.insert(member.name.clone(), bytes.clone());
+                    if *role == SlotRole::Signature {
+                        level.signatures.push(Entry {
+                            recipe: id.to_string(),
+                            at: here_at.clone(),
+                            pointer: here.clone(),
+                            envelope: pointer.to_string(),
+                            fill: value.clone(),
+                            signature: bytes.clone(),
+                            protected: None,
+                            payload: None,
+                            header: None,
+                            template_signs: signs.clone(),
+                        });
+                    }
+                    Out::Str(text.clone(), bytes)
+                }
+                Node::Entries { min, members } => {
+                    let Some(items) = value.and_then(Json::as_array) else {
+                        self.finding(
+                            id,
+                            format!("{}: the entries are not an array", place(&here_at)),
+                        );
+                        continue;
+                    };
+                    if !free && items.len() < *min {
+                        self.finding(
+                            id,
+                            format!(
+                                "{}: {} entries, and the template asks {} at least",
+                                place(&here_at),
+                                items.len(),
+                                min
+                            ),
+                        );
+                    }
+                    let mut outs = Vec::new();
+                    for (position, item) in items.iter().enumerate() {
+                        let entry = self.object(
+                            template,
+                            members,
+                            item,
+                            &index(&here, position),
+                            &index(&here_at, position),
+                            id,
+                            free,
+                        )?;
+                        for mut signature in entry.signatures {
+                            signature.envelope = here.clone();
+                            signature.protected = entry.scope.get("protected").cloned();
+                            signature.payload = entry.scope.get("payload").cloned();
+                            if let Some(header) = item
+                                .get("protected")
+                                .and_then(|protected| protected.get("header"))
+                                .and_then(Json::as_str)
+                            {
+                                signature.header = Some(header.to_string());
+                            }
+                            nested_signatures.push(signature);
+                        }
+                        outs.push(entry.out);
+                    }
+                    Out::Array(text.clone(), outs)
+                }
+                Node::Template(nested) => {
+                    let Some(name) = value
+                        .and_then(|value| value.get("recipe"))
+                        .and_then(Json::as_str)
+                    else {
+                        self.finding(
+                            id,
+                            format!(
+                                "{}: a nested container is filled by a recipe (`recipe`)",
+                                place(&here_at)
+                            ),
+                        );
+                        continue;
+                    };
+                    let name = name.to_string();
+                    if let Some(recipe) = self.library.recipes.get(&name)
+                        && recipe.template() != nested
+                    {
+                        let detail = format!(
+                            "{}: `{name}` fills `{}`, and the member is a `{nested}`",
+                            place(&here_at),
+                            recipe.template()
+                        );
+                        self.finding(id, detail);
+                        continue;
+                    }
+                    self.recipe(&name, &here, id)?
+                }
+            };
+            written.push((member.name.clone(), node));
+        }
+        // The entries of this object take their payload from it.
+        self.resolve(nested_signatures, &level.scope);
+        level.out = Out::Object(text, written);
+        Some(level)
+    }
+
+    /// The bytes of one slot, its fill read; `None` when they cannot be
+    /// read, which leaves the recipe unbuilt.
+    fn slot(
+        &mut self,
+        role: SlotRole,
+        value: &Json,
+        pointer: &str,
+        at: &str,
+        id: &str,
+    ) -> Option<Vec<u8>> {
+        let shape = match role {
+            SlotRole::Payload => "clear",
+            SlotRole::Protected => "header",
+            SlotRole::Signature => "alg",
+            SlotRole::Root => "literal",
+        };
+        if value.get(shape).is_none() {
+            self.finding(
+                id,
+                format!(
+                    "/fill{at}: the fill of a {} slot holds `{shape}`",
+                    role.word()
+                ),
+            );
+            return None;
+        }
+        let bytes = if role == SlotRole::Root {
+            value.get("literal")?.as_str()?.as_bytes().to_vec()
+        } else {
+            let segment = value.get("segment")?.as_str()?;
+            if !segment.starts_with(SEGMENTS) || !self.library.found.contains(segment) {
+                self.finding(
+                    id,
+                    format!("/fill{at}/segment: `{segment}` is no file under {SEGMENTS}"),
+                );
+                return None;
+            }
+            match std::fs::read(self.dir.join(segment)) {
+                Ok(bytes) => bytes,
+                Err(error) => {
+                    self.finding(
+                        id,
+                        format!("/fill{at}/segment: cannot read `{segment}`: {error}"),
+                    );
+                    return None;
+                }
+            }
+        };
+        self.built.slots.push(Slot {
+            pointer: pointer.to_string(),
+            recipe: id.to_string(),
+            at: at.to_string(),
+            role,
+            bytes: bytes.clone(),
+            fill: value.clone(),
+        });
+        Some(bytes)
+    }
+}
+
+/// The skeleton of `template` filled with the string values of `fixture`,
+/// a clear JSON file of `format/fixtures/` (section 2, rule 3).
+pub fn from_fixture(library: &Library, template: &Template, fixture: &Json) -> Result<Out, String> {
+    fixture_object(library, template, &template.members, fixture, "", 0)
+}
+
+fn fixture_object(
+    library: &Library,
+    template: &Template,
+    members: &[Member],
+    value: &Json,
+    at: &str,
+    depth: usize,
+) -> Result<Out, String> {
+    if depth > 8 {
+        return Err(format!("{at}: templates nested deeper than 8"));
+    }
+    if value.as_object().is_none() {
+        return Err(format!("{at}: no object"));
+    }
+    let text = template.text.clone();
+    let mut written = Vec::new();
+    for member in members {
+        let here = child(at, &member.name);
+        let node = match &member.node {
+            Node::Literal(literal) => Out::Str(text.clone(), literal.as_bytes().to_vec()),
+            Node::Slot { .. } => {
+                let Some(string) = value.get(&member.name).and_then(Json::as_str) else {
+                    return Err(format!("{here}: no string for the slot"));
+                };
+                Out::Str(text.clone(), string.as_bytes().to_vec())
+            }
+            Node::Entries { members, .. } => {
+                let Some(items) = value.get(&member.name).and_then(Json::as_array) else {
+                    return Err(format!("{here}: no array for the entries"));
+                };
+                let mut outs = Vec::new();
+                for (position, item) in items.iter().enumerate() {
+                    outs.push(fixture_object(
+                        library,
+                        template,
+                        members,
+                        item,
+                        &index(&here, position),
+                        depth,
+                    )?);
+                }
+                Out::Array(text.clone(), outs)
+            }
+            Node::Template(nested) => {
+                let Some(inner) = library.templates.get(nested) else {
+                    return Err(format!("{here}: `{nested}` is no template"));
+                };
+                let Some(object) = value.get(&member.name) else {
+                    return Err(format!("{here}: no member for the nested container"));
+                };
+                fixture_object(library, inner, &inner.members, object, &here, depth + 1)?
+            }
+        };
+        written.push((member.name.clone(), node));
+    }
+    Ok(Out::Object(text, written))
+}
+
+/// One signer of the manifest, as lint rule 8 reads it.
+#[derive(Debug, Clone)]
+pub struct Signer {
+    pub kinds: Vec<&'static str>,
+    pub held_for: Option<String>,
+    /// `kid` by algorithm.
+    pub kids: BTreeMap<String, String>,
+}
+
+/// The document kinds a signer's role signs (record 0002, rule 1.1): role
+/// `root` signs the root and the delegations, `snapshot` the snapshots,
+/// `release` the release manifests, an organisation its profiles.
+pub fn kinds_of(issuer: &Json) -> Vec<&'static str> {
+    match issuer.get("role").and_then(Json::as_str) {
+        Some("root") => vec!["equipage-root-v1+json", "equipage-delegation-v1+json"],
+        Some("snapshot") => vec!["equipage-snapshot-v1+json"],
+        Some("release") => vec!["equipage-release-v1+json"],
+        Some(_) => Vec::new(),
+        None if issuer.get("org").is_some() => vec!["equipage-profile-v1+json"],
+        None => Vec::new(),
+    }
+}
+
+/// The signers of `keys/test/manifest.json`, by identifier; `None` when it
+/// cannot be read, which `conformance:crypto` reports.
+pub fn signers(dir: &Path) -> Option<BTreeMap<String, Signer>> {
+    let manifest = reader::read_file(&dir.join(crate::crypto::MANIFEST), Role::Registry).ok()?;
+    let mut signers = BTreeMap::new();
+    for signer in manifest.get("signers")?.as_array()? {
+        let id = signer.get("id")?.as_str()?.to_string();
+        let mut kids = BTreeMap::new();
+        for (alg, key) in signer.get("keys")?.as_object()? {
+            kids.insert(alg.clone(), key.get("kid")?.as_str()?.to_string());
+        }
+        signers.insert(
+            id,
+            Signer {
+                kinds: kinds_of(signer.get("issuer")?),
+                held_for: signer
+                    .get("held_for")
+                    .and_then(Json::as_str)
+                    .map(str::to_string),
+                kids,
+            },
+        );
+    }
+    Some(signers)
+}
+
+/// Whether `bytes` are base64url of the strict form of record 0002, rule
+/// 1.3: the alphabet, no padding, zero unused bits.
+pub fn is_strict_b64u(bytes: &[u8]) -> bool {
+    std::str::from_utf8(bytes)
+        .ok()
+        .and_then(from_b64u)
+        .is_some()
+}
+
+/// The bytes a segment of another form still encodes, padding and unused
+/// bits aside: what a `slot-form` slot must hold of its clear twin.
+fn lenient_b64u(bytes: &[u8]) -> Option<Vec<u8>> {
+    let text = std::str::from_utf8(bytes).ok()?.trim_end_matches('=');
+    let engine = base64::engine::GeneralPurpose::new(
+        &base64::alphabet::URL_SAFE,
+        base64::engine::GeneralPurposeConfig::new()
+            .with_decode_allow_trailing_bits(true)
+            .with_decode_padding_mode(base64::engine::DecodePaddingMode::RequireNone),
+    );
+    engine.decode(text).ok()
+}
+
+fn is_root_literal(bytes: &[u8]) -> bool {
+    bytes.len() == 96
+        && bytes
+            .iter()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// What lint rule 8 and the recipe share of rule 7 read beside the library.
+pub struct Inputs<'a> {
+    pub dir: &'a Path,
+    pub registry: &'a Registry,
+    pub signers: Option<&'a BTreeMap<String, Signer>>,
+    /// Each vector by identifier: its kind, the recipes its byte inputs
+    /// name, and its sibling in the other order.
+    pub vectors: &'a BTreeMap<String, (String, Vec<String>, Option<String>)>,
+}
+
+/// What the rules judged.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Judged {
+    pub templates: usize,
+    pub recipes: usize,
+    pub entries: usize,
+    pub siblings: usize,
+    pub assembled: usize,
+    /// The largest assembled bundle, in bytes, and its recipe.
+    pub largest_bundle: Option<(usize, String)>,
+}
+
+/// Lint rule 8 but its derivations, and the recipe share of rule 7.
+pub fn check(
+    library: &Library,
+    inputs: &Inputs<'_>,
+    digester: &mut dyn Digester,
+    out: &mut Outcome,
+) -> Result<Judged, String> {
+    let mut judged = Judged::default();
+    let finding = |out: &mut Outcome, path: &str, rule: &'static str, detail: String| {
+        out.violations
+            .push(Violation::new(shown(path), rule, detail));
+    };
+    for template in library.templates.values() {
+        judged.templates += 1;
+        let fixture = &template.fixture;
+        if !fixture.starts_with("format/fixtures/") || !library.found.contains(fixture) {
+            finding(
+                out,
+                &template.path,
+                RULE_ASSEMBLY,
+                format!("/fixture: `{fixture}` is no file under format/fixtures/"),
+            );
+            continue;
+        }
+        let bytes = std::fs::read(inputs.dir.join(fixture))
+            .map_err(|error| format!("cannot read {}: {error}", shown(fixture)))?;
+        let document = match reader::parse_bytes(&bytes, Role::FormatFixture) {
+            Ok(document) => document,
+            Err(error) => {
+                finding(
+                    out,
+                    &template.path,
+                    RULE_ASSEMBLY,
+                    format!("/fixture: `{fixture}` does not read: {error}"),
+                );
+                continue;
+            }
+        };
+        match from_fixture(library, template, &document) {
+            Ok(tree) => {
+                let assembled = assembled::fill(&tree);
+                if assembled.as_bytes() != bytes.as_slice() {
+                    finding(
+                        out,
+                        &template.path,
+                        RULE_ASSEMBLY,
+                        format!(
+                            "applied to the segments of `{fixture}`, the template gives {} bytes that differ from the fixture's {} at byte {}",
+                            assembled.as_bytes().len(),
+                            bytes.len(),
+                            first_difference(assembled.as_bytes(), &bytes)
+                        ),
+                    );
+                }
+            }
+            Err(error) => finding(
+                out,
+                &template.path,
+                RULE_ASSEMBLY,
+                format!("`{fixture}` does not fill the skeleton: {error}"),
+            ),
+        }
+    }
+
+    let mut named_segments = BTreeSet::new();
+    let mut builds = BTreeMap::new();
+    for recipe in library.recipes.values() {
+        let built = library.build(inputs.dir, &recipe.id);
+        for slot in &built.slots {
+            if slot.role != SlotRole::Root
+                && let Some(segment) = slot.fill.get("segment").and_then(Json::as_str)
+            {
+                named_segments.insert(segment.to_string());
+            }
+        }
+        builds.insert(recipe.id.clone(), built);
+    }
+    let mut root_preimages = Vec::new();
+    for recipe in library.recipes.values() {
+        judged.recipes += 1;
+        let built = &builds[&recipe.id];
+        let path = recipe.path.as_str();
+        for (owner, detail) in &built.findings {
+            if owner == &recipe.id {
+                finding(out, path, RULE_ASSEMBLY, detail.clone());
+            }
+        }
+        free_shape_rules(library, recipe, out);
+        for slot in built.slots.iter().filter(|slot| slot.recipe == recipe.id) {
+            slot_rules(
+                inputs,
+                slot,
+                built.waived.contains(&slot.pointer),
+                path,
+                out,
+                &mut root_preimages,
+            )?;
+        }
+        for entry in built
+            .entries
+            .iter()
+            .filter(|entry| entry.recipe == recipe.id)
+        {
+            judged.entries += 1;
+            entry_rules(library, inputs, recipe, entry, out);
+        }
+        if let (Some(pinned), Some(assembled)) = (recipe.pinned(), built.assembled()) {
+            if !library.found.contains(pinned) {
+                finding(
+                    out,
+                    path,
+                    RULE_ASSEMBLY,
+                    format!("/pinned: `{pinned}` is no file of the tree"),
+                );
+            } else {
+                let bytes = std::fs::read(inputs.dir.join(pinned))
+                    .map_err(|error| format!("cannot read {}: {error}", shown(pinned)))?;
+                if bytes != assembled.as_bytes() {
+                    finding(
+                        out,
+                        path,
+                        RULE_ASSEMBLY,
+                        format!(
+                            "/pinned: the recipe assembles {} bytes that differ from the {} of `{pinned}` at byte {}",
+                            assembled.as_bytes().len(),
+                            bytes.len(),
+                            first_difference(assembled.as_bytes(), &bytes)
+                        ),
+                    );
+                }
+            }
+        }
+        if recipe.template() == "bundle/1"
+            && let Some(assembled) = built.assembled()
+        {
+            let len = assembled.as_bytes().len();
+            if judged
+                .largest_bundle
+                .as_ref()
+                .is_none_or(|(most, _)| len > *most)
+            {
+                judged.largest_bundle = Some((len, recipe.id.clone()));
+            }
+        }
+        if sibling_rules(library, recipe, built, &builds, out) {
+            judged.siblings += 1;
+        }
+    }
+    // The root slots: each literal is the fingerprint of its root payload.
+    if !root_preimages.is_empty() {
+        let preimages: Vec<Vec<u8>> = root_preimages
+            .iter()
+            .map(|(_, _, bytes)| bytes.clone())
+            .collect();
+        let digests = digester.sha384_of(&preimages)?;
+        for ((path, literal, _), digest) in root_preimages.iter().zip(digests) {
+            if &digest != literal {
+                finding(
+                    out,
+                    path,
+                    RULE_ASSEMBLY,
+                    format!(
+                        "the root literal `{literal}` is not the fingerprint `{digest}` of its root payload (record 0002, rule 3.1)"
+                    ),
+                );
+            }
+        }
+    }
+    for file in library
+        .found
+        .iter()
+        .filter(|file| file.starts_with(SEGMENTS))
+    {
+        if !named_segments.contains(file) {
+            finding(
+                out,
+                file,
+                RULE_ASSEMBLY,
+                "a file under segments/ that no recipe names".to_string(),
+            );
+        }
+    }
+    Ok(judged)
+}
+
+/// The schema of a root document.
+pub const ROOT_SCHEMA: &str = "urn:equipage:contract:root:1";
+
+/// Why `root` is no root document of its schema: each failure in words,
+/// or why the schema cannot judge it; empty when it validates.
+pub fn root_failures(registry: &Registry, root: &Json) -> Vec<String> {
+    match registry.validate(ROOT_SCHEMA, root, Context::default()) {
+        Ok(failures) => failures
+            .iter()
+            .map(|failure| {
+                format!(
+                    "{}: `{}`: {}",
+                    if failure.at.is_empty() {
+                        "(root)"
+                    } else {
+                        failure.at.as_str()
+                    },
+                    failure.keyword,
+                    failure.detail
+                )
+            })
+            .collect(),
+        Err(error) => vec![format!("`{ROOT_SCHEMA}` cannot judge it: {error}")],
+    }
+}
+
+fn first_difference(left: &[u8], right: &[u8]) -> usize {
+    left.iter()
+        .zip(right)
+        .position(|(a, b)| a != b)
+        .unwrap_or(left.len().min(right.len()))
+}
+
+fn free_shape_rules(library: &Library, recipe: &Recipe, out: &mut Outcome) {
+    let path = shown(&recipe.path);
+    match (recipe.document.get("operation").is_some(), recipe.fixture()) {
+        (false, None) => {}
+        (true, None) | (false, Some(_)) => out.violations.push(Violation::new(
+            &path,
+            RULE_ASSEMBLY,
+            "`operation` and `fixture` go together: a free-shape recipe names the reject fixture of its operation, and a standard recipe neither",
+        )),
+        (true, Some(fixture)) => {
+            let Some(template) = library.templates.get(recipe.template()) else {
+                return;
+            };
+            let folder = template
+                .fixture
+                .rsplit_once('/')
+                .map(|(folder, _)| folder)
+                .unwrap_or("");
+            let fits = fixture
+                .strip_prefix(folder)
+                .and_then(|rest| rest.strip_prefix('/'))
+                .is_some_and(|name| name.starts_with("reject-") && !name.contains('/'));
+            if !fits || !library.found.contains(fixture) {
+                out.violations.push(Violation::new(
+                    &path,
+                    RULE_ASSEMBLY,
+                    format!("/fixture: `{fixture}` is no reject fixture of `{}` under {folder}/", recipe.template()),
+                ));
+            }
+        }
+    }
+    if recipe.is_free_shape() && recipe.pinned().is_some() {
+        out.violations.push(Violation::new(
+            &path,
+            RULE_ASSEMBLY,
+            "/pinned: a free-shape recipe pins no bytes: only the golden envelope is committed whole",
+        ));
+    }
+}
+
+fn slot_rules(
+    inputs: &Inputs<'_>,
+    slot: &Slot,
+    waived: bool,
+    path: &str,
+    out: &mut Outcome,
+    root_preimages: &mut Vec<(String, String, Vec<u8>)>,
+) -> Result<(), String> {
+    let mut finding = |detail: String| {
+        out.violations.push(Violation::new(
+            shown(path),
+            RULE_ASSEMBLY,
+            format!("/fill{}: {detail}", slot.at),
+        ));
+    };
+    let form = if slot.role == SlotRole::Root {
+        is_root_literal(&slot.bytes)
+    } else {
+        is_strict_b64u(&slot.bytes)
+    };
+    if !form && !waived {
+        finding(format!(
+            "the {} segment is not of its form ({}), and no `slot-form` operation names it",
+            slot.role.word(),
+            if slot.role == SlotRole::Root {
+                "96 lowercase hexadecimal characters"
+            } else {
+                "base64url without padding, zero unused bits"
+            }
+        ));
+    }
+    if form && waived {
+        finding("a `slot-form` operation names a segment of the slot's own form".to_string());
+    }
+    let decoded = |bytes: &[u8]| {
+        if waived {
+            lenient_b64u(bytes)
+        } else {
+            std::str::from_utf8(bytes).ok().and_then(from_b64u)
+        }
+    };
+    match slot.role {
+        SlotRole::Payload => {
+            let clear = slot.fill.get("clear").and_then(Json::as_str).unwrap_or("");
+            if !clear.starts_with("payloads/") || !inputs.dir.join(clear).is_file() {
+                finding(format!("`{clear}` is no clear file under payloads/"));
+                return Ok(());
+            }
+            let twin = std::fs::read(inputs.dir.join(clear))
+                .map_err(|error| format!("cannot read {}: {error}", shown(clear)))?;
+            if decoded(&slot.bytes).as_deref() != Some(twin.as_slice()) {
+                finding(format!(
+                    "the payload segment is not the base64url of its clear twin `{clear}`: nothing readable is hidden from the public guards (record 0007, section 2, rule 4)"
+                ));
+            }
+        }
+        SlotRole::Protected => {
+            let header = slot.fill.get("header").and_then(Json::as_str).unwrap_or("");
+            if decoded(&slot.bytes).as_deref() != Some(header.as_bytes()) {
+                finding(
+                    "the protected segment is not the base64url of its header literal".to_string(),
+                );
+            }
+        }
+        SlotRole::Signature => {}
+        SlotRole::Root => {
+            let part = slot
+                .fill
+                .get("parts")
+                .and_then(Json::as_array)
+                .and_then(|parts| parts.first())
+                .and_then(|part| part.get("file"))
+                .and_then(Json::as_str)
+                .unwrap_or("");
+            if !part.starts_with("payloads/") || !inputs.dir.join(part).is_file() {
+                finding(format!(
+                    "the root fingerprint names `{part}`, no root payload under payloads/"
+                ));
+                return Ok(());
+            }
+            let bytes = std::fs::read(inputs.dir.join(part))
+                .map_err(|error| format!("cannot read {}: {error}", shown(part)))?;
+            match reader::parse_bytes(&bytes, Role::Payload) {
+                Ok(root) => {
+                    for failure in root_failures(inputs.registry, &root) {
+                        finding(format!(
+                            "`{part}` is no root document of its schema: {failure}"
+                        ));
+                    }
+                    if root.get("kind").and_then(Json::as_str) != Some("test") {
+                        finding(format!(
+                            "`{part}` is a root that does not say `kind: test`: every root of the vectors is a test root (record 0002, rule 9.3)"
+                        ));
+                    }
+                }
+                Err(error) => finding(format!("`{part}` does not read: {error}")),
+            }
+            root_preimages.push((
+                path.to_string(),
+                String::from_utf8_lossy(&slot.bytes).into_owned(),
+                bytes,
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn entry_rules(
+    library: &Library,
+    inputs: &Inputs<'_>,
+    recipe: &Recipe,
+    entry: &Entry,
+    out: &mut Outcome,
+) {
+    let path = shown(&recipe.path);
+    let mut finding = |detail: String| {
+        out.violations.push(Violation::new(
+            &path,
+            RULE_ASSEMBLY,
+            format!("/fill{}: {detail}", entry.at),
+        ));
+    };
+    if entry.signs() != entry.template_signs {
+        finding(
+            "the declared signing input is not the template's: protected, the byte 0x2E, payload, of the same entry (record 0002, rule 1.9)"
+                .to_string(),
+        );
+    }
+    if entry.signing_input().is_none() {
+        finding("a part of the declared signing input names no slot of the entry".to_string());
+    }
+    let Some(signer_id) = entry.signer() else {
+        return;
+    };
+    let Some(signers) = inputs.signers else {
+        return;
+    };
+    let Some(signer) = signers.get(signer_id) else {
+        finding(format!("`{signer_id}` is no signer of the manifest"));
+        return;
+    };
+    if let Some(vector) = &signer.held_for {
+        // A key held for one negative signs for that vector alone.
+        match inputs.vectors.get(vector) {
+            None => finding(format!(
+                "`{signer_id}` is held for `{vector}`, which is no vector"
+            )),
+            Some((kind, _, _)) if kind != "negative" => finding(format!(
+                "`{signer_id}` is held for `{vector}`, a {kind} vector: a key is held for one negative alone"
+            )),
+            Some((_, _, sibling)) => {
+                // Every vector that assembles the recipe, directly or
+                // through a recipe that names it, is the one it is held for
+                // or that vector's sibling in the other order, the same
+                // fixture, which rule 7 requires.
+                let allowed: BTreeSet<&String> =
+                    std::iter::once(vector).chain(sibling.as_ref()).collect();
+                let reaching: BTreeSet<&String> = inputs
+                    .vectors
+                    .iter()
+                    .filter(|(_, (_, names, _))| {
+                        names.iter().any(|name| {
+                            library.build(inputs.dir, name).reached.contains(&recipe.id)
+                        })
+                    })
+                    .map(|(id, _)| id)
+                    .collect();
+                if reaching.is_disjoint(&allowed) {
+                    finding(format!(
+                        "`{signer_id}` is held for `{vector}` alone, and `{}` is no recipe that vector or its sibling in the other order assembles",
+                        recipe.id
+                    ));
+                }
+                for other in reaching.iter().filter(|other| !allowed.contains(*other)) {
+                    finding(format!(
+                        "`{signer_id}` is held for `{vector}` alone, and `{other}` assembles `{}` too",
+                        recipe.id
+                    ));
+                }
+            }
+        }
+        return;
+    }
+    let header = entry
+        .header
+        .as_deref()
+        .and_then(|header| reader::parse_bytes(header.as_bytes(), Role::HeaderLiteral).ok());
+    let member = |name: &str| {
+        header
+            .as_ref()
+            .and_then(|header| header.get(name))
+            .and_then(Json::as_str)
+            .map(str::to_string)
+    };
+    let alg = entry.alg();
+    let detail = match (member("alg"), member("kid"), member("typ")) {
+        (Some(header_alg), Some(kid), Some(typ)) => {
+            let mut wrong = Vec::new();
+            if header_alg != alg {
+                wrong.push(format!("its `alg` is `{header_alg}`"));
+            }
+            if signer.kids.get(alg) != Some(&kid) {
+                wrong.push("its `kid` is not the key's".to_string());
+            }
+            if !signer.kinds.contains(&typ.as_str()) {
+                wrong.push(format!(
+                    "its `typ` `{typ}` is no document kind of the signer's role"
+                ));
+            }
+            (!wrong.is_empty()).then(|| wrong.join(", "))
+        }
+        _ => Some(
+            "its header literal is no object with the strings `alg`, `kid` and `typ`".to_string(),
+        ),
+    };
+    if let Some(detail) = detail {
+        finding(format!(
+            "the {alg} key of `{signer_id}` signs for its one signer and role (record 0007, section 4, rule 9), and {detail}: a key that breaks the rule on purpose is held for its one negative in the manifest"
+        ));
+    }
+}
+
+/// What a sibling must hold of an entry: its declarations, its signature,
+/// its protected segment and its header literal.
+type SiblingEntry = (Json, Vec<u8>, Option<Vec<u8>>, Option<String>);
+
+/// The recipe share of lint rule 7; whether a sibling was compared.
+fn sibling_rules(
+    library: &Library,
+    recipe: &Recipe,
+    built: &Built,
+    builds: &BTreeMap<String, Built>,
+    out: &mut Outcome,
+) -> bool {
+    let path = shown(&recipe.path);
+    let mut finding = |detail: String| {
+        out.violations
+            .push(Violation::new(&path, RULE_ORDER, detail));
+    };
+    // A recipe that does not assemble is red by rule 8; its entries are
+    // not known.
+    if built.out.is_none() {
+        return false;
+    }
+    // The order of the entries of a free-shape recipe is read after its
+    // operation: its sibling is defined with the first container negatives
+    // (#56), and refused until then.
+    if let Some(free) = free_shape_in(library, built) {
+        if recipe.permutation_of().is_some() || built.entries.len() >= 2 {
+            finding(format!(
+                "`{free}` is a free-shape recipe: the sibling of a recipe that holds one is judged once #56 defines it, and refused until then"
+            ));
+        }
+        return false;
+    }
+    let count = built.entries.len();
+    let Some(sibling) = recipe.permutation_of() else {
+        if count >= 2 {
+            finding(format!(
+                "{count} signature entries and no `permutation_of`: a recipe with two entries or more has its sibling in the other order"
+            ));
+        }
+        return false;
+    };
+    if count < 2 {
+        finding(format!(
+            "/permutation_of: a recipe of {count} signature entry has no other order"
+        ));
+        return false;
+    }
+    if sibling == recipe.id {
+        finding("/permutation_of: a recipe is not its own sibling".to_string());
+        return false;
+    }
+    let Some(other) = library.recipes.get(sibling) else {
+        if !library.broken.contains(sibling) {
+            finding(format!("/permutation_of: `{sibling}` is no recipe"));
+        }
+        return false;
+    };
+    if other.permutation_of() != Some(recipe.id.as_str()) {
+        finding(format!(
+            "/permutation_of: `{sibling}` does not name `{}` back",
+            recipe.id
+        ));
+    }
+    let Some(theirs) = builds.get(sibling) else {
+        return false;
+    };
+    if !built.findings.is_empty() || !theirs.findings.is_empty() {
+        return false;
+    }
+    if other.template() != recipe.template()
+        || other.document.get("operation") != recipe.document.get("operation")
+    {
+        finding(format!(
+            "/permutation_of: `{sibling}` is of another template or operation"
+        ));
+        return true;
+    }
+    let outside = |built: &Built| {
+        let envelopes: BTreeSet<&str> = built
+            .entries
+            .iter()
+            .map(|entry| entry.envelope.as_str())
+            .collect();
+        built
+            .slots
+            .iter()
+            .filter(|slot| {
+                !envelopes
+                    .iter()
+                    .any(|envelope| slot.pointer.starts_with(&format!("{envelope}/")))
+            })
+            .map(|slot| (slot.pointer.clone(), slot.bytes.clone()))
+            .collect::<Vec<_>>()
+    };
+    if outside(built) != outside(theirs) {
+        finding(format!(
+            "/permutation_of: `{sibling}` differs outside the signature entries: a sibling holds the same payloads and slots"
+        ));
+    }
+    let entries = |built: &Built| {
+        let mut by_envelope: BTreeMap<String, Vec<SiblingEntry>> = BTreeMap::new();
+        for entry in &built.entries {
+            by_envelope
+                .entry(entry.envelope.clone())
+                .or_default()
+                .push((
+                    entry.fill.clone(),
+                    entry.signature.clone(),
+                    entry.protected.clone(),
+                    entry.header.clone(),
+                ));
+        }
+        by_envelope
+    };
+    let mine = entries(built);
+    let mut reversed = entries(theirs);
+    reversed.values_mut().for_each(|list| list.reverse());
+    if mine != reversed {
+        finding(format!(
+            "/permutation_of: `{sibling}` does not hold the same entries in the reverse order, envelope by envelope"
+        ));
+    }
+    true
+}
+
+/// The recipes each byte input of `vector` names, with the place of the
+/// input: every `assemble` of its input, steps and tree.
+pub fn assembled_inputs(vector: &Json) -> Vec<(String, String)> {
+    let mut found = Vec::new();
+    fn walk(value: &Json, at: &str, found: &mut Vec<(String, String)>) {
+        match value {
+            Json::Object(members) => {
+                if let Some(name) = value.get("assemble").and_then(Json::as_str) {
+                    found.push((at.to_string(), name.to_string()));
+                }
+                for (name, member) in members {
+                    walk(member, &child(at, name), found);
+                }
+            }
+            Json::Array(items) => {
+                for (position, item) in items.iter().enumerate() {
+                    walk(item, &index(at, position), found);
+                }
+            }
+            _ => {}
+        }
+    }
+    for root in ["input", "steps", "tree"] {
+        if let Some(value) = vector.get(root) {
+            walk(value, &format!("/{root}"), &mut found);
+        }
+    }
+    found
+}
+
+/// Digest and length of each assembled byte input of the vectors: each
+/// names a recipe that builds, whose bytes have them.
+pub fn vector_assemblies(
+    library: &Library,
+    dir: &Path,
+    vectors: &[(String, Json)],
+    digester: &mut dyn Digester,
+    out: &mut Outcome,
+) -> Result<usize, String> {
+    let mut pending = Vec::new();
+    for (path, vector) in vectors {
+        for (at, name) in assembled_inputs(vector) {
+            if !library.recipes.contains_key(&name) {
+                if !library.broken.contains(&name) {
+                    out.violations.push(Violation::new(
+                        path,
+                        RULE_ASSEMBLY,
+                        format!("{at}/assemble: `{name}` is no recipe"),
+                    ));
+                }
+                continue;
+            }
+            let built = library.build(dir, &name);
+            let Some(assembled) = built.assembled().filter(|_| built.findings.is_empty()) else {
+                continue;
+            };
+            let holder = vector.pointer(&at);
+            let declared_len = holder
+                .and_then(|holder| holder.get("len"))
+                .and_then(Json::as_integer);
+            let declared_digest = holder
+                .and_then(|holder| holder.get("sha384"))
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string();
+            let len = assembled.as_bytes().len();
+            if declared_len != i64::try_from(len).ok() {
+                out.violations.push(Violation::new(
+                    path,
+                    RULE_ASSEMBLY,
+                    format!("{at}/len: `{name}` assembles {len} bytes"),
+                ));
+            }
+            pending.push((
+                path.clone(),
+                at,
+                name,
+                declared_digest,
+                assembled.as_bytes().to_vec(),
+            ));
+        }
+    }
+    let preimages: Vec<Vec<u8>> = pending.iter().map(|(.., bytes)| bytes.clone()).collect();
+    let digests = if preimages.is_empty() {
+        Vec::new()
+    } else {
+        digester.sha384_of(&preimages)?
+    };
+    for ((path, at, name, declared, _), digest) in pending.iter().zip(&digests) {
+        if declared != digest {
+            out.violations.push(Violation::new(
+                path,
+                RULE_ASSEMBLY,
+                format!("{at}/sha384: `{name}` assembles bytes of SHA-384 `{digest}`"),
+            ));
+        }
+    }
+    Ok(pending.len())
+}
+
+/// The signature entries the recipes `names` hold, those of the recipes
+/// they name included; a recipe that does not build holds none.
+pub fn entry_count(library: &Library, dir: &Path, names: &[String]) -> usize {
+    names
+        .iter()
+        .map(|name| library.build(dir, name).entries.len())
+        .sum()
+}
+
+/// The clear twins of the payload slots of the recipes `names` and of the
+/// recipes they name.
+pub fn clear_twins(library: &Library, dir: &Path, names: &[String]) -> BTreeSet<String> {
+    let mut twins = BTreeSet::new();
+    for name in names {
+        for slot in library.build(dir, name).slots {
+            if slot.role == SlotRole::Payload
+                && let Some(clear) = slot.fill.get("clear").and_then(Json::as_str)
+            {
+                twins.insert(clear.to_string());
+            }
+        }
+    }
+    twins
+}
+
+/// The first free-shape recipe among those `built` reached.
+fn free_shape_in(library: &Library, built: &Built) -> Option<String> {
+    built
+        .reached
+        .iter()
+        .find(|id| library.recipes.get(*id).is_some_and(Recipe::is_free_shape))
+        .cloned()
+}
+
+/// The place of the member `name` beside the last token of `pointer`.
+fn beside(pointer: &str, name: &str) -> String {
+    let parent = pointer
+        .rsplit_once('/')
+        .map(|(parent, _)| parent)
+        .unwrap_or("");
+    child(parent, name)
+}
+
+/// A fill without its file names: two slots of the same bytes and the
+/// same declarations are the same slot, whichever file holds them.
+fn declared(slot: &Slot) -> Json {
+    match &slot.fill {
+        Json::Object(members) => Json::Object(
+            members
+                .iter()
+                .filter(|(name, _)| !matches!(name.as_str(), "segment" | "clear"))
+                .cloned()
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+fn without(document: &Json, at: &str) -> Option<Json> {
+    let (parent, last) = at.rsplit_once('/')?;
+    let mut copy = document.clone();
+    let mut node = &mut copy;
+    for raw in parent.split('/').skip(1) {
+        node = match node {
+            Json::Object(members) => &mut members.iter_mut().find(|(name, _)| name == raw)?.1,
+            Json::Array(items) => items.get_mut(raw.parse::<usize>().ok()?)?,
+            _ => return None,
+        };
+    }
+    match node {
+        Json::Object(members) => {
+            let position = members.iter().position(|(name, _)| name == last)?;
+            members.remove(position);
+        }
+        _ => return None,
+    }
+    Some(copy)
+}
+
+/// The recipe share of lint rule 4: the recipes `mine` (the negative's)
+/// and `theirs` (its twin's) differ by the declared change alone, and by
+/// the signatures `follows` declares made again. Each finding is a
+/// sentence of the twin's comparison.
+pub fn compare_twin(
+    library: &Library,
+    dir: &Path,
+    mine: &str,
+    theirs: &str,
+    change: &Json,
+    follows: &[&str],
+) -> Vec<String> {
+    let mut findings = Vec::new();
+    let (a, b) = (library.build(dir, mine), library.build(dir, theirs));
+    if a.out.is_none() || b.out.is_none() || !a.findings.is_empty() || !b.findings.is_empty() {
+        // Red by lint rule 8 already.
+        return findings;
+    }
+    // A structural operation changes what the slots alone show: the change
+    // of a free-shape recipe's twin is defined with the first container
+    // negatives (#56), and refused until then.
+    if let Some(free) = free_shape_in(library, &a).or_else(|| free_shape_in(library, &b)) {
+        findings.push(format!(
+            "`{free}` is a free-shape recipe: a twin pair that holds one is judged once #56 defines its change, and refused until then"
+        ));
+        return findings;
+    }
+    let op = change.get("op").and_then(Json::as_str).unwrap_or("");
+    let at = change.get("at").and_then(Json::as_str).unwrap_or("");
+    let file = change.get("file").and_then(Json::as_str).unwrap_or("");
+    let remade = follows.contains(&"signatures-remade");
+    let reencoded = follows.contains(&"payload-reencoded");
+    let slots = |built: &Built| -> BTreeMap<String, Slot> {
+        built
+            .slots
+            .iter()
+            .map(|slot| (slot.pointer.clone(), slot.clone()))
+            .collect()
+    };
+    let (mine_slots, their_slots) = (slots(&a), slots(&b));
+    // The signature slots whose signing input holds the slot at `place`.
+    let dependents = |place: &str| -> BTreeSet<String> {
+        a.entries
+            .iter()
+            .filter(|entry| {
+                beside(&entry.pointer, "protected") == place
+                    || beside(&entry.envelope, "payload") == place
+            })
+            .map(|entry| entry.pointer.clone())
+            .collect()
+    };
+    let compare = |changed: &str,
+                   skip: &dyn Fn(&str) -> bool,
+                   findings: &mut Vec<String>|
+     -> bool {
+        let allowed = dependents(changed);
+        let mut remade_seen = false;
+        let places: BTreeSet<&String> = mine_slots.keys().chain(their_slots.keys()).collect();
+        for place in places {
+            if place == changed || skip(place) {
+                continue;
+            }
+            match (mine_slots.get(place), their_slots.get(place)) {
+                (Some(x), Some(y)) => {
+                    let same_declared = declared(x) == declared(y);
+                    if x.bytes == y.bytes && same_declared {
+                        continue;
+                    }
+                    if allowed.contains(place) && same_declared && x.role == SlotRole::Signature && remade {
+                        remade_seen = true;
+                        continue;
+                    }
+                    findings.push(format!(
+                        "the {} slot at `{place}` differs from the twin's recipe `{theirs}`: a second difference, outside the declared change and the signatures it makes again",
+                        x.role.word()
+                    ));
+                }
+                _ => findings.push(format!(
+                    "`{place}` is a slot of one of the recipes `{mine}` and `{theirs}` alone: a second difference"
+                )),
+            }
+        }
+        remade_seen
+    };
+    let mut remade_seen = false;
+    match op {
+        "segment-replaced" => {
+            if file != recipe_path(mine) {
+                findings.push(format!(
+                    "/change/file: a segment replaced is a change of the negative's recipe `{}`",
+                    recipe_path(mine)
+                ));
+            }
+            match (mine_slots.get(at), their_slots.get(at)) {
+                (Some(x), Some(y)) if x.bytes != y.bytes => {}
+                _ => findings.push(format!(
+                    "/change/at: `{at}` is no slot whose segment tells `{mine}` from `{theirs}`"
+                )),
+            }
+            if reencoded {
+                findings.push("/follows: `payload-reencoded` is the dependent of a change of a clear payload, not of a segment replaced".to_string());
+            }
+            remade_seen = compare(at, &|_| false, &mut findings);
+        }
+        "signer-removed" => {
+            if file != recipe_path(mine) {
+                findings.push(format!(
+                    "/change/file: a signer removed is a change of the negative's recipe `{}`",
+                    recipe_path(mine)
+                ));
+            }
+            let signer = change.get("signer").and_then(Json::as_str).unwrap_or("");
+            let under = |envelope: &str| envelope.rsplit_once('/').map(|(parent, _)| parent) == Some(at);
+            let list = |built: &Built| {
+                built
+                    .entries
+                    .iter()
+                    .filter(|entry| under(&entry.envelope))
+                    .map(|entry| {
+                        (
+                            entry.signer().unwrap_or("").to_string(),
+                            entry.fill.get("alg").cloned(),
+                            entry.fill.get("expect").cloned(),
+                            entry.signature.clone(),
+                            entry.protected.clone(),
+                        )
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let (left, right) = (list(&a), list(&b));
+            let kept: Vec<_> = right.iter().filter(|entry| entry.0 != signer).cloned().collect();
+            if right.len() == kept.len() || left.iter().any(|entry| entry.0 == signer) || left != kept {
+                findings.push(format!(
+                    "/change: `{mine}` at `{at}` is not `{theirs}` with every entry of `{signer}` removed and the others in their order"
+                ));
+            }
+            let envelopes: BTreeSet<String> = a
+                .entries
+                .iter()
+                .chain(&b.entries)
+                .filter(|entry| under(&entry.envelope))
+                .map(|entry| format!("{}/", entry.envelope))
+                .collect();
+            compare("", &|place| envelopes.iter().any(|envelope| place.starts_with(envelope.as_str())), &mut findings);
+            if reencoded || remade {
+                findings.push("/follows: a signer removed re-encodes no payload and makes no signature again".to_string());
+            }
+            return findings;
+        }
+        "member-set" | "member-added" | "member-removed" if file.starts_with("payloads/") => {
+            let Some((place, x)) = mine_slots.iter().find(|(_, slot)| {
+                slot.role == SlotRole::Payload && slot.fill.get("clear").and_then(Json::as_str) == Some(file)
+            }) else {
+                findings.push(format!(
+                    "/change/file: `{file}` is the clear twin of no payload of `{mine}`"
+                ));
+                return findings;
+            };
+            let twin_file = their_slots
+                .get(place)
+                .and_then(|slot| slot.fill.get("clear"))
+                .and_then(Json::as_str)
+                .unwrap_or("");
+            let read = |path: &str| {
+                std::fs::read(dir.join(path))
+                    .ok()
+                    .and_then(|bytes| reader::parse_bytes(&bytes, Role::Payload).ok())
+            };
+            match (read(file), read(twin_file)) {
+                (Some(left), Some(right)) => {
+                    let fits = match op {
+                        "member-set" => {
+                            left.pointer(at).zip(right.pointer(at)).is_some_and(|(l, r)| !l.same(r))
+                                && without(&left, at).zip(without(&right, at)).is_some_and(|(l, r)| l.same(&r))
+                        }
+                        "member-added" => {
+                            right.pointer(at).is_none() && without(&left, at).is_some_and(|l| l.same(&right))
+                        }
+                        _ => left.pointer(at).is_none() && without(&right, at).is_some_and(|r| r.same(&left)),
+                    };
+                    if !fits {
+                        findings.push(format!(
+                            "the clear payloads `{file}` and `{twin_file}` do not differ by the declared `{op}` at `{at}` alone"
+                        ));
+                    }
+                }
+                _ => findings.push(format!("`{file}` or `{twin_file}` does not read as a payload")),
+            }
+            if x.bytes == their_slots.get(place).map(|slot| slot.bytes.clone()).unwrap_or_default() {
+                findings.push(format!("the payload segment at `{place}` is the twin's: the change re-encodes it"));
+            } else if !reencoded {
+                findings.push(format!(
+                    "the payload segment at `{place}` is re-encoded, and `follows` does not declare `payload-reencoded`"
+                ));
+            }
+            let place = place.clone();
+            remade_seen = compare(&place, &|_| false, &mut findings);
+        }
+        _ => findings.push(format!(
+            "the change `{op}`{} is no change of the recipe share: a segment replaced or a signer removed in the negative's recipe, or a member of one of its clear payloads",
+            if file.is_empty() { String::new() } else { format!(" of `{file}`") }
+        )),
+    }
+    if remade && !remade_seen {
+        findings.push("/follows: `signatures-remade` is declared, and no signature over the changed slot is made again".to_string());
+    }
+    findings
+}

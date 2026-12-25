@@ -10,6 +10,8 @@
 //! scratch home and temporary directory. Nothing is ever deleted.
 
 use std::fs;
+
+use base64::Engine as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -17,9 +19,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
+/// The root of the miniature's one build, the repository's first test
+/// root, and its SHA-384.
+const MINI_ROOT_FILE: &str = "conformance/payloads/roots/test-root-1.json";
+const MINI_ROOT_SHA384: &str = "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615";
+
 /// The format schemas of the repository, which every miniature holds.
-const FORMAT_SCHEMAS: [&str; 10] = [
+const FORMAT_SCHEMAS: [&str; 15] = [
     "vector.schema.json",
+    "recipe.schema.json",
+    "template.schema.json",
+    "triple.schema.json",
+    "key-manifest.schema.json",
+    "build.schema.json",
     "coverage.schema.json",
     "lock.schema.json",
     "derivations.schema.json",
@@ -216,8 +228,23 @@ impl Mini {
         );
         mini.write(
             "conformance/build.json",
-            "{ \"build_format\": 1, \"entries\": { \"test-root-1\": {} } }\n",
+            &format!("{{ \"build_format\": 1, \"entries\": {{ \"test-root-1\": {{ \"root\": \"payloads/roots/test-root-1.json\", \"fingerprint\": \"{MINI_ROOT_SHA384}\", \"snapshot_not_before\": \"2026-11-01T00:00:00Z\" }} }} }}\n"),
         );
+        let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        mini.write(
+            MINI_ROOT_FILE,
+            &fs::read_to_string(repository.join(MINI_ROOT_FILE)).expect("the first test root"),
+        );
+        // The shared grammars the format schemas refer to, and the schema
+        // of a root document, which judges the root of a build.
+        for schema in ["scalars", "root"] {
+            let file = format!("crates/equipage-contract/schemas/{schema}.schema.json");
+            mini.write(
+                &file,
+                &fs::read_to_string(repository.join(&file))
+                    .expect("a schema of the contract crate"),
+            );
+        }
         mini.write("conformance/README.md", "The runner contract.\n");
         mini.write("conformance/gen/notes.txt", "Not runner input.\n");
         mini.write(
@@ -407,13 +434,13 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     for line in &lines[1..13] {
         assert!(
             line.starts_with("note: crates/equipage-contract/registry/contracts.json: `")
-                && line.contains("` is open: the schema `"),
+                && line.contains("` is open: "),
             "{line}"
         );
     }
     assert_eq!(
         lines[13],
-        "conformance: ok (25 indexed file(s), 13 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) whose class is unchecked until the recipe schema, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 2 record(s) locked, 335 annex line(s) in 69 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (31 indexed file(s), 20 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 335 annex line(s) in 69 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -887,7 +914,7 @@ fn a_container_vector_without_a_fixture_is_red() {
     );
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-3: a container vector names a fixture under format/fixtures/ (its class is checked once the recipe schema of #54 exists)"
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-3: a container vector names the fixture of its class under format/fixtures/"
     );
 }
 
@@ -919,23 +946,51 @@ fn a_scalar_row_rejected_for_another_reason_than_its_kind_is_red() {
     );
 }
 
-#[test]
-fn a_container_fixture_that_exists_is_counted_with_its_class_unchecked() {
-    let mini = Mini::new("container-fixture");
-    mini.write("conformance/format/fixtures/envelope-1.json", "{}\n");
+/// The miniature with `semantic` a container vector naming `fixture`, and
+/// the three vectors assembling the free-shape recipe `broken`.
+fn container_of(name: &str, fixture: &str) -> Mini {
+    let mini = Mini::new(name);
+    let key = recipe_of(&mini, "broken", 26, true);
+    for file in [SEMANTIC_FILE, ACCEPTED_FILE, BAD_FILE] {
+        mini.edit(
+            file,
+            "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+            &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"),
+        );
+    }
     mini.edit(
-        &format!("{VECTOR_DIR}/semantic.json"),
+        SEMANTIC_FILE,
         "\"layer\": \"semantic\",",
-        "\"layer\": \"container\", \"fixture\": \"format/fixtures/envelope-1.json\",",
+        &format!("\"layer\": \"container\", \"fixture\": \"{fixture}\","),
     );
-    let run = mini.check();
+    mini
+}
+
+#[test]
+fn a_container_fixture_of_its_class_passes_and_another_is_red() {
+    // The class of a vector that assembles a free-shape recipe is the
+    // recipe's reject fixture.
+    let run = container_of(
+        "container-fixture",
+        "format/fixtures/mini/reject-member-added.json",
+    )
+    .check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert!(
-        run.stderr.contains(
-            ", 1 container fixture(s) whose class is unchecked until the recipe schema, "
-        ),
+        run.stderr
+            .contains(", 1 container fixture(s) of their class, "),
         "{}",
         run.stderr
+    );
+    let mini = container_of(
+        "container-fixture-other",
+        "format/fixtures/mini/accept.json",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-3: /fixture: `format/fixtures/mini/accept.json` is not of the vector's class: the reject fixture of the free-shape recipe it assembles, or the accept fixture of its standard recipe's template (format/fixtures/mini/reject-member-added.json)"
+        )
     );
 }
 
@@ -1906,6 +1961,75 @@ fn a_host_table_that_refuses_with_an_unknown_code_or_breaks_its_schema_is_red() 
 
 /// The semantic vector of the miniature with a bound and, when given, a
 /// `key` in its input.
+/// The one template of the miniature: an object with one payload slot.
+const MINI_TEMPLATE: &str = r#"{ "template_format": 1, "template": "mini/1", "rule": "0002#1.2", "schema": "urn:equipage:contract:mini:1", "fixture": "format/fixtures/mini/accept.json",
+  "text": { "object_open": "{", "object_close": "}", "array_open": "[", "array_close": "]", "separator": ",", "name_open": "\"", "name_close": "\":", "string_open": "\"", "string_close": "\"" },
+  "skeleton": [ { "member": "payload", "slot": { "role": "payload" } } ] }
+"#;
+
+/// The SHA-384 of `bytes` from the `openssl` of the `PATH`, in lowercase
+/// hexadecimal.
+fn sha384_hex(mini: &Mini, bytes: &[u8]) -> String {
+    let file = mini.base.join(format!(
+        "tmp/digest-{}",
+        NEXT.fetch_add(1, Ordering::SeqCst)
+    ));
+    fs::write(&file, bytes).expect("bytes to hash");
+    let output = std::process::Command::new("openssl")
+        .args(["dgst", "-sha384", "-r"])
+        .arg(&file)
+        .output()
+        .expect("openssl on the PATH: run through devbox");
+    assert!(output.status.success(), "openssl dgst");
+    String::from_utf8(output.stdout).expect("UTF-8")[..96].to_string()
+}
+
+/// Writes the recipe `name` of the template `mini/1`, whose assembled bytes
+/// are `len` long: 14 bytes of skeleton and a payload segment, the
+/// base64url of a clear payload of `a`. `operation` adds a free-shape
+/// operation and its fixture: a member `extra` of value `1`, added last.
+/// Returns the byte input that assembles it, its digest from `openssl`.
+fn recipe_of(mini: &Mini, name: &str, len: usize, operation: bool) -> String {
+    mini.write("conformance/format/templates/mini/1.json", MINI_TEMPLATE);
+    mini.write(
+        "conformance/format/fixtures/mini/accept.json",
+        "{\"payload\":\"e30\"}",
+    );
+    let base = if operation { len - 10 } else { len };
+    let segment_len = base - 14;
+    let count = (1..segment_len)
+        .find(|count: &usize| (4 * count).div_ceil(3) == segment_len)
+        .expect("a length a base64url text can have");
+    let clear = "a".repeat(count);
+    let segment = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(clear.as_bytes());
+    mini.write(&format!("conformance/payloads/{name}.json"), &clear);
+    mini.write(
+        &format!("conformance/segments/{name}/payload.b64u"),
+        &segment,
+    );
+    let (extra, assembled) = if operation {
+        mini.write(
+            "conformance/format/fixtures/mini/reject-member-added.json",
+            "{\"payload\":\"e30\",\"extra\":1}",
+        );
+        (
+            r#""operation": { "op": "member-added", "at": "", "name": "extra", "value": "1" }, "fixture": "format/fixtures/mini/reject-member-added.json", "#,
+            format!("{{\"payload\":\"{segment}\",\"extra\":1}}"),
+        )
+    } else {
+        ("", format!("{{\"payload\":\"{segment}\"}}"))
+    };
+    assert_eq!(assembled.len(), len);
+    mini.write(
+        &format!("conformance/recipes/{name}.json"),
+        &format!(
+            r#"{{ "recipe_format": 1, "template": "mini/1", {extra}"fill": {{ "payload": {{ "segment": "segments/{name}/payload.b64u", "clear": "payloads/{name}.json" }} }} }}"#
+        ),
+    );
+    let digest = sha384_hex(mini, assembled.as_bytes());
+    format!(r#"{{ "assemble": "{name}", "sha384": "{digest}", "len": {len} }}"#)
+}
+
 fn with_bound(name: &str, key: &str, bound: &str) -> Mini {
     with_bound_on(name, "key", key, bound)
 }
@@ -1914,6 +2038,17 @@ fn with_bound(name: &str, key: &str, bound: &str) -> Mini {
 /// input member `member` holding `value`.
 fn with_bound_on(name: &str, member: &str, value: &str, bound: &str) -> Mini {
     let mini = Mini::new(name);
+    // A byte input `{ "assemble": "carrier", "len": N }` is a real recipe of
+    // that length.
+    let real;
+    let value = match value.strip_prefix(r#"{ "assemble": "carrier", "len": "#) {
+        Some(rest) => {
+            let len = rest.trim_end_matches(" }").parse().expect("a length");
+            real = recipe_of(&mini, "carrier", len, false);
+            real.as_str()
+        }
+        None => value,
+    };
     let path = format!("{VECTOR_DIR}/semantic.json");
     mini.edit(
         &path,
@@ -1951,7 +2086,7 @@ fn a_boundary_vector_at_the_length_its_constant_and_offset_give_passes() {
         ),
         (
             "bound-assemble",
-            r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 131073 }"#,
+            r#"{ "assemble": "carrier", "len": 131073 }"#,
             r#"{ "constant": "bundle_max_bytes", "offset": 1, "at": "/input/key" }"#,
         ),
     ] {
@@ -1987,7 +2122,7 @@ fn a_boundary_vector_one_byte_off_its_constant_and_offset_is_red() {
     );
     let mini = with_bound(
         "bound-off-assemble",
-        r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 131072 }"#,
+        r#"{ "assemble": "carrier", "len": 131072 }"#,
         r#"{ "constant": "bundle_max_bytes", "offset": 1, "at": "/input/key" }"#,
     );
     assert_eq!(
@@ -2039,7 +2174,7 @@ fn a_bound_in_characters_on_a_byte_input_is_red() {
         ),
         (
             "bound-characters-assemble",
-            r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 2 }"#,
+            r#"{ "assemble": "carrier", "len": 16 }"#,
             "/bound/at: `/input/key` is a byte input, and `notice_text_max_characters` counts characters: bytes have no characters",
         ),
     ] {
@@ -2103,7 +2238,7 @@ fn a_bound_inside_a_byte_input_is_red() {
     );
     let mini = with_bound(
         "bound-inside-assemble",
-        r#"{ "assemble": "carrier", "sha384": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "len": 1 }"#,
+        r#"{ "assemble": "carrier", "len": 16 }"#,
         r#"{ "constant": "bundle_max_bytes", "offset": 0, "at": "/input/key/len" }"#,
     );
     assert_eq!(
@@ -2224,29 +2359,28 @@ fn a_second_difference_in_a_clear_file_is_red() {
     );
 }
 
-/// The two inputs of `semantic` and `accepted` given a byte input
-/// `assemble` whose digest differs.
+/// The inputs of `semantic` and of its twin `accepted` given byte inputs
+/// that assemble two recipes, `carrier-b` and `carrier`, under a change of
+/// the vector that is no change of the recipe share.
 fn assembled_inputs(mini: &Mini, follows: &str) {
-    let key = |digit: char| {
-        format!(
-            "\"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"carrier\", \"sha384\": \"{}\", \"len\": 10 }} }}",
-            digit.to_string().repeat(96)
-        )
-    };
+    let key =
+        |recipe: String| format!("\"endpoint\": \"https://a.example/v1\", \"key\": {recipe} }}");
+    let carrier = recipe_of(mini, "carrier", 16, false);
+    let other = recipe_of(mini, "carrier-b", 18, false);
     mini.edit(
         SEMANTIC_FILE,
         "\"endpoint\": \"https://a.example/v1\" }",
-        &key('a'),
+        &key(other),
     );
     mini.edit(
         ACCEPTED_FILE,
         "\"endpoint\": \"https://a.example/v1\" }",
-        &key('b'),
+        &key(carrier.clone()),
     );
     mini.edit(
         BAD_FILE,
         "\"endpoint\": \"https://a.example/v1\" }",
-        &key('b'),
+        &key(carrier),
     );
     mini.edit(SEMANTIC_FILE, "\"follows\": []", follows);
 }
@@ -2256,22 +2390,41 @@ fn a_dependent_neither_recomputable_nor_declared_is_red() {
     let mini = Mini::new("dependent-undeclared");
     assembled_inputs(&mini, "\"follows\": []");
     assert_eq!(
-        one(&mini.check()),
-        format!(
-            "{SEMANTIC_FILE}: lint-4: /twin: /input/key/sha384: a dependent neither recomputable nor declared in `follows`"
-        )
+        mini.check().stdout.lines().collect::<Vec<_>>(),
+        [
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: /input/key/assemble: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents"
+            ),
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: /input/key/len: a dependent neither recomputable nor declared in `follows`"
+            ),
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: /input/key/sha384: a dependent neither recomputable nor declared in `follows`"
+            ),
+        ]
     );
 }
 
 #[test]
-fn an_assembled_dependent_declared_is_red_before_the_recipe_share() {
+fn an_assembled_dependent_declared_under_a_change_of_the_vector_is_red() {
     let mini = Mini::new("dependent-assembled");
-    assembled_inputs(&mini, "\"follows\": [\"digest-recomputed\"]");
+    assembled_inputs(
+        &mini,
+        "\"follows\": [\"digest-recomputed\", \"length-updated\"]",
+    );
     assert_eq!(
-        one(&mini.check()),
-        format!(
-            "{SEMANTIC_FILE}: lint-4: /twin: /input/key/sha384: `digest-recomputed` is declared, and the digest and the length of assembled bytes are recomputed by the recipe share (#54), not here"
-        )
+        mini.check().stdout.lines().collect::<Vec<_>>(),
+        [
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: /input/key/assemble: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents"
+            ),
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: /input/key/len: `length-updated` is declared, and an assembled input changes only with a change of the recipe share, which this change is not: a second difference"
+            ),
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: /input/key/sha384: `digest-recomputed` is declared, and an assembled input changes only with a change of the recipe share, which this change is not: a second difference"
+            ),
+        ]
     );
 }
 
@@ -2452,7 +2605,7 @@ fn a_changed_file_the_vector_does_not_name_is_red() {
 }
 
 #[test]
-fn a_change_of_the_recipe_share_is_red() {
+fn a_change_of_the_recipe_share_between_vectors_that_assemble_no_recipe_is_red() {
     let mini = Mini::new("change-recipe");
     mini.edit(
         SEMANTIC_FILE,
@@ -2460,10 +2613,15 @@ fn a_change_of_the_recipe_share_is_red() {
         "\"op\": \"signer-removed\", \"signer\": \"org-a-signer-2\"",
     );
     assert_eq!(
-        one(&mini.check()),
-        format!(
-            "{SEMANTIC_FILE}: lint-4: /twin: the change `signer-removed` is of the recipe share of lint rule 4, judged once the recipe schema and the oracle exist (#54): no vector carries it before"
-        )
+        mini.check().stdout.lines().collect::<Vec<_>>(),
+        [
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: /environment: a second difference from `endpoint/basic/accepted`: a change of the recipe share differs at one assembled input alone"
+            ),
+            format!(
+                "{SEMANTIC_FILE}: lint-4: /twin: 0 assembled input(s) name another recipe than in `endpoint/basic/accepted`: a change of the recipe share changes one"
+            ),
+        ]
     );
 }
 
@@ -4662,4 +4820,950 @@ fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
             "docs/adr: lint-11b: record 0007 is not under docs/adr: the gates are not read, so no reduction is judged",
         ]
     );
+}
+
+// Lint rule 8 but its derivations, the recipe shares of rules 7 and 4, on a
+// copy of the repository's templates and recipes: the golden envelope and
+// the bundle of `org-a` under the first test root.
+
+/// What the recipe miniatures copy from the repository, files or trees.
+const RECIPE_COPIES: [&str; 13] = [
+    "conformance/format/templates",
+    "conformance/format/fixtures/envelope/accept.json",
+    "conformance/format/fixtures/envelope/reject-member-added.json",
+    "conformance/format/fixtures/bundle/accept.json",
+    "conformance/recipes/golden",
+    "conformance/recipes/org-a",
+    "conformance/segments/golden",
+    "conformance/segments/org-a",
+    "conformance/payloads/golden",
+    "conformance/payloads/org-a",
+    "conformance/payloads/roots/test-root-1.json",
+    "conformance/keys/test/manifest.json",
+    "conformance/keys/test/golden/envelope.bytes",
+];
+
+const GOLDEN: &str = "conformance/recipes/golden/envelope.json";
+const GOLDEN_REVERSED: &str = "conformance/recipes/golden/envelope-reversed.json";
+const GOLDEN_PAYLOAD_SEGMENT: &str = "conformance/segments/golden/envelope/payload.b64u";
+const GOLDEN_ML_DSA_PROTECTED: &str =
+    "conformance/segments/golden/envelope/protected.org-a-signer-1.ml-dsa-87.b64u";
+const GOLDEN_ML_DSA_SIGNATURE: &str =
+    "conformance/segments/golden/envelope/signature.org-a-signer-1.ml-dsa-87.b64u";
+
+fn copy_into(mini: &Mini, relative: &str) {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .join(relative);
+    if source.is_dir() {
+        for entry in fs::read_dir(&source).expect("a tree of the repository") {
+            let name = entry.expect("an entry").file_name();
+            copy_into(mini, &format!("{relative}/{}", name.to_string_lossy()));
+        }
+    } else {
+        let target = mini.root.join(relative);
+        fs::create_dir_all(target.parent().expect("a parent")).expect("directories");
+        fs::copy(&source, &target).expect("a file copied");
+    }
+}
+
+fn with_recipes(name: &str) -> Mini {
+    let mini = Mini::new(name);
+    for relative in RECIPE_COPIES {
+        copy_into(&mini, relative);
+    }
+    mini
+}
+
+fn b64u(bytes: &[u8]) -> String {
+    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
+}
+
+/// Writes `recipes/golden/<name>.json`, an envelope of one ML-DSA-87 entry
+/// of `org-a-signer-1` over the golden payload, its header literal
+/// `header` and its protected segment the base64url of it; `signature`
+/// names its signature segment and `extra` adds members to the recipe.
+/// Returns the assembled bytes.
+fn one_entry(
+    mini: &Mini,
+    name: &str,
+    header: &str,
+    signature: &str,
+    expect: &str,
+    extra: &str,
+) -> String {
+    let protected = b64u(header.as_bytes());
+    let segment = format!("conformance/segments/golden/{name}.protected.b64u");
+    mini.write(&segment, &protected);
+    let escaped = header.replace('"', "\\\"");
+    mini.write(
+        &format!("conformance/recipes/golden/{name}.json"),
+        &format!(
+            r#"{{ "recipe_format": 1, "template": "envelope/1", {extra}"fill": {{
+  "payload": {{ "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }},
+  "signatures": [ {{
+    "protected": {{ "segment": "segments/golden/{name}.protected.b64u", "header": "{escaped}" }},
+    "signature": {{ "segment": "{signature}", "alg": "ML-DSA-87", "key": {{ "signer": "org-a-signer-1" }}, "signs": ["protected", "2E", "payload"], "expect": {expect} }}
+  }} ]
+}} }}
+"#
+        ),
+    );
+    format!(
+        r#"{{"payload":"{}","signatures":[{{"protected":"{protected}","signature":"{}"}}]}}"#,
+        mini.read(GOLDEN_PAYLOAD_SEGMENT),
+        mini.read(&format!("conformance/{signature}"))
+    )
+}
+
+/// The golden header of the ML-DSA-87 entry of `org-a-signer-1`, `typ`
+/// given.
+fn golden_header(mini: &Mini, typ: &str) -> String {
+    let protected = mini.read(GOLDEN_ML_DSA_PROTECTED);
+    let header = String::from_utf8(
+        base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(protected)
+            .expect("a base64url segment"),
+    )
+    .expect("UTF-8");
+    header.replace("equipage-profile-v1+json", typ)
+}
+
+const GOLDEN_SIGNATURE: &str = "segments/golden/envelope/signature.org-a-signer-1.ml-dsa-87.b64u";
+
+#[test]
+fn the_recipes_of_the_repository_pass_and_the_lint_says_what_it_judged() {
+    let run = with_recipes("recipes").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(
+            "; 2 template(s), 10 recipe(s), 24 signature entr(y/ies), 10 sibling(s) in the other order, 0 assembled input(s), the largest bundle `org-a/bundle` of 51886 bytes against the bound of 131 072; "
+        ),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_literal_of_a_skeleton_changed_is_red() {
+    let mini = with_recipes("template-literal");
+    mini.edit(
+        "conformance/format/templates/envelope/1.json",
+        r#""name_close": "\":""#,
+        r#""name_close": "\": ""#,
+    );
+    let lines = red(&mini.check());
+    for (path, start) in [
+        (
+            "conformance/format/templates/envelope/1.json",
+            "lint-8: applied to the segments of `format/fixtures/envelope/accept.json`, the template gives 7006 bytes that differ from the fixture's 7000 at byte 11",
+        ),
+        (
+            "conformance/format/templates/bundle/1.json",
+            "lint-8: applied to the segments of `format/fixtures/bundle/accept.json`, the template gives 29041 bytes that differ from the fixture's 29023 at byte 160",
+        ),
+        (
+            GOLDEN,
+            "lint-8: /pinned: the recipe assembles 6858 bytes that differ from the 6852 of `keys/test/golden/envelope.bytes` at byte 11",
+        ),
+    ] {
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.starts_with(&format!("{path}: {start}"))),
+            "{path}: {lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn the_pinned_bytes_changed_by_one_byte_are_red() {
+    let mini = with_recipes("pinned");
+    let pinned = "conformance/keys/test/golden/envelope.bytes";
+    let mut bytes = mini.read(pinned).into_bytes();
+    bytes[6000] = if bytes[6000] == b'A' { b'B' } else { b'A' };
+    mini.write(pinned, &String::from_utf8(bytes).expect("ASCII"));
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{GOLDEN}: lint-8: /pinned: the recipe assembles 6852 bytes that differ from the 6852 of `keys/test/golden/envelope.bytes` at byte 6000"
+        )
+    );
+}
+
+#[test]
+fn a_payload_segment_off_its_clear_twin_is_red() {
+    let mini = with_recipes("clear-twin");
+    mini.edit(
+        "conformance/payloads/golden/envelope.json",
+        "test_only",
+        "test-only",
+    );
+    let detail = "lint-8: /fill/payload: the payload segment is not the base64url of its clear twin `payloads/golden/envelope.json`: nothing readable is hidden from the public guards (record 0007, section 2, rule 4)";
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!("{GOLDEN_REVERSED}: {detail}"),
+            format!("{GOLDEN}: {detail}")
+        ]
+    );
+}
+
+#[test]
+fn a_protected_segment_off_its_header_literal_is_red() {
+    let mini = with_recipes("header-twin");
+    let other =
+        mini.read("conformance/segments/golden/envelope/protected.org-a-signer-1.es384.b64u");
+    mini.write(GOLDEN_ML_DSA_PROTECTED, &other);
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!(
+                "{GOLDEN_REVERSED}: lint-8: /fill/signatures/1/protected: the protected segment is not the base64url of its header literal"
+            ),
+            format!(
+                "{GOLDEN}: lint-8: /fill/signatures/0/protected: the protected segment is not the base64url of its header literal"
+            ),
+            format!(
+                "{GOLDEN}: lint-8: /pinned: the recipe assembles 6847 bytes that differ from the 6852 of `keys/test/golden/envelope.bytes` at byte 185"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_declared_signing_input_other_than_the_templates_is_red() {
+    let mini = with_recipes("signs");
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    one_entry(
+        &mini,
+        "signs",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        "",
+    );
+    mini.edit(
+        "conformance/recipes/golden/signs.json",
+        r#""signs": ["protected", "2E", "payload"]"#,
+        r#""signs": ["protected", "payload"]"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/recipes/golden/signs.json: lint-8: /fill/signatures/0/signature: the declared signing input is not the template's: protected, the byte 0x2E, payload, of the same entry (record 0002, rule 1.9)"
+    );
+}
+
+#[test]
+fn a_key_that_signs_outside_its_signer_and_role_is_red() {
+    let key_rule = "the ML-DSA-87 key of `org-a-signer-1` signs for its one signer and role (record 0007, section 4, rule 9), and";
+    let held =
+        ": a key that breaks the rule on purpose is held for its one negative in the manifest";
+    let mini = with_recipes("role-typ");
+    let header = golden_header(&mini, "equipage-delegation-v1+json");
+    one_entry(&mini, "role", &header, GOLDEN_SIGNATURE, "\"fails\"", "");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "conformance/recipes/golden/role.json: lint-8: /fill/signatures/0/signature: {key_rule} its `typ` `equipage-delegation-v1+json` is no document kind of the signer's role{held}"
+        )
+    );
+    let mini = with_recipes("role-kid");
+    let header =
+        golden_header(&mini, "equipage-profile-v1+json").replacen("\"kid\":\"", "\"kid\":\"x", 1);
+    one_entry(&mini, "role", &header, GOLDEN_SIGNATURE, "\"fails\"", "");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "conformance/recipes/golden/role.json: lint-8: /fill/signatures/0/signature: {key_rule} its `kid` is not the key's{held}"
+        )
+    );
+    let mini = with_recipes("role-member");
+    one_entry(
+        &mini,
+        "role",
+        r#"{"alg":"ML-DSA-87","typ":"equipage-profile-v1+json"}"#,
+        GOLDEN_SIGNATURE,
+        "\"fails\"",
+        "",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "conformance/recipes/golden/role.json: lint-8: /fill/signatures/0/signature: {key_rule} its header literal is no object with the strings `alg`, `kid` and `typ`{held}"
+        )
+    );
+}
+
+#[test]
+fn a_key_held_for_a_negative_signs_for_that_vector_alone() {
+    let mini = with_recipes("held");
+    mini.edit(
+        "conformance/keys/test/manifest.json",
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": null,"#,
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": "endpoint/basic/semantic","#,
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{GOLDEN}: lint-8: /fill/signatures/0/signature: `org-a-signer-1` is held for `endpoint/basic/semantic` alone, and `golden/envelope` is no recipe that vector or its sibling in the other order assembles")),
+        "{lines:#?}"
+    );
+    let mini = with_recipes("held-absent");
+    mini.edit(
+        "conformance/keys/test/manifest.json",
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": null,"#,
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": "verify/absent/one","#,
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{GOLDEN}: lint-8: /fill/signatures/0/signature: `org-a-signer-1` is held for `verify/absent/one`, which is no vector")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_root_of_another_kind_is_red() {
+    let mini = with_recipes("root-kind");
+    let root = "conformance/payloads/roots/test-root-1.json";
+    let old = sha384_hex(&mini, mini.read(root).as_bytes());
+    mini.edit(root, "\"kind\": \"test\"", "\"kind\": \"pilot\"");
+    let new = sha384_hex(&mini, mini.read(root).as_bytes());
+    // The build of the miniature pins the same root.
+    for file in [
+        "conformance/recipes/org-a/bundle.json",
+        "conformance/recipes/org-a/bundle-reversed.json",
+        "conformance/build.json",
+    ] {
+        mini.edit(file, &old, &new);
+    }
+    let detail = "lint-8: /fill/root: `payloads/roots/test-root-1.json` is a root that does not say `kind: test`: every root of the vectors is a test root (record 0002, rule 9.3)";
+    assert_eq!(
+        red(&mini.check()),
+        [
+            "conformance/build.json: lint-8: /entries/test-root-1/root: `payloads/roots/test-root-1.json` does not say `kind: test`: every root a run pins is a test root (record 0002, rule 9.3)".to_string(),
+            format!("conformance/recipes/org-a/bundle-reversed.json: {detail}"),
+            format!("conformance/recipes/org-a/bundle.json: {detail}"),
+        ]
+    );
+}
+
+#[test]
+fn a_root_literal_off_its_fingerprint_is_red() {
+    let mini = with_recipes("root-literal");
+    let bundle = "conformance/recipes/org-a/bundle.json";
+    let text = mini.read(bundle);
+    let at = text.find("\"literal\": \"").expect("the root literal") + 12;
+    let literal = &text[at..at + 96];
+    let changed = format!(
+        "{}{}",
+        if literal.starts_with('0') { "1" } else { "0" },
+        &literal[1..]
+    );
+    mini.edit(bundle, literal, &changed);
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{bundle}: lint-8: the root literal `{changed}` is not the fingerprint `{literal}` of its root payload (record 0002, rule 3.1)")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_segment_of_another_form_is_red_unless_an_operation_names_it() {
+    let mini = with_recipes("form");
+    let text = mini.read(GOLDEN_PAYLOAD_SEGMENT);
+    mini.write(GOLDEN_PAYLOAD_SEGMENT, &format!("{text}=="));
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{GOLDEN}: lint-8: /fill/payload: the payload segment is not of its form (base64url without padding, zero unused bits), and no `slot-form` operation names it")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_segment_no_recipe_names_is_red() {
+    let mini = with_recipes("orphan");
+    mini.write("conformance/segments/golden/stray.b64u", "AAAA");
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/segments/golden/stray.b64u: lint-8: a file under segments/ that no recipe names"
+    );
+}
+
+#[test]
+fn an_operation_without_its_fixture_is_red() {
+    let mini = with_recipes("operation");
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    one_entry(
+        &mini,
+        "free",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        r#""operation": { "op": "bytes-appended", "text": " " }, "#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/recipes/golden/free.json: lint-8: `operation` and `fixture` go together: a free-shape recipe names the reject fixture of its operation, and a standard recipe neither"
+    );
+}
+
+#[test]
+fn a_recipe_without_its_sibling_or_with_one_in_the_same_order_is_red() {
+    let mini = with_recipes("sibling-missing");
+    mini.edit(
+        GOLDEN,
+        "  \"permutation_of\": \"golden/envelope-reversed\",\n",
+        "",
+    );
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!(
+                "{GOLDEN_REVERSED}: lint-7: /permutation_of: `golden/envelope` does not name `golden/envelope-reversed` back"
+            ),
+            format!(
+                "{GOLDEN}: lint-7: 2 signature entries and no `permutation_of`: a recipe with two entries or more has its sibling in the other order"
+            ),
+        ]
+    );
+    let mini = with_recipes("sibling-order");
+    let golden = mini.read(GOLDEN);
+    let fill = &golden[golden.find("  \"fill\"").expect("the fill")..];
+    let reversed = mini.read(GOLDEN_REVERSED);
+    let head = &reversed[..reversed.find("  \"fill\"").expect("the fill")];
+    mini.write(GOLDEN_REVERSED, &format!("{head}{fill}"));
+    let detail = "does not hold the same entries in the reverse order, envelope by envelope";
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!("{GOLDEN_REVERSED}: lint-7: /permutation_of: `golden/envelope` {detail}"),
+            format!("{GOLDEN}: lint-7: /permutation_of: `golden/envelope-reversed` {detail}"),
+        ]
+    );
+}
+
+#[test]
+fn an_assembled_input_off_its_recipe_is_red() {
+    let mini = with_recipes("assembled");
+    let bytes = mini.read("conformance/keys/test/golden/envelope.bytes");
+    let digest = sha384_hex(&mini, bytes.as_bytes());
+    let wrong = format!(
+        "{}{}",
+        if digest.starts_with('0') { "1" } else { "0" },
+        &digest[1..]
+    );
+    for file in [SEMANTIC_FILE, ACCEPTED_FILE, BAD_FILE] {
+        mini.edit(
+            file,
+            "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+            &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/envelope\", \"sha384\": \"{wrong}\", \"len\": 6851 }} }}"),
+        );
+    }
+    let lines = red(&mini.check());
+    for file in [ACCEPTED_FILE, BAD_FILE, SEMANTIC_FILE] {
+        assert!(
+            lines.contains(&format!(
+                "{file}: lint-8: /input/key/len: `golden/envelope` assembles 6852 bytes"
+            )),
+            "{lines:#?}"
+        );
+        assert!(lines.contains(&format!("{file}: lint-8: /input/key/sha384: `golden/envelope` assembles bytes of SHA-384 `{digest}`")), "{lines:#?}");
+    }
+}
+
+#[test]
+fn a_build_off_its_root_is_red() {
+    let mini = Mini::new("build-fingerprint");
+    let changed = format!("0{}", &MINI_ROOT_SHA384[1..]);
+    mini.edit("conformance/build.json", MINI_ROOT_SHA384, &changed);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "conformance/build.json: lint-8: /entries/test-root-1/fingerprint: `{changed}` is not the SHA-384 `{MINI_ROOT_SHA384}` of `payloads/roots/test-root-1.json` (record 0002, rule 3.1)"
+        )
+    );
+    let mini = Mini::new("build-kind");
+    mini.edit(MINI_ROOT_FILE, "\"kind\": \"test\"", "\"kind\": \"pilot\"");
+    let digest = sha384_hex(&mini, mini.read(MINI_ROOT_FILE).as_bytes());
+    mini.edit("conformance/build.json", MINI_ROOT_SHA384, &digest);
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/build.json: lint-8: /entries/test-root-1/root: `payloads/roots/test-root-1.json` does not say `kind: test`: every root a run pins is a test root (record 0002, rule 9.3)"
+    );
+    let mini = Mini::new("build-schema");
+    mini.write(MINI_ROOT_FILE, "{\"kind\":\"test\"}");
+    let digest = sha384_hex(&mini, b"{\"kind\":\"test\"}");
+    mini.edit("conformance/build.json", MINI_ROOT_SHA384, &digest);
+    let lines = red(&mini.check());
+    assert!(
+        !lines.is_empty()
+            && lines.iter().all(|line| line.starts_with("conformance/build.json: lint-8: /entries/test-root-1/root: `payloads/roots/test-root-1.json` is no root document of its schema: (root): `required`: ")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_root_slot_that_is_no_root_document_is_red() {
+    let mini = with_recipes("root-schema");
+    let root = "conformance/payloads/roots/test-root-1.json";
+    let text = mini.read(root);
+    let old = sha384_hex(&mini, text.as_bytes());
+    let without = text.replacen("  \"expires_at\": \"2027-12-01T00:00:00Z\",\n", "", 1);
+    assert_ne!(without, text);
+    mini.write(root, &without);
+    let new = sha384_hex(&mini, without.as_bytes());
+    for bundle in [
+        "conformance/recipes/org-a/bundle.json",
+        "conformance/recipes/org-a/bundle-reversed.json",
+    ] {
+        mini.edit(bundle, &old, &new);
+    }
+    let detail = "lint-8: /fill/root: `payloads/roots/test-root-1.json` is no root document of its schema: (root): `required`: ";
+    let lines = red(&mini.check());
+    for bundle in [
+        "conformance/recipes/org-a/bundle-reversed.json",
+        "conformance/recipes/org-a/bundle.json",
+    ] {
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.starts_with(&format!("{bundle}: {detail}"))),
+            "{lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_key_held_for_a_negative_and_assembled_by_another_vector_is_red() {
+    let mini = with_recipes("held-shared");
+    let bytes = mini.read("conformance/keys/test/golden/envelope.bytes");
+    let key = format!(
+        "{{ \"assemble\": \"golden/envelope\", \"sha384\": \"{}\", \"len\": {} }}",
+        sha384_hex(&mini, bytes.as_bytes()),
+        bytes.len()
+    );
+    for file in [SEMANTIC_FILE, ACCEPTED_FILE, BAD_FILE] {
+        mini.edit(
+            file,
+            "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+            &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"),
+        );
+    }
+    mini.edit(
+        "conformance/keys/test/manifest.json",
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": null,"#,
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": "endpoint/basic/semantic","#,
+    );
+    let lines = red(&mini.check());
+    for other in ["endpoint/basic/accepted", "endpoint/basic/bad-scheme"] {
+        assert!(
+            lines.contains(&format!("{GOLDEN}: lint-8: /fill/signatures/0/signature: `org-a-signer-1` is held for `endpoint/basic/semantic` alone, and `{other}` assembles `golden/envelope` too")),
+            "{lines:#?}"
+        );
+    }
+}
+
+/// The miniature with `semantic` assembling `golden/one-negative`, the
+/// golden ML-DSA-87 entry alone with its signature replaced, and its twin
+/// `accepted` (and `bad-scheme`) assembling `golden/one`, that entry as it
+/// stands; `payload` changes the negative's payload as well.
+fn segment_twins(name: &str, payload: bool) -> Mini {
+    let mini = with_recipes(name);
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    let valid = one_entry(&mini, "one", &header, GOLDEN_SIGNATURE, "\"verifies\"", "");
+    let mut flipped = mini.read(GOLDEN_ML_DSA_SIGNATURE).into_bytes();
+    flipped[100] = if flipped[100] == b'A' { b'B' } else { b'A' };
+    mini.write(
+        "conformance/segments/golden/flipped.b64u",
+        &String::from_utf8(flipped).expect("ASCII"),
+    );
+    let mut negative = one_entry(
+        &mini,
+        "one-negative",
+        &header,
+        "segments/golden/flipped.b64u",
+        "\"fails\"",
+        "",
+    );
+    if payload {
+        let other = b"{\"schema\":\"equipage.profile/1\"}";
+        mini.write(
+            "conformance/payloads/golden/other.json",
+            std::str::from_utf8(other).expect("ASCII"),
+        );
+        mini.write("conformance/segments/golden/other.b64u", &b64u(other));
+        mini.edit(
+            "conformance/recipes/golden/one-negative.json",
+            r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
+            r#""payload": { "segment": "segments/golden/other.b64u", "clear": "payloads/golden/other.json" }"#,
+        );
+        negative = negative.replacen(&mini.read(GOLDEN_PAYLOAD_SEGMENT), &b64u(other), 1);
+    }
+    let input = |assembled: &str, name: &str| {
+        format!(
+            "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/{name}\", \"sha384\": \"{}\", \"len\": {} }} }}",
+            sha384_hex(&mini, assembled.as_bytes()),
+            assembled.len()
+        )
+    };
+    let old = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
+    mini.edit(SEMANTIC_FILE, old, &input(&negative, "one-negative"));
+    mini.edit(ACCEPTED_FILE, old, &input(&valid, "one"));
+    mini.edit(BAD_FILE, old, &input(&valid, "one"));
+    let follows = if payload {
+        r#"["digest-recomputed", "length-updated"]"#
+    } else {
+        r#"["digest-recomputed"]"#
+    };
+    mini.edit(
+        SEMANTIC_FILE,
+        r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
+        &format!(r#""change": {{ "op": "segment-replaced", "file": "recipes/golden/one-negative.json", "at": "/signatures/0/signature" }}, "follows": {follows}"#),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini
+}
+
+#[test]
+fn a_twin_whose_recipe_differs_by_its_declared_segment_passes() {
+    let run = segment_twins("segment-twin", false).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains("; 2 twin pair(s) compared, "),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_twin_whose_second_segment_differs_is_red() {
+    let mini = segment_twins("segment-twin-second", true);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the payload slot at `/payload` differs from the twin's recipe `golden/one`: a second difference, outside the declared change and the signatures it makes again"
+        )
+    );
+}
+
+/// A positive vector `endpoint/basic/<name>` of layer semantic, its key the
+/// byte input that assembles `recipe`, its sibling `sibling` when given.
+fn assembling_vector(mini: &Mini, name: &str, recipe: &str, sibling: Option<&str>) {
+    let bytes = {
+        let mut sibling_mini_bytes = None;
+        // The assembled bytes of a golden recipe: the pinned envelope, or
+        // its entries in the other order.
+        if recipe == "golden/envelope" {
+            sibling_mini_bytes = Some(mini.read("conformance/keys/test/golden/envelope.bytes"));
+        }
+        sibling_mini_bytes
+    };
+    let key = match bytes {
+        Some(bytes) => format!(
+            "{{ \"assemble\": \"{recipe}\", \"sha384\": \"{}\", \"len\": {} }}",
+            sha384_hex(mini, bytes.as_bytes()),
+            bytes.len()
+        ),
+        None => reversed_golden_key(mini),
+    };
+    let permutation = sibling
+        .map(|sibling| format!(",\n  \"permutation_of\": \"endpoint/basic/{sibling}\""))
+        .unwrap_or_default();
+    mini.write(
+        &format!("{VECTOR_DIR}/{name}.json"),
+        &vector(
+            name,
+            "positive",
+            "semantic",
+            "null",
+            &format!(
+                "\"mutations\": [],\n  \"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }},\n  \"expect\": {{ \"outcome\": \"accepted\", \"canonical\": \"https://a.example/v1\" }}{permutation}"
+            ),
+        ),
+    );
+}
+
+/// The byte input of `golden/envelope-reversed`: the golden envelope with
+/// its two entries in the other order.
+fn reversed_golden_key(mini: &Mini) -> String {
+    let golden = mini.read("conformance/keys/test/golden/envelope.bytes");
+    let start = golden.find("\"signatures\":[").expect("the entries") + 14;
+    let end = golden.len() - 2;
+    let entries = &golden[start..end];
+    let middle = entries.find("},{").expect("two entries") + 1;
+    let reversed = format!(
+        "{}{},{}{}",
+        &golden[..start],
+        &entries[middle + 1..],
+        &entries[..middle],
+        &golden[end..]
+    );
+    assert_eq!(reversed.len(), golden.len());
+    format!(
+        "{{ \"assemble\": \"golden/envelope-reversed\", \"sha384\": \"{}\", \"len\": {} }}",
+        sha384_hex(mini, reversed.as_bytes()),
+        reversed.len()
+    )
+}
+
+#[test]
+fn siblings_that_assemble_two_recipes_in_the_other_order_pass() {
+    let mini = with_recipes("vector-siblings");
+    assembling_vector(&mini, "pair", "golden/envelope", Some("pair-reversed"));
+    assembling_vector(
+        &mini,
+        "pair-reversed",
+        "golden/envelope-reversed",
+        Some("pair"),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(", 2 assembled input(s), "),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_vector_of_two_entries_without_its_sibling_is_red() {
+    let mini = with_recipes("vector-no-sibling");
+    assembling_vector(&mini, "pair", "golden/envelope", None);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{VECTOR_DIR}/pair.json: lint-7: an assembled input holds 2 signature entries and it names no `permutation_of`: every fixture of two entries or more has its sibling in the other order"
+        )
+    );
+}
+
+#[test]
+fn siblings_that_assemble_the_same_recipe_are_red() {
+    let mini = with_recipes("vector-same-order");
+    assembling_vector(&mini, "pair", "golden/envelope", Some("pair-again"));
+    assembling_vector(&mini, "pair-again", "golden/envelope", Some("pair"));
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!(
+                "{VECTOR_DIR}/pair-again.json: lint-7: /permutation_of: at `/input/key`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
+            ),
+            format!(
+                "{VECTOR_DIR}/pair.json: lint-7: /permutation_of: at `/input/key`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_key_held_for_a_negative_also_serves_its_sibling_in_the_other_order() {
+    let mini = with_recipes("held-sibling");
+    let golden = mini.read("conformance/keys/test/golden/envelope.bytes");
+    let key = format!(
+        "{{ \"assemble\": \"golden/envelope\", \"sha384\": \"{}\", \"len\": {} }}",
+        sha384_hex(&mini, golden.as_bytes()),
+        golden.len()
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+        &format!("\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"seen_red\": null,",
+        "\"seen_red\": null, \"permutation_of\": \"endpoint/basic/pair-reversed\",",
+    );
+    assembling_vector(
+        &mini,
+        "pair-reversed",
+        "golden/envelope-reversed",
+        Some("semantic"),
+    );
+    mini.edit(
+        "conformance/keys/test/manifest.json",
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": null,"#,
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": "endpoint/basic/semantic","#,
+    );
+    let lines = red(&mini.check());
+    assert!(
+        !lines.iter().any(
+            |line| line.contains("conformance/recipes/golden/") && line.contains("is held for")
+        ),
+        "{lines:#?}"
+    );
+    assert!(
+        lines.contains(&"conformance/recipes/org-a/profile.json: lint-8: /fill/signatures/0/signature: `org-a-signer-1` is held for `endpoint/basic/semantic` alone, and `org-a/profile` is no recipe that vector or its sibling in the other order assembles".to_string()),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn siblings_that_assemble_unrelated_recipes_are_red() {
+    let mini = with_recipes("vector-unrelated");
+    assembling_vector(&mini, "pair", "golden/envelope", Some("pair-reversed"));
+    assembling_vector(
+        &mini,
+        "pair-reversed",
+        "golden/envelope-reversed",
+        Some("pair"),
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/pair-reversed.json"),
+        "\"assemble\": \"golden/envelope-reversed\"",
+        "\"assemble\": \"org-a/snapshot\"",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{VECTOR_DIR}/pair.json: lint-7: /permutation_of: at `/input/key`, `golden/envelope` holds 2 signature entries, and the sibling's `org-a/snapshot` is not its sibling in the other order")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_sibling_that_leaves_one_input_of_two_entries_in_its_order_is_red() {
+    let mini = with_recipes("vector-two-places");
+    assembling_vector(&mini, "pair", "golden/envelope", Some("pair-reversed"));
+    assembling_vector(
+        &mini,
+        "pair-reversed",
+        "golden/envelope-reversed",
+        Some("pair"),
+    );
+    // A second input, the golden envelope in its own order on both sides.
+    mini.edit(
+        "conformance/format/operations/endpoint.canonical/input.schema.json",
+        "\"key\": { \"$comment\": \"0007#3.2 Bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/bytes\" }",
+        "\"key\": { \"$comment\": \"0007#3.2 Bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/bytes\" },\n    \"key2\": { \"$comment\": \"0007#3.2 Other bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/bytes\" }",
+    );
+    let golden = mini.read("conformance/keys/test/golden/envelope.bytes");
+    let second = format!(
+        ", \"key2\": {{ \"assemble\": \"golden/envelope\", \"sha384\": \"{}\", \"len\": {} }}",
+        sha384_hex(&mini, golden.as_bytes()),
+        golden.len()
+    );
+    for name in ["pair", "pair-reversed"] {
+        let file = format!("{VECTOR_DIR}/{name}.json");
+        let text = mini.read(&file);
+        let at = text.find("\n  \"expect\"").expect("the expect");
+        let close = text[..at].rfind(" }").expect("the end of the input");
+        mini.write(
+            &file,
+            &format!("{}{}{}", &text[..close], second, &text[close..]),
+        );
+    }
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!(
+                "{VECTOR_DIR}/pair-reversed.json: lint-7: /permutation_of: at `/input/key2`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
+            ),
+            format!(
+                "{VECTOR_DIR}/pair.json: lint-7: /permutation_of: at `/input/key2`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_template_of_no_entry_at_least_is_red() {
+    let mini = with_recipes("template-min");
+    mini.edit(
+        "conformance/format/templates/envelope/1.json",
+        "\"min\": 1",
+        "\"min\": 0",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.iter().any(|line| line.starts_with(
+            "conformance/format/templates/envelope/1.json: lint-8: /skeleton/1: `oneOf`"
+        )),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_sibling_that_changes_an_input_of_fewer_than_two_entries_is_red() {
+    let mini = with_recipes("vector-small-input");
+    assembling_vector(&mini, "pair", "golden/envelope", Some("pair-reversed"));
+    assembling_vector(
+        &mini,
+        "pair-reversed",
+        "golden/envelope-reversed",
+        Some("pair"),
+    );
+    mini.edit(
+        "conformance/format/operations/endpoint.canonical/input.schema.json",
+        "\"key\": { \"$comment\": \"0007#3.2 Bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/bytes\" }",
+        "\"key\": { \"$comment\": \"0007#3.2 Bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/bytes\" },\n    \"key2\": { \"$comment\": \"0007#3.2 Other bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/bytes\" }",
+    );
+    // A second input of no signature entry, another recipe on each side.
+    for (name, recipe, len) in [("pair", "carrier", 16), ("pair-reversed", "carrier-b", 18)] {
+        let key = recipe_of(&mini, recipe, len, false);
+        let file = format!("{VECTOR_DIR}/{name}.json");
+        let text = mini.read(&file);
+        let at = text.find("\n  \"expect\"").expect("the expect");
+        let close = text[..at].rfind(" }").expect("the end of the input");
+        mini.write(
+            &file,
+            &format!("{}, \"key2\": {key}{}", &text[..close], &text[close..]),
+        );
+    }
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!(
+                "{VECTOR_DIR}/pair-reversed.json: lint-7: /permutation_of: at `/input/key2`, `carrier-b` holds fewer than two signature entries, and the sibling's `carrier` is another recipe: the sibling holds it the same"
+            ),
+            format!(
+                "{VECTOR_DIR}/pair.json: lint-7: /permutation_of: at `/input/key2`, `carrier` holds fewer than two signature entries, and the sibling's `carrier-b` is another recipe: the sibling holds it the same"
+            ),
+        ]
+    );
+}
+
+const FREE_SHAPE: &str = r#""operation": { "op": "member-added", "at": "", "name": "extra", "value": "null" }, "fixture": "format/fixtures/envelope/reject-member-added.json", "#;
+
+#[test]
+fn a_twin_pair_that_holds_a_free_shape_recipe_is_refused_until_56() {
+    let mini = segment_twins("free-twin", false);
+    mini.edit(
+        "conformance/recipes/golden/one-negative.json",
+        r#""template": "envelope/1", "fill""#,
+        &format!(r#""template": "envelope/1", {FREE_SHAPE}"fill""#),
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: `golden/one-negative` is a free-shape recipe: a twin pair that holds one is judged once #56 defines its change, and refused until then")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_sibling_pair_of_free_shape_recipes_is_refused_until_56() {
+    let mini = with_recipes("free-sibling");
+    for recipe in [GOLDEN, GOLDEN_REVERSED] {
+        mini.edit(
+            recipe,
+            "  \"template\": \"envelope/1\",\n",
+            &format!(
+                "  \"template\": \"envelope/1\",\n  {}\n",
+                FREE_SHAPE.trim_end_matches(' ')
+            ),
+        );
+    }
+    let lines = red(&mini.check());
+    for (path, id) in [
+        (GOLDEN, "golden/envelope"),
+        (GOLDEN_REVERSED, "golden/envelope-reversed"),
+    ] {
+        assert!(
+            lines.contains(&format!("{path}: lint-7: `{id}` is a free-shape recipe: the sibling of a recipe that holds one is judged once #56 defines it, and refused until then")),
+            "{lines:#?}"
+        );
+    }
 }

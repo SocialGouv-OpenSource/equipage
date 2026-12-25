@@ -1,0 +1,41 @@
+{
+  "$id": "urn:equipage:conformance:build:1",
+  "$comment": "0007#3.1 build.json: what a run pins, by entry name: the root and the snapshot floor of one test build (0007#3.5). The constants of format version 1 are those of registry/constants.json, the same for every build.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["build_format", "entries"],
+  "properties": {
+    "build_format": {
+      "$comment": "0007#3.1 The format of build.json: 1.",
+      "const": 1
+    },
+    "entries": {
+      "$comment": "0007#3.2 The entries a vector names in build, by name.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]*$" },
+      "additionalProperties": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "fingerprint", "snapshot_not_before"],
+      "properties": {
+        "root": {
+          "$comment": "0002#3.1 The payload of the root document the build compiles, under payloads/; a root of kind test (0002#9.3).",
+          "$ref": "urn:equipage:conformance:vector:1#/$defs/path"
+        },
+        "fingerprint": {
+          "$comment": "0002#3.1 The root fingerprint, the SHA-384 of that payload in lowercase hexadecimal, recomputed by the lint.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+        },
+        "snapshot_not_before": {
+          "$comment": "0002#6.6 The compiled root floor: a snapshot issued earlier is refused whatever the clock says.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+        }
+      }
+    }
+  }
+}

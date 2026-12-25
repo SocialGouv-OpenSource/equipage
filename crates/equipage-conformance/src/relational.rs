@@ -298,6 +298,8 @@ pub struct Inputs<'a> {
     pub registry: &'a Registry,
     /// Every file under `vectors/` was read.
     pub complete: bool,
+    /// The templates and recipes, for the recipe share of rule 4.
+    pub library: &'a crate::recipes::Library,
 }
 
 /// Runs lint rules 4, 5, 7 and 8 (their share of #46). An error of
@@ -320,7 +322,7 @@ pub fn check(
     };
     mutation_rules(inputs, vectors, &known, out);
     for read in vectors.iter().filter(|read| read.format_clean) {
-        permutation_rule(read, &known, out);
+        permutation_rule(inputs, read, &known, out);
     }
     let shapes = derivation_shapes(inputs, out);
     let mut batch = Batch::default();
@@ -542,13 +544,29 @@ fn is_name(text: &str) -> bool {
 
 // Lint rule 7.
 
-fn permutation_rule(read: &ReadVector, known: &Known<'_>, out: &mut Outcome) {
-    let Some(sibling_id) = read.vector.get("permutation_of").and_then(Json::as_str) else {
-        return;
-    };
+fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, out: &mut Outcome) {
     let mut add = |detail: String| {
         out.violations
             .push(Violation::new(&read.path, RULE_ORDER, detail))
+    };
+    // Recipe share: a vector that assembles two signature entries or more
+    // has its sibling in the other order (record 0007, section 3, rule 2).
+    let assembled = crate::recipes::assembled_inputs(&read.vector);
+    let held = |name: &String| {
+        crate::recipes::entry_count(inputs.library, inputs.dir, std::slice::from_ref(name))
+    };
+    let most = assembled
+        .iter()
+        .map(|(_, name)| held(name))
+        .max()
+        .unwrap_or(0);
+    let Some(sibling_id) = read.vector.get("permutation_of").and_then(Json::as_str) else {
+        if most >= 2 {
+            add(format!(
+                "an assembled input holds {most} signature entries and it names no `permutation_of`: every fixture of two entries or more has its sibling in the other order"
+            ));
+        }
+        return;
     };
     if sibling_id == id(&read.vector) {
         add("/permutation_of: a vector is not its own sibling".to_string());
@@ -590,6 +608,41 @@ fn permutation_rule(read: &ReadVector, known: &Known<'_>, out: &mut Outcome) {
         add(format!(
             "/permutation_of: `{sibling_id}` holds another `expect`: two siblings in the other order hold the same"
         ));
+    }
+    // Recipe share: at each place, the sibling assembles the same recipe or
+    // its sibling, and one place at least holds the other order.
+    let theirs: BTreeMap<String, String> = crate::recipes::assembled_inputs(&sibling.vector)
+        .into_iter()
+        .collect();
+    let mine: BTreeMap<String, String> = assembled.into_iter().collect();
+    if mine.keys().ne(theirs.keys()) {
+        add(format!(
+            "/permutation_of: `{sibling_id}` assembles its inputs at other places: a sibling holds the same inputs in the other order"
+        ));
+        return;
+    }
+    // Each input of two entries or more is in the other order, every other
+    // input the same.
+    for (place, name) in &mine {
+        let other = &theirs[place];
+        let entries = held(name);
+        if entries >= 2 {
+            let paired = inputs
+                .library
+                .recipes
+                .get(name)
+                .and_then(|recipe| recipe.permutation_of())
+                == Some(other.as_str());
+            if !paired {
+                add(format!(
+                    "/permutation_of: at `{place}`, `{name}` holds {entries} signature entries, and the sibling's `{other}` is not its sibling in the other order"
+                ));
+            }
+        } else if other != name {
+            add(format!(
+                "/permutation_of: at `{place}`, `{name}` holds fewer than two signature entries, and the sibling's `{other}` is another recipe: the sibling holds it the same"
+            ));
+        }
     }
 }
 
@@ -1254,22 +1307,17 @@ fn compare_twin(
     let change_at = change.get("at").and_then(Json::as_str).unwrap_or("");
     let change_file = change.get("file").and_then(Json::as_str);
     let follows = strings(twin, "follows");
+    let assembled: Vec<String> = crate::recipes::assembled_inputs(vector)
+        .into_iter()
+        .map(|(_, name)| name)
+        .collect();
+    let recipe_twins = crate::recipes::clear_twins(inputs.library, inputs.dir, &assembled);
     if matches!(op, "segment-replaced" | "signer-removed")
-        || change_file.is_some_and(|file| file.starts_with("recipes/"))
+        || change_file
+            .is_some_and(|file| file.starts_with("recipes/") || recipe_twins.contains(file))
+        || follows.iter().any(|follow| RECIPE_FOLLOWS.contains(follow))
     {
-        findings.push(format!(
-            "the change `{op}`{} is of the recipe share of lint rule 4, judged once the recipe schema and the oracle exist (#54): no vector carries it before",
-            change_file.map(|file| format!(" in `{file}`")).unwrap_or_default()
-        ));
-        return findings;
-    }
-    for follow in follows
-        .iter()
-        .filter(|follow| RECIPE_FOLLOWS.contains(follow))
-    {
-        findings.push(format!(
-            "/follows: `{follow}` is a dependent of the recipe share of lint rule 4, judged once the recipe schema and the oracle exist (#54)"
-        ));
+        return recipe_twin(inputs, read, other, &change, &follows);
     }
     if !change_at.starts_with('/') {
         findings.push(format!("/change/at: `{change_at}` is no JSON pointer"));
@@ -1437,7 +1485,7 @@ fn compare_twin(
             kinds_seen.insert(kind);
             if follows.contains(&kind) {
                 findings.push(format!(
-                    "{shown_place}: `{kind}` is declared, and the digest and the length of assembled bytes are recomputed by the recipe share (#54), not here"
+                    "{shown_place}: `{kind}` is declared, and an assembled input changes only with a change of the recipe share, which this change is not: a second difference"
                 ));
             } else {
                 findings.push(format!(
@@ -1457,6 +1505,96 @@ fn compare_twin(
         findings.push(format!(
             "/follows: `{follow}` is declared, and no dependent of that kind differs"
         ));
+    }
+    findings
+}
+
+/// The recipe share of lint rule 4, on the vector's side: the two vectors
+/// differ only at one assembled byte input, by the recipe it names and the
+/// digest and length `follows` declares; the two recipes are compared by
+/// [`crate::recipes::compare_twin`].
+fn recipe_twin(
+    inputs: &Inputs<'_>,
+    read: &ReadVector,
+    other: &ReadVector,
+    change: &Json,
+    follows: &[&str],
+) -> Vec<String> {
+    let mut findings = Vec::new();
+    let vector = &read.vector;
+    let of = id(&other.vector);
+    if clear_entries(vector) != clear_entries(&other.vector) {
+        findings.push(format!(
+            "`clear` differs from that of `{of}`: a change of the recipe share leaves the clear files of the vector as they are"
+        ));
+    }
+    let mut found = Vec::new();
+    diff(
+        Some(&subject(vector)),
+        Some(&subject(&other.vector)),
+        "",
+        &mut found,
+    );
+    let mut holders = BTreeSet::new();
+    let mut kinds = BTreeSet::new();
+    for (place, _) in found {
+        let (parent, last) = place.rsplit_once('/').unwrap_or(("", place.as_str()));
+        let assembled = |vector: &Json| {
+            vector
+                .pointer(parent)
+                .and_then(|holder| holder.get("assemble"))
+                .is_some()
+        };
+        match last {
+            "assemble" if assembled(vector) && assembled(&other.vector) => {
+                holders.insert(parent.to_string());
+            }
+            "sha384" if assembled(vector) && assembled(&other.vector) => {
+                kinds.insert("digest-recomputed");
+            }
+            "len" if assembled(vector) && assembled(&other.vector) => {
+                kinds.insert("length-updated");
+            }
+            _ => findings.push(format!(
+                "{place}: a second difference from `{of}`: a change of the recipe share differs at one assembled input alone"
+            )),
+        }
+    }
+    for kind in &kinds {
+        if !follows.contains(kind) {
+            findings.push(format!(
+                "the assembled input's {} differs from `{of}`, and `follows` does not declare `{kind}`",
+                if *kind == "digest-recomputed" { "digest" } else { "length" }
+            ));
+        }
+    }
+    for kind in ["digest-recomputed", "length-updated"] {
+        if follows.contains(&kind) && !kinds.contains(kind) {
+            findings.push(format!(
+                "/follows: `{kind}` is declared, and no dependent of that kind differs"
+            ));
+        }
+    }
+    let Some(holder) = holders.iter().next().filter(|_| holders.len() == 1) else {
+        findings.push(format!(
+            "{} assembled input(s) name another recipe than in `{of}`: a change of the recipe share changes one",
+            holders.len()
+        ));
+        return findings;
+    };
+    let name = |vector: &Json| {
+        vector
+            .pointer(holder)
+            .and_then(|holder| holder.get("assemble"))
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string()
+    };
+    let (mine, theirs) = (name(vector), name(&other.vector));
+    for detail in
+        crate::recipes::compare_twin(inputs.library, inputs.dir, &mine, &theirs, change, follows)
+    {
+        findings.push(detail);
     }
     findings
 }

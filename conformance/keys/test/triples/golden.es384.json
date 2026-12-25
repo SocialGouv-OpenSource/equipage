@@ -1,4 +1,0 @@
-{ "triple_format": 1, "alg": "ES384", "key": { "signer": "org-a-signer-1" },
-  "input": "keys/test/golden/es384.input",
-  "signature": "keys/test/golden/es384.sig",
-  "expect": "verifies" }

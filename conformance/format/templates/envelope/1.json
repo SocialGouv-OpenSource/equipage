@@ -1,0 +1,18 @@
+{
+  "template_format": 1,
+  "template": "envelope/1",
+  "rule": "0002#1.2",
+  "schema": "urn:equipage:contract:envelope:1",
+  "fixture": "format/fixtures/envelope/accept.json",
+  "text": {
+    "object_open": "{", "object_close": "}", "array_open": "[", "array_close": "]", "separator": ",",
+    "name_open": "\"", "name_close": "\":", "string_open": "\"", "string_close": "\""
+  },
+  "skeleton": [
+    { "member": "payload", "slot": { "role": "payload" } },
+    { "member": "signatures", "entries": { "min": 1, "object": [
+      { "member": "protected", "slot": { "role": "protected" } },
+      { "member": "signature", "slot": { "role": "signature", "signs": ["protected", "2E", "payload"] } }
+    ] } }
+  ]
+}

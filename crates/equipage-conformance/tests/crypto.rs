@@ -10,6 +10,8 @@
 //! ever deleted.
 
 use std::fs;
+
+use base64::Engine as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -19,17 +21,19 @@ use std::time::{SystemTime, UNIX_EPOCH};
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// What the member reads, from `conformance/`.
-const COPIED: [&str; 4] = [
+const COPIED: [&str; 6] = [
     "keys",
     "payloads/controls",
     "payloads/golden",
     "segments/golden",
+    "recipes/golden",
+    "format/templates",
 ];
 
 const MANIFEST: &str = "conformance/keys/test/manifest.json";
-const GOLDEN_ML_DSA: &str = "conformance/keys/test/triples/golden.ml-dsa-87.json";
-const GOLDEN_ES384: &str = "conformance/keys/test/triples/golden.es384.json";
-const GOLDEN_ML_DSA_SIG: &str = "conformance/keys/test/golden/ml-dsa-87.sig";
+const GOLDEN_RECIPE: &str = "conformance/recipes/golden/envelope.json";
+const GOLDEN_ML_DSA_SEGMENT: &str =
+    "conformance/segments/golden/envelope/signature.org-a-signer-1.ml-dsa-87.b64u";
 const CONTROL_ML_DSA_SIG: &str =
     "conformance/keys/test/controls/test-root-2-release-1.ml-dsa-87.sig";
 const CONTROL_ES384_SIG: &str = "conformance/keys/test/controls/test-root-1-snapshot-2.es384.sig";
@@ -127,6 +131,16 @@ impl Mini {
                 skip,
             );
         }
+        // The tree of declared triples, which holds none once the golden
+        // entries are a recipe's.
+        fs::create_dir_all(root.join("conformance/keys/test/triples")).expect("the triples");
+        // The contract schemas the format schemas refer to (the shared
+        // grammars), which the member loads as the lint does.
+        copy_tree(
+            &repository().join("crates/equipage-contract/schemas"),
+            &root.join("crates/equipage-contract/schemas"),
+            skip,
+        );
         Mini { base, root }
     }
 
@@ -201,6 +215,38 @@ impl Mini {
         let text = self.text(relative);
         assert_eq!(text.matches(from).count(), 1, "{relative}: `{from}`");
         self.write(relative, text.replacen(from, to, 1).as_bytes());
+    }
+
+    /// The golden entry of `word` (`ml-dsa-87` or `es384`), from the
+    /// segments of the golden recipe: writes its signing input at
+    /// `keys/test/golden/<word>.input`, for a triple of the test to name,
+    /// and returns its signature.
+    fn golden(&self, word: &str) -> Vec<u8> {
+        let segment = |name: &str| {
+            self.text(&format!(
+                "conformance/segments/golden/envelope/{name}.org-a-signer-1.{word}.b64u"
+            ))
+        };
+        let payload = self.text("conformance/segments/golden/envelope/payload.b64u");
+        let input = format!("{}.{payload}", segment("protected"));
+        self.write(
+            &format!("conformance/keys/test/golden/{word}.input"),
+            input.as_bytes(),
+        );
+        base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .decode(segment("signature"))
+            .expect("a base64url segment")
+    }
+
+    /// As [`Mini::golden`], and the signature written at
+    /// `keys/test/golden/<word>.sig`, for a triple of the test to name.
+    fn golden_file(&self, word: &str) -> Vec<u8> {
+        let signature = self.golden(word);
+        self.write(
+            &format!("conformance/keys/test/golden/{word}.sig"),
+            &signature,
+        );
+        signature
     }
 
     /// Inverts the byte at `offset` of a file.
@@ -288,7 +334,7 @@ fn the_repository_keys_pass_and_the_member_says_what_it_judged() {
     assert_eq!(output.stdout, b"");
     assert!(
         stderr.contains(
-            "conformance:crypto: ok (23 signer(s), 46 key(s) compared, 46 imported in a fresh scratch, 46 kid(s) recomputed; 46 positive control(s) verified, 2 negative control(s) failed exactly; triples: 2 verified, 0 failed, 0 not judged by their form; the golden envelope rebuilt from its segments, 6852 bytes, payload segment 132 bytes, signing inputs 300 and 295 bytes; "
+            "conformance:crypto: ok (23 signer(s), 46 key(s) compared, 46 imported in a fresh scratch, 46 kid(s) recomputed; 46 positive control(s) verified, 2 negative control(s) failed exactly; triples: 28 verified, 0 failed, 0 not judged by their form; 56 recipe entr(y/ies), 28 of them shared with another recipe and judged once; "
         ),
         "{stderr}"
     );
@@ -348,14 +394,16 @@ fn a_flipped_byte_of_a_control_signature_is_red_for_each_algorithm() {
 #[test]
 fn a_flipped_byte_of_a_golden_signature_is_red() {
     let mini = Mini::new("golden-flipped");
-    mini.flip(GOLDEN_ML_DSA_SIG, 3000);
+    let mut segment = mini.read(GOLDEN_ML_DSA_SEGMENT);
+    segment[3000] = if segment[3000] == b'A' { b'B' } else { b'A' };
+    mini.write(GOLDEN_ML_DSA_SEGMENT, &segment);
     let run = mini.run();
     let findings = red(&run);
     assert!(
         has(
             &findings,
-            GOLDEN_ML_DSA,
-            "declared `verifies`, and OpenSSL gives the exact failure outcome under the ML-DSA-87 key of `org-a-signer-1`"
+            GOLDEN_RECIPE,
+            "/fill/signatures/0/signature: declared `verifies`, and OpenSSL gives the exact failure outcome under the ML-DSA-87 key of `org-a-signer-1`"
         ),
         "{findings:#?}"
     );
@@ -364,18 +412,18 @@ fn a_flipped_byte_of_a_golden_signature_is_red() {
 #[test]
 fn a_swapped_key_is_red() {
     let mini = Mini::new("key-swapped");
-    mini.edit(
-        "conformance/keys/test/triples/golden.es384.json",
-        "\"org-a-signer-1\"",
-        "\"org-a-signer-2\"",
+    mini.golden_file("es384");
+    mini.write(
+        EXTRA,
+        b"{ \"triple_format\": 1, \"alg\": \"ES384\", \"key\": { \"signer\": \"org-a-signer-2\" },\n  \"input\": \"keys/test/golden/es384.input\",\n  \"signature\": \"keys/test/golden/es384.sig\",\n  \"expect\": \"verifies\" }\n",
     );
     let run = mini.run();
     let findings = red(&run);
     assert!(
         has(
             &findings,
-            GOLDEN_ES384,
-            "a judged triple under the ES384 key of `org-a-signer-2` signs an input other than the key's control or its golden entry"
+            EXTRA,
+            "a judged triple under the ES384 key of `org-a-signer-2` signs an input other than the key's control or an entry of a recipe"
         ),
         "{findings:#?}"
     );
@@ -586,7 +634,7 @@ fn not_judged_on_a_well_formed_signature_is_red_and_its_twin_verifies() {
 fn fails_on_a_signature_of_another_length_is_red_and_its_twin_is_not_judged() {
     let short = "conformance/keys/test/triples/short.sig";
     let mini = Mini::new("fails-short");
-    let signature = mini.read(GOLDEN_ML_DSA_SIG);
+    let signature = mini.golden("ml-dsa-87");
     mini.write(short, &signature[..4626]);
     mini.write(
         EXTRA,
@@ -600,6 +648,7 @@ fn fails_on_a_signature_of_another_length_is_red_and_its_twin_is_not_judged() {
         )]
     );
     let twin = Mini::new("fails-short-twin");
+    twin.golden("ml-dsa-87");
     twin.write(short, &signature[..4626]);
     twin.write(
         EXTRA,
@@ -623,7 +672,7 @@ fn fails_on_a_signature_of_another_length_is_red_and_its_twin_is_not_judged() {
 fn a_flipped_signature_declared_fails_is_confirmed() {
     let flipped = "conformance/keys/test/triples/flipped.sig";
     let mini = Mini::new("fails-confirmed");
-    let mut signature = mini.read(GOLDEN_ML_DSA_SIG);
+    let mut signature = mini.golden("ml-dsa-87");
     signature[10] ^= 0xFF;
     mini.write(flipped, &signature);
     mini.write(
@@ -726,53 +775,32 @@ fn a_control_signed_over_another_signers_payload_is_red() {
 }
 
 #[test]
-fn the_golden_envelope_changed_by_one_byte_is_red() {
-    let mini = Mini::new("golden-envelope");
-    mini.flip("conformance/keys/test/golden/envelope.bytes", 6000);
-    let run = mini.run();
-    assert_eq!(
-        red(&run),
-        [
-            "conformance/keys/test/golden/envelope.bytes: crypto: the committed bytes (6852 bytes) are not the envelope of record 0002, rule 1.2 filled with its segments (6852 bytes)"
-        ]
-    );
-}
-
-#[test]
-fn a_golden_segment_off_its_clear_twin_is_red() {
-    let mini = Mini::new("golden-payload");
-    let payload = mini.text("conformance/payloads/golden/envelope.json");
+fn an_entry_whose_declared_signing_input_drops_the_separator_fails() {
+    // The oracle assembles what the entry declares: without the byte 0x2E
+    // the signature does not verify (lint rule 8 refuses the declaration
+    // too).
+    let mini = Mini::new("signs-no-dot");
+    let recipe = mini.text(GOLDEN_RECIPE);
+    let declared = "\"signs\": [\n            \"protected\",\n            \"2E\",\n            \"payload\"\n          ]";
+    assert_eq!(recipe.matches(declared).count(), 2, "{recipe}");
     mini.write(
-        "conformance/payloads/golden/envelope.json",
-        payload.replacen("test_only", "test-only", 1).as_bytes(),
+        GOLDEN_RECIPE,
+        recipe
+            .replacen(
+                declared,
+                "\"signs\": [\n            \"protected\",\n            \"payload\"\n          ]",
+                1,
+            )
+            .as_bytes(),
     );
     let run = mini.run();
     let findings = red(&run);
     assert!(
         has(
             &findings,
-            "conformance/segments/golden/payload.b64u",
-            "not the base64url of its clear twin `payloads/golden/envelope.json`"
+            GOLDEN_RECIPE,
+            "/fill/signatures/0/signature: declared `verifies`, and OpenSSL gives the exact failure outcome under the ML-DSA-87 key of `org-a-signer-1`"
         ),
-        "{findings:#?}"
-    );
-}
-
-#[test]
-fn a_golden_signing_input_off_its_segments_is_red() {
-    let mini = Mini::new("golden-input");
-    let input = "conformance/keys/test/golden/es384.input";
-    let mut bytes = mini.read(input);
-    let dot = bytes
-        .iter()
-        .position(|b| *b == b'.')
-        .expect("the separator");
-    bytes[dot] = b'~';
-    mini.write(input, &bytes);
-    let run = mini.run();
-    let findings = red(&run);
-    assert!(
-        has(&findings, input, "not the signing input of the ES384 entry"),
         "{findings:#?}"
     );
 }
@@ -786,7 +814,7 @@ fn a_file_under_keys_no_one_names_is_red() {
     assert_eq!(
         red(&run),
         [format!(
-            "{stray}: crypto: a file under keys/test/ that neither the manifest, a control, a triple nor the golden envelope names"
+            "{stray}: crypto: a file under keys/test/ that neither the manifest, a control, a triple nor a recipe names"
         )]
     );
 }
@@ -879,6 +907,7 @@ const COMPRESSED: &str = "conformance/keys/test/triples/compressed.pub";
 
 /// Writes the three `not-judged` triples and their files.
 fn write_forms(mini: &Mini, der: &[u8], wrapped: &[u8], compressed: &[u8]) {
+    mini.golden_file("es384");
     mini.write(DER, der);
     mini.write(WRAPPED, wrapped);
     mini.write(COMPRESSED, compressed);
@@ -914,7 +943,7 @@ fn write_forms(mini: &Mini, der: &[u8], wrapped: &[u8], compressed: &[u8]) {
 #[test]
 fn each_not_judged_reason_is_held_to_its_declared_form() {
     let mini = Mini::new("forms");
-    let rs = mini.read("conformance/keys/test/golden/es384.sig");
+    let rs = mini.golden_file("es384");
     let der = der_of(&rs);
     let spki = spki_of(&mini, "org-a-signer-1", "ES384");
     let ml_dsa_spki = spki_of(&mini, "org-a-signer-1", "ML-DSA-87");
@@ -1034,6 +1063,7 @@ fn each_not_judged_reason_is_held_to_its_declared_form() {
 #[test]
 fn a_judged_triple_under_a_key_file_is_red() {
     let mini = Mini::new("judged-key-file");
+    mini.golden_file("es384");
     mini.write("conformance/keys/test/triples/key.der", &[0x30; 120]);
     mini.write(
         EXTRA,
@@ -1155,7 +1185,9 @@ fn a_signer_of_an_issuer_outside_the_inventory_is_red() {
 }
 
 #[test]
-fn a_signer_held_for_a_vector_is_red_until_54() {
+fn a_signer_held_for_a_vector_leaves_its_issuer_short_of_the_inventory() {
+    // Held for one negative, `org-a-signer-3` no longer counts among the
+    // three signers of `org-a`.
     let mini = Mini::new("held");
     mini.edit(
         MANIFEST,
@@ -1169,14 +1201,17 @@ fn a_signer_held_for_a_vector_is_red_until_54() {
         has(
             &findings,
             MANIFEST,
-            "/held_for: `org-a-signer-3` is held for a vector, and keys held for one negative alone arrive with #54"
+            "`org-a` has 2 signer(s), and the inventory of record 0007, section 4, rule 8 gives it 3"
         ),
         "{findings:#?}"
     );
 }
 
 #[test]
-fn a_fourth_organisation_signer_held_for_a_vector_is_red() {
+fn a_signer_held_for_a_vector_is_outside_the_inventory_and_has_keys_of_its_own() {
+    // A fourth signer of `org-a`, held for one negative: not counted in the
+    // three of the inventory, and its keys, those of `org-a-signer-3`
+    // written again, are another signer's.
     let mini = Mini::new("held-fourth");
     let manifest = mini.text(MANIFEST);
     let start = manifest
@@ -1197,21 +1232,23 @@ fn a_fourth_organisation_signer_held_for_a_vector_is_red() {
     let run = mini.run();
     let findings = red(&run);
     assert!(
-        has(
-            &findings,
-            MANIFEST,
-            "`org-a-signer-4` is held for a vector, and keys held for one negative alone arrive with #54"
-        ),
+        !findings
+            .iter()
+            .any(|finding| finding.contains("`org-a` has")),
         "{findings:#?}"
     );
     assert!(
-        has(&findings, MANIFEST, "`org-a` has 4 signer(s)"),
+        has(
+            &findings,
+            MANIFEST,
+            "the kid of the ML-DSA-87 key of `org-a-signer-4` is also a kid of `org-a-signer-3`: a key belongs to one signer and one role"
+        ),
         "{findings:#?}"
     );
 }
 
 #[test]
-fn a_triple_over_an_input_the_oracle_did_not_assemble_is_red_until_54() {
+fn a_triple_over_an_input_of_no_recipe_and_no_control_is_red() {
     // A root key signs a profile entry with no paired entry: a signature
     // that verifies, over an input outside its signer's role.
     use base64::Engine as _;
@@ -1240,21 +1277,25 @@ fn a_triple_over_an_input_the_oracle_did_not_assemble_is_red_until_54() {
     assert_eq!(
         red(&run),
         [format!(
-            "{EXTRA}: crypto: a judged triple under the ML-DSA-87 key of `test-root-1-root-1` signs an input other than the key's control or its golden entry: until lint rule 8 (#54) holds a signing input to its signer and role (record 0007, section 4, rule 9), only those are judged"
+            "{EXTRA}: crypto: a judged triple under the ML-DSA-87 key of `test-root-1-root-1` signs an input other than the key's control or an entry of a recipe: lint rule 8 holds those to their signer and role (record 0007, section 4, rule 9), and no other input is judged"
         )]
     );
 }
 
 #[test]
 fn a_triple_declared_twice_is_judged_once_and_red() {
+    // A triple file that declares the golden recipe's ES384 entry again.
     let mini = Mini::new("duplicate");
-    let golden = mini.read(GOLDEN_ES384);
-    mini.write("conformance/keys/test/triples/twice.json", &golden);
+    mini.golden_file("es384");
+    mini.write(
+        "conformance/keys/test/triples/twice.json",
+        b"{ \"triple_format\": 1, \"alg\": \"ES384\", \"key\": { \"signer\": \"org-a-signer-1\" },\n  \"input\": \"keys/test/golden/es384.input\",\n  \"signature\": \"keys/test/golden/es384.sig\",\n  \"expect\": \"verifies\" }\n",
+    );
     let run = mini.run();
     assert_eq!(
         red(&run),
         [
-            "conformance/keys/test/triples/twice.json: crypto: the same triple as `keys/test/triples/golden.es384.json`: the same key, signing input and signature are judged once, and declared once"
+            "conformance/keys/test/triples/twice.json: crypto: the same triple as `recipes/golden/envelope.json`: the same key, signing input and signature are judged once, and declared once"
         ]
     );
     assert!(
@@ -1284,6 +1325,7 @@ fn der_96_triple(expect: &str) -> String {
 #[test]
 fn a_der_signature_of_96_bytes_is_not_judged_and_never_read_as_r_and_s() {
     let mini = Mini::new("der-96");
+    mini.golden("es384");
     mini.write("conformance/keys/test/triples/der96.sig", &der_of_96());
     mini.write(
         EXTRA,
@@ -1298,6 +1340,7 @@ fn a_der_signature_of_96_bytes_is_not_judged_and_never_read_as_r_and_s() {
         run.stderr
     );
     let twin = Mini::new("der-96-fails");
+    twin.golden("es384");
     twin.write("conformance/keys/test/triples/der96.sig", &der_of_96());
     twin.write(EXTRA, der_96_triple("\"fails\"").as_bytes());
     let run = twin.run();
@@ -1313,7 +1356,7 @@ fn a_der_signature_of_96_bytes_is_not_judged_and_never_read_as_r_and_s() {
 #[test]
 fn a_not_judged_triple_declared_twice_is_red_and_counted_once() {
     let mini = Mini::new("not-judged-twice");
-    let signature = mini.read(GOLDEN_ML_DSA_SIG);
+    let signature = mini.golden("ml-dsa-87");
     mini.write(
         "conformance/keys/test/triples/short.sig",
         &signature[..4626],
@@ -1338,7 +1381,7 @@ fn a_not_judged_triple_declared_twice_is_red_and_counted_once() {
 fn a_symbolic_link_under_the_triples_is_red_for_the_member_alone() {
     let mini = Mini::new("link");
     std::os::unix::fs::symlink(
-        "golden.es384.json",
+        "../controls/org-a-signer-1.es384.json",
         mini.path("conformance/keys/test/triples/extra.json"),
     )
     .expect("a link in the copy");
@@ -1390,7 +1433,7 @@ fn a_schema_outside_the_profile_is_red_for_the_member_alone() {
 /// A copy holding the three `not-judged` forms, each of the right form.
 fn mini_with_forms(name: &str) -> Mini {
     let mini = Mini::new(name);
-    let rs = mini.read("conformance/keys/test/golden/es384.sig");
+    let rs = mini.golden_file("es384");
     let spki = spki_of(&mini, "org-a-signer-1", "ES384");
     let mut point = vec![0x02];
     point.extend_from_slice(&spki[24..72]);

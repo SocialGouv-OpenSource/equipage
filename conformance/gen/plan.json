@@ -1,0 +1,172 @@
+{
+  "plan_format": 1,
+  "builds": {
+    "test-root-1": { "root": "payloads/roots/test-root-1.json", "snapshot_not_before": "2026-11-01T00:00:00Z" },
+    "test-root-2": { "root": "payloads/roots/test-root-2.json", "snapshot_not_before": "2026-11-01T00:00:00Z" }
+  },
+  "payloads": {
+    "payloads/roots/test-root-1.json": {
+      "schema": "equipage.root/1",
+      "kind": "test",
+      "issued_at": "2026-12-01T00:00:00Z",
+      "expires_at": "2027-12-01T00:00:00Z",
+      "roles": {
+        "root": { "threshold": 2, "signers": [{ "$signer": "test-root-1-root-1" }, { "$signer": "test-root-1-root-2" }, { "$signer": "test-root-1-root-3" }] },
+        "snapshot": { "threshold": 1, "signers": [{ "$signer": "test-root-1-snapshot-1" }, { "$signer": "test-root-1-snapshot-2" }] },
+        "release": { "threshold": 2, "signers": [{ "$signer": "test-root-1-release-1" }, { "$signer": "test-root-1-release-2" }] }
+      }
+    },
+    "payloads/roots/test-root-2.json": {
+      "schema": "equipage.root/1",
+      "kind": "test",
+      "issued_at": "2026-12-01T00:00:00Z",
+      "expires_at": "2027-12-01T00:00:00Z",
+      "roles": {
+        "root": { "threshold": 2, "signers": [{ "$signer": "test-root-2-root-1" }, { "$signer": "test-root-2-root-2" }, { "$signer": "test-root-2-root-3" }] },
+        "snapshot": { "threshold": 1, "signers": [{ "$signer": "test-root-2-snapshot-1" }, { "$signer": "test-root-2-snapshot-2" }] },
+        "release": { "threshold": 2, "signers": [{ "$signer": "test-root-2-release-1" }, { "$signer": "test-root-2-release-2" }] }
+      }
+    },
+    "payloads/org-a/delegation.json": {
+      "schema": "equipage.delegation/1",
+      "org": "org-a",
+      "version": 4,
+      "issued_at": "2026-12-01T00:00:00Z",
+      "expires_at": "2027-12-01T00:00:00Z",
+      "name": "Organisation A",
+      "email_domains": ["org-a.example"],
+      "matrix_servers": ["matrix.org-a.example"],
+      "hosts": ["gateway.org-a.example"],
+      "standby_hosts": ["gateway-standby.org-a.example"],
+      "threshold": 2,
+      "signers": [{ "$signer": "org-a-signer-1" }, { "$signer": "org-a-signer-2" }, { "$signer": "org-a-signer-3" }]
+    },
+    "payloads/org-a/profile.json": {
+      "schema": "equipage.profile/1",
+      "must_understand": [],
+      "org": { "id": "org-a" },
+      "delegation_version": 4,
+      "version": 12,
+      "issued_at": "2026-12-20T00:00:00Z",
+      "expires_at": "2027-03-20T00:00:00Z",
+      "resources": [
+        {
+          "id": "llm-main",
+          "capability": { "id": "llm.gateway", "v": 1 },
+          "label": "Model gateway",
+          "root": "https://gateway.org-a.example/llm",
+          "hosts": ["gateway.org-a.example"],
+          "network": "public",
+          "auth": [{ "kind": "typed-key" }],
+          "notice": "llm-content"
+        }
+      ],
+      "models": [
+        { "resource": "llm-main", "id": "example-large", "context_window": 200000, "reasoning": true, "images": true, "efforts": ["low", "medium", "high"] },
+        { "resource": "llm-main", "id": "example-small", "context_window": 128000, "reasoning": true, "images": false, "efforts": ["none", "low", "medium"] },
+        { "resource": "llm-main", "id": "example-tiny", "context_window": 32000, "reasoning": false, "images": false, "efforts": [] }
+      ],
+      "roles": {
+        "digest.fast": { "resource": "llm-main", "model": "example-small", "effort": "low" },
+        "agent.reasoning": { "resource": "llm-main", "model": "example-large", "effort": "high" },
+        "agent.classifier": { "resource": "llm-main", "model": "example-tiny" }
+      },
+      "aliases": [],
+      "notices": [
+        {
+          "id": "llm-content",
+          "version": 1,
+          "default": "en",
+          "text": { "en": "Your messages are sent to the model gateway of Organisation A." }
+        }
+      ],
+      "policy": { "enforced": {} },
+      "extensions": {}
+    },
+    "payloads/org-a/snapshot.json": {
+      "schema": "equipage.snapshot/1",
+      "org": "org-a",
+      "version": 9,
+      "issued_at": "2026-12-20T00:00:00Z",
+      "expires_at": "2027-02-02T00:00:00Z",
+      "floor": { "delegation": 4, "profile": 12 }
+    },
+    "payloads/org-b/delegation.json": {
+      "schema": "equipage.delegation/1",
+      "org": "org-b",
+      "version": 2,
+      "issued_at": "2026-12-01T00:00:00Z",
+      "expires_at": "2027-12-01T00:00:00Z",
+      "name": "Organisation B",
+      "email_domains": ["org-b.example"],
+      "matrix_servers": ["matrix.org-b.example"],
+      "hosts": ["llm.org-b.example"],
+      "standby_hosts": [],
+      "threshold": 1,
+      "signers": [{ "$signer": "org-b-signer-1" }, { "$signer": "org-b-signer-2" }, { "$signer": "org-b-signer-3" }]
+    },
+    "payloads/org-b/profile.json": {
+      "schema": "equipage.profile/1",
+      "must_understand": [],
+      "org": { "id": "org-b" },
+      "delegation_version": 2,
+      "version": 3,
+      "issued_at": "2026-12-20T00:00:00Z",
+      "expires_at": "2027-03-20T00:00:00Z",
+      "resources": [
+        {
+          "id": "llm-main",
+          "capability": { "id": "llm.gateway", "v": 1 },
+          "label": "Model gateway",
+          "root": "https://llm.org-b.example/v1",
+          "hosts": ["llm.org-b.example"],
+          "network": "private",
+          "auth": [{ "kind": "typed-key" }],
+          "notice": "llm-content"
+        }
+      ],
+      "models": [
+        { "resource": "llm-main", "id": "example-medium", "context_window": 64000, "reasoning": true, "images": false, "efforts": ["low", "medium"] }
+      ],
+      "roles": {
+        "digest.fast": { "resource": "llm-main", "model": "example-medium", "effort": "low" },
+        "agent.reasoning": { "resource": "llm-main", "model": "example-medium", "effort": "medium" },
+        "agent.classifier": { "resource": "llm-main", "model": "example-medium" }
+      },
+      "aliases": [],
+      "notices": [
+        {
+          "id": "llm-content",
+          "version": 1,
+          "default": "en",
+          "text": { "en": "Your messages are sent to the model gateway of Organisation B." }
+        }
+      ],
+      "policy": { "enforced": {} },
+      "extensions": {}
+    },
+    "payloads/org-b/snapshot.json": {
+      "schema": "equipage.snapshot/1",
+      "org": "org-b",
+      "version": 5,
+      "issued_at": "2026-12-20T00:00:00Z",
+      "expires_at": "2027-02-02T00:00:00Z",
+      "floor": { "delegation": 2, "profile": 3 }
+    }
+  },
+  "envelopes": {
+    "golden/envelope": { "payload": "payloads/golden/envelope.json", "typ": "equipage-profile-v1+json", "signers": ["org-a-signer-1"], "pinned": "keys/test/golden/envelope.bytes" },
+    "roots/test-root-1": { "payload": "payloads/roots/test-root-1.json", "typ": "equipage-root-v1+json", "signers": ["test-root-1-root-1", "test-root-1-root-2"] },
+    "roots/test-root-2": { "payload": "payloads/roots/test-root-2.json", "typ": "equipage-root-v1+json", "signers": ["test-root-2-root-1", "test-root-2-root-2"] },
+    "org-a/delegation": { "payload": "payloads/org-a/delegation.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-1-root-1", "test-root-1-root-2"] },
+    "org-a/profile": { "payload": "payloads/org-a/profile.json", "typ": "equipage-profile-v1+json", "signers": ["org-a-signer-1", "org-a-signer-2"] },
+    "org-a/snapshot": { "payload": "payloads/org-a/snapshot.json", "typ": "equipage-snapshot-v1+json", "signers": ["test-root-1-snapshot-1"] },
+    "org-b/delegation": { "payload": "payloads/org-b/delegation.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-1-root-2", "test-root-1-root-3"] },
+    "org-b/profile": { "payload": "payloads/org-b/profile.json", "typ": "equipage-profile-v1+json", "signers": ["org-b-signer-1"] },
+    "org-b/snapshot": { "payload": "payloads/org-b/snapshot.json", "typ": "equipage-snapshot-v1+json", "signers": ["test-root-1-snapshot-2"] }
+  },
+  "bundles": {
+    "org-a/bundle": { "root": "payloads/roots/test-root-1.json", "delegation": "org-a/delegation", "profile": "org-a/profile", "snapshot": "org-a/snapshot" },
+    "org-b/bundle": { "root": "payloads/roots/test-root-1.json", "delegation": "org-b/delegation", "profile": "org-b/profile", "snapshot": "org-b/snapshot" }
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "recipe_format": 1,
+  "template": "envelope/1",
+  "permutation_of": "org-a/profile",
+  "fill": {
+    "payload": {
+      "segment": "segments/org-a/profile/payload.b64u",
+      "clear": "payloads/org-a/profile.json"
+    },
+    "signatures": [
+      {
+        "protected": {
+          "segment": "segments/org-a/profile/protected.org-a-signer-2.es384.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"XAog86Swxx8U5HpriDU3PMAYBZkUtRLCNf4AdYjLVjfbqEVarzp8cUC113PMjaQp\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/org-a/profile/signature.org-a-signer-2.es384.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "org-a-signer-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/org-a/profile/protected.org-a-signer-2.ml-dsa-87.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"vAOGUbrW1gADUmQAyUsskQSLSONPv1CDIv9jZi5HUTgtVhkqvh8AV2QwAbk61cWP\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/org-a/profile/signature.org-a-signer-2.ml-dsa-87.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "org-a-signer-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/org-a/profile/protected.org-a-signer-1.es384.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"QwqkNi3CtudQ7E5OB37T_YUpuj0aI1qOH5MbIWIUPeuFgZ59dGLmXg3PhWfRSfvq\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/org-a/profile/signature.org-a-signer-1.es384.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "org-a-signer-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/org-a/profile/protected.org-a-signer-1.ml-dsa-87.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"cMz_pPa0E9fpmDqLSXNAzaOcZkZsEOxJDf4HtNdcjowclsr_pfQMIdtM2kHQqqt0\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/org-a/profile/signature.org-a-signer-1.ml-dsa-87.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "org-a-signer-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      }
+    ]
+  }
+}

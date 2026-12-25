@@ -1,7 +1,7 @@
 {
   "coverage_format": 1, "record": "0001", "ticket": "#54",
   "lines": [
-    {"line": "0001-V13", "ticket": "#54", "disposition": {"planned": "#54"}}
+    {"line": "0001-V13", "ticket": "#54", "disposition": {"guard": ["lint-8", "public:check"]}, "note": "Every payload segment of a recipe is the base64url of its clear twin under payloads/, and every protected segment of its header literal in the recipe, so the public guards read in clear all a signed container holds (lint rule 8, #54); the two endpoint hosts the guard refuses are answer A4 (#63)"}
   ],
   "pairs": [],
   "rules": []

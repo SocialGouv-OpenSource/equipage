@@ -1,0 +1,18 @@
+{
+  "template_format": 1,
+  "template": "bundle/1",
+  "rule": "0002#3.6",
+  "schema": "urn:equipage:contract:bundle:1",
+  "fixture": "format/fixtures/bundle/accept.json",
+  "text": {
+    "object_open": "{", "object_close": "}", "array_open": "[", "array_close": "]", "separator": ",",
+    "name_open": "\"", "name_close": "\":", "string_open": "\"", "string_close": "\""
+  },
+  "skeleton": [
+    { "member": "bundle", "literal": "equipage.bundle/1" },
+    { "member": "root", "slot": { "role": "root" } },
+    { "member": "delegation", "template": "envelope/1" },
+    { "member": "profile", "template": "envelope/1" },
+    { "member": "snapshot", "template": "envelope/1" }
+  ]
+}

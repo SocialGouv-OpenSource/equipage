@@ -1,0 +1,89 @@
+{
+  "recipe_format": 1,
+  "template": "envelope/1",
+  "permutation_of": "roots/test-root-2-reversed",
+  "fill": {
+    "payload": {
+      "segment": "segments/roots/test-root-2/payload.b64u",
+      "clear": "payloads/roots/test-root-2.json"
+    },
+    "signatures": [
+      {
+        "protected": {
+          "segment": "segments/roots/test-root-2/protected.test-root-2-root-1.ml-dsa-87.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"yCPn-go3j99vpBZ6SXzluon4CFplxH6o1jd3q6En68yTck1ByT2UleCiAGYDyySb\",\"typ\":\"equipage-root-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/roots/test-root-2/signature.test-root-2-root-1.ml-dsa-87.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "test-root-2-root-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/roots/test-root-2/protected.test-root-2-root-1.es384.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"20ylGv18oEt2-iTtxXFJZI5ozswYeRl114c0AOcE7S-7uZHmRnMxZwTg3PXdzRxr\",\"typ\":\"equipage-root-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/roots/test-root-2/signature.test-root-2-root-1.es384.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "test-root-2-root-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/roots/test-root-2/protected.test-root-2-root-2.ml-dsa-87.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"4us3FNEz3k5nTdreinwymoZZO9XPy6xHedS7w9nhxSjGFuOaHfGAeKcMp921uJmt\",\"typ\":\"equipage-root-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/roots/test-root-2/signature.test-root-2-root-2.ml-dsa-87.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "test-root-2-root-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/roots/test-root-2/protected.test-root-2-root-2.es384.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"m07WWqALcV0mU9zEJmBYgcEuvfWLLHu5XqnFsRfyxF113WLGRUVxqh_UXiuL0Z5e\",\"typ\":\"equipage-root-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/roots/test-root-2/signature.test-root-2-root-2.es384.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "test-root-2-root-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      }
+    ]
+  }
+}

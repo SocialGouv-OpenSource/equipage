@@ -202,12 +202,12 @@ fn scope(summary: &Summary) -> String {
         .filter(|(_, reasons)| reasons.is_empty())
         .count();
     format!(
-        "{} indexed file(s), {} schema(s), {} vector(s) of which {} blocked, {} container fixture(s) whose class is unchecked until the recipe schema, {} scalar table(s): {} row(s) judged, {} with no lot 1 oracle; {} registry entries compared both ways, {} host table(s), {} bound(s) measured; {} twin pair(s) compared, {} mutation entr(y/ies), {} derived value(s) recomputed; {} record(s) locked, {} annex line(s) in {} shard(s), {} row(s), {} (code, detail) pair(s) and {} cited rule(s) with one disposition each, {} of them by vectors; {} contract(s) of which {} frozen, {} reduction(s)",
+        "{} indexed file(s), {} schema(s), {} vector(s) of which {} blocked, {} container fixture(s) of their class, {} scalar table(s): {} row(s) judged, {} with no lot 1 oracle; {} registry entries compared both ways, {} host table(s), {} bound(s) measured; {} twin pair(s) compared, {} mutation entr(y/ies), {} derived value(s) recomputed; {} template(s), {} recipe(s), {} signature entr(y/ies), {} sibling(s) in the other order, {} assembled input(s), {}; {} record(s) locked, {} annex line(s) in {} shard(s), {} row(s), {} (code, detail) pair(s) and {} cited rule(s) with one disposition each, {} of them by vectors; {} contract(s) of which {} frozen, {} reduction(s)",
         summary.indexed,
         summary.schemas,
         summary.vectors,
         summary.blocked.len(),
-        summary.fixtures_class_unchecked,
+        summary.fixtures_classed,
         summary.scalar_tables,
         summary.rows_judged,
         summary.rows_without_oracle,
@@ -217,6 +217,16 @@ fn scope(summary: &Summary) -> String {
         summary.twins_compared,
         summary.mutation_entries,
         summary.derived_recomputed,
+        summary.recipes.templates,
+        summary.recipes.recipes,
+        summary.recipes.entries,
+        summary.recipes.siblings,
+        summary.assemblies,
+        match &summary.recipes.largest_bundle {
+            Some((len, name)) =>
+                format!("the largest bundle `{name}` of {len} bytes against the bound of 131 072"),
+            None => "no bundle".to_string(),
+        },
         coverage.records_locked,
         coverage.lines,
         coverage.shards,
@@ -232,19 +242,12 @@ fn scope(summary: &Summary) -> String {
 
 /// What the oracle judged, in words.
 fn crypto_scope(judged: &crypto::Judged) -> String {
-    let golden = match &judged.golden {
-        Some((len, payload, inputs)) => format!(
-            "the golden envelope rebuilt from its segments, {len} bytes, payload segment {payload} bytes, signing inputs {} bytes",
-            inputs
-                .iter()
-                .map(usize::to_string)
-                .collect::<Vec<_>>()
-                .join(" and ")
-        ),
-        None => "the golden envelope not rebuilt".to_string(),
-    };
+    let recipes = format!(
+        "{} recipe entr(y/ies), {} of them shared with another recipe and judged once",
+        judged.recipe_entries, judged.recipe_shared
+    );
     format!(
-        "{} signer(s), {} key(s) compared, {} imported in a fresh scratch, {} kid(s) recomputed; {} positive control(s) verified, {} negative control(s) failed exactly; triples: {} verified, {} failed, {} not judged by their form; {golden}; {} openssl call(s)",
+        "{} signer(s), {} key(s) compared, {} imported in a fresh scratch, {} kid(s) recomputed; {} positive control(s) verified, {} negative control(s) failed exactly; triples: {} verified, {} failed, {} not judged by their form; {recipes}; {} openssl call(s)",
         judged.signers,
         judged.keys_compared,
         judged.keys_imported,

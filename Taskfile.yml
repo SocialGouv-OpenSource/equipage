@@ -117,6 +117,14 @@ tasks:
     cmds:
       - cargo run -q -p equipage-conformance -- index
 
+  conformance:generate:
+    desc: 'Run conformance/gen/generate.py with -I in the sandbox under target/sandbox, over the plan conformance/gen/plan.json and the test keys: the planned payloads, segments, recipes and build.json, signed by the pinned openssl into a fresh target/sandbox/scratch/generated, then copied over conformance/, then conformance:index. Needs bubblewrap and user namespaces: not a member of the gate'
+    cmds:
+      - rm -rf target/sandbox/scratch/generated
+      - '{{.XTASK}} sandbox --root target/sandbox -- python3 -I {{shellQuote (print .ROOT_DIR "/conformance/gen/generate.py")}} --root {{shellQuote (print .ROOT_DIR "/conformance")}} --out {{shellQuote (print .ROOT_DIR "/target/sandbox/scratch/generated")}}'
+      - cp -R target/sandbox/scratch/generated/. conformance/
+      - task: conformance:index
+
   conformance:lock:
     desc: 'Write conformance/records/lock.json: every decision record under docs/adr with its SHA-384 from openssl and its length, after a record changes and its coverage is read again; not a member of the gate'
     cmds:

@@ -3,8 +3,8 @@
   "lines": [
     {"line": "0002-D10", "ticket": "#54, #41, #53"},
     {"line": "0002-D36", "ticket": "#54, #59"},
-    {"line": "0002-V28", "ticket": "#46, #54", "disposition": {"planned": "#54"}, "share": {"guard": ["lint-4", "lint-5", "lint-7"], "by": "#46"}, "note": "Landed: the clear-file share of twins, mutation lists and permutation siblings (#46); owed: the recipe share (#54)"},
-    {"line": "0002-V29", "ticket": "#53, #46", "disposition": {"planned": "#54"}, "share": {"guard": ["conformance:crypto"], "by": "#53"}, "note": "Landed: each kid assembled from its raw key in the manifest of the test keys, and the golden envelope rebuilt from its segments and its two signing inputs, each verified with the committed keys (#53); owed: the golden envelope written again as a recipe, which enters the row (#54)"}
+    {"line": "0002-V28", "ticket": "#46, #54", "disposition": {"guard": ["lint-4", "lint-5", "lint-7"]}, "note": "The clear-file share of twins, mutation lists and permutation siblings (#46); the recipe share: a twin differs from its twin's recipe by one segment replaced, one signer removed or one member of a clear payload, with the signatures it makes again, and a recipe of two entries or more has its sibling in the reverse order (#54)"},
+    {"line": "0002-V29", "ticket": "#53, #46", "disposition": {"guard": ["conformance:crypto", "lint-8"]}, "note": "Each kid assembled from its raw key in the manifest of the test keys (#53); the golden envelope a recipe of envelope/1 whose assembled bytes are the committed ones, each header literal holding the kid of its key, and each entry's signing input assembled from its segments as the template declares it and verified with the committed keys (#54)"}
   ],
   "pairs": [],
   "rules": []

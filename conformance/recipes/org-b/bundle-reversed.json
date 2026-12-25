@@ -1,0 +1,25 @@
+{
+  "recipe_format": 1,
+  "template": "bundle/1",
+  "permutation_of": "org-b/bundle",
+  "fill": {
+    "root": {
+      "literal": "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615",
+      "derivation": "root-fingerprint",
+      "parts": [
+        {
+          "file": "payloads/roots/test-root-1.json"
+        }
+      ]
+    },
+    "delegation": {
+      "recipe": "org-b/delegation-reversed"
+    },
+    "profile": {
+      "recipe": "org-b/profile-reversed"
+    },
+    "snapshot": {
+      "recipe": "org-b/snapshot-reversed"
+    }
+  }
+}

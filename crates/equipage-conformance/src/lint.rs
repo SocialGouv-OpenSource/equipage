@@ -56,6 +56,7 @@ use base64::Engine as _;
 
 use crate::index::{self, Digester, Entry};
 use crate::reader::{self, Role};
+use crate::recipes::RULE_ASSEMBLY;
 use crate::relational;
 use crate::report::{RULE_CONSISTENCY, RULE_FORMAT, RULE_ORACLE, RULE_PROVISIONAL, Violation};
 use crate::schema::{Context, Failure, Registry, located};
@@ -70,6 +71,8 @@ pub const VECTOR_SCHEMA: &str = "urn:equipage:conformance:vector:1";
 pub const SCALAR_SCHEMA: &str = "urn:equipage:conformance:scalar-table:1";
 pub const BINDINGS_SCHEMA: &str = "urn:equipage:conformance:bindings:1";
 pub const REDUCTIONS_SCHEMA: &str = "urn:equipage:conformance:reductions:1";
+pub const BUILD_SCHEMA: &str = "urn:equipage:conformance:build:1";
+pub const BUILD_FILE: &str = "build.json";
 pub const INDEX_SCHEMA: &str = "urn:equipage:conformance:index:1";
 
 /// The three bindings of section 3, rule 5.
@@ -98,10 +101,14 @@ pub struct Summary {
     pub scalar_tables: usize,
     pub rows_judged: usize,
     pub rows_without_oracle: usize,
-    /// Container vectors whose fixture exists under `format/fixtures/`;
-    /// that it is of the vector's class is not checked before the recipe
-    /// schema (#54).
-    pub fixtures_class_unchecked: usize,
+    /// Container vectors whose fixture is of their class: the reject
+    /// fixture of the free-shape recipe they assemble, or the accept
+    /// fixture of the template of their standard recipe.
+    pub fixtures_classed: usize,
+    /// What lint rule 8 and the recipe share of rule 7 judged.
+    pub recipes: crate::recipes::Judged,
+    /// Byte inputs of the vectors assembled and compared, digest and length.
+    pub assemblies: usize,
     /// What lint rules 6 and 12 judged.
     pub registries: crate::registries::Judged,
     /// Twin pairs compared by lint rule 4.
@@ -229,7 +236,8 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
         &mut out,
         true,
     );
-    let builds = build_entries(&dir, &mut out);
+    let builds = build_entries(&dir, &registry, digester, &mut out)?;
+    let library = crate::recipes::load(&dir, &in_roots, &registry, &mut out.violations);
 
     // The vectors.
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
@@ -269,6 +277,7 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
             in_roots: &in_roots,
             bindings: &bindings,
             builds: builds.as_ref(),
+            library: &library,
         };
         let format_clean = judged.vector(&path, &vector, &mut out);
         let clean = out.violations.len() == before;
@@ -285,11 +294,45 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
             in_roots: &in_roots,
             registry: &registry,
             complete,
+            library: &library,
         },
         &read_vectors,
         digester,
         &mut out,
     )?;
+    let mut by_id = BTreeMap::new();
+    let mut assembling = Vec::new();
+    for read in &read_vectors {
+        let id = read.vector.get("id").and_then(Json::as_str).unwrap_or("");
+        let kind = read.vector.get("kind").and_then(Json::as_str).unwrap_or("");
+        let names = crate::recipes::assembled_inputs(&read.vector)
+            .into_iter()
+            .map(|(_, name)| name)
+            .collect();
+        let sibling = read
+            .vector
+            .get("permutation_of")
+            .and_then(Json::as_str)
+            .map(str::to_string);
+        by_id.insert(id.to_string(), (kind.to_string(), names, sibling));
+        if read.format_clean {
+            assembling.push((read.path.clone(), read.vector.clone()));
+        }
+    }
+    let signers = crate::recipes::signers(&dir);
+    out.summary.recipes = crate::recipes::check(
+        &library,
+        &crate::recipes::Inputs {
+            dir: &dir,
+            registry: &registry,
+            signers: signers.as_ref(),
+            vectors: &by_id,
+        },
+        digester,
+        &mut out,
+    )?;
+    out.summary.assemblies =
+        crate::recipes::vector_assemblies(&library, &dir, &assembling, digester, &mut out)?;
 
     // The scalar tables.
     for file in &found {
@@ -474,42 +517,78 @@ fn cells(document: &Json) -> BTreeMap<String, Vec<(String, String)>> {
 /// entries' members are fixed by the ticket that commits the first root;
 /// the lint reads their names alone: an object `entries` of objects, under
 /// `build_format: 1`.
-fn build_entries(dir: &Path, out: &mut Outcome) -> Option<BTreeSet<String>> {
-    let relative = "build.json";
-    let full = dir.join(relative);
-    if !full.is_file() {
-        return None;
-    }
-    let path = shown(relative);
-    let document = read(&full, &path, Role::Registry, out)?;
+/// `build.json`, when it exists: against its schema; each root is a
+/// payload of kind `test` whose SHA-384 is the declared fingerprint.
+fn build_entries(
+    dir: &Path,
+    registry: &Registry,
+    digester: &mut dyn Digester,
+    out: &mut Outcome,
+) -> Result<Option<BTreeSet<String>>, String> {
+    let Some(document) = format_file(dir, BUILD_FILE, BUILD_SCHEMA, registry, out, false) else {
+        return Ok(None);
+    };
+    let path = shown(BUILD_FILE);
     let mut names = BTreeSet::new();
-    if document.get("build_format") != Some(&Json::Integer(1)) {
-        out.violations.push(Violation::new(
-            &path,
-            RULE_FORMAT,
-            "`build_format` is not 1",
-        ));
-    }
-    match document.get("entries").and_then(Json::as_object) {
-        Some(entries) => {
-            for (name, entry) in entries {
-                if entry.as_object().is_none() {
-                    out.violations.push(Violation::new(
-                        &path,
-                        RULE_FORMAT,
-                        format!("the entry `{name}` is not an object"),
-                    ));
-                }
-                names.insert(name.clone());
-            }
+    let mut roots = Vec::new();
+    for (name, entry) in document
+        .get("entries")
+        .and_then(Json::as_object)
+        .unwrap_or_default()
+    {
+        names.insert(name.clone());
+        let root = entry.get("root").and_then(Json::as_str).unwrap_or("");
+        let full = dir.join(root);
+        if !root.starts_with("payloads/") || !full.is_file() {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                format!("/entries/{name}/root: `{root}` is no root payload under payloads/"),
+            ));
+            continue;
         }
-        None => out.violations.push(Violation::new(
-            &path,
-            RULE_FORMAT,
-            "it has no object `entries`",
-        )),
+        let Some(payload) = read(&full, &shown(root), Role::Payload, out) else {
+            continue;
+        };
+        for failure in crate::recipes::root_failures(registry, &payload) {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                format!(
+                    "/entries/{name}/root: `{root}` is no root document of its schema: {failure}"
+                ),
+            ));
+        }
+        if payload.get("kind").and_then(Json::as_str) != Some("test") {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                format!("/entries/{name}/root: `{root}` does not say `kind: test`: every root a run pins is a test root (record 0002, rule 9.3)"),
+            ));
+        }
+        let declared = entry
+            .get("fingerprint")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string();
+        roots.push((name.clone(), root.to_string(), declared));
     }
-    Some(names)
+    let paths: Vec<String> = roots.iter().map(|(_, root, _)| root.clone()).collect();
+    let digests = if paths.is_empty() {
+        Vec::new()
+    } else {
+        digester.sha384(dir, &paths)?
+    };
+    for ((name, root, declared), digest) in roots.iter().zip(digests) {
+        if &digest != declared {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                format!("/entries/{name}/fingerprint: `{declared}` is not the SHA-384 `{digest}` of `{root}` (record 0002, rule 3.1)"),
+            ));
+        }
+    }
+    Ok(Some(names))
 }
 
 /// The role a clear file is read in, from where it lies; `None` for a
@@ -541,6 +620,7 @@ struct Judged<'a> {
     in_roots: &'a BTreeSet<String>,
     bindings: &'a BTreeMap<String, Vec<(String, String)>>,
     builds: Option<&'a BTreeSet<String>>,
+    library: &'a crate::recipes::Library,
 }
 
 /// The input and expect schemas of an operation, by path.
@@ -645,13 +725,34 @@ impl Judged<'_> {
                 if !fixture.starts_with("format/fixtures/") || !self.in_roots.contains(fixture) {
                     out.violations.push(Violation::new(path, RULE_ORACLE, format!("/fixture: `{fixture}` is no file under format/fixtures/ the index holds")));
                 } else {
-                    out.summary.fixtures_class_unchecked += 1;
+                    // Its class: the fixture of the recipe it assembles.
+                    let classes: Vec<String> = crate::recipes::assembled_inputs(vector)
+                        .into_iter()
+                        .filter_map(|(_, name)| self.library.recipes.get(&name))
+                        .filter_map(|recipe| match recipe.fixture() {
+                            Some(reject) => Some(reject.to_string()),
+                            None => self
+                                .library
+                                .templates
+                                .get(recipe.template())
+                                .map(|template| template.fixture.clone()),
+                        })
+                        .collect();
+                    if classes.iter().any(|class| class == fixture) {
+                        out.summary.fixtures_classed += 1;
+                    } else {
+                        out.violations.push(Violation::new(
+                            path,
+                            RULE_ORACLE,
+                            format!("/fixture: `{fixture}` is not of the vector's class: the reject fixture of the free-shape recipe it assembles, or the accept fixture of its standard recipe's template ({})", if classes.is_empty() { "it assembles no recipe".to_string() } else { classes.join(", ") }),
+                        ));
+                    }
                 }
             }
             ("container", None) => out.violations.push(Violation::new(
                 path,
                 RULE_ORACLE,
-                "a container vector names a fixture under format/fixtures/ (its class is checked once the recipe schema of #54 exists)",
+                "a container vector names the fixture of its class under format/fixtures/",
             )),
             (_, Some(_)) => out.violations.push(Violation::new(
                 path,

@@ -1,4 +1,4 @@
-# Test keys, controls, triples and the golden envelope
+# Test keys, controls, triples and recipe entries
 
 The `crypto` layer of
 [record 0007](../../adr/0007-conformance-vectors-and-the-tools-of-lot-1.md#4-external-tools-exact-outcomes-and-positive-controls)
@@ -15,15 +15,16 @@ and outcomes it relies on are those of [openssl-measure.md](openssl-measure.md).
 | `keys/test/controls/<signer>.<alg>.{json,input,sig}` | Each key's positive control: its triple, its signing input, its signature |
 | `payloads/controls/<signer>.json` | The payload both controls of a signer share |
 | `keys/test/triples/*.json` | Declared triples (`format/triple.schema.json`): `alg`, `key` (a signer of the manifest, or a key `file` for a `not-judged` wrapped key or compressed point), `input`, `signature`, `expect` |
-| `keys/test/golden/`, `segments/golden/`, `payloads/golden/envelope.json` | The golden envelope: its bytes (`envelope.bytes`), its five segments, its two signing inputs and signatures, its clear payload; its triples are `triples/golden.<alg>.json` |
+| `keys/test/golden/envelope.bytes`, `recipes/golden/`, `segments/golden/envelope/`, `payloads/golden/envelope.json` | The golden envelope: its bytes, committed whole, and the recipe that assembles them, with its five segments and its clear payload; its two entries are judged as every recipe entry is ([recipes.md](recipes.md)) |
 
 Two test roots, `test-root-1` and `test-root-2`, have three `root`, two
 `snapshot` and two `release` signers each; the organisations `example-org`,
 `org-a` and `org-b` have three signers each: 23 signers, 46 keys. The
 member holds the manifest to that inventory (`TEST_ROOTS`, `ROOT_ROLES`,
-`TEST_ORGS` and `SIGNERS_PER_ORG` in `crypto.rs`). Every `held_for` is
-`null`: keys held for one negative alone arrive with #54, which holds
-them to their vector. Record 0007 fixes the roots,
+`TEST_ORGS` and `SIGNERS_PER_ORG` in `crypto.rs`). A signer whose
+`held_for` names a vector is held for that negative alone: it is outside
+the counts of its issuer, its keys are its own, and lint rule 8 holds them
+to that vector (section 4, rule 9). Record 0007 fixes the roots,
 the roles and their counts, and the organisations; three signers per
 organisation is #53's choice. These keys
 are public for good: no release build trusts a root of kind `test`
@@ -53,10 +54,9 @@ in this order:
    exit 2.
 6. Each triple: `verifies` and `fails` only on a signature of the length of
    rule 1.10, and only over a signing input the member assembles itself
-   for that key, its control or its golden entry: until lint rule 8 of
-   #54 holds any signing input to its signer and role (record 0007,
-   section 4, rule 9), that restriction keeps a test key inside its
-   role, and #54 lifts it. A triple declared twice (same key, input and
+   for that key: its control, or an entry of a recipe, which lint rule 8
+   holds to its signer and role (record 0007, section 4, rule 9). A triple
+   declared twice (same key, input and
    signature), whatever its expectation, is red and counted once; so is a
    triple that declares a control again, which ran once in step 4.
    `not-judged` by its declared length and form
@@ -69,10 +69,13 @@ in this order:
    wrapping a raw key of the form of rule 2.1 (2 592 bytes, or `0x04`
    and 96); `compressed-point` 49
    bytes from `0x02` or `0x03`. A reason is red on anything else.
-7. The golden envelope: each segment is the base64url of its clear twin,
-   each input is its protected segment, `0x2E`, the payload segment, and
-   the bytes are the skeleton of rule 1.2 filled with the segments.
-8. Every file under `keys/` is one that steps 2 to 7 named, and every
+7. The entries of the recipes: each a triple over the signing input the
+   member assembles from the recipe's own segments, as the entry's
+   `signs` declares it, judged as step 6 judges a triple; an entry several
+   recipes share (a sibling, a twin) is judged once, under one
+   expectation, and a triple file that declares one again is red.
+8. Every file under `keys/` is one that steps 2 to 7 named or a recipe
+   pins, and every
    file the walk of `conformance/` refuses (a symbolic link, a name outside
    the alphabet, a file outside the roots), and every finding of the
    schema profile (lint rule 2) on the schemas it loads, is a finding of
@@ -124,13 +127,14 @@ entries, in its role (record 0002, rule 2.6). Then
   `*token*` or `*credential*`: local tooling refuses to read such files.
   Keys are DER with an explicit suffix, passed to `openssl` by path; no
   tool prints their bytes.
-- **The golden envelope is never opened** (section 2, rule 3): it is
-  compared byte for byte with the skeleton the member fills.
+- **The golden envelope is never opened** (section 2, rule 3): lint rule
+  8 compares its bytes with what its recipe assembles.
 - **A control is an envelope entry.** Both keys of a signer sign the same
   payload, each over its own entry's input: no key signs alone.
 - **The negative controls are made in the run**, not committed: they flip
   a byte of a control that verified in that same run.
-- **Cost.** About 170 `openssl` calls per run (one `asn1parse`, one import
+- **Cost.** About 210 `openssl` calls per run (one `asn1parse`, one import
   and one control per key, one `dgst` for every `kid`, one DER conversion
-  per ES384 signature): 1.5 to 5 seconds warm over ten runs on a loaded
-  developer machine; the CI runner is not re-proven.
+  per ES384 signature, one verification per distinct recipe entry): 1.2
+  to 2.3 seconds warm on a developer machine after #54 (1.5 to 5 before,
+  over ten runs under load); the CI runner is not re-proven.

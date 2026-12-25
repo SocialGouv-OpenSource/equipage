@@ -175,8 +175,8 @@
           "required": ["assemble", "sha384", "len"],
           "properties": {
             "assemble": {
-              "$comment": "0007#3.2 The recipe a runner fills the template of.",
-              "$ref": "#/$defs/name"
+              "$comment": "0007#3.2 The recipe a runner fills the template of, by its path under recipes/ without .json.",
+              "$ref": "urn:equipage:conformance:recipe:1#/$defs/recipe_id"
             },
             "sha384": {
               "$comment": "0007#3.2 The digest a runner checks the assembled bytes against.",

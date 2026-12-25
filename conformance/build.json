@@ -1,0 +1,15 @@
+{
+  "build_format": 1,
+  "entries": {
+    "test-root-1": {
+      "root": "payloads/roots/test-root-1.json",
+      "fingerprint": "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615",
+      "snapshot_not_before": "2026-11-01T00:00:00Z"
+    },
+    "test-root-2": {
+      "root": "payloads/roots/test-root-2.json",
+      "fingerprint": "a686284e24e805bc4b522d8ac2f47ec2c1ed9b073ec2f9e52ffb871153494394efb9f46c954f0a71d1688f659806b955",
+      "snapshot_not_before": "2026-11-01T00:00:00Z"
+    }
+  }
+}

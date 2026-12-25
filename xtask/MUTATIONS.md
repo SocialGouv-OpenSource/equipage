@@ -9,7 +9,7 @@ lines.
 
 ## What the table is, and what it is not
 
-It is a list of 1361 rows, each a mutation seen red, in twelve tables.
+It is a list of 1415 rows, each a mutation seen red, in thirteen tables.
 
 - The first holds the 107 rows of the sandbox: `sandbox.rs`,
   `sandbox_probe.rs`, their commands in `cli.rs`, the task in
@@ -374,6 +374,67 @@ It is a list of 1361 rows, each a mutation seen red, in twelve tables.
   as the lint does: the `id.slug` input refers to `scalars.schema.json`.
   Its row is the code before that change, run on the rebased tree: the
   test of the repository's keys went red on two dangling references.
+- The thirteenth holds the 54 rows of the templates, the recipes and the
+  generator (#54): `recipes.rs` (lint rule 8 but its derivations, the
+  recipe shares of rules 4 and 7), `assembled.rs`, the `build.json` and
+  container-class checks of `lint.rs`, the recipe entries and held keys
+  of `crypto.rs`, and `conformance/gen/generate.py`. They ran on the code
+  as it stands, inside `task -x sandbox:run`, on one copy of the whole
+  workspace with `docs`, its crates.io packages read from the vendored
+  directory: per row, the file restored from the worktree, one exact text
+  replacement matched exactly once, the copy compared with the original,
+  the named test run alone (`--exact`, so no "+N more" is counted), the
+  file restored. The four generator rows each ran on a fresh copy of
+  `conformance/`: the mutated generator wrote its output, the output was
+  copied over the copy, and `conformance:crypto`, built from the code as
+  it stands, judged it; an unmutated generator run the same way verified
+  its 28 distinct entries and found nothing. The generator also refuses
+  on its own a signature of another length: left with that check, the
+  row of a DER signature never reaches the gate, so the row removes the
+  check too. Its first run judged the generator rows with a binary the
+  last code row had built and the restore had not rebuilt, which judged
+  no recipe entry: the driver now builds again before them, and the
+  unmutated generator's count of verified entries is read. One row first
+  left its test green (an array entry repeated), the test gained that
+  case, and the row ran again. The first review round added the
+  exclusivity of a held key, the root schema of a build root and of a
+  root slot, the shapes of the verify expectations and of the base
+  payloads, and the generator's check of `typ` against its payload's
+  `schema`: their seven rows ran on the code of that round. The last of
+  them is the generator's own: no tool of lot 1 may decide a
+  `typ_mismatch` (record 0007, section 2), so with that check removed the
+  generator signs the broken plan and the gate accepts it; the row is
+  seen red by the generator's refusal. The second round required a
+  vector of two signature entries or more to name its sibling, the two
+  siblings to assemble recipes in the other order, let a held key serve
+  its negative's sibling as well, bound the document and the role of a
+  table, and made the generator refuse a payload whose `schema` is no
+  string: their six rows ran on the code of that round, the last a
+  generator row whose mutant dies on a `TypeError` instead of refusing.
+  The third round required the other order at each input of two entries
+  or more, the same recipe at each other input, a template of one entry
+  at least, and a plan of its shape before anything is signed: their four
+  rows ran on the code of that round. The fourth round, by the owner's
+  choice, refused a free-shape recipe in a pair of twins or of siblings
+  until #56 defines their change, and made the generator refuse a
+  `$signer` that is no identifier and a path that leaves its output
+  directory: their four rows ran on the code of that round; the mutant of
+  the path wrote outside the output directory, inside the sandbox's
+  scratch.
+  #54 renamed or removed tests the twelfth
+  table names: `a_triple_over_an_input_the_oracle_did_not_assemble_is_red_until_54`
+  is `a_triple_over_an_input_of_no_recipe_and_no_control_is_red`; the two
+  tests of a held signer red until #54 became
+  `a_signer_held_for_a_vector_leaves_its_issuer_short_of_the_inventory`
+  and `a_signer_held_for_a_vector_is_outside_the_inventory_and_has_keys_of_its_own`;
+  the golden envelope's byte, clear twin and signing input are judged by
+  lint rule 8 and the recipe entries (`the_pinned_bytes_changed_by_one_byte_are_red`,
+  `a_payload_segment_off_its_clear_twin_is_red`,
+  `an_entry_whose_declared_signing_input_drops_the_separator_fails`).
+  Not mutated, so unguarded as far as this table says: the routing of a
+  twin to the recipe share, `follows` declared or missing in that share
+  beyond the rows below, the free-shape operations but those of
+  `assembled.rs`, and the counts of the summary line.
 
 The test the two `gate` rows of the third table name was called
 `check_runs_its_six_members_in_order` when they ran; it took its present
@@ -2042,3 +2103,62 @@ test: write the test, then run the row again.
 | gate | `Taskfile.yml`: `conformance:crypto` removed from `check` | `check_runs_its_members_in_order` (+3 more) |
 | gate | `Taskfile.yml`: `conformance:crypto` runs `check` | `the_gate_tasks_run_their_guards` (+1 more) |
 | lint-10 | `coverage.rs`: `conformance:crypto` no member of the guards a share may name | `the_repository_tree_passes` (+179 more) |
+
+### The templates, the recipes and the generator (#54), run inside the sandbox
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `recipes.rs`: a template applied to its accept fixture no longer compared with the fixture's bytes | `a_literal_of_a_skeleton_changed_is_red` |
+| lint-8 | `recipes.rs`: the assembled bytes of a pinned recipe no longer compared with the pinned file | `the_pinned_bytes_changed_by_one_byte_are_red` |
+| lint-8 | `recipes.rs`: a payload segment no longer compared with the base64url of its clear twin | `a_payload_segment_off_its_clear_twin_is_red` |
+| lint-8 | `recipes.rs`: a protected segment no longer compared with the base64url of its header literal | `a_protected_segment_off_its_header_literal_is_red` |
+| lint-8 | `recipes.rs`: a declared signing input no longer compared with the template's | `a_declared_signing_input_other_than_the_templates_is_red` |
+| lint-8 | `recipes.rs`: the `typ` of a header literal no longer held to the document kinds of the key's role | `a_key_that_signs_outside_its_signer_and_role_is_red` |
+| lint-8 | `recipes.rs`: the `kid` of a header literal no longer held to the key's | `a_key_that_signs_outside_its_signer_and_role_is_red` |
+| lint-8 | `recipes.rs`: a key held for a negative accepted in a recipe that vector does not assemble | `a_key_held_for_a_negative_signs_for_that_vector_alone` |
+| lint-8 | `recipes.rs`: a root slot's payload accepted whatever its `kind` | `a_root_of_another_kind_is_red` |
+| lint-8 | `recipes.rs`: a root literal no longer compared with the fingerprint of its root payload | `a_root_literal_off_its_fingerprint_is_red` |
+| lint-8 | `recipes.rs`: a segment of another form accepted without a `slot-form` operation | `a_segment_of_another_form_is_red_unless_an_operation_names_it` |
+| lint-8 | `recipes.rs`: a file under `segments/` that no recipe names accepted | `a_segment_no_recipe_names_is_red` |
+| lint-8 | `recipes.rs`: an operation without its fixture, or a fixture without its operation, accepted | `an_operation_without_its_fixture_is_red` |
+| lint-7 | `recipes.rs`: a recipe of two entries or more accepted without `permutation_of` | `a_recipe_without_its_sibling_or_with_one_in_the_same_order_is_red` |
+| lint-7 | `recipes.rs`: a sibling's entries compared in the same order, not the reverse | `the_recipes_of_the_repository_pass_and_the_lint_says_what_it_judged` |
+| lint-8 | `recipes.rs`: the declared length of an `assemble` input no longer compared with its recipe's | `an_assembled_input_off_its_recipe_is_red` |
+| lint-8 | `recipes.rs`: the declared digest of an `assemble` input no longer compared with its recipe's | `an_assembled_input_off_its_recipe_is_red` |
+| lint-8 | `lint.rs`: the fingerprint of a root of `build.json` no longer compared with its payload's SHA-384 | `a_build_off_its_root_is_red` |
+| lint-8 | `lint.rs`: a root of `build.json` accepted whatever its `kind` | `a_build_off_its_root_is_red` |
+| lint-3 | `lint.rs`: a container vector's fixture taken as of its class whatever it is | `a_container_fixture_of_its_class_passes_and_another_is_red` |
+| lint-4 | `recipes.rs`: a slot of the twin's recipe that differs taken as equal | `a_twin_whose_second_segment_differs_is_red` |
+| crypto | `crypto.rs`: the entries of the recipes collected and not judged | `a_flipped_byte_of_a_golden_signature_is_red` |
+| crypto | `crypto.rs`: a triple file over a recipe entry's input refused, the recipe inputs left out of what the member assembles | `a_flipped_signature_declared_fails_is_confirmed` |
+| crypto | `crypto.rs`: an entry two recipes share judged red the second time, not once | `the_copy_as_made_passes` |
+| crypto | `crypto.rs`: a signer held for a vector counted in its issuer's inventory | `a_signer_held_for_a_vector_is_outside_the_inventory_and_has_keys_of_its_own` |
+| crypto | `recipes.rs`: the byte `0x2E` dropped from the signing input an entry declares | `the_copy_as_made_passes` |
+| crypto | `crypto.rs`: the recipes' entries judged after the triple files, so that a triple file that declares one again is not the duplicate | `a_triple_declared_twice_is_judged_once_and_red` |
+| lint-8 | `assembled.rs`: the separator between two members of an object no longer written | `a_filled_skeleton_is_written_with_its_literals` |
+| lint-8 | `assembled.rs`: an array entry repeated left as it was | `each_operation_edits_the_tree_at_its_place` |
+| generator | `generate.py`: ML-DSA-87 signed with the context `equipage` | `conformance:crypto` on the generated tree: 14 entries declared `verifies` give the exact failure |
+| generator | `generate.py`: the decoded payload signed in place of its segment | `conformance:crypto` on the generated tree: 28 entries give the exact failure |
+| generator | `generate.py`: the byte `0x2E` dropped from the signing input | `conformance:crypto` on the generated tree: 28 entries give the exact failure |
+| generator | `generate.py`: the DER `Ecdsa-Sig-Value` left as the ES384 signature, its length check removed | `conformance:crypto` on the generated tree: 14 ES384 entries red as DER signatures declared `verifies` |
+| lint-8 | `recipes.rs`: a key held for one negative accepted when another vector assembles its recipe too | `a_key_held_for_a_negative_and_assembled_by_another_vector_is_red` |
+| lint-8 | `lint.rs`: a root of `build.json` no longer validated against the root schema | `a_build_off_its_root_is_red` |
+| lint-8 | `recipes.rs`: the payload of a root slot no longer validated against the root schema | `a_root_slot_that_is_no_root_document_is_red` |
+| schema | `verify/bundle/expect.schema.json`: `authentic` without its organisation and versions accepted | `the_expectations_of_the_verify_operations_hold_their_shape` |
+| schema | `verify/table/expect.schema.json`: a table of a profile accepted as a document | `the_expectations_of_the_verify_operations_hold_their_shape` |
+| data | `payloads/org-a/profile.json`: a required member removed | `the_payloads_of_the_base_bundles_validate_against_their_schemas` |
+| generator | `generate.py`: the `typ` of an envelope no longer checked against its payload's `schema` | the generator over a plan that signs the root of `test-root-1` under the delegation `typ`: refused, and with the check removed signed and accepted by the gate |
+| lint-7 | `relational.rs`: a vector of two signature entries or more accepted without `permutation_of` | `a_vector_of_two_entries_without_its_sibling_is_red` |
+| lint-7 | `relational.rs`: two siblings that assemble the same recipes accepted | `siblings_that_assemble_the_same_recipe_are_red` |
+| lint-7 | `relational.rs`: two recipes at one place of two siblings taken as siblings whatever they are | `siblings_that_assemble_unrelated_recipes_are_red` |
+| lint-8 | `recipes.rs`: a held key's recipe refused when its negative's sibling in the other order assembles it | `a_key_held_for_a_negative_also_serves_its_sibling_in_the_other_order` |
+| schema | `verify/table/input.schema.json`: a delegation's table accepted with the role of a root | `the_input_of_verify_table_binds_its_document_and_role` |
+| generator | `generate.py`: a payload whose `schema` is no string no longer refused | the generator over a plan whose snapshot of `org-a` has `"schema": []`: refused by name, and with the check removed dead on a `TypeError` |
+| lint-7 | `relational.rs`: an input of two entries or more that a sibling leaves in its order accepted | `a_sibling_that_leaves_one_input_of_two_entries_in_its_order_is_red` |
+| lint-7 | `relational.rs`: an input of fewer than two entries that a sibling changes accepted | `a_sibling_that_changes_an_input_of_fewer_than_two_entries_is_red` |
+| lint-8 | `template.schema.json`: a template whose entries may be none accepted | `a_template_of_no_entry_at_least_is_red` |
+| generator | `generate.py`: the plan no longer checked for its shape before signing | the generator over a plan whose envelope of `org-a`'s snapshot has no `typ`: refused by name, and with the check removed dead on a `KeyError` |
+| lint-4 | `recipes.rs`: a twin pair that holds a free-shape recipe compared by its slots alone | `a_twin_pair_that_holds_a_free_shape_recipe_is_refused_until_56` |
+| lint-7 | `recipes.rs`: the sibling of a free-shape recipe compared by its entries before the operation | `a_sibling_pair_of_free_shape_recipes_is_refused_until_56` |
+| generator | `generate.py`: a `$signer` that is no string no longer refused | the generator over a plan whose delegation of `org-b` lists `{"$signer": []}`: refused by name, and with the check removed dead on a `TypeError` |
+| generator | `generate.py`: a payload path that climbs out of the output directory no longer refused | the generator over a plan that writes `payloads/../../gen-escaped.json`: refused by name, and with the check removed the file written outside the output directory |

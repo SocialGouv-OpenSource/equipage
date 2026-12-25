@@ -1,7 +1,7 @@
 {
   "coverage_format": 1, "record": "0005", "ticket": "#54",
   "lines": [
-    {"line": "0005-V20", "ticket": "#54", "disposition": {"planned": "#54"}}
+    {"line": "0005-V20", "ticket": "#54", "disposition": {"guard": ["lint-8", "public:check"]}, "note": "As 0001-V13: no signed container hides a byte the public guards do not read in clear (lint rule 8, #54)"}
   ],
   "pairs": [],
   "rules": []

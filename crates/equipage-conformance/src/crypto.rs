@@ -1,6 +1,6 @@
 //! `conformance:crypto`: the oracle of the `crypto` layer (decision record
-//! 0007, section 4), over the test keys, their controls, the declared
-//! triples and the golden envelope of `conformance/keys/test/`.
+//! 0007, section 4), over the test keys of `conformance/keys/test/`, their
+//! controls, the declared triples and the signature entries of the recipes.
 //!
 //! Only the OpenSSL command line says whether one signature verifies
 //! (section 2): this module declares, assembles and compares, and hands
@@ -38,13 +38,15 @@
 //!   has the length of rule 1.10; `not-judged` is checked by its declared
 //!   length and form and never handed to OpenSSL, and it is red on a
 //!   signature of the right form. Each distinct triple is judged once.
-//! - **The golden envelope** (section 2, rule 3): committed as its bytes,
-//!   its segments, its two signing inputs and their triples. Each segment
-//!   is the base64url of its clear twin (the payload under `payloads/`, the
-//!   protected header built from the manifest, the signature file), each
-//!   signing input is its protected segment, `0x2E` and the payload
-//!   segment, and the envelope is the skeleton of rule 1.2 filled with the
-//!   segments, compared byte for byte. No tool opens the envelope.
+//! - **Recipe entries** (`recipes/`, section 2, rule 5): each signature
+//!   entry of a recipe is a triple whose signing input this module
+//!   assembles from the recipe's own segments, as the entry declares it and
+//!   lint rule 8 holds it to the template and to the key's signer and role.
+//!   An entry several recipes share (a sibling in the other order, the twin
+//!   of a negative) is judged once, under one expectation. A triple file
+//!   signs a recipe entry's input or the key's control, never another
+//!   input. The golden envelope of #53 is such a recipe, whose assembled
+//!   bytes lint rule 8 compares with the committed ones.
 //!
 //! **Outcomes.** A success is exactly exit 0, `Signature Verified
 //! Successfully` and an empty standard error. A failed verification is
@@ -92,10 +94,10 @@ pub const TRIPLES: &str = "keys/test/triples/";
 /// test roots, each with three `root`, two `snapshot` and two `release`
 /// signers, and three test organisations. The record fixes the roots, the
 /// roles, their counts and the organisations; three signers per
-/// organisation is #53's choice, which the counting vectors of #54 use
-/// (a table of three signers, one and two of them signing). No signer is
-/// held for one negative alone (`held_for`, rule 9) before #54, which
-/// brings those keys with their vectors: every `held_for` is `null`.
+/// organisation is #53's choice: a table of three signers, one and two of
+/// them signing. A signer held for one negative alone (`held_for`, rule 9)
+/// is outside these counts, with keys of its own: lint rule 8 holds its
+/// keys to that vector.
 pub const TEST_ROOTS: [&str; 2] = ["test-root-1", "test-root-2"];
 pub const ROOT_ROLES: [(&str, usize); 3] = [("root", 3), ("snapshot", 2), ("release", 2)];
 pub const TEST_ORGS: [&str; 3] = ["example-org", "org-a", "org-b"];
@@ -114,14 +116,6 @@ pub fn inventory() -> Vec<(String, usize)> {
     }
     issuers
 }
-
-/// The signer of the golden envelope, an organisation's: its document
-/// kind is the profile.
-pub const GOLDEN_SIGNER: &str = "org-a-signer-1";
-pub const GOLDEN_TYP: &str = "equipage-profile-v1+json";
-pub const GOLDEN_PAYLOAD: &str = "payloads/golden/envelope.json";
-pub const GOLDEN_ENVELOPE: &str = "keys/test/golden/envelope.bytes";
-pub const GOLDEN_SEGMENTS: &str = "segments/golden/";
 
 pub const SUCCESS: &[u8] = b"Signature Verified Successfully\n";
 pub const FAILURE: &[u8] = b"Signature Verification Failure\n";
@@ -546,9 +540,10 @@ pub struct Judged {
     pub verified: usize,
     pub failed: usize,
     pub not_judged: usize,
-    /// The golden envelope rebuilt: its length, its payload segment's and
-    /// its two signing inputs'.
-    pub golden: Option<(usize, usize, Vec<usize>)>,
+    /// The signature entries the recipes declare, and those of them
+    /// shared with another recipe and judged once.
+    pub recipe_entries: usize,
+    pub recipe_shared: usize,
     pub openssl_calls: usize,
 }
 
@@ -609,6 +604,41 @@ enum Expect {
     NotJudged(String),
 }
 
+/// What one declared signature is judged from: a triple file read, or an
+/// entry of a recipe whose signing input this module assembled.
+#[derive(Debug, Clone)]
+struct Judgeable {
+    /// The file findings name, and the place inside it they start with.
+    path: String,
+    at: String,
+    alg: Alg,
+    signer: Option<String>,
+    key_file: Option<String>,
+    input: Vec<u8>,
+    /// The file of the signing input, for a triple file.
+    input_path: Option<PathBuf>,
+    signature: Vec<u8>,
+    expect: Expect,
+    /// Assembled by this module from a recipe's segments.
+    assembled: bool,
+}
+
+/// The expectation a triple or a recipe entry declares.
+fn expect_of(value: Option<&Json>) -> Expect {
+    match value {
+        Some(Json::String(word)) if word == "verifies" => Expect::Verifies,
+        Some(Json::String(word)) if word == "fails" => Expect::Fails,
+        Some(value) => Expect::NotJudged(
+            value
+                .get("not-judged")
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string(),
+        ),
+        None => Expect::NotJudged(String::new()),
+    }
+}
+
 /// A distinct triple: its algorithm, its key, its signing input and its
 /// signature.
 type Distinct = (Alg, Vec<u8>, Vec<u8>, Vec<u8>);
@@ -625,6 +655,10 @@ struct Run<'a> {
     next: usize,
     /// Each distinct triple judged, with the file that declared it first.
     judged_once: BTreeMap<Distinct, String>,
+    /// Each distinct triple a recipe declared, with its expectation.
+    recipe_judged: BTreeMap<Distinct, Expect>,
+    /// The signing inputs of the recipes' entries, by signer and algorithm.
+    recipe_inputs: BTreeMap<(String, Alg), BTreeSet<Vec<u8>>>,
 }
 
 /// Runs the member over the repository at `root`.
@@ -680,6 +714,8 @@ pub fn check(root: &Path, openssl: &mut OpenSsl) -> Result<Outcome, String> {
         written: Vec::new(),
         next: 0,
         judged_once: BTreeMap::new(),
+        recipe_judged: BTreeMap::new(),
+        recipe_inputs: BTreeMap::new(),
     };
     let result = run.all();
     run.clean_up();
@@ -706,7 +742,6 @@ impl Run<'_> {
         self.controls(&mut keys)?;
         let negatives = self.negative_controls(&keys)?;
         self.triples(&keys, &negatives)?;
-        self.golden(&keys);
         self.layout();
         Ok(())
     }
@@ -845,12 +880,9 @@ impl Run<'_> {
                 }
             };
             self.signers_seen();
-            if !matches!(signer.get("held_for"), Some(Json::Null)) {
-                self.finding(
-                    MANIFEST,
-                    format!("/signers/{position}/held_for: `{id}` is held for a vector, and keys held for one negative alone arrive with #54, which holds them to their vector (record 0007, section 4, rule 9): until then every signer holds `held_for: null`"),
-                );
-            }
+            // A signer held for one negative alone is no signer of its
+            // issuer's inventory: lint rule 8 holds its keys to that vector.
+            let held = !matches!(signer.get("held_for"), Some(Json::Null));
             let name = match &issuer {
                 Issuer::Root { root, role } => format!("{root}/{role}"),
                 Issuer::Org(org) => org.clone(),
@@ -860,7 +892,7 @@ impl Run<'_> {
                     MANIFEST,
                     format!("/signers/{position}: `{id}` belongs to `{name}`, which is no issuer of the inventory of record 0007, section 4, rule 8"),
                 );
-            } else {
+            } else if !held {
                 *counted.entry(name).or_insert(0) += 1;
             }
             for alg in ALGS {
@@ -1182,18 +1214,11 @@ impl Run<'_> {
     }
 
     /// The signing inputs this module assembles for `key`: its verified
-    /// control, and its entry of the golden envelope when it is the
-    /// golden signer's.
+    /// control, and its entries in the recipes.
     fn assembled_for(&mut self, key: &Key) -> Vec<Vec<u8>> {
         let mut inputs = vec![key.control_assembled.clone()];
-        if key.signer == GOLDEN_SIGNER
-            && self.found.contains(GOLDEN_PAYLOAD)
-            && let Ok(payload) = fs::read(self.dir.join(GOLDEN_PAYLOAD))
-        {
-            inputs.push(signing_input(
-                &b64u(protected(key.alg, &key.kid, GOLDEN_TYP).as_bytes()),
-                &b64u(&payload),
-            ));
+        if let Some(entries) = self.recipe_inputs.get(&(key.signer.clone(), key.alg)) {
+            inputs.extend(entries.iter().cloned());
         }
         inputs
     }
@@ -1473,6 +1498,21 @@ impl Run<'_> {
                 );
             }
         }
+        let entries = self.recipe_entries();
+        for entry in &entries {
+            if let Some(signer) = &entry.signer {
+                self.recipe_inputs
+                    .entry((signer.clone(), entry.alg))
+                    .or_default()
+                    .insert(entry.input.clone());
+            }
+        }
+        // The recipes' entries first: a triple file that declares one again
+        // is the duplicate.
+        self.out.judged.recipe_entries = entries.len();
+        for entry in &entries {
+            self.judge(entry, keys, negatives)?;
+        }
         for file in listed
             .iter()
             .filter(|file| file.starts_with(TRIPLES) && file.ends_with(".json"))
@@ -1480,25 +1520,135 @@ impl Run<'_> {
             let Some(triple) = self.triple(file) else {
                 continue;
             };
-            self.judge(&triple, keys, negatives)?;
+            let (Some(input), Some(signature)) = (
+                self.bytes_of(file, &triple.input, "the signing input"),
+                self.bytes_of(file, &triple.signature, "the signature"),
+            ) else {
+                continue;
+            };
+            let judgeable = Judgeable {
+                path: triple.path.clone(),
+                at: String::new(),
+                alg: triple.alg,
+                signer: triple.signer.clone(),
+                key_file: triple.key_file.clone(),
+                input_path: Some(self.dir.join(&triple.input)),
+                input,
+                signature,
+                expect: triple.expect.clone(),
+                assembled: false,
+            };
+            self.judge(&judgeable, keys, negatives)?;
         }
         Ok(())
     }
 
+    /// The entries the recipes declare (record 0007, section 2, rule 5),
+    /// each a triple whose signing input this module assembles from the
+    /// recipe's own segments, as its `signs` declares and lint rule 8
+    /// holds to the template; and the files the recipes pin, which are
+    /// named.
+    fn recipe_entries(&mut self) -> Vec<Judgeable> {
+        let mut violations = Vec::new();
+        let library = crate::recipes::load(&self.dir, &self.found, &self.registry, &mut violations);
+        // A recipe that does not load is reported by the lint; here it only
+        // keeps this member from saying ok over it.
+        for violation in violations {
+            self.out.violations.push(Violation::new(
+                violation.path,
+                RULE_CRYPTO,
+                violation.detail,
+            ));
+        }
+        let mut entries = Vec::new();
+        for recipe in library.recipes.values() {
+            if let Some(pinned) = recipe.pinned()
+                && pinned.starts_with("keys/")
+            {
+                self.named.insert(pinned.to_string());
+            }
+            let built = library.build(&self.dir, &recipe.id);
+            if built.out.is_none() || built.findings.iter().any(|(owner, _)| owner == &recipe.id) {
+                self.finding(
+                    &recipe.path,
+                    "the recipe does not build, and its entries are not judged: lint rule 8 says why",
+                );
+                continue;
+            }
+            for entry in built
+                .entries
+                .iter()
+                .filter(|entry| entry.recipe == recipe.id)
+            {
+                let at = format!("/fill{}: ", entry.at);
+                let Some(alg) = Alg::from_name(entry.alg()) else {
+                    self.finding(
+                        &recipe.path,
+                        format!("{at}`{}` is no algorithm of format version 1", entry.alg()),
+                    );
+                    continue;
+                };
+                let Some(input) = entry.signing_input() else {
+                    self.finding(
+                        &recipe.path,
+                        format!("{at}its declared signing input names no slot of the entry"),
+                    );
+                    continue;
+                };
+                let Some(signature) = std::str::from_utf8(&entry.signature)
+                    .ok()
+                    .and_then(from_b64u)
+                else {
+                    self.finding(
+                        &recipe.path,
+                        format!("{at}the signature segment is not base64url of the strict form of record 0002, rule 1.3, and nothing can be judged of it"),
+                    );
+                    continue;
+                };
+                let key = entry.fill.get("key");
+                let text = |name: &str| {
+                    key.and_then(|key| key.get(name))
+                        .and_then(Json::as_str)
+                        .map(str::to_string)
+                };
+                let key_file = text("file");
+                if let Some(file) = &key_file
+                    && file.starts_with("keys/")
+                {
+                    self.named.insert(file.clone());
+                }
+                entries.push(Judgeable {
+                    path: recipe.path.clone(),
+                    at,
+                    alg,
+                    signer: text("signer"),
+                    key_file,
+                    input,
+                    input_path: None,
+                    signature,
+                    expect: expect_of(entry.fill.get("expect")),
+                    assembled: true,
+                });
+            }
+        }
+        entries
+    }
+
     fn judge(
         &mut self,
-        triple: &Triple,
+        triple: &Judgeable,
         keys: &[Key],
         negatives: &BTreeSet<Alg>,
     ) -> Result<(), String> {
         let path = triple.path.as_str();
+        let at = triple.at.as_str();
         let key = match (&triple.signer, &triple.key_file) {
             (Some(signer), None) => {
                 let Some(key) = keys
                     .iter()
                     .find(|key| &key.signer == signer && key.alg == triple.alg)
                 else {
-                    self.finding(path, format!("`{signer}` is no signer of the manifest"));
+                    self.finding(path, format!("{at}`{signer}` is no signer of the manifest"));
                     return Ok(());
                 };
                 Some(key)
@@ -1512,12 +1662,7 @@ impl Run<'_> {
             },
             None => None,
         };
-        let (Some(input), Some(signature)) = (
-            self.bytes_of(path, &triple.input, "the signing input"),
-            self.bytes_of(path, &triple.signature, "the signature"),
-        ) else {
-            return Ok(());
-        };
+        let (input, signature) = (triple.input.clone(), triple.signature.clone());
         let alg = triple.alg;
         // A triple declared twice is red whatever its expectation, and
         // counted once.
@@ -1527,14 +1672,29 @@ impl Run<'_> {
             (None, None) => Vec::new(),
         };
         let once = (alg, key_identity, input.clone(), signature.clone());
+        // An entry that recipes share (a sibling in the other order, the
+        // twin of a negative) is judged once, under one expectation.
+        if triple.assembled
+            && let Some(first) = self.recipe_judged.get(&once)
+        {
+            if *first == triple.expect {
+                self.out.judged.recipe_shared += 1;
+            } else {
+                self.finding(path, format!("{at}the same key, signing input and signature as another recipe's entry, under another expectation"));
+            }
+            return Ok(());
+        }
         if let Some(first) = self.judged_once.get(&once) {
             let detail = format!(
-                "the same triple as `{first}`: the same key, signing input and signature are judged once, and declared once"
+                "{at}the same triple as `{first}`: the same key, signing input and signature are judged once, and declared once"
             );
             self.finding(path, detail);
             return Ok(());
         }
-        self.judged_once.insert(once, path.to_string());
+        self.judged_once.insert(once.clone(), path.to_string());
+        if triple.assembled {
+            self.recipe_judged.insert(once, triple.expect.clone());
+        }
         let right_length = signature.len() == alg.signature_len();
         // The DER form is decided by the whole walk, whatever the length:
         // a signature that walks as a DER `Ecdsa-Sig-Value` is never R and
@@ -1546,7 +1706,7 @@ impl Run<'_> {
                     Ok(wrapped) => wrapped,
                     Err(what) => {
                         self.out.unjudged.push(format!(
-                            "{}: asn1parse gives neither a listing nor a refusal of the key file: {what}",
+                            "{}: {at}asn1parse gives neither a listing nor a refusal of the key file: {what}",
                             shown(path)
                         ));
                         return Ok(());
@@ -1575,7 +1735,7 @@ impl Run<'_> {
                     self.finding(
                         path,
                         format!(
-                            "`not-judged` ({reason}) on a {} signature of {} bytes{}: its declared length and form say otherwise, and a signature of the right form is judged",
+                            "{at}`not-judged` ({reason}) on a {} signature of {} bytes{}: its declared length and form say otherwise, and a signature of the right form is judged",
                             alg.name(),
                             signature.len(),
                             match (&key, &key_bytes) {
@@ -1597,14 +1757,14 @@ impl Run<'_> {
             "fails"
         };
         let Some(key) = key else {
-            self.finding(path, format!("`{word}` under a key file: only a not-judged triple names a key file; a judged triple names a signer of the manifest"));
+            self.finding(path, format!("{at}`{word}` under a key file: only a not-judged triple names a key file; a judged triple names a signer of the manifest"));
             return Ok(());
         };
         if der {
             self.finding(
                 path,
                 format!(
-                    "`{word}` declared on an ES384 signature of {} bytes that walks as a DER `Ecdsa-Sig-Value`: a DER signature is `not-judged` (der-signature), never read as R and S nor handed to OpenSSL",
+                    "{at}`{word}` declared on an ES384 signature of {} bytes that walks as a DER `Ecdsa-Sig-Value`: a DER signature is `not-judged` (der-signature), never read as R and S nor handed to OpenSSL",
                     signature.len()
                 ),
             );
@@ -1614,7 +1774,7 @@ impl Run<'_> {
             self.finding(
                 path,
                 format!(
-                    "`{word}` declared on a {} signature of {} bytes: another length than the {} of record 0002, rule 1.10 is `not-judged` and never handed to OpenSSL",
+                    "{at}`{word}` declared on a {} signature of {} bytes: another length than the {} of record 0002, rule 1.10 is `not-judged` and never handed to OpenSSL",
                     alg.name(),
                     signature.len(),
                     alg.signature_len()
@@ -1624,7 +1784,7 @@ impl Run<'_> {
         }
         if key.key_unjudged {
             self.out.unjudged.push(format!(
-                "{}: not judged: the {} key of `{}` was left undetermined by a tool failure in this run",
+                "{}: {at}not judged: the {} key of `{}` was left undetermined by a tool failure in this run",
                 shown(path),
                 alg.name(),
                 key.signer
@@ -1633,7 +1793,7 @@ impl Run<'_> {
         }
         if key.control_unjudged {
             self.out.unjudged.push(format!(
-                "{}: not judged: the control of the {} key of `{}` gave neither outcome in this run",
+                "{}: {at}not judged: the control of the {} key of `{}` gave neither outcome in this run",
                 shown(path),
                 alg.name(),
                 key.signer
@@ -1644,7 +1804,7 @@ impl Run<'_> {
             self.finding(
                 path,
                 format!(
-                    "not judged: the control of the {} key of `{}` did not verify in this run",
+                    "{at}not judged: the control of the {} key of `{}` did not verify in this run",
                     alg.name(),
                     key.signer
                 ),
@@ -1653,14 +1813,15 @@ impl Run<'_> {
         }
         // Record 0007, section 4, rule 9: a test key signs only signing
         // inputs of envelope entries of its own signer, in its role. Lint
-        // rule 8 (#54) judges that of any declared signing input; until it
-        // lands, a judged triple signs an input this module assembles
-        // itself: the key's control, or its entry of the golden envelope.
-        if !self.assembled_for(key).contains(&input) {
+        // rule 8 holds every entry of a recipe to its signer and role, and
+        // this module assembles the entry's signing input from the recipe's
+        // segments; a triple file signs one of those inputs, or the key's
+        // control.
+        if !triple.assembled && !self.assembled_for(key).contains(&input) {
             self.finding(
                 path,
                 format!(
-                    "a judged triple under the {} key of `{}` signs an input other than the key's control or its golden entry: until lint rule 8 (#54) holds a signing input to its signer and role (record 0007, section 4, rule 9), only those are judged",
+                    "a judged triple under the {} key of `{}` signs an input other than the key's control or an entry of a recipe: lint rule 8 holds those to their signer and role (record 0007, section 4, rule 9), and no other input is judged",
                     alg.name(),
                     key.signer
                 ),
@@ -1669,7 +1830,7 @@ impl Run<'_> {
         }
         if !negatives.contains(&alg) {
             self.out.unjudged.push(format!(
-                "{}: not judged: the negative control of {} did not fail exactly in this run",
+                "{}: {at}not judged: the negative control of {} did not fail exactly in this run",
                 shown(path),
                 alg.name()
             ));
@@ -1682,11 +1843,14 @@ impl Run<'_> {
                 key.signer
             ));
         };
-        let input_path = self.dir.join(&triple.input);
+        let input_path = match &triple.input_path {
+            Some(input_path) => input_path.clone(),
+            None => self.write(&format!("{}.input", alg.word()), &input)?,
+        };
         let verdict = self.verify(alg, &key_file, &input_path, &signature)?;
         match verdict {
             Verdict::Neither(what) => self.out.unjudged.push(format!(
-                "{}: gives neither outcome: {what}",
+                "{}: {at}gives neither outcome: {what}",
                 shown(path)
             )),
             found if found == expect => {
@@ -1699,7 +1863,7 @@ impl Run<'_> {
             found => self.finding(
                 path,
                 format!(
-                    "declared `{word}`, and OpenSSL gives the exact {} outcome under the {} key of `{}`",
+                    "{at}declared `{word}`, and OpenSSL gives the exact {} outcome under the {} key of `{}`",
                     if found == Verdict::Verified { "success" } else { "failure" },
                     alg.name(),
                     key.signer
@@ -1709,117 +1873,6 @@ impl Run<'_> {
         Ok(())
     }
 
-    /// The golden envelope, rebuilt from its segments and compared.
-    fn golden(&mut self, keys: &[Key]) {
-        let segment = |name: &str| format!("{GOLDEN_SEGMENTS}{name}.b64u");
-        let golden_keys: Vec<&Key> = keys
-            .iter()
-            .filter(|key| key.signer == GOLDEN_SIGNER)
-            .collect();
-        if golden_keys.len() != 2 || golden_keys.iter().any(|key| key.typ != GOLDEN_TYP) {
-            self.finding(
-                MANIFEST,
-                format!("the golden envelope's signer `{GOLDEN_SIGNER}` is no organisation signer of the manifest with its pair"),
-            );
-            return;
-        }
-        let Some(payload) = self.bytes_of(GOLDEN_ENVELOPE, GOLDEN_PAYLOAD, "the payload") else {
-            return;
-        };
-        let Some(payload_segment) =
-            self.bytes_of(GOLDEN_ENVELOPE, &segment("payload"), "the payload segment")
-        else {
-            return;
-        };
-        let payload_segment = String::from_utf8_lossy(&payload_segment).into_owned();
-        if payload_segment != b64u(&payload) {
-            self.finding(
-                &segment("payload"),
-                format!("not the base64url of its clear twin `{GOLDEN_PAYLOAD}`"),
-            );
-        }
-        let mut entries = Vec::new();
-        let mut inputs = Vec::new();
-        for key in golden_keys {
-            let word = key.alg.word();
-            let triple_path = format!("{TRIPLES}golden.{word}.json");
-            let input_path = format!("{KEYS}golden/{word}.input");
-            let signature_path = format!("{KEYS}golden/{word}.sig");
-            if let Some(triple) = self.triple_declared(&triple_path) {
-                let declared = (
-                    triple.alg,
-                    triple.signer.as_deref(),
-                    triple.input.as_str(),
-                    triple.signature.as_str(),
-                    &triple.expect,
-                );
-                if declared
-                    != (
-                        key.alg,
-                        Some(GOLDEN_SIGNER),
-                        input_path.as_str(),
-                        signature_path.as_str(),
-                        &Expect::Verifies,
-                    )
-                {
-                    self.finding(&triple_path, format!("the triple of the golden envelope's {} entry declares `{input_path}` and `{signature_path}` under the key of `{GOLDEN_SIGNER}`, and `verifies`", key.alg.name()));
-                }
-            }
-            let protected_text = protected(key.alg, &key.kid, GOLDEN_TYP);
-            let (Some(protected_segment), Some(signature_segment), Some(signature), Some(input)) = (
-                self.bytes_of(
-                    GOLDEN_ENVELOPE,
-                    &segment(&format!("protected.{word}")),
-                    "the protected segment",
-                ),
-                self.bytes_of(
-                    GOLDEN_ENVELOPE,
-                    &segment(&format!("signature.{word}")),
-                    "the signature segment",
-                ),
-                self.bytes_of(GOLDEN_ENVELOPE, &signature_path, "the signature"),
-                self.bytes_of(GOLDEN_ENVELOPE, &input_path, "the signing input"),
-            ) else {
-                return;
-            };
-            let protected_segment = String::from_utf8_lossy(&protected_segment).into_owned();
-            let signature_segment = String::from_utf8_lossy(&signature_segment).into_owned();
-            if protected_segment != b64u(protected_text.as_bytes()) {
-                self.finding(&segment(&format!("protected.{word}")), format!("not the base64url of `{protected_text}`, the protected header the manifest gives"));
-            }
-            if signature_segment != b64u(&signature) {
-                self.finding(
-                    &segment(&format!("signature.{word}")),
-                    format!("not the base64url of `{signature_path}`"),
-                );
-            }
-            if input != signing_input(&protected_segment, &payload_segment) {
-                self.finding(&input_path, format!("not the signing input of the {} entry: its protected segment, 0x2E, the payload segment (record 0002, rule 1.9)", key.alg.name()));
-            }
-            inputs.push(input.len());
-            entries.push((protected_segment, signature_segment));
-        }
-        let Some(committed) = self.bytes_of(GOLDEN_ENVELOPE, GOLDEN_ENVELOPE, "the envelope")
-        else {
-            return;
-        };
-        let rebuilt = envelope(&payload_segment, &entries);
-        if committed != rebuilt {
-            self.finding(
-                GOLDEN_ENVELOPE,
-                format!(
-                    "the committed bytes ({} bytes) are not the envelope of record 0002, rule 1.2 filled with its segments ({} bytes)",
-                    committed.len(),
-                    rebuilt.len()
-                ),
-            );
-            return;
-        }
-        self.out.judged.golden = Some((committed.len(), payload_segment.len(), inputs));
-    }
-
-    /// Names the files a triple names, without judging it: the triple of a
-    /// key that is not judged.
     fn name_files_of(&mut self, relative: &str) {
         if let Some(triple) = self.triple_declared(relative) {
             for file in [triple.input, triple.signature] {
@@ -1831,7 +1884,7 @@ impl Run<'_> {
     /// The declaration of a triple, read again for its members alone.
     fn triple_declared(&mut self, relative: &str) -> Option<Triple> {
         if !self.found.contains(relative) {
-            self.finding(relative, "the triple of a golden entry is missing");
+            self.finding(relative, "the declared triple is missing");
             return None;
         }
         let before = self.out.violations.len();
@@ -1850,7 +1903,7 @@ impl Run<'_> {
             .collect();
         for file in unnamed {
             let detail = if file.starts_with(KEYS) {
-                "a file under keys/test/ that neither the manifest, a control, a triple nor the golden envelope names"
+                "a file under keys/test/ that neither the manifest, a control, a triple nor a recipe names"
             } else {
                 "a file under keys/ outside keys/test/, the one tree of keys record 0007, section 3 gives"
             };
