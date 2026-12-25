@@ -1,13 +1,13 @@
 {
   "lock_format": 1,
   "records": [
-    { "path": "0001-shape-and-scope.md", "sha384": "f2fce9e5e3177b79a2113efd554dd2523a751ea7e7ec4fd281a3f12cb70b1b324cda7f0a91b4fa4a95f6f456d0077187", "len": 33035 },
+    { "path": "0001-shape-and-scope.md", "sha384": "b1df614015ca3a2b818860c05eac0c45433cd16f4283715f1d2641569bc7deacfc56134e27b098deda6deec4d52cb14b", "len": 33708 },
     { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "a03c0e01517f111030ca38560b4bad5dbed92773bb7583056305372d302e05e1f61fec07f5bc131393b7608bd3219e55", "len": 90205 },
-    { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "b96b973aee6a505aa6930a9cb185b803c1b7c997c56dddec538155d22cd3cb227f5aababa1bd3841e56f2bd58c49c932", "len": 64618 },
+    { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "ef937a159ec5b28a412c0d340e7003196d7311759621464f170862064e98b69410820b8d3d1aaca751a5127ea47cba6c", "len": 65286 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
     { "path": "0005-threat-model.md", "sha384": "aff377eda50387bd97cda5cd3b75621cf836ac52af771edfbae2701296ceec8e0e6149e611aa27eb2a36ebff4c247a0d", "len": 55236 },
     { "path": "0006-shared-state-protocol.md", "sha384": "0b2969fe7a8c5a4cdeb9e0fe71c3fad6989eebd228b818c05fcbb140f03cf4fc72d5d6df7212aed35c087d1b96fe65e9", "len": 61005 },
-    { "path": "0007-annex-traceability.md", "sha384": "8e9b43773dea771efb14feb2bfa7baa24ced5241e609f3dd51468ad36b58bff6982858344f2bdb28f491928f60c82e57", "len": 52374 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "c29bf0dad65f291f98b631107571b98241ec9b719c78cc8b067ef16773237d41c3bbcf2a93cee4b10c408aeb40e9307b", "len": 96957 }
+    { "path": "0007-annex-traceability.md", "sha384": "635a3406612b14e08f3be7d90ff27be56b5d0e0ed024fe09871798f5293850d5536c214a930f6696dc0befdf5a515de3", "len": 52382 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "d2c6231a4f4371c8bf9388c55b97332ede032d0396ee51c84cedd88cc4d036920ada44562a26fc8ae910809f3abc5d67", "len": 98031 }
   ]
 }

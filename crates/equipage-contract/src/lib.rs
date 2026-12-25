@@ -37,7 +37,7 @@ pub mod vocab;
 pub enum Status {
     /// Spelled by an accepted record, or confirmed by the owner.
     Confirmed,
-    /// Not confirmed: the decision identifier it waits for (`A5`,
+    /// Not confirmed: the decision identifier it waits for (`R1`,
     /// `R2`). A contract that names it cannot freeze (record 0007, section
     /// 6, rule 3).
     Provisional(&'static str),
