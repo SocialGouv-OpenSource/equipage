@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file".
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -1047,6 +1047,28 @@ profile, delegation, root and generation-file schemas wait on neither. The
 notes of [the annex](0007-annex-traceability.md) that named them state the
 answers.
 
+**R4, R5 and O2 are answered.** The owner answered them on 2026-12-25, on
+#50, each on its recommended option, and with them the precedence that #90
+asked. R4: a resource without a notice has `notice` present and null in
+the view, as in the consent entry (0003 rule 34). R5: a served resource
+that lists an authentication kind the core does not know keeps it in the
+view by its `kind` alone, in its place, so that the organisation's order of
+preference stays whole; a tool tries only the kinds it knows (0003 rules 4
+and 34); a resource none of whose kinds the core knows is still skipped
+with `auth_unknown`. O2: the identity input of a host with a signed-in
+Matrix account is the server name of the account's user identifier alone;
+the identifier does not cross to the core (0002 section 4). The precedence
+of #90: for a role, the user's explicit pick, then the profile's
+recommendation; a later recommendation is shown, never applied over a pick;
+a role the view does not hold is reported and no model is put in its place,
+as 0003 rule 37 already says, the user's pick still applying; the host's
+default holds for an effort the role leaves open and outside any profile
+(0003 rule 27). The witness vectors R4 and R5
+named, `resolve/view/resource-without-notice` and
+`resolve/view/auth-kind-unknown-beside-known` (#58), follow the answers, and
+`equipage.resolved/1` waits on neither. The notes of the annex that named
+them state the answers.
+
 *These block a freeze or the close of the lot.*
 
 | Point | Question | Who answers | Until then |
@@ -1063,18 +1085,15 @@ answer; the contract named cannot freeze on it.
 | --- | --- | --- | --- | --- |
 | R1 | A generation of `org-b` copied under the directory of `org-a`, with `org` rewritten, passes every check of 0006 section 3: is it read, or `state_corrupt` because the stored delegation names another organisation, or a stated limit? | 0006 section 3 point 2, or section 14 | `state/strict-file/org-rewritten-over-another-bundle` (#60) | The generation file |
 | R2 | An input ending in `/v1/v1` builds an endpoint whose `root` ends in `/v1`, which 0003 rule 19 excludes: refused with `endpoint_invalid`, or accepted as rule 21 computes it? | 0003 rule 21, or rule 19 | `endpoint/canonical/v1-v1` (#58) | `endpoint.canonical` |
-| R4 | A resource without a notice: is `notice` present and null in the view, as in the consent entry, or absent? | 0003 rule 34, one sentence | `resolve/view/resource-without-notice` (#58), and its fixture (#50) | `equipage.resolved/1` |
-| R5 | A served resource lists an authentication kind the core does not know: does the view carry it by its `kind` alone and in order, or drop it? | 0003 rule 34, one sentence | `resolve/view/auth-kind-unknown-beside-known` (#58) | `equipage.resolved/1` |
 | R7 | What does a `state_format` of `1` written `1.0` or `1e0` answer: `state_corrupt`, or format 1? (A `state_format` of `0` is answered by 0006 section 3 point 1.) | 0006 section 3 point 6, one sentence | `state/format/state-format-fraction` and `state/format/state-format-exponent` (#60), two `bytes` twins | The generation file |
 | R8 | The base directory is determined and does not exist: does a publication create it, mode 0700, then judge it, or refuse with `state_dir_unavailable`? | [0006 section 7](0006-shared-state-protocol.md#7-publishing) step 2, and its list of what a refused writer leaves | `state/tree/base-determined-and-absent` (#60) | The state tree vectors |
 
-*These block nothing.* For O1 to O4 the current rule is definite and its
+*These block nothing.* For O1, O3 and O4 the current rule is definite and its
 vectors follow it; an answer after the freeze is a new major.
 
 | Point | Question | Who answers | Until then |
 | --- | --- | --- | --- |
 | O1 | Whether to bound the canonical `root` of an endpoint instead of its input (0003 rule 20) | The owner | The input is bounded: 1 024 bytes accepted, 1 025 refused |
-| O2 | Whether the identity input keeps the Matrix user identifier, which no rule compares (the table of 0002 section 4) | The owner, cheapest before #50 freezes | The identity input as 0002 writes it |
 | O3 | Whether a later position that forks from a tool's applied record is classed `diverged` rather than `ahead` ([0006 section 10](0006-shared-state-protocol.md#10-continuity-the-shared-state-and-what-a-tool-applied)) | The owner | `ahead`, by the table of 0006 section 10 |
 | O4 | Whether to reword two Verification rows the rules contradict: "not greater: `rollback`" (0002, against the table of rule 5.8) and the alias chain whose mutation cannot turn red (0003, rule 31) | The owner | The vectors follow the rules |
 | W2 | Which value of the board's area field the tickets of lot 1 take | The owner | They are filed under `contract` |

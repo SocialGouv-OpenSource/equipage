@@ -27,7 +27,7 @@ of record 0007 (section 6) holds the data and the records to each other.
   marks a member that stays `provisional`, and its vectors `blocked`, until
   the owner answers (record 0007, section 6, the state of a contract). The
   decisions are those of "What stays open" in record 0007; A1 to A4, A6, A7,
-  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, and R3 and R6 on #85. A bare R1 to R8 names a decision of group R of
+  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, R3 and R6 on #85, and R4, R5 and O2 on #50. A bare R1 to R8 names a decision of group R of
   record 0007; a residual risk of record 0005 is written "risk R*n*".
 - "No lot 1 oracle" in a note: the vector is entered with `seen_red: null`;
   its mutation is a mutation of the core, owed by lot 2.
@@ -111,7 +111,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0001-D10 | section 6; section 1 rule 5 | Schemas of the signed documents | #49 | `equipage.release/1`: name only |
 | 0001-D11 | section 6; section 2 rule 2 | The generation file of 0006 | #49 | Schema only: the state layer alone reads and writes it |
 | 0001-D12 | section 1 rule 5; section 6 | The applied record of 0002 | #51, #52 | Wire type, schema and round-trip fixtures in #51: it crosses the typed host boundary. Its transport to the binary in #52 |
-| 0001-D13 | section 2 rule 2; section 1 rule 5 | The identity input | #50, #52 | Wire type in #50; "absence of an identity transport" in #42 part 2 and #52; optional amendment O2 |
+| 0001-D13 | section 2 rule 2; section 1 rule 5 | The identity input | #50, #52 | Wire type in #50; "absence of an identity transport" in #42 part 2 and #52; a Matrix account passes its server name alone (O2) |
 | 0001-D14 | section 2 rules 1, 2 | Effects table: what crosses the boundary of the core | #45 | Carried by the vector format: bytes, `input.time`, `build`, trees and environments as data. Operation schemas land before the vectors: #46, #50, #51, #52, #54 |
 | 0001-D15 | section 6; section 2 rule 2 | Contract types behind `Endpoint`, `admit()`, `Validity`, `bind()` | #50, #51 | Wire forms only: the verdict and the wire endpoint in #50, the answers of `bind` and of an admission in #51. The runtime `Endpoint` and `Destination` are lot 2, in the crate A5 names |
 | 0001-D16 | section 7; section 8 | First-slice vocabulary: `llm.gateway`, `typed-key`, `resources[]`, `auth[]`, the organisation identifier | #47, #49 | Vocabularies in #47; the members in the profile schema of #49 |
@@ -282,8 +282,8 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0003-D09 | rule 27; rule 12 | Role, and the three role names of the first slice | #47 | Constants of the first slice, an open list: an unknown role name still validates |
 | 0003-D10 | rules 28 to 30 | Effort conversion table, one file per host | #58, #47 | `hosts/<host>/efforts.json`: host data, not a vector; its schema in #47 |
 | 0003-D11 | rule 31 | Alias | #49, #58 |  |
-| 0003-D12 | rules 32, 33 | Notice | #49, #50 | Bounds witnessed in #58, counted in Unicode scalar values by R3; the `notice` of a resource in the view: R4 |
-| 0003-D13 | rules 34 to 36, 38 | `equipage.resolved/1` | #50 | An empty `models` is accepted (rules 2 and 9); `core_version` is typed as a string; unknown `auth` kinds in the view: R5 |
+| 0003-D12 | rules 32, 33 | Notice | #49, #50 | Bounds witnessed in #58, counted in Unicode scalar values by R3; the `notice` of a resource in the view is present and null when it has none (R4) |
+| 0003-D13 | rules 34 to 36, 38 | `equipage.resolved/1` | #50 | An empty `models` is accepted (rules 2 and 9); `core_version` is typed as a string; an unknown `auth` kind stays in the view by its `kind` alone, in its place (R5) |
 | 0003-D14 | rule 35 | Invariant of the view across releases | #50, #45 | The next major refused in #50; no vector pins the bytes of a view and the runner validates the actual view first (#45); the witness across two releases is 0003-V17 |
 | 0003-D15 | rule 37 | Tool mapping of the view | not lot 1: lots 4 and 5 | Each adapter maps the view itself: `not-data: lots 4 and 5` in the coverage data |
 | 0003-D16 | rule 39 | Provider identifier in Sepia: `org-` and the slug | not lot 1: lot 4 | Sepia's adapter and its own record; the slug is #46 |
