@@ -1,0 +1,38 @@
+{
+  "$id": "urn:equipage:conformance:operation:verify/bundle:expect",
+  "$comment": "0002#3.9 The projection of verify/bundle: the refusal a bundle earns at the first check it fails, in the order of 0002#3.7, or authentic when it passes sections 1 to 3, with the facts of the records it then holds: its organisation and the versions of its three documents. Member names are the vector format's; a runner maps the answer of each binding onto them.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "code", "document", "signer", "detail"],
+      "properties": {
+        "outcome": { "$comment": "0007#3.2 A refusal.", "const": "refused" },
+        "code": { "$comment": "0002#11 The code of the refusal, one of the registry of the contract crate (lint rules 6 and 10).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "document": { "$comment": "0002#7.5 The document the refusal names: the bundle, or one of its three documents; null for none.", "oneOf": [{ "type": "null" }, { "enum": ["bundle", "delegation", "profile", "snapshot"] }] },
+        "signer": { "$comment": "0002#2.4 The signer a counting refusal names, by identifier; null otherwise.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }] },
+        "detail": { "$comment": "0002#11 The detail of the code, a word of its vocabulary; null for a code without one.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z0-9#_-]+$" }] }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "org", "versions"],
+      "properties": {
+        "outcome": { "$comment": "0002#3.9 The bundle is authentic; what an import then decides on time and order is state/import's.", "const": "authentic" },
+        "org": { "$comment": "0002#3.9 The one organisation the three documents name.", "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" },
+        "versions": {
+          "$comment": "0002#5.1 The versions of the three documents the bundle carries: the pair (delegation, profile) an import compares, and the snapshot's.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["delegation", "profile", "snapshot"],
+          "properties": {
+            "delegation": { "$comment": "0002#5.1 The version of the delegation.", "$ref": "urn:equipage:contract:scalars:1#/$defs/integer" },
+            "profile": { "$comment": "0002#5.1 The version of the profile.", "$ref": "urn:equipage:contract:scalars:1#/$defs/integer" },
+            "snapshot": { "$comment": "0002#5.1 The version of the snapshot.", "$ref": "urn:equipage:contract:scalars:1#/$defs/integer" }
+          }
+        }
+      }
+    }
+  ]
+}

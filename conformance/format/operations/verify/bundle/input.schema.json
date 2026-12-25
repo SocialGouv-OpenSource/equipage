@@ -1,0 +1,24 @@
+{
+  "$id": "urn:equipage:conformance:operation:verify/bundle:input",
+  "$comment": "0002#3.7 The input of verify/bundle: the bytes of one bundle as received, and the time a positive needs through the binary (the design page of #42, decision 10e).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundle"],
+  "properties": {
+    "bundle": {
+      "$comment": "0007#3.2 The bundle, always assembled from a recipe of bundle/1, plain or free-shape: a signed container is never b64u.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assemble", "sha384", "len"],
+      "properties": {
+        "assemble": { "$comment": "0007#3.2 The recipe a runner fills the template of.", "$ref": "urn:equipage:conformance:recipe:1#/$defs/recipe_id" },
+        "sha384": { "$comment": "0007#3.2 The digest a runner checks the assembled bytes against.", "$ref": "urn:equipage:conformance:vector:1#/$defs/sha384" },
+        "len": { "$comment": "0007#3.2 The length a runner checks the assembled bytes against.", "type": "integer", "minimum": 0 }
+      }
+    },
+    "time": {
+      "$comment": "0007#3.2 The time of the run, which forces requires time; a refusal of authenticity reads no clock (0002#3.9).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    }
+  }
+}

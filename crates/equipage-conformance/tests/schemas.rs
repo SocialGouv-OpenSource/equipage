@@ -561,3 +561,146 @@ fn no_schema_defines_a_member_for_a_secret_a_tool_key_a_tier_or_a_tool() {
         .collect();
     assert_eq!(keys, ["root/$defs/signer/properties/keys"]);
 }
+
+/// The clear payloads of the base bundles and of the two test roots, each
+/// with the schema of its kind: the generator writes them from its plan,
+/// and nothing else judges them before a core does.
+const BASE_PAYLOADS: [(&str, &str); 8] = [
+    ("conformance/payloads/roots/test-root-1.json", "root"),
+    ("conformance/payloads/roots/test-root-2.json", "root"),
+    ("conformance/payloads/org-a/delegation.json", "delegation"),
+    ("conformance/payloads/org-a/profile.json", "profile"),
+    ("conformance/payloads/org-a/snapshot.json", "snapshot"),
+    ("conformance/payloads/org-b/delegation.json", "delegation"),
+    ("conformance/payloads/org-b/profile.json", "profile"),
+    ("conformance/payloads/org-b/snapshot.json", "snapshot"),
+];
+
+#[test]
+fn the_payloads_of_the_base_bundles_validate_against_their_schemas() {
+    let registry = registry();
+    for (path, kind) in BASE_PAYLOADS {
+        let document = read_file(&repository().join(path), Role::Payload)
+            .unwrap_or_else(|error| panic!("{path}: {error}"));
+        let failures = registry
+            .validate(
+                &format!("urn:equipage:contract:{kind}:1"),
+                &document,
+                Context::default(),
+            )
+            .expect("the schema judges");
+        assert!(failures.is_empty(), "{path}: {failures:?}");
+    }
+}
+
+/// The schemas of the format and of the contract crate, loaded together as
+/// the lint loads them.
+fn format_registry() -> Registry {
+    let mut documents = Vec::new();
+    let mut directories = vec![repository().join("conformance/format")];
+    while let Some(dir) = directories.pop() {
+        for entry in fs::read_dir(&dir).expect("a directory of the format") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                directories.push(path);
+            } else if path.to_string_lossy().ends_with(".schema.json") {
+                let document = read_file(&path, Role::Schema).expect("a schema");
+                documents.push((path.to_string_lossy().into_owned(), document));
+            }
+        }
+    }
+    for name in SCHEMAS {
+        let path = repository().join(format!(
+            "crates/equipage-contract/schemas/{name}.schema.json"
+        ));
+        documents.push((
+            name.to_string(),
+            read_file(&path, Role::Schema).expect("a schema"),
+        ));
+    }
+    Registry::load(documents).0
+}
+
+#[test]
+fn the_expectations_of_the_verify_operations_hold_their_shape() {
+    let registry = format_registry();
+    let refusal = r#"{ "outcome": "refused", "code": "threshold_not_met", "document": "delegation", "signer": null, "detail": null }"#;
+    let authentic = r#"{ "outcome": "authentic", "org": "org-a", "versions": { "delegation": 4, "profile": 12, "snapshot": 9 } }"#;
+    for (operation, expect, valid) in [
+        ("verify/bundle", refusal, true),
+        ("verify/bundle", authentic, true),
+        ("verify/bundle", r#"{ "outcome": "authentic" }"#, false),
+        (
+            "verify/bundle",
+            r#"{ "outcome": "authentic", "org": "org-a", "versions": { "delegation": 4, "profile": 12 } }"#,
+            false,
+        ),
+        (
+            "verify/bundle",
+            r#"{ "outcome": "refused", "code": "chain_mismatch", "document": "root", "signer": null, "detail": null }"#,
+            false,
+        ),
+        (
+            "verify/table",
+            r#"{ "outcome": "refused", "code": "signer_table_invalid", "document": "root", "signer": null, "detail": "root-role-shape" }"#,
+            true,
+        ),
+        ("verify/table", r#"{ "outcome": "accepted" }"#, true),
+        (
+            "verify/table",
+            r#"{ "outcome": "refused", "code": "signer_table_invalid", "document": "profile", "signer": null, "detail": "kid-duplicate" }"#,
+            false,
+        ),
+        ("verify/primitive", r#"{ "outcome": "fails" }"#, true),
+        ("verify/primitive", r#"{ "outcome": "refused" }"#, false),
+    ] {
+        let instance = equipage_conformance::reader::parse_bytes(expect.as_bytes(), Role::Vector)
+            .expect("a JSON expectation");
+        let failures = registry
+            .validate(
+                &format!("urn:equipage:conformance:operation:{operation}:expect"),
+                &instance,
+                Context::default(),
+            )
+            .expect("the schema judges");
+        assert_eq!(
+            failures.is_empty(),
+            valid,
+            "{operation}: {expect}: {failures:?}"
+        );
+    }
+}
+
+#[test]
+fn the_input_of_verify_table_binds_its_document_and_role() {
+    let registry = format_registry();
+    for (input, valid) in [
+        (
+            r#"{ "document": "root", "role": "root", "table": {} }"#,
+            true,
+        ),
+        (
+            r#"{ "document": "delegation", "role": null, "table": {} }"#,
+            true,
+        ),
+        (
+            r#"{ "document": "delegation", "role": "root", "table": {} }"#,
+            false,
+        ),
+        (
+            r#"{ "document": "root", "role": null, "table": {} }"#,
+            false,
+        ),
+    ] {
+        let instance = equipage_conformance::reader::parse_bytes(input.as_bytes(), Role::Vector)
+            .expect("a JSON input");
+        let failures = registry
+            .validate(
+                "urn:equipage:conformance:operation:verify/table:input",
+                &instance,
+                Context::default(),
+            )
+            .expect("the schema judges");
+        assert_eq!(failures.is_empty(), valid, "{input}: {failures:?}");
+    }
+}

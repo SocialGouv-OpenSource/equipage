@@ -1,0 +1,26 @@
+{
+  "$id": "urn:equipage:conformance:operation:verify/table:input",
+  "$comment": "0002#2.2 The input of verify/table, of the class primitive (0007#3.4): one signer table, the document that holds it and, for a root, the role it is checked for.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "role", "table"],
+      "properties": {
+        "document": { "$comment": "0002#3.1 A table of the root document.", "const": "root" },
+        "role": { "$comment": "0002#3.1 The role of the root's table, which fixes the bound of the role root.", "enum": ["root", "snapshot", "release"] },
+        "table": { "$comment": "0002#2.2 The table as written, threshold and signers: any JSON object, since a table that breaks a bound is what this operation refuses.", "type": "object", "additionalProperties": {} }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "role", "table"],
+      "properties": {
+        "document": { "$comment": "0002#3.2 The table of a delegation.", "const": "delegation" },
+        "role": { "$comment": "0002#3.2 A delegation's table has no role of a root.", "type": "null" },
+        "table": { "$comment": "0002#2.2 The table as written, threshold and signers: any JSON object, since a table that breaks a bound is what this operation refuses.", "type": "object", "additionalProperties": {} }
+      }
+    }
+  ]
+}

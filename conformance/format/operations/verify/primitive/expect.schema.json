@@ -1,0 +1,10 @@
+{
+  "$id": "urn:equipage:conformance:operation:verify/primitive:expect",
+  "$comment": "0002#9.4 The projection of verify/primitive: the case verifies, or fails, as the mapping of its corpus says (ML-DSA-87 in pure mode with the empty context, 0002#1.10).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome"],
+  "properties": {
+    "outcome": { "$comment": "0002#9.4 The result the case keeps under the mapping.", "enum": ["verifies", "fails"] }
+  }
+}

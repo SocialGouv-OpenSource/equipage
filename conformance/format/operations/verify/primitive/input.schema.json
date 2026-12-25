@@ -1,0 +1,23 @@
+{
+  "$id": "urn:equipage:conformance:operation:verify/primitive:input",
+  "$comment": "0002#9.4 The input of verify/primitive, of the class primitive (0007#3.4): one case of a foreign corpus as its mapping gives it, the raw key, the message and the signature, verified as format version 1 verifies.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["alg", "key", "message", "signature"],
+  "properties": {
+    "alg": { "$comment": "0002#1.8 The algorithm of the case.", "enum": ["ML-DSA-87", "ES384"] },
+    "key": { "$comment": "0002#2.1 The raw public key of the case, which is no signed container.", "$ref": "#/$defs/b64u" },
+    "message": { "$comment": "0002#9.4 The message of the case, as given.", "$ref": "#/$defs/b64u" },
+    "signature": { "$comment": "0002#1.10 The signature of the case, in the encoding of the case's file.", "$ref": "#/$defs/b64u" }
+  },
+  "$defs": {
+    "b64u": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["b64u"],
+      "properties": {
+        "b64u": { "$comment": "0007#3.2 Bytes that are no signed container, base64url without padding.", "type": "string", "pattern": "^[A-Za-z0-9_-]*$" }
+      }
+    }
+  }
+}
