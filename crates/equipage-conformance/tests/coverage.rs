@@ -163,10 +163,7 @@ fn record_0007_lists_its_open_points_and_every_cited_rule_resolves() {
         .expect("the gates of record 0007")
         .into_iter()
         .collect();
-    assert_eq!(
-        points,
-        ["A5", "E3", "R1", "R2", "R4", "R5", "R7", "R8", "W1"]
-    );
+    assert_eq!(points, ["A5", "E3", "R1", "R2", "R7", "R8", "W1"]);
     for rule in Defined::from_crate().rules {
         let (record, number) = rule.split_once('#').expect("a cited rule");
         assert!(

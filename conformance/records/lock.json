@@ -2,12 +2,12 @@
   "lock_format": 1,
   "records": [
     { "path": "0001-shape-and-scope.md", "sha384": "f2fce9e5e3177b79a2113efd554dd2523a751ea7e7ec4fd281a3f12cb70b1b324cda7f0a91b4fa4a95f6f456d0077187", "len": 33035 },
-    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "348d15f0799a4465e166ae3f85846e4240aea3e73dd50ee0cd0fdbc504e1acb608574722b0868ff9c04da4bf1d7c4897", "len": 89462 },
-    { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "b7a91a1e56352dd5fd87902a9427c89ad9d44abaead6f2d58ed5aa79d046e510455512a383572618e51339d73c867197", "len": 62137 },
+    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "a03c0e01517f111030ca38560b4bad5dbed92773bb7583056305372d302e05e1f61fec07f5bc131393b7608bd3219e55", "len": 90205 },
+    { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "b96b973aee6a505aa6930a9cb185b803c1b7c997c56dddec538155d22cd3cb227f5aababa1bd3841e56f2bd58c49c932", "len": 64618 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
-    { "path": "0005-threat-model.md", "sha384": "b3bd1259f647152df9cd872247796e7a36801282572f091b0a12056072edfd936e0e912b1da18cd31c1863df6e502001", "len": 54792 },
+    { "path": "0005-threat-model.md", "sha384": "aff377eda50387bd97cda5cd3b75621cf836ac52af771edfbae2701296ceec8e0e6149e611aa27eb2a36ebff4c247a0d", "len": 55236 },
     { "path": "0006-shared-state-protocol.md", "sha384": "0b2969fe7a8c5a4cdeb9e0fe71c3fad6989eebd228b818c05fcbb140f03cf4fc72d5d6df7212aed35c087d1b96fe65e9", "len": 61005 },
-    { "path": "0007-annex-traceability.md", "sha384": "63ae0f5df5c1a49b59858a275a51753bc92acc5c439570ccd313ee6a9d856082a94847c04fe7caa5dcfe2f1bfa0064a8", "len": 52242 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "aefd6f3ec0f8d2a37070dca69652cffa5847880cbc3851427965b6b48afb570030ea2789c4fa3b667e81a59a6a279086", "len": 95953 }
+    { "path": "0007-annex-traceability.md", "sha384": "8e9b43773dea771efb14feb2bfa7baa24ced5241e609f3dd51468ad36b58bff6982858344f2bdb28f491928f60c82e57", "len": 52374 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "c29bf0dad65f291f98b631107571b98241ec9b719c78cc8b067ef16773237d41c3bbcf2a93cee4b10c408aeb40e9307b", "len": 96957 }
   ]
 }

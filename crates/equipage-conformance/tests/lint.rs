@@ -3941,20 +3941,20 @@ const NO_RECORD_0007: &str = "docs/adr: lint-10: record 0007 is not under docs/a
 
 #[test]
 fn an_open_entry_on_a_point_record_0007_still_lists_passes() {
-    // R4 amends rule 34 of record 0003, whose entry #50 owes.
+    // R2 is still open; lint rule 10 checks that the point is listed, not which rule it amends.
     let mini = Mini::new("open-listed");
-    with_rule_open_on(&mini, "0003", "50", "0003#34", "R4");
+    with_rule_open_on(&mini, "0003", "50", "0003#34", "R2");
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
 
 #[test]
 fn an_open_entry_passes_on_a_row_written_without_spaces_or_with_more() {
-    for (name, row) in [("open-row-tight", "|R4|"), ("open-row-loose", " |  R4  |")] {
+    for (name, row) in [("open-row-tight", "|R2|"), ("open-row-loose", " |  R2  |")] {
         let mini = Mini::new(name);
-        mini.edit(RECORD_0007, "| R4 |", row);
+        mini.edit(RECORD_0007, "| R2 |", row);
         mini.lock();
-        with_rule_open_on(&mini, "0003", "50", "0003#34", "R4");
+        with_rule_open_on(&mini, "0003", "50", "0003#34", "R2");
         let run = mini.check();
         assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
     }
@@ -3965,11 +3965,11 @@ fn an_open_entry_passes_on_a_suffixed_point_record_0007_lists() {
     let mini = Mini::new("open-row-suffixed");
     mini.edit(
         RECORD_0007,
-        "| R4 |",
-        "| R4a | A suffixed point | 0003 rule 34 | none | none |\n| R4 |",
+        "| R2 |",
+        "| R2a | A suffixed point | 0003 rule 34 | none | none |\n| R2 |",
     );
     mini.lock();
-    with_rule_open_on(&mini, "0003", "50", "0003#34", "R4a");
+    with_rule_open_on(&mini, "0003", "50", "0003#34", "R2a");
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
@@ -4013,7 +4013,7 @@ fn a_missing_record_0007_is_red_beside_missing_shards() {
 #[test]
 fn an_open_entry_without_record_0007_is_reported_once_for_the_record() {
     let mini = Mini::new("open-unread");
-    with_rule_open_on(&mini, "0003", "50", "0003#34", "R4");
+    with_rule_open_on(&mini, "0003", "50", "0003#34", "R2");
     without_record_0007(&mini);
     assert_eq!(one(&mini.check()), NO_RECORD_0007);
 }
@@ -4387,10 +4387,10 @@ fn reductions_of(answer: &str, omits: &str, left_out: &str) -> String {
     )
 }
 
-/// A reduction on R4, the `notice` of a resource in the view, which record 0007
-/// still lists as open, omitting rule 34 of record 0003.
+/// A reduction on R2, the endpoint built from an input ending in `/v1/v1`, which record 0007
+/// still lists as open, omitting rule 21 of record 0003.
 fn reductions(left_out: &str) -> String {
-    reductions_of("R4", "\"0003#34\"", left_out)
+    reductions_of("R2", "\"0003#21\"", left_out)
 }
 
 /// Copies records 0003 and 0007 of the repository into the miniature, for
@@ -4417,7 +4417,10 @@ fn with_records(mini: &Mini) {
 fn a_reduction_of_an_open_operation_passes() {
     let mini = Mini::new("reduction-open");
     with_records(&mini);
-    mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
+    mini.write(
+        REDUCTIONS,
+        &reductions("{ \"operation\": \"endpoint.canonical\" }"),
+    );
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert!(run.stderr.contains(", 1 reduction(s))"), "{}", run.stderr);
@@ -4437,7 +4440,7 @@ fn a_reduction_of_a_member_its_contract_reaches_by_ref_passes() {
         "crates/equipage-contract/schemas/shared.schema.json",
         &SHARED_SCHEMA.replace(
             "\"type\": \"string\" }",
-            "\"type\": \"string\", \"x-provisional\": \"R4\" }",
+            "\"type\": \"string\", \"x-provisional\": \"R2\" }",
         ),
     );
     mini.write(
@@ -4638,7 +4641,11 @@ fn a_reduction_of_a_gate_the_record_does_not_list_is_red() {
     with_records(&mini);
     mini.write(
         REDUCTIONS,
-        &reductions_of("R9", "\"0003#34\"", "{ \"operation\": \"resolve\" }"),
+        &reductions_of(
+            "R9",
+            "\"0003#34\"",
+            "{ \"operation\": \"endpoint.canonical\" }",
+        ),
     );
     assert_eq!(
         one(&mini.check()),
@@ -4652,7 +4659,11 @@ fn a_reduction_that_omits_a_rule_its_record_does_not_hold_is_red() {
     with_records(&mini);
     mini.write(
         REDUCTIONS,
-        &reductions_of("R4", "\"0003#9999\"", "{ \"operation\": \"resolve\" }"),
+        &reductions_of(
+            "R2",
+            "\"0003#9999\"",
+            "{ \"operation\": \"endpoint.canonical\" }",
+        ),
     );
     assert_eq!(
         one(&mini.check()),
@@ -4734,7 +4745,11 @@ fn a_reduction_of_a_point_that_blocks_nothing_is_red() {
     with_records(&mini);
     mini.write(
         REDUCTIONS,
-        &reductions_of("W2", "\"0003#34\"", "{ \"operation\": \"resolve\" }"),
+        &reductions_of(
+            "W2",
+            "\"0003#34\"",
+            "{ \"operation\": \"endpoint.canonical\" }",
+        ),
     );
     assert_eq!(
         one(&mini.check()),
@@ -4748,11 +4763,15 @@ fn a_reduction_that_omits_a_step_its_rule_does_not_write_is_red() {
     with_records(&mini);
     mini.write(
         REDUCTIONS,
-        &reductions_of("R4", "\"0003#34.zzz\"", "{ \"operation\": \"resolve\" }"),
+        &reductions_of(
+            "R2",
+            "\"0003#21.zzz\"",
+            "{ \"operation\": \"endpoint.canonical\" }",
+        ),
     );
     assert_eq!(
         one(&mini.check()),
-        "conformance/reductions.json: lint-11b: /reductions/0/omits/0: `0003#34.zzz` is no rule of its record"
+        "conformance/reductions.json: lint-11b: /reductions/0/omits/0: `0003#21.zzz` is no rule of its record"
     );
 }
 
@@ -4798,7 +4817,10 @@ fn a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged() {
         "*These change a record.*",
     );
     mini.lock();
-    mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
+    mini.write(
+        REDUCTIONS,
+        &reductions("{ \"operation\": \"endpoint.canonical\" }"),
+    );
     assert_eq!(
         red(&mini.check()),
         [
@@ -4812,7 +4834,10 @@ fn a_reworded_gate_heading_of_record_0007_leaves_no_reduction_judged() {
 fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
     let mini = Mini::new("reduction-no-record");
     without_record_0007(&mini);
-    mini.write(REDUCTIONS, &reductions("{ \"operation\": \"resolve\" }"));
+    mini.write(
+        REDUCTIONS,
+        &reductions("{ \"operation\": \"endpoint.canonical\" }"),
+    );
     assert_eq!(
         red(&mini.check()),
         [

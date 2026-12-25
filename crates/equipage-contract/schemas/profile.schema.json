@@ -150,7 +150,7 @@
       "required": ["kind"],
       "properties": {
         "kind": {
-          "$comment": "0003#4 The authentication kind, a string: typed-key in the first slice (0004#11); a kind the reader does not know is skipped by the rule of 0003#12.",
+          "$comment": "0003#4 The authentication kind, a string: typed-key in the first slice (0004#11); a resource none of whose kinds the reader knows is skipped by the rule of 0003#12, and a kind it does not know beside a known one stays in the view by its kind (0003#34).",
           "type": "string"
         }
       }
