@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: rules 4, 27, 34 and 35, by the owner's answers R4 and R5 on #50 and on the precedence of #90, recorded in decision record 0007.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort
@@ -185,6 +185,12 @@ owns that bound; no bundle was built to measure it.
    names and that it knows. `typed-key` means the user types a key into the
    tool, which keeps it under decision record 0004. The profile never says
    where a key is stored, under which name, or in which header it travels.
+
+   *Amended on 2026-12-25 by the owner's answer R5, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* "That it knows" is the tool's knowledge, whatever
+   the core's: the view keeps a kind the core does not know by its `kind`
+   alone, in its place (rule 34).
 5. A host MUST NOT parse the payload. It configures itself from the resolved
    view alone (rule 34).
 
@@ -420,6 +426,18 @@ owns that bound; no bundle was built to measure it.
     effort"; an organisation that wants no reasoning writes `none`. A role
     is a recommendation: the user may choose another model of the catalogue
     in a tool that offers the choice.
+
+    *Amended on 2026-12-25 by the owner's answer on the precedence of #90,
+    recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* For a role, a tool takes the user's explicit pick;
+    failing one, the profile's recommendation. A later recommendation of
+    the profile is shown, never applied over a pick. A role the tool needs
+    and the view does not hold is reported, and the tool puts no model in
+    its place (rule 37): the user's explicit pick still applies. The tool's
+    own default holds for the effort of a role that recommends none (above)
+    and outside any profile. Imposing a model or an effort is no
+    recommendation: it would go through `policy.enforced`, which format
+    version 1 leaves empty.
 28. Conversion to a host's own setting, as the hosts stand in the context
     table:
 
@@ -537,6 +555,15 @@ owns that bound; no bundle was built to measure it.
     [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
     "What stays open":* The `kind` of an entry of `reports` is `resource`,
     `model`, `role` or `alias`: the kind of what rule 12 skipped or dropped.
+
+    *Amended on 2026-12-25 by the owner's answers R4 and R5, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* A resource without a notice has `notice` present and
+    null in the view, as in the consent entry. A served resource that lists
+    an authentication kind the core does not know beside kinds it knows
+    keeps it in `auth` by its `kind` alone, in its place, so that the
+    organisation's order of preference stays whole (rule 4); a resource none
+    of whose kinds the core knows is skipped with `auth_unknown` (rule 12).
 35. The view is a function of the current generation, the compiled root,
     the time and the release of the core that builds it, and of nothing
     else: an applied record or an identity handed in changes nothing in it,
@@ -552,6 +579,16 @@ owns that bound; no bundle was built to measure it.
     a view. No member is named after a tool or holds a tool's word: no
     protocol name of an agent library, no settings key, no file name of a
     host.
+
+    *Amended on 2026-12-25 by the owner's answer R5, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* An authentication kind that one release knows and
+    the other does not changes the view only where the two releases read
+    the resource differently: a resource that also lists a kind both know
+    stays in both views, the unknown kind by its `kind` alone (rule 34), so
+    the views differ at most by that entry's members beyond `kind`; a
+    resource whose other kinds neither knows is skipped by one release and
+    kept by the other (rule 12).
 36. The view never carries a key or whether one exists, the payload, an
     unknown member, the content of `extensions`, or anything the core did
     not verify.
