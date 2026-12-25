@@ -14,7 +14,7 @@ use std::fs;
 use base64::Engine as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -164,7 +164,20 @@ impl Mini {
             Self::real_openssl().display()
         );
         let path = self.base.join("bin/openssl");
-        fs::write(&path, script).expect("the double written");
+        // The executed file is never opened for writing in this process: a
+        // thread forking meanwhile would hand a copy of the write descriptor
+        // to its child, and starting the double would fail with ETXTBSY. The
+        // text goes to a file that is never executed, and a short-lived child
+        // copies it into place.
+        let source = self.base.join("double.sh");
+        fs::write(&source, script).expect("the double text written");
+        let copied = Command::new("cp")
+            .arg(&source)
+            .arg(&path)
+            .stdin(Stdio::null())
+            .status()
+            .expect("cp starts");
+        assert!(copied.success(), "the double is copied into place");
         fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).expect("executable");
         let mut dirs = vec![self.base.join("bin")];
         dirs.extend(std::env::split_paths(&Self::real_path()));

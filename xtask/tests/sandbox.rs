@@ -672,7 +672,19 @@ fn a_socket_of_a_family_outside_the_allowlist_is_refused_inside() {
 fn decoy(path: &Path, mark: &Path) {
     use std::os::unix::fs::PermissionsExt;
     let script = format!("#!/bin/sh\necho ran > '{}'\nexit 1\n", mark.display());
-    fs::write(path, script).expect("a decoy of the test");
+    // The executed file is never opened for writing in this process: a thread
+    // forking meanwhile would hand its child a copy of the write descriptor
+    // and starting the decoy would fail with ETXTBSY. A short-lived child
+    // copies the text, written elsewhere, into place.
+    let source = path.with_extension("txt");
+    fs::write(&source, script).expect("the text of a decoy");
+    let copied = Command::new("cp")
+        .arg(&source)
+        .arg(path)
+        .stdin(std::process::Stdio::null())
+        .status()
+        .expect("cp starts");
+    assert!(copied.success(), "the decoy is copied into place");
     fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("an executable decoy");
 }
 
