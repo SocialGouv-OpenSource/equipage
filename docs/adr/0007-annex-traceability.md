@@ -27,7 +27,7 @@ of record 0007 (section 6) holds the data and the records to each other.
   marks a member that stays `provisional`, and its vectors `blocked`, until
   the owner answers (record 0007, section 6, the state of a contract). The
   decisions are those of "What stays open" in record 0007; A1 to A4, A6, A7,
-  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, R3 and R6 on #85, and R4, R5 and O2 on #50. A bare R1 to R8 names a decision of group R of
+  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, R3 and R6 on #85, and R4, R5, O2 and A5 on #50. A bare R1 to R8 names a decision of group R of
   record 0007; a residual risk of record 0005 is written "risk R*n*".
 - "No lot 1 oracle" in a note: the vector is entered with `seen_red: null`;
   its mutation is a mutation of the core, owed by lot 2.
@@ -113,7 +113,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0001-D12 | section 1 rule 5; section 6 | The applied record of 0002 | #51, #52 | Wire type, schema and round-trip fixtures in #51: it crosses the typed host boundary. Its transport to the binary in #52 |
 | 0001-D13 | section 2 rule 2; section 1 rule 5 | The identity input | #50, #52 | Wire type in #50; "absence of an identity transport" in #42 part 2 and #52; a Matrix account passes its server name alone (O2) |
 | 0001-D14 | section 2 rules 1, 2 | Effects table: what crosses the boundary of the core | #45 | Carried by the vector format: bytes, `input.time`, `build`, trees and environments as data. Operation schemas land before the vectors: #46, #50, #51, #52, #54 |
-| 0001-D15 | section 6; section 2 rule 2 | Contract types behind `Endpoint`, `admit()`, `Validity`, `bind()` | #50, #51 | Wire forms only: the verdict and the wire endpoint in #50, the answers of `bind` and of an admission in #51. The runtime `Endpoint` and `Destination` are lot 2, in the crate A5 names |
+| 0001-D15 | section 6; section 2 rule 2 | Contract types behind `Endpoint`, `admit()`, `Validity`, `bind()` | #50, #51 | Wire forms only: the verdict and the wire endpoint in #50, the answers of `bind` and of an admission in #51. The runtime `Endpoint` and `Destination` are lot 2, in `equipage-core` (A5) |
 | 0001-D16 | section 7; section 8 | First-slice vocabulary: `llm.gateway`, `typed-key`, `resources[]`, `auth[]`, the organisation identifier | #47, #49 | Vocabularies in #47; the members in the profile schema of #49 |
 | 0001-D17 | section 8 | No name reserved in advance | #49, #50, #52 | A constraint, held by the "must not" list and the out-of-scope lines; no guard is planned for it |
 | 0001-D18 | section 1 rule 5 | Table: which record freezes which contract | #47 | `registry/contracts.json` names the owning record of each contract; its state is computed (#48) |
@@ -276,7 +276,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0003-D03 | rules 12 to 14 | Rules of evolution of the profile | #47, #58 | Evolution table in both forms; one positive and one negative per extension point in #58 |
 | 0003-D04 | rules 15, 16 | Identifier grammars | #49 | Scalar tables; a character is a Unicode scalar value, by R3 (0003 rule 10) |
 | 0003-D05 | rules 17, 18 | Resource slug | #46 | Shape in `derivations.json`; the stated constant, two 63-character identifiers, the zero-byte pair; the cells of `id.slug` are filled by #50 |
-| 0003-D06 | rules 19 to 23 | Type `Endpoint` and its one constructor | #50, #58 | The wire endpoint (three strings) and its schema in #50; vectors in #58. The runtime type and its one constructor are lot 2, in the crate A5 names; `/v1/v1`: R2 |
+| 0003-D06 | rules 19 to 23 | Type `Endpoint` and its one constructor | #50, #58 | The wire endpoint (three strings) and its schema in #50; vectors in #58. The runtime type and its one constructor are lot 2, in `equipage-core` (A5); `/v1/v1`: R2 |
 | 0003-D07 | rules 24, 25 | Catalogue entry | #49, #50, #58 | Profile schema, view, negatives |
 | 0003-D08 | rule 26 | Effort vocabulary, closed and ordered | #47 | Closed, ordered vocabulary |
 | 0003-D09 | rule 27; rule 12 | Role, and the three role names of the first slice | #47 | Constants of the first slice, an open list: an unknown role name still validates |

@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -302,6 +302,12 @@ conformance/gen/              the generator: one Python script, standard library
     `Endpoint` or `Destination`, whatever it derives: a guard that reads text
     cannot tell whether a `Deserialize` runs a constructor. Round-trip tests
     concern wire types only.
+
+    *Amended on 2026-12-26 by the owner's answer A5, recorded under "What
+    stays open":* the runtime `Endpoint` and its one constructor live in
+    `equipage-core`, beside `Destination` and `admit()`; the contract crate
+    keeps the wire endpoint, and its source guard refuses a type named
+    `Endpoint` or `Destination` there after lot 1 as well.
 11. **Which documents get a wire type.** Those that cross the typed host
     boundary: the resolved view, the consent entry, the position, the
     verdict, the `generation` member, the report, the identity input, the
@@ -1069,11 +1075,26 @@ named, `resolve/view/resource-without-notice` and
 `equipage.resolved/1` waits on neither. The notes of the annex that named
 them state the answers.
 
+**A5 is answered.** The owner answered it on 2026-12-26, on #50, by what
+stays most durable and modular: the runtime `Endpoint` and its one
+constructor live in `equipage-core`, beside `Destination` and `admit()`,
+where the core row of 0001 section 6 already names it. The contract crate
+keeps the wire endpoint, three strings and no logic, so its dependency set
+and its source guard stay as section 1 writes them, and a host in another
+language takes the endpoint from the schema and the vectors as it takes
+every contract. 0003 rule 19 states that the contract owns the wire form
+and the core the runtime type, and 0001 section 1 rule 2 reads a type of a
+contract as its wire form. No other rule changes: where the decision of
+0004 names "the `Endpoint` of the contract" and "the constructor of the
+contract", it names the value and the constructor that 0003 rules 19 to 22
+define, built in the core. #50 and #51 may freeze on it, and the first
+ticket of lot 2 waits on it no longer. The notes of the annex that named
+it state the answer.
+
 *These block a freeze or the close of the lot.*
 
 | Point | Question | Who answers | Until then |
 | --- | --- | --- | --- |
-| A5 | In which crate the runtime `Endpoint` and its constructor live: `equipage-core` beside `Destination` and `admit()` (one sentence in 0003 rule 19 on what "type of the contract" covers, and 0001 rule 1.2 read as covering wire forms), or `equipage-contract` (the core row of 0001 section 6 changes, and the source guard of #43 is amended in lot 2) | The owner | Lot 1 writes wire types either way; #50 and #51 cannot freeze; the first ticket of lot 2 does not start |
 | E3 | When the `url` crate and Node's `URL` are checked against the endpoint positives: in lots 4 and 5 with the parser each client ships, or in lot 1 | The owner | Lot 1 fixes the expected strings; the row "One constructor" of record 0003 cannot close at #62 |
 | W1 | Whether vectors entered and not seen red are debt of lot 1, or an obligation of lot 2's definition of done ("every lot 1 vector seen red on its entry", with the count pinned by layer) | The owner | The [debt balance](../agents/workflow/debt-balance.md) of #62 is not written |
 
