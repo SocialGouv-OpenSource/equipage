@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -575,6 +575,16 @@ organisation for this identity.
 | A signed-in Matrix account (Alpaga) | The server name of the account's user identifier, and that identifier | `verified` when the server name is byte-equal to an entry of `matrix_servers`; otherwise the refusal `identity_mismatch` |
 | An authenticated e-mail address (no host of the first slice) | Its domain | `verified` when byte-equal to an entry of `email_domains`; otherwise `identity_mismatch` |
 | No identity (Sepia, the binary on its own) | Nothing | `declared`: the tool shows the delegation's `name`, `email_domains` and `matrix_servers`, the user chooses, and the choice is recorded and displayed as **not verified** |
+
+*Amended on 2026-12-25 by the owner's answer O2, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* A host with a signed-in Matrix account passes the server
+name of the account's user identifier alone: the identifier itself does not
+cross to the core, which compares the server name and nothing else, and no
+rule needs the account (rule 5). A changed account is bound again at its
+first admission (rule 3), and two accounts of one server are one identity
+for `bind`: the Verification row "Identity" reads "the account changes to
+one on another server: the next admission is refused".
 
 1. The identity is a **required input** of an import (rule 5.4), of an
    apply, when a tool applies a generation (rule 5.7), and of every
