@@ -9,6 +9,6 @@
     { "path": "0006-shared-state-protocol.md", "sha384": "0b2969fe7a8c5a4cdeb9e0fe71c3fad6989eebd228b818c05fcbb140f03cf4fc72d5d6df7212aed35c087d1b96fe65e9", "len": 61005 },
     { "path": "0007-annex-traceability.md", "sha384": "635a3406612b14e08f3be7d90ff27be56b5d0e0ed024fe09871798f5293850d5536c214a930f6696dc0befdf5a515de3", "len": 52382 },
     { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "d2c6231a4f4371c8bf9388c55b97332ede032d0396ee51c84cedd88cc4d036920ada44562a26fc8ae910809f3abc5d67", "len": 98031 },
-    { "path": "0008-alpaga-the-front-door.md", "sha384": "6f6c7d82bb65f5eccf3a062ea5894f7248dc4bd83471776e4754519f56d80d1e56ca216083a41bac15f563acbefbc636", "len": 26315 }
+    { "path": "0008-alpaga-the-front-door.md", "sha384": "0555779cafd5ca0d09a68c62945ba154df6de374cd6b66c52b45cd0f08ae24fd15d19f90a78a7b7cd908c8f5339d7e40", "len": 27480 }
   ]
 }
