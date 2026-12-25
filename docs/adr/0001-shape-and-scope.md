@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -90,6 +90,15 @@ values still live in three places and break together at the next move.
    crate and no host defines a type, an identifier or an error code of a
    contract. A host in another language takes them from the schemas and the
    vectors published from that crate.
+
+   *Amended on 2026-12-26 by the owner's answer A5, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A type of a contract is its wire form, the record
+   its schema describes. A runtime type that a function of `equipage-core`
+   builds from a wire form and that carries a guarantee, such as `Endpoint`
+   and `Destination` (decision record 0003, rules 19 and 41), lives with
+   that function in the core; every identifier, wire member and error code
+   it uses stays defined by `equipage-contract`.
 3. The registry of error codes is closed. A host MUST NOT match it with a
    catch-all that maps an unknown code to success or to a default.
 4. Every host passes the same conformance vectors, those of every
