@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: rules 4, 27, 34 and 35, by the owner's answers R4 and R5 on #50 and on the precedence of #90, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: rules 4, 27, 34 and 35, by the owner's answers R4 and R5 on #50 and on the precedence of #90, recorded in decision record 0007. Amended on 2026-12-26: rule 19, by the owner's answer A5 on #50, recorded in decision record 0007.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort
@@ -349,6 +349,15 @@ owns that bound; no bundle was built to measure it.
     | `origin` | Scheme, host, and the port when it is not 443 | `https://llm.example.org` |
     | `root` | `origin` and the path prefix, without a trailing slash and without a final `/v1` | `https://llm.example.org/gateway` |
     | `openai_v1` | `root` followed by `/v1` | `https://llm.example.org/gateway/v1` |
+
+    *Amended on 2026-12-26 by the owner's answer A5, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* the contract owns the wire form of the endpoint,
+    its three members as strings, with its schema and its vectors; a wire
+    endpoint carries no guarantee. The type with the one constructor, and
+    the deserialisation that runs it, live in `equipage-core`, beside
+    `Destination` and `admit()` (rule 41), and the core turns a wire
+    endpoint into an `Endpoint` through the constructor alone.
 
 20. The constructor accepts exactly this grammar, 1 024 bytes at most, and
     refuses everything else with `endpoint_invalid`:
