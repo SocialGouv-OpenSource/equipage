@@ -103,7 +103,7 @@ each carries a notice with the commit it was copied at.
   own store; there is no shared keyring, and no test reads a real one.
 
 Two candidate pillars say how an adapter is designed; what a candidate is
-worth is in [their status](../README.md#the-pillars-are-candidates):
+worth is in [their status](../philosophy.md#the-candidate-pillars):
 
 - **Candidate: a new host is a new adapter**, written against the contract.
   The difference between two hosts belongs in the contract or in the

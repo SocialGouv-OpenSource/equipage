@@ -77,22 +77,20 @@ start. **The owner** is the person who owns this repository and arbitrates.
 
 ## Philosophy
 
-Five pillars, candidates awaiting the owner's arbitration
-([status](docs/agents/README.md#the-pillars-are-candidates)):
+One pillar of the owner's, then five candidates; their long form is
+[the philosophy](docs/agents/philosophy.md): read it before arguing with a
+rule.
 
-1. **The signed profile is the only authority.** A host is configured from
-   it, never from a value written in this code
-   ([where values live](docs/agents/workflow/public-repository.md#where-these-values-live)).
-2. **Refuse rather than guess.** An explicit error, never a silent fallback
-   ([blocking code](docs/agents/workflow/adversarial-review-loop.md#blocking-code-here)).
-3. **The contract is the seam.** A new host is a new adapter, never an
-   `if host ==`
-   ([the adapter](docs/agents/workflow/host-repositories.md#what-equipage-may-do-to-a-host)).
-4. **Hosts stay usable without Equipage**
-   ([the adapter](docs/agents/workflow/host-repositories.md#what-equipage-may-do-to-a-host)).
-5. **Public by construction.** What belongs to one organisation is data, kept
-   outside this repository
-   ([the rule](docs/agents/workflow/public-repository.md)).
+1. **Durable, modular, reliable first.** Rank options by what the next host,
+   format or release extends without rewriting; never pick what slows
+   extension.
+2. **The signed profile is the only authority**, never a value in this code.
+3. **Refuse rather than guess**: an explicit error, never a silent fallback.
+4. **The contract is the seam**: a new host is a new adapter, never an
+   `if host ==`.
+5. **Hosts stay usable without Equipage.**
+6. **Public by construction**: what belongs to one organisation is data,
+   kept outside this repository.
 
 ## Work tracking
 

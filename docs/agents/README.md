@@ -10,19 +10,13 @@ the page of the area concerned.
 |---|---|
 | [workflow/](workflow/README.md) | Starting, reviewing or landing a change: worktrees, the review loop, the landing lane, the public-repository rule, the hosts' own rules, debt, the board. |
 | [testing/](testing/README.md) | Adding a test, choosing the proof layer, mutating, isolating a test from the machine. |
+| [philosophy.md](philosophy.md) | Ranking the options of a choice, arguing with a rule, citing a pillar in a pull request. |
 
 Four domains arrive with the lot that gives them a first real page, and have
 no directory until then: **architecture** (crate by crate: role, seams, the
 test to run), **trust** (what is signed, what is verified where, every
 refusal), **hosts** (per host: what the adapter uses and writes) and **ops**
 (runbooks).
-
-## The pillars are candidates
-
-The five philosophy pillars of AGENTS.md await the owner's arbitration. Until
-then they guide a choice and settle no dispute: when one of them decides a
-design, say so in the pull request. Their long form is written once they are
-arbitrated.
 
 ## Adding to the tree
 
