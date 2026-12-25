@@ -1,6 +1,6 @@
 # 0005 — Threat model
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42. Amended on 2026-12-24: the bullet of "Not verified" in the sources on how each host's release is authenticated; Alpaga's consent row in section 3; rule 4 (the Alpaga row of its table, point 2 and a point 4); the risk R2 of section 8; and four rows of the open questions (consent in Alpaga, each host's delivery channel and the tools of Alpaga's summary run, amended; a private address for Alpaga's engine, added), by the owner's decision on #75, from Alpaga's public issues. Amended on 2026-12-24: rule 5, by the owner's answer B1 on #78, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42. Amended on 2026-12-24: the bullet of "Not verified" in the sources on how each host's release is authenticated; Alpaga's consent row in section 3; rule 4 (the Alpaga row of its table, point 2 and a point 4); the risk R2 of section 8; and four rows of the open questions (consent in Alpaga, each host's delivery channel and the tools of Alpaga's summary run, amended; a private address for Alpaga's engine, added), by the owner's decision on #75, from Alpaga's public issues. Amended on 2026-12-24: rule 5, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-25: rule 5, by the owner's answer O2 on #50, recorded in decision record 0007.
 
 This record says who may attack Equipage, what each attacker can do, which
 guard answers, and what no guard answers. MUST and MUST NOT are used as in
@@ -304,6 +304,12 @@ page of #42.*
 "What stays open":* A release binary given one of these inputs by an option,
 a file or an environment variable refuses it with `usage_invalid`, before
 any read.
+
+*Amended on 2026-12-25 by the owner's answer O2, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* What a host with a signed-in Matrix account passes as
+the identity is the server name of the account's user identifier, not the
+account: the row "The identity" reads so (0002, section 4).
 
 Test variants live in a **distinct binary** whose `version --json` announces
 `root: "test"`; a release binary announces the `kind` of the root it pins,
