@@ -115,7 +115,9 @@ counts a double. A runner:
    rule in `rules`, the pair as the `code` and `detail` of its
    expectation (lint rule 10). A blocked vector is no coverage, and a
    row your vectors cover only in part keeps a `planned` entry for the
-   ticket that owes the rest.
+   ticket that owes the rest; when the annex gives that rest to a later
+   lot, the row reads `not-data` with that lot and its reason, and a
+   `share` names what has landed.
 7. Run `devbox run -- task conformance:index`, then
    `devbox run -- task conformance:check`, unpiped, and read the exit
    code.

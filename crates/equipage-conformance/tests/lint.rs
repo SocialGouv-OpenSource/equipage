@@ -3060,6 +3060,53 @@ impl Mini {
     }
 }
 
+/// The tree's four vectors keep what record 0003, rule 17, makes each one
+/// witness, which the lint, recomputing a slug from whatever inputs a file
+/// holds, cannot tell: the constant the record states, two identifiers of
+/// the longest length rule 15 allows, and the pair a missing zero byte
+/// would confuse.
+#[test]
+fn the_four_slug_vectors_of_the_tree_keep_what_they_witness() {
+    use equipage_conformance::reader::{Role, read_file};
+    use equipage_conformance::value::Json;
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let read = |file: &str| -> Json {
+        read_file(&root.join(format!("{SLUG_DIR}/{file}.json")), Role::Vector)
+            .expect("an id.slug vector of the tree reads")
+    };
+    let field = |vector: &Json, pointer: &str| -> String {
+        vector
+            .pointer(pointer)
+            .and_then(Json::as_str)
+            .unwrap_or_else(|| panic!("{pointer} is a string"))
+            .to_string()
+    };
+    let stated = read("stated-constant");
+    assert_eq!(field(&stated, "/input/organisation"), "example-org");
+    assert_eq!(field(&stated, "/input/resource"), "llm-main");
+    assert_eq!(field(&stated, "/expect/slug"), "ba9be02f3aa28973c573");
+    let longest = read("two-63-character-identifiers");
+    for pointer in ["/input/organisation", "/input/resource"] {
+        assert_eq!(field(&longest, pointer).chars().count(), 63, "{pointer}");
+    }
+    let ab_c = read("zero-byte-pair-ab-c");
+    let a_bc = read("zero-byte-pair-a-bc");
+    assert_eq!(
+        (
+            field(&ab_c, "/input/organisation"),
+            field(&ab_c, "/input/resource")
+        ),
+        ("ab".to_string(), "c".to_string())
+    );
+    assert_eq!(
+        (
+            field(&a_bc, "/input/organisation"),
+            field(&a_bc, "/input/resource")
+        ),
+        ("a".to_string(), "bc".to_string())
+    );
+}
+
 fn slug_file(name: &str) -> String {
     format!("{SLUG_DIR}/{name}.json")
 }
