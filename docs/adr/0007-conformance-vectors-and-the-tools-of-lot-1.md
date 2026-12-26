@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -1091,6 +1091,24 @@ define, built in the core. #50 and #51 may freeze on it, and the first
 ticket of lot 2 waits on it no longer. The notes of the annex that named
 it state the answer.
 
+**R2, the identity input and the consent entry are answered.** The owner
+answered them on 2026-12-26, on #50, each on its recommended option, after
+the plan review of #50 found the last two. R2: an input ending in `/v1/v1`
+is refused with `endpoint_invalid`, so that after the normalisations of
+0003 rule 21 a `root` never ends in `/v1` and the root the constructor
+rebuilds is always itself (0003 rules 19 and 22 hold as written). The
+identity input is a contract of its own, `equipage.identity/1`, closed and
+without a `schema` member: an identity of the kind `matrix_server` or
+`email_domain` with its `value`, or the stated absence, `absent`, never a
+default; a kind added or a member changed is a new major (0002 rule 4.1;
+0001 section 1 rule 5 and section 6). The consent entry is closed: a member
+added to it or changed is a new major of `equipage.consent/1` and of every
+document that carries it, the resolved view included, since a member of
+the key is one a reader must honour (0003 rules 38 and 42). The witness
+vector R2 named, `endpoint/canonical/v1-v1` (#58), follows the answer, and
+`equipage.resolved/1` waits on no point of this section. The notes of the
+annex that named them state the answers.
+
 *These block a freeze or the close of the lot.*
 
 | Point | Question | Who answers | Until then |
@@ -1105,7 +1123,6 @@ answer; the contract named cannot freeze on it.
 | Point | Question | Amends, record and rule | Witness vector | Contract that waits |
 | --- | --- | --- | --- | --- |
 | R1 | A generation of `org-b` copied under the directory of `org-a`, with `org` rewritten, passes every check of 0006 section 3: is it read, or `state_corrupt` because the stored delegation names another organisation, or a stated limit? | 0006 section 3 point 2, or section 14 | `state/strict-file/org-rewritten-over-another-bundle` (#60) | The generation file |
-| R2 | An input ending in `/v1/v1` builds an endpoint whose `root` ends in `/v1`, which 0003 rule 19 excludes: refused with `endpoint_invalid`, or accepted as rule 21 computes it? | 0003 rule 21, or rule 19 | `endpoint/canonical/v1-v1` (#58) | `endpoint.canonical` |
 | R7 | What does a `state_format` of `1` written `1.0` or `1e0` answer: `state_corrupt`, or format 1? (A `state_format` of `0` is answered by 0006 section 3 point 1.) | 0006 section 3 point 6, one sentence | `state/format/state-format-fraction` and `state/format/state-format-exponent` (#60), two `bytes` twins | The generation file |
 | R8 | The base directory is determined and does not exist: does a publication create it, mode 0700, then judge it, or refuse with `state_dir_unavailable`? | [0006 section 7](0006-shared-state-protocol.md#7-publishing) step 2, and its list of what a refused writer leaves | `state/tree/base-determined-and-absent` (#60) | The state tree vectors |
 
