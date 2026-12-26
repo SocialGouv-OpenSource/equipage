@@ -2690,3 +2690,29 @@ The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one
 | lint-8 | `recipe.schema.json`: literal replaced: the operation not read as an operation of the recipe schema | `a_fixture_refused_by_another_keyword_at_the_literal_is_no_reject_fixture_of_it` (+8 more) |
 
 The rows of the binding of a reject fixture to its operation, which the new keyword touches, ran again on the new code and are still red: F1 (`a_fixture_refused_by_another_keyword_at_the_literal_is_no_reject_fixture_of_it`, +1), F2 (`a_free_shape_recipe_names_the_reject_fixture_of_its_operation`, +1), F3, F4 and F6 (the same test), F5 (`a_reject_fixture_that_the_schema_accepts_is_no_reject_fixture`).
+
+### The fixes of the first two review rounds (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one fresh copy of the workspace per row with every source of the copy touched (the driver `target/lot1-run/126/mutate2.py`, the mutants `mutants9.json`); each mutant was read before it ran. The fixes: a `slot-form` slot holds the twin's value under its form (one helper, `value_of_form`, used by the clear-twin check of a waived slot and by the twin branch: white space, line breaks and a trailing `=` removed, `+` and `/` read as `-` and `_`, unused bits free); a valid twin declares `verifies` where a signature is kept, and a twin that is itself a negative may declare `fails`; a literal replaced by the template's own literal is refused; the value of a member added and of a literal replaced is exactly one JSON value; the fixture of a literal replaced holds the operation's value at the member. The row that required the twin of a kept signature to declare `verifies` or `fails` (C3 of the table of the kept signature) is replaced by M5 and M6. `slot-form` on a segment of the slot's own form, which the earlier tables refuse, was confirmed by its row (E3 of the table of the malformed root).
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `recipes.rs`: slot-form: the value the segment holds no longer compared with the twin's | `a_signature_slot_of_another_form_holds_the_twins_signature` (+1 more) |
+| lint-8 | `recipes.rs`: value of a segment: white space and line breaks no longer removed | `each_form_of_a_segment_holds_the_value_of_the_twins_with_the_same_clear_file` |
+| lint-8 | `recipes.rs`: value of a segment: `+` and `/` no longer read as `-` and `_` | `each_form_of_a_segment_holds_the_value_of_the_twins_with_the_same_clear_file` |
+| lint-8 | `recipes.rs`: value of a segment: non-zero unused bits no longer allowed | `each_form_of_a_segment_holds_the_value_of_the_twins_with_the_same_clear_file` |
+| lint-8 | `recipes.rs`: value of a segment: the padding no longer removed | `a_signature_slot_of_another_form_holds_the_twins_signature` (+3 more) |
+| lint-8 | `recipes.rs`: value of a segment: the normalisation reduced to the padding (no white space, no line break, no standard alphabet, no unused bits) | `each_form_of_a_segment_holds_the_value_of_the_twins_with_the_same_clear_file` |
+| lint-8 | `recipes.rs`: slot of another form: a segment that holds no value no longer a finding | `a_segment_that_holds_no_value_the_lint_can_read_is_red` |
+| lint-4 | `recipes.rs`: slot-form: only a payload slot compared by its value | `a_signature_slot_of_another_form_holds_the_twins_signature` |
+| lint-4 | `recipes.rs`: kept signature: the twin of a valid vector may declare `fails` | `a_valid_twin_declares_verifies_where_a_signature_is_kept` |
+| lint-4 | `recipes.rs`: kept signature: a negative twin may declare `verifies` only | `a_negative_twin_may_hold_the_kept_signature_it_already_fails` |
+| lint-8 | `recipes.rs`: held-key exemption: the owners of a kept signature restricted to one | `an_order_vector_and_its_negative_twin_own_one_kept_signature` |
+| lint-8 | `recipes.rs`: literal replaced: the value of the template's own literal accepted | `a_literal_replaced_by_itself_changes_nothing_and_is_refused` |
+| lint-8 | `recipes.rs`: value of an operation: not read as one JSON value for a member added | `the_value_of_an_operation_is_exactly_one_json_value` |
+| lint-8 | `recipes.rs`: value of an operation: not read as one JSON value for a literal replaced | `the_value_of_an_operation_is_exactly_one_json_value` |
+| lint-8 | `recipes.rs`: fixture of a literal replaced: the value it holds at the member no longer compared | `the_fixture_of_a_literal_replaced_holds_the_operations_value_at_the_member` |
+
+M7 (the owners of a kept signature restricted to one) is red because the order vector and its negative twin assemble one recipe and each owns the kept signature through its own clean twin comparison: the union of the owners is what lets both pass. The twin side of a kept signature declared `fails` is reached only by an order vector whose faults both change a signed input (`a_negative_twin_may_hold_the_kept_signature_it_already_fails`).
+
+The rows A2 to A5 of the table of the literal replaced ran again on the code of these fixes and are still red (A1, whose arm now reads the literal it targets, is covered by `a_literal_replaced_names_nothing_but_a_member_the_template_fixes_as_a_literal` and the rows M8 and M9).

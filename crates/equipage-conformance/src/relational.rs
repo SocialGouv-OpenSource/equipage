@@ -1875,8 +1875,16 @@ fn recipe_twin(
             .to_string()
     };
     let (mine, theirs) = (name(vector), name(&other.vector));
-    let (details, found) =
-        crate::recipes::compare_twin(inputs.library, inputs.dir, &mine, &theirs, change, follows);
+    let valid_twin = matches!(kind(&other.vector), "positive" | "limit");
+    let (details, found) = crate::recipes::compare_twin(
+        inputs.library,
+        inputs.dir,
+        &mine,
+        &theirs,
+        change,
+        follows,
+        valid_twin,
+    );
     findings.extend(details);
     kept.extend(found);
     findings

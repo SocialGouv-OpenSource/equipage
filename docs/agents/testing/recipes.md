@@ -68,7 +68,9 @@ segment encodes; a root slot its literal and the derivation
   signing input holds the slot a change replaces and whose segment is the
   twin's is a declared dependent, and MUST be declared `fails`, its
   declaration the twin's but `expect`; `signatures-remade` is not declared
-  for it. A signature replaced by another of its length goes from
+  for it, and the twin declares `verifies` (a twin that is itself a
+  negative, the pair of an order vector, may hold it `fails` already). A
+  signature replaced by another of its length goes from
   `verifies` to `fails`, with nothing else changed; another length is a
   `not-judged` case. The header of a kept entry is then exempt from the
   key duty for the one member the change alters
@@ -80,7 +82,10 @@ segment encodes; a root slot its literal and the derivation
   for a member added the member's own place, and its value: the change
   holds one if and only if the operation does), `follows`
   makes no signature again, and every slot and entry is the twin's but the
-  slot a `slot-form` names, whose dependents are kept signatures. A second
+  slot a `slot-form` names, whose dependents are kept signatures and whose
+  segment holds the twin's value under its form (white space and line
+  breaks removed, a trailing `=` removed, `+` and `/` read as `-` and `_`,
+  unused bits free: the form changes, never the value). A second
   operation, in a nested recipe too, is a second difference; a change of the
   entries of a pair whose operation names an entry of that array is
   refused; an operation that appends bytes names no place and is the
@@ -104,7 +109,10 @@ segment encodes; a root slot its literal and the derivation
   `bundle` member of `bundle/1`; `value`: its JSON text) names a slot, a
   nested container or an absent member in vain; its twin change is
   `literal-replaced`, with the value the operation gives, and the fixture
-  is `bundle/reject-kind.json`.
+  is `bundle/reject-kind.json`, which holds the operation's value at the
+  member. The `value` of a member added or of a literal replaced is exactly
+  one JSON value, and a literal replaced by the template's own literal is
+  refused.
 
 `conformance:crypto` judges each entry of every recipe as a triple, over
 the signing input it assembles from the recipe's own segments as `signs`

@@ -599,6 +599,11 @@ impl Builder<'_> {
                 }
                 return;
             }
+            "member-added" | "literal-replaced" if operation_value(operation).is_err() => {
+                let why = operation_value(operation).err().unwrap_or_default();
+                self.finding(id, format!("/operation/value: {why}"));
+                return;
+            }
             "member-added" => Operation::Added {
                 name: operation
                     .get("name")
@@ -624,7 +629,21 @@ impl Builder<'_> {
                         _ => None,
                     });
                 match target.map(|member| &member.node) {
-                    Some(Node::Literal(_)) => {}
+                    Some(Node::Literal(held)) => {
+                        // The value of the literal itself changes nothing: the
+                        // container stays valid, and the recipe declares it broken.
+                        let value = operation.get("value").and_then(Json::as_str).unwrap_or("");
+                        let same = operation_value(operation)
+                            .ok()
+                            .is_some_and(|json| json.same(&Json::String(held.clone())));
+                        if same {
+                            self.finding(
+                                id,
+                                format!("/operation/value: `{value}` is the literal the template fixes at `{at}`: a literal replaced changes it"),
+                            );
+                            return;
+                        }
+                    }
                     Some(Node::Slot { .. }) => {
                         self.finding(
                             id,
@@ -1032,10 +1051,24 @@ pub fn is_strict_b64u(bytes: &[u8]) -> bool {
         .is_some()
 }
 
-/// The bytes a segment of another form still encodes, padding and unused
-/// bits aside: what a `slot-form` slot must hold of its clear twin.
-fn lenient_b64u(bytes: &[u8]) -> Option<Vec<u8>> {
-    let text = std::str::from_utf8(bytes).ok()?.trim_end_matches('=');
+/// The value a segment of another form holds, by the five forms of record
+/// 0002, rule 1.3: ASCII white space and line breaks removed, trailing `=`
+/// removed, the characters `+` and `/` of the standard alphabet read as `-`
+/// and `_`, and unused bits that are not zero allowed. `None` when what is
+/// left is no base64url the lint can read: such a segment holds no value to
+/// compare.
+fn value_of_form(bytes: &[u8]) -> Option<Vec<u8>> {
+    let kept: Vec<u8> = bytes
+        .iter()
+        .copied()
+        .filter(|byte| !matches!(byte, b' ' | b'\t' | b'\n' | b'\r' | 0x0c))
+        .map(|byte| match byte {
+            b'+' => b'-',
+            b'/' => b'_',
+            other => other,
+        })
+        .collect();
+    let text = std::str::from_utf8(&kept).ok()?.trim_end_matches('=');
     let engine = base64::engine::GeneralPurpose::new(
         &base64::alphabet::URL_SAFE,
         base64::engine::GeneralPurposeConfig::new()
@@ -1363,6 +1396,14 @@ fn free_shape_rules(library: &Library, inputs: &Inputs<'_>, recipe: &Recipe, out
     }
 }
 
+/// The value an operation holds, read as exactly one JSON value by the
+/// lint's reader: trailing bytes, or no value at all, are no value.
+fn operation_value(operation: &Json) -> Result<Json, String> {
+    let text = operation.get("value").and_then(Json::as_str).unwrap_or("");
+    reader::parse_bytes(text.as_bytes(), Role::Payload)
+        .map_err(|error| format!("`{text}` is not one JSON value: {error}"))
+}
+
 /// What kind of object a place of a container is: the root, a nested
 /// container (a member the template fills by another template), the array
 /// of entries, an entry, or a member.
@@ -1420,6 +1461,16 @@ fn fixture_binding(
     };
     if failures.is_empty() {
         return Some(format!("`{}` accepts it", template.schema));
+    }
+    // A literal replaced: the fixture holds the operation's value at the member,
+    // so that its refusal by the schema is the refusal of the recipe's own value.
+    if word == "literal-replaced"
+        && let Ok(value) = operation_value(operation)
+        && !document.pointer(at).is_some_and(|held| held.same(&value))
+    {
+        return Some(format!(
+            "the fixture holds another value at `{at}` than the operation's: its refusal is not the refusal of the value the recipe writes"
+        ));
     }
     let parent = |pointer: &str| {
         pointer
@@ -1525,11 +1576,18 @@ fn slot_rules(
     }
     let decoded = |bytes: &[u8]| {
         if waived {
-            lenient_b64u(bytes)
+            value_of_form(bytes)
         } else {
             std::str::from_utf8(bytes).ok().and_then(from_b64u)
         }
     };
+    if waived && slot.role != SlotRole::Root && value_of_form(&slot.bytes).is_none() {
+        finding(format!(
+            "the {} segment of another form holds no value the lint can read: removing white space, line breaks and the padding, and reading `+` and `/` as `-` and `_`, what is left is no base64url",
+            slot.role.word()
+        ));
+        return Ok(());
+    }
     match slot.role {
         SlotRole::Payload => {
             let clear = slot.fill.get("clear").and_then(Json::as_str).unwrap_or("");
@@ -2190,9 +2248,12 @@ pub fn compare_twin(
     theirs: &str,
     change: &Json,
     follows: &[&str],
+    valid_twin: bool,
 ) -> (Vec<String>, Vec<KeptSignature>) {
     let kept = RefCell::new(Vec::new());
-    let findings = twin_findings(library, dir, mine, theirs, change, follows, &kept);
+    let findings = twin_findings(
+        library, dir, mine, theirs, change, follows, valid_twin, &kept,
+    );
     (findings, kept.into_inner())
 }
 
@@ -2236,6 +2297,7 @@ fn header_members_differing(mine: Option<&str>, theirs: Option<&str>) -> Vec<&'s
         .collect()
 }
 
+#[allow(clippy::too_many_arguments)]
 fn twin_findings(
     library: &Library,
     dir: &Path,
@@ -2243,6 +2305,7 @@ fn twin_findings(
     theirs: &str,
     change: &Json,
     follows: &[&str],
+    valid_twin: bool,
     kept: &RefCell<Vec<KeptSignature>>,
 ) -> Vec<String> {
     let mut findings = Vec::new();
@@ -2331,8 +2394,16 @@ fn twin_findings(
                         if expectation(x).and_then(Json::as_str) != Some("fails") {
                             wrong.push("it is not declared `fails`");
                         }
-                        if !matches!(expectation(y).and_then(Json::as_str), Some("verifies" | "fails")) {
-                            wrong.push("the twin declares neither `verifies` nor `fails`");
+                        // A valid twin declares `verifies`; a twin that is itself a
+                        // negative, the pair of an order vector, may hold the kept
+                        // signature already, `fails`.
+                        let twin_expect = expectation(y).and_then(Json::as_str);
+                        if twin_expect != Some("verifies") && (valid_twin || twin_expect != Some("fails")) {
+                            wrong.push(if valid_twin {
+                                "the twin is valid and does not declare `verifies`"
+                            } else {
+                                "the twin declares neither `verifies` nor `fails`"
+                            });
                         }
                         if remade {
                             wrong.push("`signatures-remade` is declared, and this signature is kept");
@@ -2405,10 +2476,8 @@ fn twin_findings(
         // The change holds a value if and only if the operation holds one, and
         // the two are the same.
         match (operation.operation.get("value"), change.get("value")) {
-            (Some(text), Some(declared)) => {
-                let held = text
-                    .as_str()
-                    .and_then(|text| reader::parse_bytes(text.as_bytes(), Role::Payload).ok());
+            (Some(_), Some(declared)) => {
+                let held = operation_value(&operation.operation).ok();
                 if !held.as_ref().is_some_and(|held| held.same(declared)) {
                     findings.push(
                         "/change/value: the value of the member added is not the operation's"
@@ -2433,6 +2502,20 @@ fn twin_findings(
         if word == "slot-form" {
             match (mine_slots.get(&place), their_slots.get(&place)) {
                 (Some(x), Some(y)) if x.bytes != y.bytes => {
+                    // A slot of another form holds the twin's value: the form
+                    // changes, never the value (the root is judged by its form,
+                    // `parts` and `derivation`).
+                    if x.role != SlotRole::Root {
+                        match (value_of_form(&x.bytes), value_of_form(&y.bytes)) {
+                            (Some(held), Some(twin)) if held == twin => {}
+                            (Some(_), Some(_)) => findings.push(format!(
+                                "/change/at: the segment at `{place}` holds another value than the twin's under its form: a `slot-form` changes the form of a slot, never what it holds"
+                            )),
+                            _ => findings.push(format!(
+                                "/change/at: the segment at `{place}` of `{mine}` or of `{theirs}` holds no value the lint can read: a `slot-form` slot is compared by the value it holds"
+                            )),
+                        }
+                    }
                     // A malformed root: its `parts` and `derivation` are the
                     // twin's; the form, which the twin's slot holds none of,
                     // and the literal it computes are the difference.
