@@ -1941,7 +1941,7 @@ fn an_emitter_set_that_differs_on_the_published_side_is_red() {
     let mini = Mini::new("registry-emitter-set");
     let line = line_of(&mini, ERRORS, "\"code\": \"document_too_large\"");
     let changed = line.replace(
-        "\"emitter\": [\"core\", \"state-layer\"]",
+        "\"emitter\": [\"core\", \"state-layer\", \"binary\"]",
         "\"emitter\": [\"core\"]",
     );
     assert_ne!(changed, line, "the published set of `document_too_large`");
@@ -1949,7 +1949,7 @@ fn an_emitter_set_that_differs_on_the_published_side_is_red() {
     let finding = one(&mini.check());
     assert!(
         finding.ends_with(
-            ": `document_too_large`: the member `emitter` is [\"core\"]; the crate gives [\"core\", \"state-layer\"]"
+            ": `document_too_large`: the member `emitter` is [\"core\"]; the crate gives [\"core\", \"state-layer\", \"binary\"]"
         ),
         "{finding}"
     );

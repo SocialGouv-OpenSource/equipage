@@ -97,9 +97,13 @@ pub struct CodeEntry {
     pub code: ErrorCode,
     pub class: Class,
     /// The code that answers with it: a set of one emitter or more, each
-    /// once, in the order of [`Emitter`]. `document_too_large` has two:
-    /// the core for a signed document, the state layer for the generation
-    /// file (record 0006, sections 3 and 13).
+    /// once, in the order of [`Emitter`]. Two codes have more than one.
+    /// `document_too_large` has three: the core for a signed document, the
+    /// state layer for the generation file (record 0006, sections 3 and
+    /// 13) and the binary for the descriptor of an applied record (record
+    /// 0002, rule 5.7). `applied_record_invalid` has two: the core for a
+    /// record that is not one, the binary for a descriptor named but empty,
+    /// closed or not one JSON value (record 0002, rule 5.7).
     pub emitter: &'static [Emitter],
     /// The shape of the detail the code carries: a word of a vocabulary,
     /// the object of `state_io`, or the consent entry of
@@ -225,9 +229,9 @@ codes! {
         entries: ["0002-C32"],
     },
     DocumentTooLarge = "document_too_large" {
-        class: Refusal, emitter: [Core, StateLayer], detail: [],
+        class: Refusal, emitter: [Core, StateLayer, Binary], detail: [],
         status: Status::Confirmed,
-        rules: ["0002#1.11", "0002#11", "0003#9", "0006#3", "0006#13"],
+        rules: ["0002#1.11", "0002#5.7", "0002#11", "0003#9", "0006#3", "0006#13"],
         witness: Witness::Vector(&[57, 60]),
         entries: ["0002-C06", "0003-C01", "0006-C13"],
     },
@@ -372,7 +376,7 @@ codes! {
         entries: ["0002-C26", "0006-C11"],
     },
     AppliedRecordInvalid = "applied_record_invalid" {
-        class: Refusal, emitter: [Core], detail: [],
+        class: Refusal, emitter: [Core, Binary], detail: [],
         status: Status::Confirmed,
         rules: ["0002#5.7", "0002#11", "0003#41"],
         witness: Witness::Vector(&[61]),
@@ -760,6 +764,9 @@ mod tests {
             (ErrorCode::SignatureInvalid, "0002#1.10"),
             (ErrorCode::BundleInvalid, "0002#3.7"),
             (ErrorCode::DocumentTooLarge, "0006#3"),
+            // The descriptor of an applied record over its bound (0002#5.7,
+            // as the answer on the plan of #52 amends it).
+            (ErrorCode::DocumentTooLarge, "0002#5.7"),
         ] {
             assert!(
                 code.entry().rules.contains(&rule),
@@ -771,7 +778,7 @@ mod tests {
     }
 
     #[test]
-    fn each_code_names_a_set_of_emitters_and_only_document_too_large_has_two() {
+    fn each_code_names_a_set_of_emitters_and_only_the_descriptor_codes_have_more_than_one() {
         for code in ErrorCode::ALL {
             let emitters = code.entry().emitter;
             assert!(!emitters.is_empty(), "{} has no emitter", code.as_str());
@@ -781,7 +788,12 @@ mod tests {
                 code.as_str()
             );
             if *code == ErrorCode::DocumentTooLarge {
-                assert_eq!(emitters, [Emitter::Core, Emitter::StateLayer]);
+                assert_eq!(
+                    emitters,
+                    [Emitter::Core, Emitter::StateLayer, Emitter::Binary]
+                );
+            } else if *code == ErrorCode::AppliedRecordInvalid {
+                assert_eq!(emitters, [Emitter::Core, Emitter::Binary]);
             } else {
                 assert_eq!(emitters.len(), 1, "{}", code.as_str());
             }

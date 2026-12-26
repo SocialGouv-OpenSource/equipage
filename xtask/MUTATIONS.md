@@ -2402,3 +2402,16 @@ Five rows edit the shipped `xtask/public-hosts.txt`, restored byte for byte; the
 | allow-list | `www.apache.org` widened to `*.apache.org` | `the_shipped_allow_list_allows_the_two_corpus_hosts_and_no_neighbour` |
 
 Not mutated, so unguarded as far as this table says: the check that a key's `SubjectPublicKeyInfo` wraps its raw form (`is_wrapped_as`), the schemas of the source record and of the mapping beyond their `additionalProperties`, and the counts of the summary line.
+
+### The emitters of the descriptor codes and the list form of a share (#128), edited by hand
+
+Each mutation is an edit of the contract crate's `code.rs`, of the published registry, of the coverage schema, of a coverage shard or of a branch of the coverage lint, restored byte for byte after its run (the file's bytes compared with those saved before): none starts a program, touches a path or reads a home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). Tests are the unit tests of the contract crate and `tests/lint.rs` of the conformance crate.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| registry | `code.rs`: `Binary` removed from the emitters of `document_too_large` | `each_code_names_a_set_of_emitters_and_only_the_descriptor_codes_have_more_than_one` |
+| registry | `code.rs`: `Binary` removed from the emitters of `applied_record_invalid` | `each_code_names_a_set_of_emitters_and_only_the_descriptor_codes_have_more_than_one` |
+| registry | `code.rs`: `0002#5.7` removed from the rules of `document_too_large` | `the_codes_of_answer_b1_are_named_and_none_waits` |
+| lint-6 | `errors.json`: `binary` removed from the emitters of `document_too_large` | `the_repository_tree_passes` |
+| lint-6 | `errors.json`: `binary` removed from the emitters of `applied_record_invalid` | `the_repository_tree_passes` |
+| lint-6 | `errors.json`: `0002#5.7` removed from the rules of `document_too_large` | `the_repository_tree_passes` |
