@@ -84,8 +84,8 @@ owner per contract").
   unless the vector is provisional and writes `unset`.
 - **A bound in bytes or in characters.** Lint rule 12 measures, for a
   constant in bytes, a `b64u` input decoded, an `assemble` input by its
-  `len`, a string by its UTF-8 length; `at` names a whole byte input, never
-  its `b64u` text. A constant in characters measures a string by its
+  `len`, a `repeat` input from its parts (never expanded), a string by its
+  UTF-8 length; `at` names a whole byte input, never its `b64u` text. A constant in characters measures a string by its
   Unicode scalar values (record 0003, rule 10), never UTF-8 bytes or UTF-16
   units, and is red on a byte input. A `file` input carries no length the
   lint measures: a bound on it is red.

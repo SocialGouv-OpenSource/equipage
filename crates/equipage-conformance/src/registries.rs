@@ -22,8 +22,8 @@
 //! - **lint-12** Bounds. A vector that declares `bound` has, at the place
 //!   it names, the length its constant plus its offset gives, in the
 //!   constant's unit. A constant in bytes measures a `b64u` input by its
-//!   decoded length, an `assemble` input by its `len`, a string by its
-//!   UTF-8 length. A constant in characters measures a string by its count
+//!   decoded length, an `assemble` input by its `len`, a `repeat` input
+//!   from its parts without expanding it, a string by its UTF-8 length. A constant in characters measures a string by its count
 //!   of Unicode scalar values (record 0003, rule 10), neither its UTF-8
 //!   bytes nor its UTF-16 units; on a byte input it is red, since bytes
 //!   have no characters. The place names a whole byte input, never a

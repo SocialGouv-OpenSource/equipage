@@ -1130,8 +1130,8 @@ pub fn parts(vector: &Json) -> Vec<(String, &str, &Json, &Json)> {
 /// entries of the starting tree and each operation's input and expect
 /// schemas for theirs, through the branches of `oneOf` that match. The one
 /// place byte inputs are found: an object that merely holds `b64u`,
-/// `assemble` or `file` elsewhere, such as a signer table `verify/table`
-/// takes whole, is none.
+/// `assemble`, `file` or `repeat` elsewhere, such as a signer table
+/// `verify/table` takes whole, is none.
 pub fn byte_inputs(registry: &Registry, vector: &Json) -> Vec<String> {
     let provisional = vector.get("provisional").and_then(Json::as_str);
     let marked = |id: &str, value: &Json, prefix: &str, places: &mut Vec<String>| {
@@ -1428,7 +1428,8 @@ fn byte_forms(vector: &Json, places: &[String], path: &str, out: &mut Outcome) {
 }
 
 /// The rules of a `repeat` at `at` that its schema cannot state: canonical
-/// parts, the place a `bound` measures, and the expanded ceiling.
+/// parts, a place in an input (the vector's or a step's, never an
+/// expectation), the place a `bound` measures, and the expanded ceiling.
 fn repeat_form(vector: &Json, at: &str, repeat: &Json, path: &str, out: &mut Outcome) {
     let mut push = |detail: String| {
         out.violations
@@ -1444,6 +1445,11 @@ fn repeat_form(vector: &Json, at: &str, repeat: &Json, path: &str, out: &mut Out
                 "{at}/repeat/{name}: not canonical base64url without padding"
             ));
         }
+    }
+    if !(at.starts_with("/input/") || crate::relational::is_step_input(at)) {
+        push(format!(
+            "{at}: a `repeat` stands only in an input, which a runner expands before the operation runs"
+        ));
     }
     let measured = vector
         .get("bound")

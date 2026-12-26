@@ -57,7 +57,9 @@ and one that counts a double. A runner:
    run on a mismatch (answer C2).
 3. **MUST run, through the real binding, every vector of every operation
    the matrix assigns to that binding whose `build` is the entry of the
-   run.** The matrix is
+   run.** Before an operation runs, the runner expands each `repeat` byte
+   input: the head, then the unit `count` times, then the tail, at most
+   1 048 576 bytes. The matrix is
    `format/bindings.json`, as record 0007, section 3, rule 6 fixes it: a
    cell `must-run` assigns the operation to the binding; `not-assigned`
    says by which rule or answer it does not; each names in `source` the
@@ -105,14 +107,19 @@ and one that counts a double. A runner:
    schema (`urn:equipage:contract:applied-record:1` for an applied
    record), with `fails_at` when the vector is a negative and the file
    fails that schema, whatever the layer (lint rules 3 and 9). A signed
-   container is always `assemble`, never `b64u` nor `file`. `repeat`
+   container is always `assemble`, never `b64u`, `file` or `repeat`, and
+   no `b64u` nor part of a `repeat` holds a part of one. `repeat`
    stands only at the place a boundary vector's `bound` measures, so that
    a bound of 262 144 bytes costs the vector a few hundred:
    `{"repeat": {"head": "<b64u>", "unit": "<b64u>", "count": n, "tail":
    "<b64u>"}}` is the head, then the unit `count` times, then the tail,
    `head` and `tail` optional, at most 1 048 576 bytes expanded. A runner
    expands it before the operation runs; lint rule 12 measures it from its
-   parts, never expanded (lint rules 1 and 12).
+   parts, never expanded (lint rules 1 and 12). It stands in an input, the
+   vector's or a step's, never in an expectation. The twins of a boundary
+   vector hold the same form, so that their change is one place of the
+   `repeat` (its `count`, its `head`): a twin in `b64u` against one in
+   `repeat` differs at two places.
 3. Name the clear files a schema judges under `clear`, each with its
    schema; a `schema` positive or limit names one at least, and a
    `schema` negative declares the place it fails at (`fails_at`). A `container` vector names the fixture of its class under

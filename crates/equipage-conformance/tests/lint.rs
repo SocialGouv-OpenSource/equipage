@@ -851,7 +851,7 @@ fn the_file_a_byte_input_carries_is_judged_on_the_bytes_layer_too() {
 #[test]
 fn an_object_that_is_no_byte_input_is_never_judged_as_one() {
     // A member its schema takes whole, as verify/table takes a signer
-    // table, may hold the names of the three forms: it is no byte input.
+    // table, may hold the names of the byte forms: it is no byte input.
     let mini = Mini::new("not-a-byte-input");
     with_member(
         &mini,
@@ -2672,6 +2672,24 @@ fn a_repeat_outside_its_schema_is_red() {
             "repeat-member-added",
             r#"{ "repeat": { "unit": "AAA", "count": 65537, "pad": "AA" } }"#,
         ),
+        ("repeat-nothing", r#"{}"#),
+        (
+            "repeat-beside-a-note",
+            r#"{ "repeat": { "unit": "AAA", "count": 65537 }, "note": "x" }"#,
+        ),
+        (
+            "repeat-head-not-a-string",
+            r#"{ "repeat": { "head": 5, "unit": "AAA", "count": 65537 } }"#,
+        ),
+        (
+            "repeat-count-not-an-integer",
+            r#"{ "repeat": { "unit": "AAA", "count": "65537" } }"#,
+        ),
+        ("repeat-not-an-object", r#"{ "repeat": "AAA" }"#),
+        (
+            "repeat-unit-outside-the-alphabet",
+            r#"{ "repeat": { "unit": "A!A", "count": 65537 } }"#,
+        ),
     ] {
         let mini = with_repeat(name, key, [Some(BOUND_131074); 3]);
         let lines = red(&mini.check());
@@ -2699,6 +2717,59 @@ fn a_repeat_above_its_ceiling_is_red() {
     let bound = r#"{ "constant": "bundle_max_bytes", "offset": 917504, "at": "/input/key" }"#;
     let run = with_repeat("repeat-at-ceiling", key, [Some(bound); 3]).check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    // One byte past the ceiling, with a unit of one byte.
+    let key = r#"{ "repeat": { "unit": "AA", "count": 1048577 } }"#;
+    let bound = r#"{ "constant": "bundle_max_bytes", "offset": 917505, "at": "/input/key" }"#;
+    let lines = red(&with_repeat("repeat-ceiling-one-byte", key, [Some(bound); 3]).check());
+    assert!(
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: /input/key: a `repeat` expands to 1048577 bytes, above the ceiling of 1048576".to_string()),
+        "{lines:#?}"
+    );
+    let key = r#"{ "repeat": { "unit": "AA", "count": 1048576 } }"#;
+    let bound = r#"{ "constant": "bundle_max_bytes", "offset": 917504, "at": "/input/key" }"#;
+    let run = with_repeat("repeat-at-ceiling-one-byte", key, [Some(bound); 3]).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+/// The projection of `endpoint.canonical` in the miniature, with the tree a
+/// step leaves, as the expectation of a state operation gives it.
+const EXPECT_WITH_TREE: &str = r#"{
+  "$id": "urn:mini:operation:endpoint.canonical:expect",
+  "$comment": "0007#3.1 The projection of endpoint.canonical in the miniature.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["outcome"],
+  "properties": {
+    "outcome": { "$comment": "0007#3.2 Accepted or refused.", "enum": ["accepted", "refused"] },
+    "canonical": { "$comment": "0003#19 The canonical form.", "type": "string", "x-provisional": "B1" },
+    "tree": { "$comment": "0007#3.2 The tree left.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+  }
+}
+"#;
+
+#[test]
+fn a_repeat_in_a_step_expectation_is_red() {
+    let mini = Mini::new("repeat-step-expect");
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_TREE,
+    );
+    mini.write(
+        &format!("{VECTOR_DIR}/steps.json"),
+        &vector(
+            "steps",
+            "limit",
+            "semantic",
+            "null",
+            r#""mutations": [],
+  "bound": { "constant": "bundle_max_bytes", "offset": 0, "at": "/steps/0/expect/tree/0/content" },
+  "steps": [ { "operation": "endpoint.canonical", "input": { "endpoint": "https://a.example/v1" }, "expect": { "outcome": "accepted", "tree": [ { "path": "a", "type": "file", "mode": "0644", "content": { "repeat": { "unit": "AA", "count": 131072 } } } ] } } ]"#,
+        ),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/steps.json: lint-1: /steps/0/expect/tree/0/content: a `repeat` stands only in an input, which a runner expands before the operation runs"
+    );
 }
 
 /// A string of three Unicode scalar values that holds eight bytes of UTF-8

@@ -1600,7 +1600,8 @@ fn recipe_twin(
     findings
 }
 
-fn is_step_input(at: &str) -> bool {
+/// Whether `at` lies under the input of a step, `/steps/<n>/input`.
+pub(crate) fn is_step_input(at: &str) -> bool {
     let Some(rest) = at.strip_prefix("/steps/") else {
         return false;
     };
