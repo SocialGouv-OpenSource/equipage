@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: section 3 rules 2 and 4, by the owner's answers on the plan of #52, recorded in decision record 0007.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -183,6 +183,19 @@ values still live in three places and break together at the next move.
 
    *Amended on 2026-12-23 by the owner's answers to decisions 10, 11 and 12
    of the design page of #42.*
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #52,
+   recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* `org apply` takes the position the tool previewed
+   as six options after its operand, in this order and each once:
+   `--delegation-version <n>`, `--profile-version <n>`,
+   `--snapshot-version <n>`, `--delegation-sha384 <digest>`,
+   `--profile-sha384 <digest>` and `--snapshot-sha384 <digest>`, each value
+   of the grammar of its member of the position (decision record 0002,
+   rule 5.3). A position missing, doubled, out of order or outside its
+   grammar is `usage_invalid` before any read; a well-formed position that
+   changed is `state_position_changed` (decision record 0006, section 6,
+   point 5).
 3. The binary MUST NOT connect to anything and MUST NOT read or write a
    secret store. It links no HTTP client and no secret-store client.
 4. A **release build** is every build but the test binary, whichever root
@@ -199,6 +212,13 @@ values still live in three places and break together at the next move.
    an argument the verbs of rule 2 do not take and, in a release build, to
    an option, a file or an environment variable that selects a trust root or
    a clock.
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #52,
+   recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The prefix `EQUIPAGE_` is reserved. In every build,
+   the test binary included, an environment variable of that prefix that is
+   set, even empty, is `usage_invalid` before any read. The state location
+   stays the user's input (decision record 0005, section 5).
 5. The binary never downloads or updates itself. A host that carries it
    embeds it in its own verified payload, pins it, and starts it on a user's
    action, never at start-up.
