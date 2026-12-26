@@ -2,7 +2,7 @@
   "lock_format": 1,
   "records": [
     { "path": "0001-shape-and-scope.md", "sha384": "ab9a8d829e646d0f8284adc4443ab00d9180d46a074cab0342e9071f3a01ff813017cfee1bb124aa58aefed0a16623a4", "len": 36746 },
-    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "b49d9908b6c1ca2e053353365200fd76167dcb7a496a9ce31df7ff5a5db1858b86ffc77e7c27b763fceb820e49aa759e", "len": 93478 },
+    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "618f762e7c3c5f308d11108d618da1d3ec7d6eb9ac2844088dd249eaf1f8d344534a5ee72445bb1073f6b1a31e1d783f", "len": 93679 },
     { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "85b5d7ef016bae6dff22e6148fbbc17051319065ad2f8d0a9888083e3730b29ffce4d0aecf27fa52cd9bd52b4012737b", "len": 67496 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
     { "path": "0005-threat-model.md", "sha384": "ceb27bf987e3bba5009c4cf80f934957b905bc52d897a1d295319a12ad74ad39c117ee7e67ac83505e7b2bf7be174be7", "len": 55792 },
