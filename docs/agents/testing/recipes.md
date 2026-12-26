@@ -12,7 +12,7 @@ only to be measured, hashed and compared.
 | Path, from `conformance/` | What it holds |
 |---|---|
 | `format/templates/<name>/<version>.json` | A template (`format/template.schema.json`): the container's schema, its accept fixture, the literals of its skeleton (`text`), and its members, each a slot of a role (`payload`, `protected`, `signature`, `root`), an array of entries, a nested template or a fixed literal. `envelope/1` and `bundle/1` |
-| `recipes/<id>.json` | A recipe (`format/recipe.schema.json`): a template and the fill of each slot, by member name; or that and one structural operation (`member-added`, `member-removed`, `member-repeated`, `bytes-appended`, `slot-form`) with the reject fixture of its class. A vector names it in `assemble` |
+| `recipes/<id>.json` | A recipe (`format/recipe.schema.json`): a template and the fill of each slot, by member name; or that and one structural operation (`member-added`, `member-removed`, `member-repeated`, `bytes-appended`, `slot-form`, `literal-replaced`) with the reject fixture of its class. A vector names it in `assemble` |
 | `recipes/<id>-reversed.json` | The sibling of a recipe of two signature entries or more: the same fill, the entries of every envelope in the reverse order, each naming the other in `permutation_of` |
 | `segments/<id>/` | The segments a recipe names: `payload.b64u`, and per signer and algorithm `protected.<signer>.<alg>.b64u` and `signature.<signer>.<alg>.b64u` |
 | `payloads/roots/`, `payloads/org-a/`, `payloads/org-b/` | The clear twins: the root documents of `test-root-1` and `test-root-2`, the delegation, profile and snapshot of `org-a` and `org-b` under `test-root-1` |
@@ -96,10 +96,15 @@ segment encodes; a root slot its literal and the derivation
   the one of the operation: the container schema refuses it by the keyword
   the operation breaks (`additionalProperties` for a member added,
   `required` or `minItems` for one removed, `pattern` for a slot of another
-  form) at the kind of place the operation names (the container, a nested
+  form, `const` or `enum` for a literal replaced) at the kind of place the operation names (the container, a nested
   container, the array of entries, an entry, or the slot), each recipe
   judged on its own operation, a member repeated or bytes appended bound
   by the name of the fixture alone.
+  A literal replaced (`at`: a member the template fixes as a literal, the
+  `bundle` member of `bundle/1`; `value`: its JSON text) names a slot, a
+  nested container or an absent member in vain; its twin change is
+  `literal-replaced`, with the value the operation gives, and the fixture
+  is `bundle/reject-kind.json`.
 
 `conformance:crypto` judges each entry of every recipe as a triple, over
 the signing input it assembles from the recipe's own segments as `signs`

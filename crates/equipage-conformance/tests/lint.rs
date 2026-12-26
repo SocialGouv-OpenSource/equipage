@@ -9889,3 +9889,236 @@ fn an_invalid_half_is_the_signature_replaced_by_another_of_its_length_and_nothin
         "{lines:#?}"
     );
 }
+
+// #126: a literal replaced.
+
+const KIND_OTHER: &str =
+    r#"{ "op": "literal-replaced", "at": "/bundle", "value": "\"equipage.bundle/2\"" }"#;
+const REJECT_KIND: &str = "bundle/reject-kind.json";
+
+/// The findings of lint rules 8 about the operation or the fixture of
+/// `golden/<name>`, a bundle over `org-a`'s holding `operation`.
+fn literal_findings(name: &str, operation: &str, fixture: &str) -> Vec<String> {
+    let mini = with_recipes(name);
+    bundle_over(
+        &mini,
+        "literal",
+        "org-a/profile",
+        Some((operation, fixture)),
+    );
+    root_findings(&mini, "literal", "lint-8")
+}
+
+#[test]
+fn a_literal_replaced_names_the_literal_of_a_template_and_its_reject_fixture() {
+    assert_eq!(
+        literal_findings("literal-ok", KIND_OTHER, REJECT_KIND),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_literal_replaced_names_nothing_but_a_member_the_template_fixes_as_a_literal() {
+    let at =
+        |at: &str| format!(r#"{{ "op": "literal-replaced", "at": "{at}", "value": "\"x\"" }}"#);
+    let red = |detail: &str| {
+        format!("conformance/recipes/golden/literal.json: lint-8: /operation/at: {detail}")
+    };
+    // A slot, a nested container, an absent member, and a place of no member.
+    let lines = literal_findings("literal-slot", &at("/root"), REJECT_KIND);
+    assert!(lines.contains(&red("`/root` names a slot: a literal replaced names a member the template fixes as a literal")), "{lines:#?}");
+    let lines = literal_findings("literal-nested", &at("/profile"), REJECT_KIND);
+    assert!(lines.contains(&red("`/profile` names a nested container or entries: a literal replaced names a member the template fixes as a literal")), "{lines:#?}");
+    let lines = literal_findings("literal-absent", &at("/nothing"), REJECT_KIND);
+    assert!(lines.contains(&red("`/nothing` names no member of the template: a literal replaced names a member the template fixes as a literal")), "{lines:#?}");
+    let lines = literal_findings("literal-deep", &at("/profile/payload"), REJECT_KIND);
+    assert!(lines.contains(&red("`/profile/payload` names no member of the template: a literal replaced names a member the template fixes as a literal")), "{lines:#?}");
+}
+
+#[test]
+fn a_template_without_such_a_literal_has_no_literal_replaced() {
+    let mini = with_recipes("literal-envelope");
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    one_entry(
+        &mini,
+        "bound",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        &free(
+            r#"{ "op": "literal-replaced", "at": "/bundle", "value": "\"x\"" }"#,
+            "envelope/reject-member-added.json",
+        ),
+    );
+    let lines = root_findings(&mini, "bound", "lint-8");
+    assert!(
+        lines.contains(&"conformance/recipes/golden/bound.json: lint-8: /operation/at: `/bundle` names no member of the template: a literal replaced names a member the template fixes as a literal".to_string()),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn the_reject_fixture_of_a_literal_replaced_is_refused_by_a_constant_at_that_literal() {
+    let bound = |name: &str, fixture: &str| {
+        literal_findings(name, KIND_OTHER, fixture)
+            .into_iter()
+            .filter(|line| line.contains("/fixture: "))
+            .count()
+    };
+    // Another keyword, another place.
+    assert_eq!(
+        bound("literal-fixture-keyword", "bundle/reject-member-added.json"),
+        1
+    );
+    assert_eq!(bound("literal-fixture-place", "bundle/reject-root.json"), 1);
+    assert_eq!(
+        bound("literal-fixture-accept", "bundle/reject-kind.json"),
+        0
+    );
+}
+
+/// The vectors `accepted` and `bad-scheme` assemble `golden/btwin`, the
+/// bundle; `semantic` assembles `golden/bneg`, the same bundle whose literal
+/// `bundle` is replaced.
+fn literal_twins(name: &str, change: &str, operation: &str) -> Mini {
+    let mini = bundle_twins(name, None, change);
+    bundle_over(&mini, "btwin", "golden/one", None);
+    bundle_over(&mini, "bneg", "golden/one", Some((operation, REJECT_KIND)));
+    mini
+}
+
+#[test]
+fn the_twin_of_a_literal_replaced_is_the_operation_with_the_value_it_gives() {
+    let change = |value: &str| {
+        format!(
+            r#"{{ "op": "literal-replaced", "file": "recipes/golden/bneg.json", "at": "/bundle"{value} }}"#
+        )
+    };
+    let run = literal_twins(
+        "literal-twin",
+        &change(r#", "value": "equipage.bundle/2""#),
+        KIND_OTHER,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    let red = |detail: &str| format!("{SEMANTIC_FILE}: lint-4: /twin: /change/value: {detail}");
+    // Another value, none.
+    let run = literal_twins(
+        "literal-twin-other",
+        &change(r#", "value": "equipage.bundle/3""#),
+        KIND_OTHER,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [red("the value of the member added is not the operation's")]
+    );
+    let run = literal_twins("literal-twin-none", &change(""), KIND_OTHER).check();
+    assert_eq!(
+        twin_findings(&run),
+        [red(
+            "the operation `literal-replaced` holds a value, and the change names none"
+        )]
+    );
+    // Another place.
+    let run = literal_twins(
+        "literal-twin-place",
+        r#"{ "op": "literal-replaced", "file": "recipes/golden/bneg.json", "at": "/root", "value": "equipage.bundle/2" }"#,
+        KIND_OTHER,
+    )
+    .check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /change/at: the operation names `/bundle` from the top recipe, and the change names `/root`")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn the_sibling_of_a_literal_replaced_holds_the_same_operation() {
+    let mini = with_recipes("literal-sibling");
+    for file in [
+        ORG_A_BUNDLE,
+        "conformance/recipes/org-a/bundle-reversed.json",
+    ] {
+        mini.edit(
+            file,
+            "\"template\": \"bundle/1\",",
+            &format!(
+                "\"template\": \"bundle/1\", {}",
+                free(KIND_OTHER, REJECT_KIND)
+            ),
+        );
+    }
+    let run = mini.check();
+    assert_eq!(
+        rule7_of(&run, ORG_A_BUNDLE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    mini.edit(
+        "conformance/recipes/org-a/bundle-reversed.json",
+        "equipage.bundle/2",
+        "equipage.bundle/3",
+    );
+    let run = mini.check();
+    assert!(
+        rule7_of(&run, ORG_A_BUNDLE).iter().any(|line| line.contains("/permutation_of: the operations of `org-a/bundle-reversed`")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn the_literal_replaced_is_what_the_recipe_assembles() {
+    let mini = with_recipes("literal-assembled");
+    let operation =
+        r#"{ "op": "literal-replaced", "at": "/bundle", "value": "\"equipage.bundle/22\"" }"#;
+    bundle_over(
+        &mini,
+        "literal",
+        "org-a/profile",
+        Some((operation, REJECT_KIND)),
+    );
+    // The bundle of `org-a` is 51 886 bytes; the literal is one byte longer.
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+        &format!(
+            "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/literal\", \"sha384\": \"{}\", \"len\": 51887 }} }}",
+            "0".repeat(96)
+        ),
+    );
+    let lines: Vec<String> = mini
+        .check()
+        .stdout
+        .lines()
+        .filter(|line| line.starts_with(&format!("{ACCEPTED_FILE}: lint-8: ")))
+        .map(str::to_string)
+        .collect();
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(
+        lines[0].contains("/input/key/sha384: `golden/literal` assembles bytes of SHA-384"),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_fixture_refused_by_another_keyword_at_the_literal_is_no_reject_fixture_of_it() {
+    let mini = with_recipes("literal-keyword");
+    mini.edit(
+        "crates/equipage-contract/schemas/bundle.schema.json",
+        "\"const\": \"equipage.bundle/1\"",
+        "\"type\": \"string\", \"pattern\": \"^equipage[.]bundle/1$\"",
+    );
+    bundle_over(
+        &mini,
+        "literal",
+        "org-a/profile",
+        Some((KIND_OTHER, REJECT_KIND)),
+    );
+    let lines = root_findings(&mini, "literal", "lint-8");
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(lines[0].contains("is bound to a refusal by `const` or `enum` at the slot the operation names, and the schema refuses it by `pattern` at `/bundle`"), "{lines:#?}");
+}

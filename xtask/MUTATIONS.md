@@ -2676,3 +2676,17 @@ The generator has no test harness in the tree: it is proved by its output. Each 
 | generator | `generate.py`: ML-DSA-87 signed under the context `equipage` by `sign` | `conformance:check` and `conformance:crypto` exit 1 (as the same row of that table) |
 
 Not mutated, so unguarded as far as this table says: the checks of the shape of `variants` in `check_plan` (a name, an envelope of the plan, one of its signers, the members of a kind), which no row sends a plan to, and the refusal of a context for ES384. The offsets are seen by `check_variants.py`, a harness of the rows and not a file of the tree.
+
+### A literal replaced (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one fresh copy of the workspace per row with every source of the copy touched (the driver `target/lot1-run/126/mutate2.py`, the mutants `mutants8.json`); each mutant was read before it ran. The replacement of the literal is also seen by the unit test of `assembled.rs` (`each_operation_edits_the_tree_at_its_place`, `an_operation_at_no_place_of_its_kind_is_refused`), which these rows do not run: the lint test `the_literal_replaced_is_what_the_recipe_assembles` sees it by the length of the bundle the recipe assembles. The keyword that binds the fixture to the operation is `const` or `enum`: the bundle schema refuses another value of its literal by `const` at the one place the operation names, so a widening of the keywords is seen only on a miniature whose schema refuses that place by another keyword (`a_fixture_refused_by_another_keyword_at_the_literal_is_no_reject_fixture_of_it`).
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `recipes.rs`: literal replaced: any member of the template accepted as its target | `a_literal_replaced_names_nothing_but_a_member_the_template_fixes_as_a_literal` (+1 more) |
+| lint-8 | `assembled.rs`: literal replaced: the replacement not applied, the literal of the template kept | `the_literal_replaced_is_what_the_recipe_assembles` |
+| lint-4 | `vector.schema.json`: literal replaced: off the closed list of change.op | `the_repository_tree_passes` (+1 more) |
+| lint-8 | `recipes.rs`: literal replaced: the keyword that refuses its fixture widened | `a_fixture_refused_by_another_keyword_at_the_literal_is_no_reject_fixture_of_it` |
+| lint-8 | `recipe.schema.json`: literal replaced: the operation not read as an operation of the recipe schema | `a_fixture_refused_by_another_keyword_at_the_literal_is_no_reject_fixture_of_it` (+8 more) |
+
+The rows of the binding of a reject fixture to its operation, which the new keyword touches, ran again on the new code and are still red: F1 (`a_fixture_refused_by_another_keyword_at_the_literal_is_no_reject_fixture_of_it`, +1), F2 (`a_free_shape_recipe_names_the_reject_fixture_of_its_operation`, +1), F3, F4 and F6 (the same test), F5 (`a_reject_fixture_that_the_schema_accepts_is_no_reject_fixture`).

@@ -117,6 +117,16 @@
         {
           "type": "object",
           "additionalProperties": false,
+          "required": ["op", "at", "value"],
+          "properties": {
+            "op": { "$comment": "0007#2.2 A literal of the skeleton replaced.", "const": "literal-replaced" },
+            "at": { "$comment": "0007#2.2 The member the template fixes as a literal, a pointer into the fill.", "$ref": "urn:equipage:conformance:vector:1#/$defs/pointer" },
+            "value": { "$comment": "0007#2.2 The JSON text of its new value, written as it stands.", "type": "string", "minLength": 1 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
           "required": ["op", "at"],
           "properties": {
             "op": { "$comment": "0007#2.2 A member removed, a member repeated at once after itself, or a slot filled by a segment of another form.", "enum": ["member-removed", "member-repeated", "slot-form"] },

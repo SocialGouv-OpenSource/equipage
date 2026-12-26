@@ -612,6 +612,50 @@ impl Builder<'_> {
                     .as_bytes()
                     .to_vec(),
             },
+            "literal-replaced" => {
+                // The target is a member the template fixes as a literal.
+                let target = self
+                    .library
+                    .recipes
+                    .get(id)
+                    .and_then(|recipe| self.library.templates.get(recipe.template()))
+                    .and_then(|template| match tokens.as_slice() {
+                        [name] => template.members.iter().find(|member| &member.name == name),
+                        _ => None,
+                    });
+                match target.map(|member| &member.node) {
+                    Some(Node::Literal(_)) => {}
+                    Some(Node::Slot { .. }) => {
+                        self.finding(
+                            id,
+                            format!("/operation/at: `{at}` names a slot: a literal replaced names a member the template fixes as a literal"),
+                        );
+                        return;
+                    }
+                    Some(_) => {
+                        self.finding(
+                            id,
+                            format!("/operation/at: `{at}` names a nested container or entries: a literal replaced names a member the template fixes as a literal"),
+                        );
+                        return;
+                    }
+                    None => {
+                        self.finding(
+                            id,
+                            format!("/operation/at: `{at}` names no member of the template: a literal replaced names a member the template fixes as a literal"),
+                        );
+                        return;
+                    }
+                }
+                Operation::Replaced(
+                    operation
+                        .get("value")
+                        .and_then(Json::as_str)
+                        .unwrap_or("")
+                        .as_bytes()
+                        .to_vec(),
+                )
+            }
             "member-removed" => Operation::Removed,
             "member-repeated" => Operation::Repeated,
             _ => Operation::Appended(
@@ -1360,6 +1404,7 @@ fn fixture_binding(
         "member-added" => &["additionalProperties"],
         "member-removed" => &["required", "minItems"],
         "slot-form" => &["pattern"],
+        "literal-replaced" => &["const", "enum"],
         _ => return None,
     };
     let document = match reader::read_file(&inputs.dir.join(fixture), Role::FormatFixture) {
