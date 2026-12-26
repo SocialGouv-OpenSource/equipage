@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: rules 4, 27, 34 and 35, by the owner's answers R4 and R5 on #50 and on the precedence of #90, recorded in decision record 0007. Amended on 2026-12-26: rule 19, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: rules 21 and 42, by the owner's answers R2 and on the consent entry on #50, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: rules 4, 27, 34 and 35, by the owner's answers R4 and R5 on #50 and on the precedence of #90, recorded in decision record 0007. Amended on 2026-12-26: rule 19, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: rules 21 and 42, by the owner's answers R2 and on the consent entry on #50, recorded in decision record 0007. Amended on 2026-12-26: rules 41 and 42, by the owner's answers on the plan of #51, recorded in decision record 0007.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort
@@ -712,7 +712,7 @@ owns that bound; no bundle was built to measure it.
     | `bind` answers for the identity given: against the current delegation, or, with no verdict, against the anchor of the record's `binding` | `identity_mismatch` |
     | The applied record lists the resource | `resource_unknown` |
     | With a current generation: the host of the record's endpoint is among `hosts` or `standby_hosts` of its delegation and, when the applied pair is the current one, the endpoint is the current profile's, by rule 22. With none, nothing authentic is at hand to compare with, and the record stands until its `valid_until` | `destination_mismatch` |
-    | The record's entry for that resource (rule 42) is covered by a consent handed in | `consent_required`, with the entry |
+    | The record's entry for that resource (rule 42) is covered by a consent handed in | `consent_required`, with the entry in its `detail` |
 
     A host that starts the binary makes the last check in its adapter:
     `org admit` runs the first six, answers after the sixth with the
@@ -720,6 +720,15 @@ owns that bound; no bundle was built to measure it.
     and obtains no `Destination`. That host builds nothing to send to before
     the entry is equal, member for member, to the `entry` of a consent
     record in its own store.
+
+    The answer of an admission, written as data, is open, as the view is
+    (rule 38); the applied record it carries keeps its closedness (decision
+    record 0002, rule 5.7).
+
+    *Amended on 2026-12-26 by the owner's answer on the plan of #51,
+    recorded in decision record 0007:* the refusal `consent_required`
+    carries the entry not covered in its `detail`, and the answer of an
+    admission is open.
     It then builds its stand-in: a type of its own language whose only
     constructor is the adapter function that started `org admit` for that
     send, parsed its answer and found its entry covered; never read back
@@ -763,10 +772,18 @@ owns that bound; no bundle was built to measure it.
     its shape and decides nothing on `given_at` and `data_classes`. A host
     that starts the binary compares in its adapter (rule 41). A consent
     covers an entry when the record's `entry` and the entry are equal member
-    for member.
+    for member. `given_at` is a time in the notation of decision record 0002
+    (rule 1.11); `data_classes` is a list of unique
+    strings of the identifier grammar (rule 15), each the name of a class
+    its sending code declares. The consent record is closed, as the entry
+    is.
 
     *Amended on 2026-12-23 by the owner's answer to decision 7 of the design
     page of #42.*
+
+    *Amended on 2026-12-26 by the owner's answer on the plan of #51,
+    recorded in decision record 0007:* the grammars of `given_at` and
+    `data_classes`, and the consent record closed.
 
     *Amended on 2026-12-23 by the owner's answer to decision 10 of the
     design page of #42.*
