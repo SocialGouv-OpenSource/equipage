@@ -16,8 +16,12 @@
 # judged; a quotation mark between two of them ends the list read.
 # Address literals of the documentation ranges (192.0.2.0/24, 198.51.100.0/24,
 # 203.0.113.0/24, 2001:db8::/32) need no entry: the rule allows them itself.
-# Add a host only when it is public and well known; the reason goes in the
-# comment above the entry. An allowed host says nothing of the path after it.
+# Two classes of host entry, and no other: a host that is public and well
+# known; or a name that no public resolution can reach and that a Verification
+# row of an accepted record requires in clear, built on a reserved name. The
+# reason goes in the comment above the entry: why the host is public and
+# needed, or the row the name serves. An allowed host says nothing of the path
+# after it.
 
 # The forge hosting this repository and its host projects.
 github.com
@@ -89,6 +93,16 @@ example.net
 *.example
 *.test
 *.invalid
+
+# Two endpoint hosts no public resolution can reach, which the row "One
+# constructor" of record 0003 needs in clear as negatives of the endpoint
+# grammar (record 0007, section 5, the owner's answer A4): the single label
+# `example`, a top-level name RFC 2606 reserves, which `*.example` does not
+# cover; and `llm.example.1`, whose last label is digits, which no top-level
+# name is (RFC 3696, section 2). Each is exact: no sibling and no sub-domain
+# passes.
+example
+llm.example.1
 
 # Co-author trailer of commits written with Claude.
 mail:noreply@anthropic.com

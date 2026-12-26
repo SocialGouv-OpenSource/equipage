@@ -2947,7 +2947,6 @@ mail:@*.example
         for host in [
             "test",
             "invalid",
-            "example",
             "localhost",
             "app.localhost",
             "api.github.com",
@@ -2967,6 +2966,32 @@ mail:@*.example
             ("alice", "localhost.localdomain"),
         ] {
             assert!(!list.allows_mail(&mail(local, domain)), "{local} {domain}");
+        }
+    }
+
+    #[test]
+    fn the_shipped_allow_list_allows_the_two_endpoint_hosts_and_no_neighbour() {
+        // Record 0007, section 5 (A4): the single label and the name whose
+        // last label is digits, which the endpoint negatives hold in clear.
+        let list = shipped();
+        for host in ["example", "llm.example.1"] {
+            assert!(list.allows_host(host), "{host}");
+            let entry = Entry::file("a.md", https(host));
+            assert_eq!(scan(&entry, &list), Vec::new(), "{host}");
+        }
+        for host in [
+            "test",
+            "invalid",
+            "localhost",
+            "badexample",
+            "my-example",
+            "example.1",
+            "api.example.1",
+            "llm.example.2",
+            "llm.example.10",
+            "a.llm.example.1",
+        ] {
+            assert!(!list.allows_host(host), "{host}");
         }
     }
 

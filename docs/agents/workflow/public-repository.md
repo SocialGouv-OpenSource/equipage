@@ -59,10 +59,9 @@ neither a reader nor a guard can tell.
 | A person | a role, never a name |
 | A path | relative to the repository, or under the temporary directory of the test |
 
-These names are reserved for documentation: nobody owns them, and the first
-guard accepts them all. A name that only *looks* like an example, a
-translation of "example" under a country domain, say, is a registrable
-domain: do not use it.
+Nobody owns these reserved names, and the first guard accepts them all. A
+translation of "example" under a country domain only looks like one: it is
+registrable, never use it.
 
 ## The three guards
 
@@ -163,19 +162,18 @@ text of issues and pull requests.
 
 ## Adding a host to the allow-list
 
-A new public host is a reviewed change, not a convenience: one entry in the
-allow-list, the reason it is public and needed in the comment above it, in
-the pull request that first uses it.
+A host entry is a reviewed change, in the pull request that first uses it.
+It is of one of two classes: a public host whose name reveals nothing,
+its comment saying why it is public and needed; or an exact name built on a
+reserved one, that no public resolution reaches and a Verification row of
+an accepted record needs in clear, its comment naming that row (`example`,
+`llm.example.1`, record 0007 section 5): blocking code, in its own ticket.
 
-The header of that file gives the forms of an entry (one host, the
-sub-domains of a suffix, one address, the addresses of a domain) and what a
-wildcard covers. A wildcard over a whole top-level domain is exit 2, the
-reserved documentation names apart. Comparison is exact, never a substring
-test.
-
-The reviewer checks that the host is public for everyone and that its name
-reveals nothing by itself. A host is never added to turn a red gate green:
-first ask whether the URL belongs in the tree.
+The header of that file gives the forms of an entry and what a wildcard
+covers. A wildcard over a whole top-level domain is exit 2, the reserved
+documentation names apart. Comparison is exact, never a substring test.
+Never add one to turn a red gate green: first ask if the URL belongs in the
+tree.
 
 ## What the rule covers
 

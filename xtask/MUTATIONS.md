@@ -2217,3 +2217,14 @@ Each mutation is an edit of a type attribute, a vocabulary word, a schema or a r
 | lint-10 | `lint.rs`: the point of the miniature spelt `Z8` while two tests name `Z9` | `an_open_entry_passes_on_a_row_written_without_spaces_or_with_more` (+1 more) |
 | lint-10 | `lint.rs`: the helper `with_rule_open_on` writing a planned entry in place of an open one | `an_open_entry_on_a_point_record_0007_no_longer_lists_is_red` |
 | lint-10 | `coverage.rs`: the check of an `open` entry inverted, a listed point refused | `an_open_entry_on_a_point_record_0007_still_lists_passes` (+3 more) |
+
+### The two endpoint hosts of the allow-list (#63), edited by hand
+
+Each mutation is an edit of the shipped `xtask/public-hosts.txt`, restored byte for byte after its run. The tests read the file through `include_str!` and start no program, touch no path and read no home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). The tests are the unit tests of `xtask/src/public.rs`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| allow-list | `public-hosts.txt`: the entry `example` removed | `the_shipped_allow_list_allows_the_two_endpoint_hosts_and_no_neighbour` |
+| allow-list | `public-hosts.txt`: the entry `llm.example.1` removed | `the_shipped_allow_list_allows_the_two_endpoint_hosts_and_no_neighbour` |
+| allow-list | `public-hosts.txt`: `test` added as an exact entry | `the_shipped_allow_list_stays_narrow` (+1 more) |
+| allow-list | `public-hosts.txt`: the digits entry widened to `*.example.1`, its sibling `api.example.1` allowed | `the_shipped_allow_list_allows_the_two_endpoint_hosts_and_no_neighbour` |
