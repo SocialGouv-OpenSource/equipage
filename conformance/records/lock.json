@@ -1,7 +1,7 @@
 {
   "lock_format": 1,
   "records": [
-    { "path": "0001-shape-and-scope.md", "sha384": "b1df614015ca3a2b818860c05eac0c45433cd16f4283715f1d2641569bc7deacfc56134e27b098deda6deec4d52cb14b", "len": 33708 },
+    { "path": "0001-shape-and-scope.md", "sha384": "c4677cf39f9f2d6787b4bbd64dcc05d8717210fbdcf37142f9c5b1195069cea65cc9dc90685ab1512c3f260467bf0788", "len": 34500 },
     { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "a03c0e01517f111030ca38560b4bad5dbed92773bb7583056305372d302e05e1f61fec07f5bc131393b7608bd3219e55", "len": 90205 },
     { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "ef937a159ec5b28a412c0d340e7003196d7311759621464f170862064e98b69410820b8d3d1aaca751a5127ea47cba6c", "len": 65286 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
@@ -9,6 +9,6 @@
     { "path": "0006-shared-state-protocol.md", "sha384": "0b2969fe7a8c5a4cdeb9e0fe71c3fad6989eebd228b818c05fcbb140f03cf4fc72d5d6df7212aed35c087d1b96fe65e9", "len": 61005 },
     { "path": "0007-annex-traceability.md", "sha384": "635a3406612b14e08f3be7d90ff27be56b5d0e0ed024fe09871798f5293850d5536c214a930f6696dc0befdf5a515de3", "len": 52382 },
     { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "d2c6231a4f4371c8bf9388c55b97332ede032d0396ee51c84cedd88cc4d036920ada44562a26fc8ae910809f3abc5d67", "len": 98031 },
-    { "path": "0008-alpaga-the-front-door.md", "sha384": "0555779cafd5ca0d09a68c62945ba154df6de374cd6b66c52b45cd0f08ae24fd15d19f90a78a7b7cd908c8f5339d7e40", "len": 27480 }
+    { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 }
   ]
 }
