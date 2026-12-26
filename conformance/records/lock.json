@@ -1,14 +1,14 @@
 {
   "lock_format": 1,
   "records": [
-    { "path": "0001-shape-and-scope.md", "sha384": "c4677cf39f9f2d6787b4bbd64dcc05d8717210fbdcf37142f9c5b1195069cea65cc9dc90685ab1512c3f260467bf0788", "len": 34500 },
-    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "a03c0e01517f111030ca38560b4bad5dbed92773bb7583056305372d302e05e1f61fec07f5bc131393b7608bd3219e55", "len": 90205 },
-    { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "ef937a159ec5b28a412c0d340e7003196d7311759621464f170862064e98b69410820b8d3d1aaca751a5127ea47cba6c", "len": 65286 },
+    { "path": "0001-shape-and-scope.md", "sha384": "7950edaa267eef042d24d01c1f68ea5892fe258cb33b80194ab8681b9574b35e5a724ca1af5ea6d8ba69070e31ad9fbf", "len": 35379 },
+    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "929c167b48bf86c7d08ff37524660194ba308ea68c77b5f16709d0a724409b8433894592da79067b9acf5e96b366601b", "len": 91079 },
+    { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "f22146ad48e714703073683be2e074676cdb6f6583e536eec59a340f33af0136d9e377a708e3106cbc75d15f6fbfb851", "len": 66490 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
     { "path": "0005-threat-model.md", "sha384": "aff377eda50387bd97cda5cd3b75621cf836ac52af771edfbae2701296ceec8e0e6149e611aa27eb2a36ebff4c247a0d", "len": 55236 },
     { "path": "0006-shared-state-protocol.md", "sha384": "0b2969fe7a8c5a4cdeb9e0fe71c3fad6989eebd228b818c05fcbb140f03cf4fc72d5d6df7212aed35c087d1b96fe65e9", "len": 61005 },
-    { "path": "0007-annex-traceability.md", "sha384": "635a3406612b14e08f3be7d90ff27be56b5d0e0ed024fe09871798f5293850d5536c214a930f6696dc0befdf5a515de3", "len": 52382 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "d2c6231a4f4371c8bf9388c55b97332ede032d0396ee51c84cedd88cc4d036920ada44562a26fc8ae910809f3abc5d67", "len": 98031 },
+    { "path": "0007-annex-traceability.md", "sha384": "4e3e952f1c0db2231944b3a7952791af9a829b533dd67f8d361b4eb9e66c4dba9c888353c5b9d5f4d49fefff18f2ca44", "len": 52591 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "417aa3aace2c794aeb0e3ee7e8a9f9250319791f0f0fd6f086292be3d9b67d374ac02abe8d290a5268aa4c79f969f87b", "len": 99220 },
     { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 }
   ]
 }

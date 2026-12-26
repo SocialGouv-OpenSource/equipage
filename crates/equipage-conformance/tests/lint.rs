@@ -3937,24 +3937,45 @@ fn without_record_0007(mini: &Mini) {
     mini.lock();
 }
 
+/// The point the miniature adds to the table of record 0007 whose points
+/// amend a record, so that the tests of an `open` entry and of a reduction
+/// rest on no point the owner may answer.
+const MINI_POINT: &str = "Z9";
+
+/// The header of that table, after which the row of [`MINI_POINT`] goes.
+const AMEND_TABLE: &str = "| Point | Question | Amends, record and rule | Witness vector | Contract that waits |\n| --- | --- | --- | --- | --- |\n";
+
+/// Adds the row of [`MINI_POINT`] to the miniature's record 0007 and locks
+/// the records again.
+fn with_mini_point(mini: &Mini) {
+    mini.edit(
+        RECORD_0007,
+        AMEND_TABLE,
+        &format!("{AMEND_TABLE}| {MINI_POINT} | A point the miniature adds | 0003 rule 34 | none | none |\n"),
+    );
+    mini.lock();
+}
+
 const NO_RECORD_0007: &str = "docs/adr: lint-10: record 0007 is not under docs/adr, or cannot be read as text: no `open` entry of the shards is judged";
 
 #[test]
 fn an_open_entry_on_a_point_record_0007_still_lists_passes() {
-    // R2 is still open; lint rule 10 checks that the point is listed, not which rule it amends.
+    // Lint rule 10 checks that the point is listed, not which rule it amends.
     let mini = Mini::new("open-listed");
-    with_rule_open_on(&mini, "0003", "50", "0003#34", "R2");
+    with_mini_point(&mini);
+    with_rule_open_on(&mini, "0003", "50", "0003#34", MINI_POINT);
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
 
 #[test]
 fn an_open_entry_passes_on_a_row_written_without_spaces_or_with_more() {
-    for (name, row) in [("open-row-tight", "|R2|"), ("open-row-loose", " |  R2  |")] {
+    for (name, row) in [("open-row-tight", "|Z9|"), ("open-row-loose", " |  Z9  |")] {
         let mini = Mini::new(name);
-        mini.edit(RECORD_0007, "| R2 |", row);
+        with_mini_point(&mini);
+        mini.edit(RECORD_0007, "| Z9 |", row);
         mini.lock();
-        with_rule_open_on(&mini, "0003", "50", "0003#34", "R2");
+        with_rule_open_on(&mini, "0003", "50", "0003#34", MINI_POINT);
         let run = mini.check();
         assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
     }
@@ -3963,13 +3984,14 @@ fn an_open_entry_passes_on_a_row_written_without_spaces_or_with_more() {
 #[test]
 fn an_open_entry_passes_on_a_suffixed_point_record_0007_lists() {
     let mini = Mini::new("open-row-suffixed");
+    with_mini_point(&mini);
     mini.edit(
         RECORD_0007,
-        "| R2 |",
-        "| R2a | A suffixed point | 0003 rule 34 | none | none |\n| R2 |",
+        "| Z9 |",
+        "| Z9a | A suffixed point | 0003 rule 34 | none | none |\n| Z9 |",
     );
     mini.lock();
-    with_rule_open_on(&mini, "0003", "50", "0003#34", "R2a");
+    with_rule_open_on(&mini, "0003", "50", "0003#34", "Z9a");
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
@@ -4013,7 +4035,7 @@ fn a_missing_record_0007_is_red_beside_missing_shards() {
 #[test]
 fn an_open_entry_without_record_0007_is_reported_once_for_the_record() {
     let mini = Mini::new("open-unread");
-    with_rule_open_on(&mini, "0003", "50", "0003#34", "R2");
+    with_rule_open_on(&mini, "0003", "50", "0003#34", MINI_POINT);
     without_record_0007(&mini);
     assert_eq!(one(&mini.check()), NO_RECORD_0007);
 }
@@ -4387,14 +4409,15 @@ fn reductions_of(answer: &str, omits: &str, left_out: &str) -> String {
     )
 }
 
-/// A reduction on R2, the endpoint built from an input ending in `/v1/v1`, which record 0007
-/// still lists as open, omitting rule 21 of record 0003.
+/// A reduction on the miniature's own open point, omitting rule 21 of
+/// record 0003.
 fn reductions(left_out: &str) -> String {
-    reductions_of("R2", "\"0003#21\"", left_out)
+    reductions_of(MINI_POINT, "\"0003#21\"", left_out)
 }
 
 /// Copies records 0003 and 0007 of the repository into the miniature, for
-/// a reduction to be judged against, and locks them.
+/// a reduction to be judged against, adds the miniature's open point, and
+/// locks them.
 fn with_records(mini: &Mini) {
     let records = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/adr");
     for entry in fs::read_dir(&records).expect("the decision records") {
@@ -4410,7 +4433,7 @@ fn with_records(mini: &Mini) {
             );
         }
     }
-    mini.lock();
+    with_mini_point(mini);
 }
 
 #[test]
@@ -4440,7 +4463,7 @@ fn a_reduction_of_a_member_its_contract_reaches_by_ref_passes() {
         "crates/equipage-contract/schemas/shared.schema.json",
         &SHARED_SCHEMA.replace(
             "\"type\": \"string\" }",
-            "\"type\": \"string\", \"x-provisional\": \"R2\" }",
+            &format!("\"type\": \"string\", \"x-provisional\": \"{MINI_POINT}\" }}"),
         ),
     );
     mini.write(
@@ -4660,7 +4683,7 @@ fn a_reduction_that_omits_a_rule_its_record_does_not_hold_is_red() {
     mini.write(
         REDUCTIONS,
         &reductions_of(
-            "R2",
+            MINI_POINT,
             "\"0003#9999\"",
             "{ \"operation\": \"endpoint.canonical\" }",
         ),
@@ -4764,7 +4787,7 @@ fn a_reduction_that_omits_a_step_its_rule_does_not_write_is_red() {
     mini.write(
         REDUCTIONS,
         &reductions_of(
-            "R2",
+            MINI_POINT,
             "\"0003#21.zzz\"",
             "{ \"operation\": \"endpoint.canonical\" }",
         ),
