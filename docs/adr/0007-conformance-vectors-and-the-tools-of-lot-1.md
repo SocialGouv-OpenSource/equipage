@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -476,18 +476,21 @@ the rule are therefore fixed here:
    | --- | --- |
    | `kind` | `positive`; `negative`; `limit`, an acceptance a record states as a limit; `order`, two faults, legal only where a record orders the checks, with two twins (row `twin`) |
    | `layer` | `bytes`, `container`, `schema`, `semantic`, `crypto`, `state`: the table of section 2 |
-   | Bytes | A byte input MUST hold exactly one of `b64u` or `assemble` (a recipe: a runner fills the template and checks digest and length), and MUST NOT be a JSON value standing for bytes. `b64u` MUST NOT hold a signed container or any part of one (a bundle, an envelope, one of its segments), in an input or in the content of a tree entry: a signed container is always `assemble`, from clear files and a recipe, and a byte-level corruption of one is a step of its recipe (an offset and the bytes written there), never committed bytes. `b64u` carries only bytes that are no signed container, such as a public key |
+   | Bytes | A byte input MUST hold exactly one of `b64u`, `assemble` (a recipe: a runner fills the template and checks digest and length) or `file` (the exact bytes of a hand-written output of the core under `payloads/`, section 2 rule 7, named in `clear` with its schema and with `fails_at` for a negative), and MUST NOT be a JSON value standing for bytes. `b64u` MUST NOT hold a signed container or any part of one (a bundle, an envelope, one of its segments), in an input or in the content of a tree entry: a signed container is always `assemble`, from clear files and a recipe, and a byte-level corruption of one is a step of its recipe (an offset and the bytes written there), never committed bytes. `b64u` carries only bytes that are no signed container, such as a public key |
    | `steps` | An ordered list of (operation, input, expect) on one starting tree: the form of a sequence |
    | `build`, `input.time` | `build` is the name of an entry of `build.json`, which holds the root and the floor the run pins. A time appears only in `input.time` and forces `requires: ["time"]`. Both say what a run needs, never how a test binary receives it, which C2 answers (rule 5). No vector holds a command line |
    | `bound` | A boundary vector names a constant of `registry/constants.json`, an offset and the place measured; lint rule 12 judges the length |
    | Tree and environment | A tree is a list of entries (relative path, type, mode, content, link target); an environment value is `unset`, `empty`, `relative` or `scratch`. A runner builds both under its own temporary directory |
-   | `expect` | A refusal: `code`, `document`, `signer`, `detail`, compared exactly. A success: a projection fixed per operation; never the bytes of a view, never `core_version`. A step of a state operation also gives the tree it leaves (entries and modes); a refusal leaves its starting tree |
+   | `expect` | A refusal: `code`, `document`, `signer`, `detail`, compared exactly. A success: a projection fixed per operation; never the bytes of a view, never `core_version`. Every expectation of a state operation, each step's included, also gives the tree it leaves (entries and modes), a refusal's too: a refusal leaves its starting tree, but for what 0006 section 7 lets a refused writer leave |
    | `twin` | Negatives and order vectors (A7): a negative has one valid twin; an order vector has two, each a negative vector of one of its two faults, which has its own valid twin. `change` MUST be one operation of a closed list at one place of one clear file or one recipe: a member set, added or removed in a clear file; a segment replaced; `signer-removed`, which removes every signature entry of one signer of one envelope as one unit, since a signer signs with a pair ([0002 rule 2.1](0002-trust-chain-and-signed-envelope.md#2-signers-keys-and-counting)) and a signer, not an entry, is the field that counts (rule 2.4 f); 0002 rule 9.3, as A7 amends it, counts it as one field. `follows` is a closed list of dependent updates: a payload segment re-encoded, a digest recomputed, a length updated, named signatures made again. The lint recomputes each dependent it can, sends each signature made again to the oracle, and requires everything else to be byte-equal (lint rule 4) |
    | Identity | A vector whose input holds an identity, not its stated absence, is a vector of `bind`, which a harness drives through the import, admission or apply entry point; the vectors of `state/import`, `admit` and `state/apply` hold the stated absence (C1, decision 10c of #42) |
    | `mutations` | Any kind. A negative cites one entry or more. An entry holds `record_mutation` (the record's own, or none), the forbidden alternative, and `reddens`: every vector it turns red. Both directions agree |
-   | `permutation_of` | Every fixture with two signature entries or more has a sibling in the other order with the same `expect` (lint rule 7) |
+   | `permutation_of` | Every fixture with two signature entries or more has a sibling in the other order with the same `expect`, except the members the exact bytes give, the stored bundle and its digest, which each sibling declares as derived from its own input (lint rule 7) |
    | `provisional` | A decision identifier. The contested member of `expect` is `unset` and no guess is written. Such a vector is `blocked`: never a pass and never coverage (section 6) |
    | Scalar tables | `scalars/<grammar>.json` names the definition it tests (a schema and its property) and holds one row per value, each with its verdict and a kind from a closed list: `pattern`, judged by the pattern of the definition; `value`, judged by its range or enumeration; `lexeme`, a spelling of a number the reader refuses (an exponent, a fraction), which is a `bytes` twin with no lot 1 oracle; `calendar`, a date of the right shape that does not exist (a 30 February), which no lot 1 tool may decide (section 2) and which has no lot 1 oracle. Lint rule 3 judges `pattern` and `value` rows only |
+
+   *Amended on 2026-12-26 by the owner's answer on #51, recorded under
+   "What stays open": the rows "Bytes", `expect` and `permutation_of`.*
 
 3. **Operations, closed.** Fifteen host operations: `verify/bundle`,
    `resolve`, `endpoint.canonical`, `endpoint.equal`, `id.slug`, `bind`,
@@ -614,10 +617,11 @@ the rule are therefore fixed here:
       the matrix assigns to that binding;
    4. MUST, for each, validate the actual output against the contract
       schema of the operation's answer, then compare the projection; a view
-      without `core_version` fails here; and, after each step of a state
-      operation, compare the tree it leaves, entries and modes, byte for
-      byte, with the tree its `expect` gives: a refusal that changed its
-      starting tree fails;
+      without `core_version` fails here; and, after each state operation and
+      each of its steps, compare the tree it leaves, entries and modes, byte for
+      byte, with the tree its `expect` gives, refusals included: a refusal
+      that changed its starting tree beyond what 0006 section 7 lets a
+      refused writer leave fails;
    5. MUST, in a paired run, compare byte for byte the two views of each
       `resolve` positive; no view is pinned as a file. A release whose matrix
       assigns `resolve` to both bindings is not conformant until a paired
@@ -630,6 +634,9 @@ the rule are therefore fixed here:
       assigned operation with zero vectors. There is no exclusion list and
       no capability a runner may decline. A run through a double MUST NOT
       count.
+
+   *Amended on 2026-12-26 by the owner's answer on #51, recorded under
+   "What stays open": clause 4.*
 
    No runner that drives a core exists in lot 1: the clauses are first run
    in lot 2.
@@ -805,12 +812,15 @@ it, and no ticket that uses OpenSSL starts before #41 lands.
    | 4 | Twins. A negative names one valid twin; an order vector names two, each a negative of one of its faults whose own twin is valid (A7). Clear-file share: the declared change, its recomputable dependents, every other clear file equal. Recipe share: every other segment of the two recipes byte-equal, each signature made again sent to the oracle | #46; #54 | #45; the recipe schema (#54) and the oracle (#53) |
    | 5 | Mutations: both directions, any kind | #46 | #45 |
    | 6 | Registries: enumeration, registry, constants and evolution tables equal both ways; every (code, detail) known; every effort of a host table in the vocabulary | #47 | #47 |
-   | 7 | Order. Vector share: `permutation_of` is reciprocal and both siblings hold the same `expect`. Recipe share: every recipe with two signature entries or more has its sibling | #46; #54 | #45; the recipe schema (#54) |
+   | 7 | Order. Vector share: `permutation_of` is reciprocal and both siblings hold the same `expect`, but the members the exact bytes give, which each declares as derived from its own input. Recipe share: every recipe with two signature entries or more has its sibling | #46; #54 | #45; the recipe schema (#54) |
    | 8 | Assembly: each template reproduces its fixture; digest and length; clear twins; declared signing inputs; derivations; `kind: test` only; each key of the manifest signs for its one signer and role, unless the manifest holds it for one negative alone (section 4, rule 9) | derivations: #46; the rest: #54 | #45; #49, #53 |
    | 9 | Consistency of `requires`, `build`, `input`, `bound`, and of each operation with `bindings.json` | #45 | #45 |
    | 10 | Record lock; coverage by Verification row, by (code, detail) pair and by cited rule, each exactly once across shards | #48, strict in #62 | #45, #47 |
    | 11 | Status. (a) A `provisional` vector has its contested member `unset` and is `blocked`. (b) A blocked vector counts as no coverage; the state of each contract is computed; an entry of `reductions.json` names something that is open | (a) #45; (b) #48, strict in #62 | (b): the rows of `registry/contracts.json` and the status of each code (#47); the annotation, the cells and the reductions schema (#45); rule 10 |
    | 12 | Bounds: a vector that declares `bound` has, at the place it names, the length its constant and offset give | #47 | `bound` (#45), the constants (#47) |
+
+*Amended on 2026-12-26 by the owner's answer on #51, recorded under "What
+stays open": the row of rule 7.*
 
    `conformance:crypto` applies section 4 to every declared triple, and
    from #54 on to the triples recipes declare.
@@ -904,6 +914,11 @@ it as coverage data, and lint rule 10 holds both to each other.
 entries hold 63 named strings, of which 54 get an executable vector, 1 is
 host data and 8 carry a waiver naming the lot that witnesses them, and no
 entry waits for a name.
+
+*Amended on 2026-12-26 by the owner's answer on #51, recorded under
+"What stays open":* the annex gives 336 lines (130, 89 and 117); its 89
+code entries hold 64 named strings, `state_position_changed` added, of
+which 55 get an executable vector.
 
 ## Consequences
 
@@ -1109,6 +1124,37 @@ vector R2 named, `endpoint/canonical/v1-v1` (#58), follows the answer, and
 `equipage.resolved/1` waits on no point of this section. The notes of the
 annex that named them state the answers.
 
+**The plan review of #51 is answered.** The owner answered on 2026-12-26,
+on #51, each point on its recommended option. Two siblings that differ only
+in the order of their signature entries keep the same `expect` but the
+members the exact bytes give, the stored bundle and its digest, which each
+declares as derived from its own input (section 3 rule 2, row
+`permutation_of`; lint rule 7, with the first vectors of a publication,
+#59). A byte input may be `file`, the exact bytes of an output of the core
+written under `payloads/` (section 2 rule 7), so that an applied record
+reaches an operation as a tool hands it back, and a record its schema
+refuses is a negative (section 3 rule 2, row "Bytes"; the vector format and
+lint rule 9 follow with #51). Every expectation of a state operation gives
+the tree it leaves, refusals included, and clause 4 of rule 8 judges a
+refusal against what 0006 section 7 lets a refused writer leave. The
+refusal `consent_required` carries the entry not covered in its `detail`
+(0003 rule 41). The consent record holds `data_classes`, a list of unique
+strings of the identifier grammar, and `given_at`, a time (0003 rule 42).
+An apply whose position changed is refused with `state_position_changed`
+(0006 section 6 point 5 and section 13). The descriptor that hands an
+applied record to the binary keeps its bound of 262 144 bytes: the record
+crosses byte for byte as the core wrote it, compact UTF-8 with no escaping
+beyond JSON's own, and its worst case is about 173 000 bytes (0006, its
+open item on that bound; 0002 rule 5.7). Every answer of a host operation
+of section 3 is open, as the view is, but the answer of `bind`, which is
+closed; the documents an answer carries keep their own closedness, the
+applied record, the consent entry and the consent record closed (0002
+rule 4.5, 0003 rules 41 and 42, 0006 section 10). The closed position of
+the applied record holds the names and grammars of the view's and of the
+generation file's, which the Verification row "Applied record" of 0002
+witnesses. The
+notes of the annex that named these points state the answers.
+
 *These block a freeze or the close of the lot.*
 
 | Point | Question | Who answers | Until then |
@@ -1167,11 +1213,14 @@ Commands are run unpiped and their exit code read at once
 | The generator signs what record 0002 says | The golden envelope rebuilt from its recipe equals its committed bytes (#53, #54) | The generator mutated, under the sandbox, toward each forbidden alternative: a non-empty context, the decoded payload signed, the byte `0x2E` dropped, a DER signature left; each turns the gate red |
 | Nothing internal is public | `task check` and `publish:check` on the exact commits; every payload segment has its clear twin (#54) | A payload segment with no clear twin; a root of a kind other than `test` |
 | The two endpoint hosts, and no other, pass the guard (section 5) | The shipped list allows the two names, and still refuses `test`, `invalid`, `localhost` and their neighbours (#63) | Each entry removed in turn; `test` added as an exact entry; the digits entry widened to a wildcard over its suffix, seen on a sibling name |
-| Every line of records 0001 to 0006 is traced once | 335 lines, each with one disposition; the counts pinned (#48, strict in #62) | An edited record byte; a row without disposition; a row in two shards; a (code, detail) pair without disposition; a provisional vector counted as coverage |
+| Every line of records 0001 to 0006 is traced once | 336 lines, each with one disposition; the counts pinned (#48, strict in #62) | An edited record byte; a row without disposition; a row in two shards; a (code, detail) pair without disposition; a provisional vector counted as coverage |
 | A contract is `frozen` only when nothing of it is open (section 6) | The state each row of `registry/contracts.json` computes (#48) | Computed `frozen` with, in turn and alone: an `x-provisional` property, a blocked vector, an unconfirmed code, an `open` cell, a schema it names that does not exist; a reduction that names nothing open |
 | Green means every assigned vector ran (section 3, rule 8) | The seven clauses in `conformance/README.md`; `bindings.json` in its format (#45) | Not witnessed in lot 1: no runner drives a core. Lot 2 owes a runner that skips an assigned vector, or counts a double, seen red |
 | No mutation writes outside its scratch (section 6) | `sandbox:run` checks its mounts, descriptors and filter at each start (#41) | On decoys alone, each in turn: the self-check removed; the decoy left writable; a writable mount added beside the scratch; a caller's descriptor on a decoy file handed to the command as its standard output; no test and no mutation attempts a write to the real home |
 | The gate stays within its budgets (section 6, rules 8 and 9) | The cold and warm wall time each of #53, #54 and #55 states; the weight of `conformance/` that #54, #55 and every later addition state | No test: a measure over a budget stops its ticket on a gate |
+
+*Amended on 2026-12-26 by the owner's answer on #51, recorded under "What
+stays open": the row "Every line of records 0001 to 0006 is traced once".*
 
 *Amended on 2026-12-23 by the owner's answer E1: the row "The gate stays
 within its budgets".*
