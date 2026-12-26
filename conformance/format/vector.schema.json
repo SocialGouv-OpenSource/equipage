@@ -155,10 +155,11 @@
       "pattern": "^[0-9a-f]{96}$"
     },
     "bytes": {
-      "$comment": "0007#3.2 A byte input holds exactly one of b64u, assemble or file, never a JSON value standing for bytes; b64u never holds a signed container or a part of one (0007#3.2 row Bytes, as the owner's answer on the plan of #51 amends it).",
+      "$comment": "0007#3.2 A byte input holds exactly one of b64u, assemble, file or repeat, never a JSON value standing for bytes; b64u never holds a signed container or a part of one, nor do the parts of a repeat (0007#3.2 row Bytes, as the owner's answers on the plan of #51 and on #132 amend it).",
       "oneOf": [
         { "$ref": "#/$defs/b64u" },
         { "$ref": "#/$defs/assembled" },
+        { "$ref": "#/$defs/repeated" },
         {
           "type": "object",
           "additionalProperties": false,
@@ -183,6 +184,43 @@
           "$comment": "0007#3.2 Bytes that are no signed container, base64url without padding.",
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]*$"
+        }
+      }
+    },
+    "repeated": {
+      "$comment": "0007#3.2 A byte input repeated: head, then unit count times, then tail, which a runner expands before the operation runs; only at the place a boundary vector measures, at most 1 048 576 bytes expanded (lint rules 1 and 12).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repeat"],
+      "properties": {
+        "repeat": {
+          "$comment": "0007#3.2 The parts of the repeated bytes, each canonical base64url without padding.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["unit", "count"],
+          "properties": {
+            "head": {
+              "$comment": "0007#3.2 The bytes before the repeated unit.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]*$"
+            },
+            "unit": {
+              "$comment": "0007#3.2 The unit repeated, of one byte or more.",
+              "type": "string",
+              "minLength": 2,
+              "pattern": "^[A-Za-z0-9_-]*$"
+            },
+            "count": {
+              "$comment": "0007#3.2 How many times the unit is repeated.",
+              "type": "integer",
+              "minimum": 1
+            },
+            "tail": {
+              "$comment": "0007#3.2 The bytes after the repeated unit.",
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]*$"
+            }
+          }
         }
       }
     },

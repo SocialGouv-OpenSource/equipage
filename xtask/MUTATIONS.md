@@ -2451,3 +2451,27 @@ Each mutation is an edit of the contract crate's `code.rs`, of the published reg
 | lint-10 | `coverage.rs`: the guards of a share judged only in its last item | `every_item_of_a_share_is_judged_whatever_its_place` |
 | lint-10 | `coverage.rs`: the guards of a share judged on a line only, never on a pair or a rule | `a_share_of_vectors_on_a_pair_or_a_rule_is_judged` |
 | lint-10 | `coverage.rs`: a share beside a guard or vectors disposition refused on a line only | `a_share_of_vectors_on_a_pair_or_a_rule_is_judged` |
+
+### The repeated byte form of a boundary vector (#132), edited by hand
+
+Each mutation is an edit of `lint.rs`, `registries.rs` or `vector.schema.json`, restored byte for byte after its run (the file's bytes compared with those saved before), and each mutant compiled: none starts a program, touches a path or reads a home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). Tests are `tests/lint.rs` and `tests/schemas.rs` of the conformance crate.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-1 | `lint.rs`: a `repeat` accepted away from the place its `bound` measures | `a_repeat_away_from_the_place_a_bound_measures_is_red` |
+| lint-1 | `lint.rs`: the ceiling of a `repeat` doubled | `a_repeat_above_its_ceiling_is_red` |
+| lint-1 | `lint.rs`: a `repeat` of exactly the ceiling refused | `a_repeat_above_its_ceiling_is_red` |
+| lint-1 | `lint.rs`: the parts of a `repeat` not held to canonical base64url | `a_repeat_whose_part_is_not_canonical_or_beside_another_form_is_red` |
+| lint-1 | `lint.rs`: `repeat` dropped from the byte forms, so a second form beside it passes | `a_repeat_whose_part_is_not_canonical_or_beside_another_form_is_red` |
+| lint-1 | `lint.rs`: the rules of a `repeat` never called | `a_repeat_away_from_the_place_a_bound_measures_is_red` (+2 more) |
+| lint-12 | `registries.rs`: a `repeat` holds no bytes to measure | `a_repeat_at_the_place_its_bound_measures_is_measured_from_its_parts` (+2 more) |
+| lint-12 | `lint.rs`: the head of a `repeat` not counted | `a_repeat_at_the_place_its_bound_measures_is_measured_from_its_parts` (+1 more) |
+| lint-12 | `lint.rs`: the tail of a `repeat` not counted | `a_repeat_at_the_place_its_bound_measures_is_measured_from_its_parts` (+1 more) |
+| lint-12 | `lint.rs`: the unit added to the count instead of repeated | `a_repeat_at_the_place_its_bound_measures_is_measured_from_its_parts` (+2 more) |
+| lint-1 | `vector.schema.json`: `minLength` dropped from `unit` | `a_repeat_outside_its_schema_is_red` |
+| lint-1 | `vector.schema.json`: `minimum` dropped from `count` | `a_repeat_outside_its_schema_is_red` |
+| lint-1 | `vector.schema.json`: `count` no longer required | `a_repeat_outside_its_schema_is_red` |
+| lint-1 | `vector.schema.json`: `unit` no longer required | `a_repeat_outside_its_schema_is_red` |
+| lint-1 | `vector.schema.json`: `additionalProperties` dropped from `repeat` | `a_repeat_outside_its_schema_is_red` (+4 more) |
+| lint-1 | `vector.schema.json`: the repeated branch dropped from `bytes` | `a_repeat_at_the_place_its_bound_measures_is_measured_from_its_parts` (+2 more) |
+| lint-1 | `lint.rs`: the repeated definition dropped from `BYTES_DEFINITIONS` | `every_definition_that_holds_a_byte_form_is_one_the_lint_marks` |

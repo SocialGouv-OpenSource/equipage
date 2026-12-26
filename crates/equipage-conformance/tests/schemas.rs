@@ -2171,7 +2171,7 @@ const NOT_BYTE_INPUTS: [&str; 4] = [
 
 /// Every definition of the vector format, the shared definitions of the
 /// host operations and the operation schemas whose properties name `b64u`,
-/// `assemble` or `file`, whatever their constraints, is one of the
+/// `assemble`, `file` or `repeat`, whatever their constraints, is one of the
 /// definitions the lint marks (`lint::BYTES_DEFINITIONS`), so that every
 /// byte input reaches the one search of byte inputs; or one of the
 /// reviewed definitions of [`NOT_BYTE_INPUTS`], members of the vector
@@ -2186,7 +2186,7 @@ fn every_definition_that_holds_a_byte_form_is_one_the_lint_marks() {
                 if let Some(properties) = value.get("properties").and_then(Json::as_object) {
                     let names: Vec<&str> =
                         properties.iter().map(|(name, _)| name.as_str()).collect();
-                    if ["b64u", "assemble", "file"]
+                    if ["b64u", "assemble", "file", "repeat"]
                         .iter()
                         .any(|form| names.contains(form))
                     {
@@ -2242,7 +2242,8 @@ fn every_definition_that_holds_a_byte_form_is_one_the_lint_marks() {
         [
             "urn:equipage:conformance:vector:1/$defs/assembled",
             "urn:equipage:conformance:vector:1/$defs/b64u",
-            "urn:equipage:conformance:vector:1/$defs/bytes/oneOf/2",
+            "urn:equipage:conformance:vector:1/$defs/bytes/oneOf/3",
+            "urn:equipage:conformance:vector:1/$defs/repeated",
         ],
         "a definition holds a byte form outside the marked definitions"
     );

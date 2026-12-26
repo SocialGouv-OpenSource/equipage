@@ -86,7 +86,7 @@
     { "path": "format/templates/bundle/1.json", "sha384": "4da015aab95927d581e4ac302046cbbd164afd2a3f850ee8ead4104a5c64eae3129ca55ffedb29d07ff691e7e6f88485", "len": 680 },
     { "path": "format/templates/envelope/1.json", "sha384": "668715c7a800ce25ab52b91eb1b24bf3a273cdc924d202782c9f84ddc9bcb795c0f1eb69c7e3fcc7b7fb2c4ff6e3fac5", "len": 711 },
     { "path": "format/triple.schema.json", "sha384": "c574b6a6b6b3c49e50899f9e7137473bd80049b12623262039ee58a63e44ce0e318896d7ae069843b439f4ccf26529d4", "len": 3172 },
-    { "path": "format/vector.schema.json", "sha384": "cd5aacc011bc5f22e2179ac5b46522c82302efc8760cbfb0310759b3af3a6821a689f9e38e8429208af0b30236422a0a", "len": 16294 },
+    { "path": "format/vector.schema.json", "sha384": "624ef6ecf2ca81819569520f1089aa56300869256ee299b0815ff34962a921b76333b131107416c686e42796e94caad9", "len": 17828 },
     { "path": "keys/test/controls/example-org-signer-1.es384.input", "sha384": "2926f71e8af5d39230bf33c8abb8282f4cd73d41261f72dd08bcdf5cff99e9a4a0eecb3f8092e6e8c51af658d3b694e7", "len": 287 },
     { "path": "keys/test/controls/example-org-signer-1.es384.json", "sha384": "3c0cdd1dbcbf627cfc5f18cb7708da956f182c1cb7f95f7417c969dd6afff24096608b258ce47782e2997dab0089f1d2", "len": 242 },
     { "path": "keys/test/controls/example-org-signer-1.es384.sig", "sha384": "048a209049e6613a9f82b7072c28bfc739e499d17789e24ed0f495705391cdc972abb75f37e885baedac096ee184b60d", "len": 96 },

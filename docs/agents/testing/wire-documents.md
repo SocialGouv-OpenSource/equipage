@@ -16,12 +16,13 @@ the bytes a tool stored. Read it with
   `consent.schema.json`. That code's one (code, detail) pair in the
   coverage carries the identifier `equipage.consent/1`, whatever entry an
   expectation holds.
-- **A byte input** is exactly one of `b64u`, `assemble` or `file` (record
-  0007, section 3, rule 2, row "Bytes"), and is a place the schemas give
-  one of the definitions `vector:1#/$defs/bytes`, `#/$defs/b64u` (a
-  primitive's key) or `#/$defs/assembled` (a signed container), through
+- **A byte input** is exactly one of `b64u`, `assemble`, `file` or
+  `repeat` (record 0007, section 3, rule 2, row "Bytes"), and is a place
+  the schemas give one of the definitions `vector:1#/$defs/bytes`,
+  `#/$defs/b64u` (a primitive's key), `#/$defs/assembled` (a signed
+  container) or `#/$defs/repeated` (the bytes of a bound, repeated), through
   the `oneOf` branches that match; no other definition whose properties
-  name `b64u`, `assemble` or `file` may exist but the reviewed list
+  name `b64u`, `assemble`, `file` or `repeat` may exist but the reviewed list
   `NOT_BYTE_INPUTS`, which `tests/schemas.rs` holds: `lint::byte_inputs` finds them, for lint rules 1, 4, 7, 8,
   9 and 12 alike, so an object a schema takes whole (a signer table of
   `verify/table`) is never read as one. A `file` names an output of the
@@ -36,7 +37,7 @@ the bytes a tool stored. Read it with
   negative's fails at its `fails_at`.
 
   The limit of that check: the sweep recognises a byte form declared
-  through `properties` (`b64u`, `assemble`, `file`). A schema that would
+  through `properties` (`b64u`, `assemble`, `file`, `repeat`). A schema that would
   accept such an object another way the profile allows (`propertyNames`
   with `additionalProperties`, `const`, `enum`) is not seen by it, and
   refusing such a schema is the review's; a follow-up ticket tracks a

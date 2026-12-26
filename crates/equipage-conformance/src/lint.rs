@@ -11,7 +11,8 @@
 //!   validates against `vector.schema.json` and its operation's input and
 //!   expect schemas, and, where an operation pairs them, its
 //!   `pair.schema.json` over `{ input, expect }`; it holds each byte input
-//!   as exactly one of `b64u`, canonical base64url, `assemble` or `file`,
+//!   as exactly one of `b64u`, canonical base64url, `assemble`, `file` or
+//!   `repeat`, a `repeat` only at the place a `bound` measures,
 //!   a byte input being a place the schemas give the definition of one
 //!   ([`byte_inputs`]), never an object that merely holds those names;
 //!   vector identifiers are unique;
@@ -1056,15 +1057,16 @@ impl Judged<'_> {
     }
 }
 
-/// The definitions of a byte input in the vector format: any of the three
-/// forms; the `b64u` form alone, which a primitive's key takes; and the
-/// assembled form alone, which a signed container takes. Every definition
-/// of the format that holds a byte form is one of these or refers to one
-/// (`tests/schemas.rs` holds it).
-pub const BYTES_DEFINITIONS: [&str; 3] = [
+/// The definitions of a byte input in the vector format: any of the four
+/// forms; the `b64u` form alone, which a primitive's key takes; the
+/// assembled form alone, which a signed container takes; and the repeated
+/// form alone. Every definition of the format that holds a byte form is
+/// one of these or refers to one (`tests/schemas.rs` holds it).
+pub const BYTES_DEFINITIONS: [&str; 4] = [
     "urn:equipage:conformance:vector:1#/$defs/bytes",
     "urn:equipage:conformance:vector:1#/$defs/b64u",
     "urn:equipage:conformance:vector:1#/$defs/assembled",
+    "urn:equipage:conformance:vector:1#/$defs/repeated",
 ];
 /// The schema of the applied record a byte input `applied` carries.
 pub const APPLIED_RECORD_SCHEMA: &str = "urn:equipage:contract:applied-record:1";
@@ -1349,13 +1351,47 @@ fn matrix_rules(document: &Json, out: &mut Outcome) {
     }
 }
 
-/// The three forms of a byte input (record 0007, section 3, rule 2, row
-/// "Bytes", as the owner's answer on the plan of #51 amends it).
-pub const BYTE_FORMS: [&str; 3] = ["b64u", "assemble", "file"];
+/// The four forms of a byte input (record 0007, section 3, rule 2, row
+/// "Bytes", as the owner's answers on the plan of #51 and on #132 amend
+/// it).
+pub const BYTE_FORMS: [&str; 4] = ["b64u", "assemble", "file", "repeat"];
+
+/// The most bytes a `repeat` expands to (record 0007, section 3, rule 2,
+/// row "Bytes"): a runner allocates no more for one input.
+pub const REPEAT_MAX_BYTES: i128 = 1_048_576;
+
+/// The parts of a `repeat` that hold bytes, each canonical base64url.
+const REPEAT_PARTS: [&str; 3] = ["head", "unit", "tail"];
+
+/// The length a `repeat` expands to, from its parts, never by expanding
+/// it: `None` when a part is not canonical base64url or the count is not
+/// an integer.
+pub fn repeat_len(repeat: &Json) -> Option<i128> {
+    let part = |name: &str| -> Option<i128> {
+        match repeat.get(name) {
+            None => Some(0),
+            Some(Json::String(text)) => base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(text)
+                .ok()
+                .map(|bytes| bytes.len() as i128),
+            Some(_) => None,
+        }
+    };
+    let count = match repeat.get("count") {
+        Some(Json::Integer(count)) => i128::from(*count),
+        _ => return None,
+    };
+    let unit = part("unit")?;
+    part("head")?
+        .checked_add(unit.checked_mul(count)?)?
+        .checked_add(part("tail")?)
+}
 
 /// Lint rule 1 on byte inputs, the places [`byte_inputs`] finds: each
-/// holds exactly one of the three forms, and a `b64u` is canonical
-/// base64url without padding.
+/// holds exactly one of the four forms; a `b64u`, and each part of a
+/// `repeat`, is canonical base64url without padding; and a `repeat`
+/// stands only at the place the vector's `bound` measures and expands to
+/// at most [`REPEAT_MAX_BYTES`].
 fn byte_forms(vector: &Json, places: &[String], path: &str, out: &mut Outcome) {
     for at in places {
         let Some(value) = vector.pointer(at) else {
@@ -1369,7 +1405,9 @@ fn byte_forms(vector: &Json, places: &[String], path: &str, out: &mut Outcome) {
             out.violations.push(Violation::new(
                 path,
                 RULE_FORMAT,
-                format!("{at}: a byte input holds exactly one of `b64u`, `assemble` or `file`"),
+                format!(
+                    "{at}: a byte input holds exactly one of `b64u`, `assemble`, `file` or `repeat`"
+                ),
             ));
         }
         if let Some(text) = value.get("b64u").and_then(Json::as_str)
@@ -1383,6 +1421,49 @@ fn byte_forms(vector: &Json, places: &[String], path: &str, out: &mut Outcome) {
                 format!("{at}/b64u: not canonical base64url without padding"),
             ));
         }
+        if let Some(repeat) = value.get("repeat") {
+            repeat_form(vector, at, repeat, path, out);
+        }
+    }
+}
+
+/// The rules of a `repeat` at `at` that its schema cannot state: canonical
+/// parts, the place a `bound` measures, and the expanded ceiling.
+fn repeat_form(vector: &Json, at: &str, repeat: &Json, path: &str, out: &mut Outcome) {
+    let mut push = |detail: String| {
+        out.violations
+            .push(Violation::new(path, RULE_FORMAT, detail));
+    };
+    for name in REPEAT_PARTS {
+        if let Some(text) = repeat.get(name).and_then(Json::as_str)
+            && base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(text)
+                .is_err()
+        {
+            push(format!(
+                "{at}/repeat/{name}: not canonical base64url without padding"
+            ));
+        }
+    }
+    let measured = vector
+        .get("bound")
+        .and_then(|bound| bound.get("at"))
+        .and_then(Json::as_str);
+    if measured != Some(at) {
+        push(format!(
+            "{at}: a `repeat` stands only at the place the vector's `bound` measures, {}",
+            match measured {
+                Some(place) => format!("which is `{place}`"),
+                None => "and the vector declares no `bound`".to_string(),
+            }
+        ));
+    }
+    if let Some(len) = repeat_len(repeat)
+        && len > REPEAT_MAX_BYTES
+    {
+        push(format!(
+            "{at}: a `repeat` expands to {len} bytes, above the ceiling of {REPEAT_MAX_BYTES}"
+        ));
     }
 }
 

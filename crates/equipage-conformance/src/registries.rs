@@ -1023,13 +1023,14 @@ fn bound(path: &str, vector: &Json, schemas: &Registry, out: &mut Outcome) -> bo
                 (None, Some(Json::Integer(len))) if place.get("assemble").is_some() => {
                     Some(i128::from(*len))
                 }
+                (None, None) => place.get("repeat").and_then(crate::lint::repeat_len),
                 _ => None,
             },
             _ => None,
         };
         let Some(bytes) = bytes else {
             add(format!(
-                "/bound/at: `{at}` holds no bytes to measure: a string, a `b64u` input or an `assemble` input with its `len`"
+                "/bound/at: `{at}` holds no bytes to measure: a string, a `b64u` input, an `assemble` input with its `len` or a `repeat` input"
             ));
             return false;
         };
@@ -1153,7 +1154,7 @@ mod tests {
         assert_eq!(
             findings,
             vec![
-                "v.json: lint-12: /bound/at: `/input/count` holds no bytes to measure: a string, a `b64u` input or an `assemble` input with its `len`"
+                "v.json: lint-12: /bound/at: `/input/count` holds no bytes to measure: a string, a `b64u` input, an `assemble` input with its `len` or a `repeat` input"
             ]
         );
     }

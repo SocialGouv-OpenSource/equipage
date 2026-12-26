@@ -98,14 +98,21 @@ and one that counts a double. A runner:
 2. Write the vector under `vectors/<operation>/<group>/<name>.json`, in
    the shape of `format/vector.schema.json`: synthetic names only
    (record 0007, section 3, rule 9), each byte input as exactly one of
-   `b64u`, `assemble` or `file`, a time only in `input.time` with
+   `b64u`, `assemble`, `file` or `repeat`, a time only in `input.time` with
    `requires: ["time"]`. `file` gives the exact bytes of a hand-written
    output of the core under `payloads/`, an applied record a tool hands
    back for instance: name that file under `clear` with its contract
    schema (`urn:equipage:contract:applied-record:1` for an applied
    record), with `fails_at` when the vector is a negative and the file
    fails that schema, whatever the layer (lint rules 3 and 9). A signed
-   container is always `assemble`, never `b64u` nor `file`.
+   container is always `assemble`, never `b64u` nor `file`. `repeat`
+   stands only at the place a boundary vector's `bound` measures, so that
+   a bound of 262 144 bytes costs the vector a few hundred:
+   `{"repeat": {"head": "<b64u>", "unit": "<b64u>", "count": n, "tail":
+   "<b64u>"}}` is the head, then the unit `count` times, then the tail,
+   `head` and `tail` optional, at most 1 048 576 bytes expanded. A runner
+   expands it before the operation runs; lint rule 12 measures it from its
+   parts, never expanded (lint rules 1 and 12).
 3. Name the clear files a schema judges under `clear`, each with its
    schema; a `schema` positive or limit names one at least, and a
    `schema` negative declares the place it fails at (`fails_at`). A `container` vector names the fixture of its class under

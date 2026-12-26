@@ -911,7 +911,7 @@ fn a_file_byte_input_beside_another_form_is_red() {
     );
     let lines = red(&mini.check());
     assert!(
-        lines.contains(&"conformance/vectors/endpoint.canonical/basic/provisional.json: lint-1: /input/applied: a byte input holds exactly one of `b64u`, `assemble` or `file`".to_string()),
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/provisional.json: lint-1: /input/applied: a byte input holds exactly one of `b64u`, `assemble`, `file` or `repeat`".to_string()),
         "{lines:#?}"
     );
 }
@@ -2536,6 +2536,169 @@ fn a_boundary_vector_one_byte_off_its_constant_and_offset_is_red() {
         one(&mini.check()),
         "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /input/key: measures 131072 byte(s); the constant `bundle_max_bytes` (131072) plus the offset 1 gives 131073"
     );
+}
+
+/// The repeated bytes of the miniature: a head of one byte, a unit of two
+/// bytes 65 536 times and a tail of one byte, 131 074 bytes expanded.
+const REPEAT_131074: &str =
+    r#"{ "repeat": { "head": "AA", "unit": "AAA", "count": 65536, "tail": "AA" } }"#;
+
+/// The semantic vector of the miniature and its two twins, each holding
+/// `key` at `/input/key` and, where given, its own `bound` (twins of a
+/// boundary vector measure their own bytes).
+fn with_repeat(name: &str, key: &str, bounds: [Option<&str>; 3]) -> Mini {
+    let mini = Mini::new(name);
+    let semantic = format!("{VECTOR_DIR}/semantic.json");
+    for (file, bound) in [semantic.as_str(), ACCEPTED_FILE, BAD_FILE]
+        .into_iter()
+        .zip(bounds)
+    {
+        let bound = bound
+            .map(|bound| format!("\"bound\": {bound}, "))
+            .unwrap_or_default();
+        mini.edit(
+            file,
+            "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+            &format!(
+                "{bound}\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {key} }}"
+            ),
+        );
+    }
+    mini
+}
+
+const BOUND_131074: &str = r#"{ "constant": "bundle_max_bytes", "offset": 2, "at": "/input/key" }"#;
+
+#[test]
+fn a_repeat_at_the_place_its_bound_measures_is_measured_from_its_parts() {
+    let all = [Some(BOUND_131074); 3];
+    let run = with_repeat("repeat-bound", REPEAT_131074, all).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(", 3 bound(s) measured; "),
+        "{}",
+        run.stderr
+    );
+    let off = r#"{ "constant": "bundle_max_bytes", "offset": 1, "at": "/input/key" }"#;
+    let mini = with_repeat(
+        "repeat-bound-off",
+        REPEAT_131074,
+        [Some(off), Some(BOUND_131074), Some(BOUND_131074)],
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-12: /input/key: measures 131074 byte(s); the constant `bundle_max_bytes` (131072) plus the offset 1 gives 131073"
+    );
+}
+
+#[test]
+fn a_repeat_away_from_the_place_a_bound_measures_is_red() {
+    let elsewhere =
+        r#"{ "constant": "endpoint_input_max_bytes", "offset": -1004, "at": "/input/endpoint" }"#;
+    let mini = with_repeat(
+        "repeat-elsewhere",
+        REPEAT_131074,
+        [Some(elsewhere), Some(BOUND_131074), Some(BOUND_131074)],
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: /input/key: a `repeat` stands only at the place the vector's `bound` measures, which is `/input/endpoint`"
+    );
+    let mini = with_repeat(
+        "repeat-no-bound",
+        REPEAT_131074,
+        [None, Some(BOUND_131074), Some(BOUND_131074)],
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: /input/key: a `repeat` stands only at the place the vector's `bound` measures, and the vector declares no `bound`"
+    );
+}
+
+#[test]
+fn a_repeat_whose_part_is_not_canonical_or_beside_another_form_is_red() {
+    for (name, key, finding) in [
+        (
+            "repeat-head-not-canonical",
+            r#"{ "repeat": { "head": "AB", "unit": "AAA", "count": 65536, "tail": "AA" } }"#,
+            "/input/key/repeat/head: not canonical base64url without padding",
+        ),
+        (
+            "repeat-unit-not-canonical",
+            r#"{ "repeat": { "head": "AA", "unit": "AAB", "count": 65536, "tail": "AA" } }"#,
+            "/input/key/repeat/unit: not canonical base64url without padding",
+        ),
+        (
+            "repeat-tail-not-canonical",
+            r#"{ "repeat": { "head": "AA", "unit": "AAA", "count": 65536, "tail": "AB" } }"#,
+            "/input/key/repeat/tail: not canonical base64url without padding",
+        ),
+    ] {
+        let mini = with_repeat(name, key, [Some(BOUND_131074); 3]);
+        let lines = red(&mini.check());
+        assert!(
+            lines.contains(&format!(
+                "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: {finding}"
+            )),
+            "{name}: {lines:#?}"
+        );
+    }
+    let mini = with_repeat(
+        "repeat-beside-b64u",
+        r#"{ "repeat": { "unit": "AAA", "count": 65537 }, "b64u": "AA" }"#,
+        [Some(BOUND_131074); 3],
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: /input/key: a byte input holds exactly one of `b64u`, `assemble`, `file` or `repeat`".to_string()),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_repeat_outside_its_schema_is_red() {
+    for (name, key) in [
+        (
+            "repeat-unit-empty",
+            r#"{ "repeat": { "head": "AA", "unit": "", "count": 1, "tail": "AA" } }"#,
+        ),
+        (
+            "repeat-count-zero",
+            r#"{ "repeat": { "unit": "AAA", "count": 0 } }"#,
+        ),
+        ("repeat-count-missing", r#"{ "repeat": { "unit": "AAA" } }"#),
+        ("repeat-unit-missing", r#"{ "repeat": { "count": 3 } }"#),
+        (
+            "repeat-member-added",
+            r#"{ "repeat": { "unit": "AAA", "count": 65537, "pad": "AA" } }"#,
+        ),
+    ] {
+        let mini = with_repeat(name, key, [Some(BOUND_131074); 3]);
+        let lines = red(&mini.check());
+        assert!(
+            lines.iter().any(|line| line.starts_with(
+                "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: /input/key: `oneOf`"
+            )),
+            "{name}: {lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_repeat_above_its_ceiling_is_red() {
+    let key = r#"{ "repeat": { "unit": "AAA", "count": 524289 } }"#;
+    let bound = r#"{ "constant": "bundle_max_bytes", "offset": 917506, "at": "/input/key" }"#;
+    let mini = with_repeat("repeat-ceiling", key, [Some(bound); 3]);
+    let lines = red(&mini.check());
+    assert_eq!(lines.len(), 3, "each of the three vectors: {lines:#?}");
+    assert!(
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/semantic.json: lint-1: /input/key: a `repeat` expands to 1048578 bytes, above the ceiling of 1048576".to_string()),
+        "{lines:#?}"
+    );
+    let key = r#"{ "repeat": { "unit": "AAA", "count": 524288 } }"#;
+    let bound = r#"{ "constant": "bundle_max_bytes", "offset": 917504, "at": "/input/key" }"#;
+    let run = with_repeat("repeat-at-ceiling", key, [Some(bound); 3]).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
 
 /// A string of three Unicode scalar values that holds eight bytes of UTF-8
