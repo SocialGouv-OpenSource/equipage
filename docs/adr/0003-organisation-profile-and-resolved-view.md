@@ -1,6 +1,6 @@
 # 0003 — Organisation profile v1 and the resolved view
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: rules 4, 27, 34 and 35, by the owner's answers R4 and R5 on #50 and on the precedence of #90, recorded in decision record 0007. Amended on 2026-12-26: rule 19, by the owner's answer A5 on #50, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 41, 42 and 44, the opening of the Verification and its rows "Admission" and "Consent", by the owner's answers on #42. Amended on 2026-12-24: rules 32, 34, 38 and 40, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 9 and 10, by the owner's answer R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: rules 4, 27, 34 and 35, by the owner's answers R4 and R5 on #50 and on the precedence of #90, recorded in decision record 0007. Amended on 2026-12-26: rule 19, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: rules 21 and 42, by the owner's answers R2 and on the consent entry on #50, recorded in decision record 0007.
 
 This record fixes the payload an organisation signs (`equipage.profile/1`),
 the rules by which that format evolves, the canonical endpoint, the effort
@@ -379,6 +379,16 @@ owns that bound; no bundle was built to measure it.
     slash is dropped, then one final segment `v1` is dropped.
     `https://llm.example.org/gateway/v1/` and
     `https://llm.example.org/gateway` build the same `Endpoint`.
+
+    *Amended on 2026-12-26 by the owner's answer R2, recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* The grammar of rule 20 is then necessary and no
+    longer sufficient: an input whose path, after these two
+    normalisations, still ends in a segment `v1` is refused with
+    `endpoint_invalid`, though the grammar holds it;
+    `https://llm.example.org/gateway/v1/v1` is refused.
+    So a `root` never ends in `/v1`, and the root the constructor rebuilds
+    from a `root` is that `root` itself.
 22. A profile stores the root only. A `root` that is not byte-equal to the
     `root` its own construction yields is refused (`endpoint_not_canonical`),
     and so is a resource whose endpoint host is not in its `hosts`
@@ -760,6 +770,15 @@ owns that bound; no bundle was built to measure it.
 
     *Amended on 2026-12-23 by the owner's answer to decision 10 of the
     design page of #42.*
+
+    *Amended on 2026-12-26 by the owner's answer on the consent entry,
+    recorded in
+    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+    "What stays open":* The entry is closed, wherever it stands: a reader
+    refuses a member it does not know in it. A member added to the entry or
+    changed is a new major of `equipage.consent/1` and of every document
+    that carries it, the resolved view included: a member of the key is one
+    a reader must honour (rule 38).
 43. So a new consent is required when one member of the key changes, and
     for no other reason:
 
