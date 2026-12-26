@@ -50,7 +50,7 @@ the bytes a tool stored. Read it with
 - **Wire fixtures** under `wire/fixtures/<schema>/` (`resolved`,
   `consent`, `identity`, `applied-record`, `bind-answer`,
   `publication-answer`, `read-answer`, `admission-answer`,
-  `consent-record`) are also read by the wire types of the contract
+  `consent-record`, `cli`, `cli-test`) are also read by the wire types of the contract
   crate in `tests/wire.rs`: a known accept fixture round-trips to an equal
   value, a forward one adds members and loses exactly those, and a reject
   fixture says whether the type refuses it too or the schema alone does.
@@ -68,6 +68,7 @@ the bytes a tool stored. Read it with
   | `publication-answer` | `validity` |
   | `read-answer` | `validity`, `applied_verdict` |
   | `admission-answer` | `applied_verdict` |
+  | `cli` | `validity`, `applied_verdict`, in a document and its forms |
 
   The same name anywhere else, under another object of the same schema
   included, is red, and a row no schema defines is stale and red.
@@ -86,3 +87,11 @@ the bytes a tool stored. Read it with
   identity in one form per entry point; every state input holds
   `applied`, null or a byte input; every state expectation gives the
   tree it leaves, refusals included.
+- **The command surface.** A document of `cli.schema.json` is an
+  answer plus `schema` and `outcome` (and `entry` for `org admit`), its
+  members restated as references; `tests/schemas.rs` holds each equal to
+  its answer, and `tests/wire.rs` each type. The `applied` it carries is
+  the record's exact bytes: `reader::raw_member` extracts that span, and
+  re-serialising it is the mutation its test reddens. The grammar is
+  `$defs/invocation`, data a guard test reads; the test binary's is
+  `cli-test.schema.json`'s, one option more.

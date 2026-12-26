@@ -153,13 +153,15 @@ owner per contract").
 - **A container fixture is of its class**: the reject fixture of the
   free-shape recipe the vector assembles, or the accept fixture of its
   standard recipe's template.
+- **Lint rule 9 on `cli.surface`**: `arguments` stand there alone, and a
+  version expectation holds its build's fingerprint and floor.
 - **`index.json` is regenerated, never merged**: after a rebase, run
   `task conformance:index` again rather than resolving a conflict by hand;
   so is `records/lock.json`, by `task conformance:lock`.
 - **The miniature of `tests/lint.rs` copies the shards** of the
-  repository: a shard that names a vector the miniature does not hold
-  turns its tests red, so the ticket that first fills a row with vectors
-  also gives the miniature a copy of that shard it can pass.
+  repository, each vector disposition rewritten as its shard's planned
+  entry and each vector item of a share as a guard item: it holds none
+  of the repository's vectors.
 - **The lint walks the file system**, not the files git lists: an
   untracked file left under `conformance/` turns it red locally, where CI,
   which sees only the commit, stays green. Remove the file or commit it.

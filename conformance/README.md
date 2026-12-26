@@ -20,7 +20,7 @@ vector.
 | `scalars/<grammar>.json` | One scalar table each |
 | `mutations/<operation>/<group>.json` | One shard of the mutation list each: entries that vectors cite, each with every vector it reddens |
 | `payloads/fixtures/<schema>/` | The accept and reject fixtures of the document schemas (root, delegation, snapshot, profile, generation file); `tests/schemas.rs` of the conformance crate judges every fixture against its schema, in the place its table states |
-| `wire/fixtures/<schema>/` | The accept and reject fixtures of the wire documents a host reads or hands to the core (the resolved view, the consent entry, the identity input, the applied record, the answer of `bind`, the answers of a publication, a read and an admission, the consent record); `tests/schemas.rs` judges each against its schema and `tests/wire.rs` reads each through its wire type |
+| `wire/fixtures/<schema>/` | The accept and reject fixtures of the wire documents a host reads or hands to the core (the resolved view, the consent entry, the identity input, the applied record, the answer of `bind`, the answers of a publication, a read and an admission, the consent record, the documents of the command surface and the version document of the test binary); `tests/schemas.rs` judges each against its schema and `tests/wire.rs` reads each through its wire type |
 | `keys/test/` | The test signing keys: the manifest, the private halves, each key's control, the declared triples, the bytes of the golden envelope; judged by `task conformance:crypto` ([the page](../docs/agents/testing/test-keys.md)) |
 | `recipes/<id>.json`, `segments/<id>/` | The recipes, each a template and its segments, or that and one structural operation, with its sibling in the other order; the segments they name. Written by `task conformance:generate` from `gen/plan.json` ([the page](../docs/agents/testing/recipes.md)) |
 | `corpora/` | The foreign test vectors of record 0002 rule 9.1 copied unchanged, each source with its source record, the licence texts, and `mapping.json`; judged by `task conformance:corpora` ([the page](../docs/agents/testing/corpora.md)) |
@@ -93,6 +93,65 @@ and one that counts a double. A runner:
    list and no capability a runner may decline. A run through a double
    MUST NOT count.
 
+## Through `binary`
+
+How a runner drives the test binary (record 0007, section 3, rules 5
+and 8; answers C2 and on the plan of #52). The surface is
+`equipage.cli/1` with its schema `cli.schema.json`, and the test
+binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
+`crates/equipage-contract/schemas/`.
+
+- **One test build per entry.** A run declares one entry of
+  `build.json` (clause 2) and starts the test binary built with that
+  entry's root and floor compiled in; it runs every assigned vector
+  whose `build` is that entry, and no other.
+- **The check before a run.** Before any vector, the runner starts
+  `version --json` alone, with no standard input bytes and no
+  descriptor, validates its output against `cli-test.schema.json` and
+  compares `root_fingerprint` and `snapshot_not_before` with the entry;
+  a mismatch stops the run.
+- **The time.** When a vector holds `input.time`, the runner writes the
+  two arguments `--test-time <time>` first, before the words of the
+  verb; without it, it writes nothing and the test binary reads the
+  system clock.
+- **The applied record.** An input whose `applied` is a byte input is
+  handed on an inherited descriptor `n` of 3 or more, named by
+  `--applied-record-fd n`: a pipe the runner fills with the exact bytes
+  and closes, so that the end of the stream follows them; every other
+  descriptor of 3 or more is closed in the child. `applied: null` names
+  no descriptor.
+- **The identity.** The binary has none and always states its absence:
+  a vector's stated absence passes nothing, no argument, no stream and
+  no variable.
+- **The output.** Standard output holds one JSON value, UTF-8 with no
+  byte-order mark and no trailing line feed. It is validated three
+  ways: the output of `resolve` against `resolved.schema.json`, every
+  `version --json` against `cli-test.schema.json` and compared with the
+  run's entry, every other output against `cli.schema.json`. The exit
+  status is 0 for an answer, 1 for a refusal with a code of the
+  registry, 2 for `usage_invalid`. Standard error is never read. The
+  `applied` of an `org apply` document, and of an `org status` document
+  when a record was handed in, is the record's exact bytes, extracted by
+  their span (a raw value, never one parsed and written again).
+- **`cli.surface`, whole.** The runner passes `input.arguments`
+  verbatim, after the time arguments when `input.time` is present (a
+  `--test-time` token in `arguments` is under test, never the time of
+  the run); writes `input.stdin` on standard input and closes it, zero
+  bytes when it is absent; opens each entry of `input.descriptors` as
+  its number: `applied` a pipe holding those bytes, `closed: true` a
+  number it makes sure is closed; sets the vector's environment (each
+  value `unset`, `empty`, `relative` or `scratch`, a scratch value a
+  directory under its own temporary directory) and builds its tree there.
+  It validates the output as above, drops `schema`, and compares the
+  rest with `expect`: a refusal's code, document, signer and detail, the
+  `outcome` of an answer (`resolved` for the view of `resolve`), or the
+  version document; and the exit status the outcome gives.
+- **Every other operation.** The verb, the preparation and the
+  projection of each other operation through `binary` are fixed by the
+  lot 2 ticket that writes the runner, from that operation's expect
+  schema, whose `$comment` says how its answer is mapped; the carrier
+  input of `id.slug` is #127's.
+
 ## Add a vector
 
 1. The operation's input and expect schemas exist under
@@ -101,7 +160,7 @@ and one that counts a double. A runner:
    the shape of `format/vector.schema.json`: synthetic names only
    (record 0007, section 3, rule 9), each byte input as exactly one of
    `b64u`, `assemble`, `file` or `repeat`, a time only in `input.time` with
-   `requires: ["time"]`. `file` gives the exact bytes of a hand-written
+   `requires: ["time"]`, an argument list only in `cli.surface`. `file` gives the exact bytes of a hand-written
    output of the core under `payloads/`, an applied record a tool hands
    back for instance: name that file under `clear` with its contract
    schema (`urn:equipage:contract:applied-record:1` for an applied
