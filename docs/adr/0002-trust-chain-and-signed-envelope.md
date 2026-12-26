@@ -1216,6 +1216,10 @@ page of #42.*
 [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md):
 the row "Independent vectors".*
 
+*Amended on 2026-12-26 by the owner's answers on the plan of #51, recorded
+in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open": the row "Applied record".*
+
 *Amended on 2026-12-26 by the owner's answer on the plan of #52, recorded
 in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
 "What stays open": the row "Applied record".*
