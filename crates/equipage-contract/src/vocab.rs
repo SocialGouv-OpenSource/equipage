@@ -278,6 +278,23 @@ vocab! {
     }
 }
 
+vocab! {
+    /// The `outcome` of a document of the command surface
+    /// `equipage.cli/1` (record 0001, section 3, rule 2): the publication's
+    /// own two words for `org import -`, then one word per verb that
+    /// answers (`org status`, `org admit`, `org apply`, `version --json`),
+    /// and the refusal. `resolve` prints the view, which has none.
+    CliOutcome {
+        Published = "published",
+        Unchanged = "unchanged",
+        Status = "status",
+        Checked = "checked",
+        Applied = "applied",
+        Version = "version",
+        Refused = "refused",
+    }
+}
+
 /// Every vocabulary of the registry, once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Vocabulary {
@@ -304,6 +321,7 @@ pub enum Vocabulary {
     PublicationOutcome,
     ReadOutcome,
     ContinuityClass,
+    CliOutcome,
 }
 
 /// One vocabulary as the registry publishes it.
@@ -346,6 +364,7 @@ impl Vocabulary {
         Vocabulary::PublicationOutcome,
         Vocabulary::ReadOutcome,
         Vocabulary::ContinuityClass,
+        Vocabulary::CliOutcome,
     ];
 
     /// The vocabulary's entry of the registry.
@@ -513,6 +532,13 @@ impl Vocabulary {
                     &["0006#10"],
                     Status::Confirmed,
                 ),
+                Vocabulary::CliOutcome => (
+                    "cli_outcome",
+                    CliOutcome::WORDS,
+                    false,
+                    &["0001#3.2"],
+                    Status::Confirmed,
+                ),
             };
         VocabularyEntry {
             vocabulary: self,
@@ -607,6 +633,22 @@ mod tests {
             ContinuityClass::WORDS,
             ["none", "available", "in-sync", "ahead"]
         );
+        assert_eq!(
+            CliOutcome::WORDS,
+            [
+                "published",
+                "unchanged",
+                "status",
+                "checked",
+                "applied",
+                "version",
+                "refused"
+            ]
+        );
+        // The outcome of `org import -` is the publication's own.
+        for word in PublicationOutcome::WORDS {
+            assert!(CliOutcome::parse(word).is_some(), "{word}");
+        }
         // A conflict is a refusal with its reason, never a class.
         for reason in ConflictReason::WORDS {
             assert!(ContinuityClass::parse(reason).is_none(), "{reason}");

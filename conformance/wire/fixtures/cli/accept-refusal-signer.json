@@ -1,0 +1,8 @@
+{
+  "schema": "equipage.cli/1",
+  "outcome": "refused",
+  "code": "signature_invalid",
+  "document": "delegation",
+  "signer": "org-a-signer-2",
+  "detail": null
+}

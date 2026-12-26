@@ -426,7 +426,11 @@ pub const CONTRACTS: &[Contract] = &[
         record: "0001",
         schemas: &["cli.schema.json"],
         operations: &[],
-        codes: &[C::UsageInvalid],
+        codes: &[
+            C::UsageInvalid,
+            C::DocumentTooLarge,
+            C::AppliedRecordInvalid,
+        ],
         pending: &[],
     },
     Contract {
@@ -521,6 +525,30 @@ mod tests {
         ] {
             assert!(envelope.codes.contains(&code), "{}", code.as_str());
         }
+    }
+
+    /// A code the binary emits is a code of the command surface: the
+    /// usage refusal, and the two refusals of the descriptor that hands
+    /// the binary an applied record (record 0002, rule 5.7).
+    #[test]
+    fn every_code_the_binary_emits_is_a_code_of_the_command_surface() {
+        use crate::code::Emitter;
+        let cli = CONTRACTS
+            .iter()
+            .find(|row| row.contract == CLI)
+            .expect("the row of the command surface");
+        let mut emitted = 0;
+        for code in ErrorCode::ALL {
+            if code.entry().emitter.contains(&Emitter::Binary) {
+                emitted += 1;
+                assert!(
+                    cli.codes.contains(code),
+                    "`{}` is emitted by the binary and is no code of {CLI}",
+                    code.as_str()
+                );
+            }
+        }
+        assert_eq!(emitted, 3, "usage_invalid and the two of the descriptor");
     }
 
     #[test]

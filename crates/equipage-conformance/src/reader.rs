@@ -98,6 +98,89 @@ pub fn write_wire<T: serde::Serialize>(value: &T) -> Result<Json, String> {
     parse_bytes(&bytes, Role::Payload)
 }
 
+/// The exact bytes of the value of the member `name` of the object a
+/// document is: the span a host extracts and stores, never a value read
+/// and written again. The applied record an `org apply` document of the
+/// command surface carries is the record's bytes as the core wrote them,
+/// compact UTF-8 with no escaping beyond JSON's own (record 0002, rule
+/// 5.7): reading it into a value and writing it back would reorder its
+/// members and change its escapes. The document is read as a clear
+/// payload first, so that it is one JSON value with each name once.
+pub fn raw_member(document: &[u8], name: &str) -> Result<Vec<u8>, String> {
+    parse_bytes(document, Role::Payload)?;
+    let text = std::str::from_utf8(document).map_err(|error| error.to_string())?;
+    let bytes = text.as_bytes();
+    let skip_space = |mut at: usize| {
+        while at < bytes.len() && matches!(bytes[at], b' ' | b'\t' | b'\n' | b'\r') {
+            at += 1;
+        }
+        at
+    };
+    // The end of the value that starts at `at`: past a string, or past the
+    // bracket that closes the one it opens, or at the next delimiter.
+    let value_end = |start: usize| {
+        let mut depth = 0usize;
+        let mut in_string = false;
+        let mut escaped = false;
+        let mut at = start;
+        while at < bytes.len() {
+            let byte = bytes[at];
+            if in_string {
+                match (escaped, byte) {
+                    (true, _) => escaped = false,
+                    (false, b'\\') => escaped = true,
+                    (false, b'"') => {
+                        in_string = false;
+                        if depth == 0 {
+                            return at + 1;
+                        }
+                    }
+                    _ => {}
+                }
+            } else {
+                match byte {
+                    b'"' => in_string = true,
+                    b'{' | b'[' => depth += 1,
+                    b'}' | b']' if depth > 0 => {
+                        depth -= 1;
+                        if depth == 0 {
+                            return at + 1;
+                        }
+                    }
+                    b',' | b'}' | b']' | b' ' | b'\t' | b'\n' | b'\r' if depth == 0 => return at,
+                    _ => {}
+                }
+            }
+            at += 1;
+        }
+        at
+    };
+    let mut at = skip_space(0);
+    if bytes.get(at) != Some(&b'{') {
+        return Err("the document is no object".to_string());
+    }
+    at = skip_space(at + 1);
+    while bytes.get(at) == Some(&b'"') {
+        let key_end = value_end(at);
+        let key: String = serde_json::from_str(&text[at..key_end])
+            .map_err(|error| format!("a member name: {error}"))?;
+        at = skip_space(key_end);
+        if bytes.get(at) != Some(&b':') {
+            return Err(format!("no `:` after the member name `{key}`"));
+        }
+        let start = skip_space(at + 1);
+        let end = value_end(start);
+        if key == name {
+            return Ok(bytes[start..end].to_vec());
+        }
+        at = skip_space(end);
+        if bytes.get(at) == Some(&b',') {
+            at = skip_space(at + 1);
+        }
+    }
+    Err(format!("the document has no member `{name}`"))
+}
+
 /// The first number outside a string that holds `.`, `e` or `E`, with its
 /// line. Anything else the grammar refuses is left to `serde_json`.
 fn number_with_fraction_or_exponent(text: &str) -> Option<(usize, String)> {

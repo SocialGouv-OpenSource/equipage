@@ -1,0 +1,17 @@
+{
+  "schema": "equipage.cli/1",
+  "outcome": "status",
+  "read": "absent",
+  "generation": null,
+  "validity": null,
+  "continuity": {
+    "class": "none",
+    "renewal": null,
+    "since": "2026-12-01T00:00:00Z"
+  },
+  "applied_verdict": null,
+  "applied": null,
+  "future_member": {
+    "note": "a member a later release adds"
+  }
+}

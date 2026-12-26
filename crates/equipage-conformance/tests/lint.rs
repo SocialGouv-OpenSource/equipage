@@ -445,7 +445,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[14],
-        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 189 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 336 annex line(s) in 69 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 191 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 336 annex line(s) in 69 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -1845,9 +1845,10 @@ fn the_repository_tree_passes() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(0), "{stdout}{stderr}");
-    // The computed state of each contract, pinned: ten frozen of thirteen
-    // since #51 wrote the schemas of the host operations; `state_format 1`
-    // waits for R1 and R7 alone, the two contracts of the binary for #52.
+    // The computed state of each contract, pinned: eleven frozen of
+    // thirteen since #52 wrote the command surface; `state_format 1` waits
+    // for R1 and R7 alone, the test surface for the schemas of
+    // `cli.surface`.
     let prefix = "note: crates/equipage-contract/registry/contracts.json: ";
     let states: Vec<&str> = stderr
         .lines()
@@ -1871,12 +1872,12 @@ fn the_repository_tree_passes() {
         .collect();
     expected.extend([
         "`state_format 1` is open: `generation-file.schema.json` /properties/state_format carries `x-provisional` R7; `generation-file.schema.json` /properties/org carries `x-provisional` R1".to_string(),
-        "`equipage.cli/1` is open: the schema `cli.schema.json` does not exist".to_string(),
-        "`equipage.cli-test/1` is open: the schema `cli-test.schema.json` does not exist; the operation `cli.surface` has no input and expect schemas".to_string(),
+        "`equipage.cli/1` is frozen".to_string(),
+        "`equipage.cli-test/1` is open: the operation `cli.surface` has no input and expect schemas".to_string(),
     ]);
     assert_eq!(states, expected, "{stderr}");
     assert!(
-        stderr.contains("13 contract(s) of which 10 frozen"),
+        stderr.contains("13 contract(s) of which 11 frozen"),
         "{stderr}"
     );
 }

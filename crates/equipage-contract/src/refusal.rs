@@ -98,66 +98,7 @@ impl<'de> Visitor<'de> for RefusalVisitor {
         let document = document.ok_or_else(|| de::Error::missing_field("document"))?;
         let signer = signer.ok_or_else(|| de::Error::missing_field("signer"))?;
         let raw = detail.ok_or_else(|| de::Error::missing_field("detail"))?;
-        let detail = match (code.entry().detail, raw) {
-            (None, None) => None,
-            (None, Some(raw)) => {
-                return Err(de::Error::custom(format_args!(
-                    "the code `{}` carries no detail, and the refusal holds {raw}",
-                    code.as_str()
-                )));
-            }
-            (Some(shape), None) => {
-                return Err(de::Error::custom(format_args!(
-                    "the code `{}` carries a detail of `{}`, and the refusal holds none",
-                    code.as_str(),
-                    shape.name()
-                )));
-            }
-            (Some(DetailShape::Word(vocabulary)), Some(RawDetail::Word(word))) => {
-                match Detail::parse(vocabulary, &word) {
-                    Some(detail) => Some(detail),
-                    None => {
-                        return Err(de::Error::custom(format_args!(
-                            "`{word}` is no word of `{}`, the detail of the code `{}`",
-                            vocabulary.entry().name,
-                            code.as_str()
-                        )));
-                    }
-                }
-            }
-            (Some(DetailShape::Publication), Some(RawDetail::Publication { step, uncertain })) => {
-                match PublicationStep::new(step) {
-                    Some(step) if step.uncertain() == uncertain => {
-                        Some(Detail::Publication { step, uncertain })
-                    }
-                    Some(step) => {
-                        return Err(de::Error::custom(format_args!(
-                            "`uncertain` is {uncertain} at step {}: a publication is uncertain \
-                             at step 8 alone, the detail of the code `{}`",
-                            step.number(),
-                            code.as_str()
-                        )));
-                    }
-                    None => {
-                        return Err(de::Error::custom(format_args!(
-                            "`step` {step} is no step of a publication {PUBLICATION_STEPS:?}, \
-                             the detail of the code `{}`",
-                            code.as_str()
-                        )));
-                    }
-                }
-            }
-            (Some(DetailShape::Consent), Some(RawDetail::Consent(entry))) => {
-                Some(Detail::Consent(*entry))
-            }
-            (Some(shape), Some(raw)) => {
-                return Err(de::Error::custom(format_args!(
-                    "the code `{}` carries a detail of `{}`, and the refusal holds {raw}",
-                    code.as_str(),
-                    shape.name()
-                )));
-            }
-        };
+        let detail = detail_of(code, raw)?;
         Ok(Refusal {
             code,
             document,
@@ -167,11 +108,83 @@ impl<'de> Visitor<'de> for RefusalVisitor {
     }
 }
 
+/// The detail of a refusal of `code`, read in the shape the code's entry
+/// names: a word of its vocabulary, the object of `state_io` with its step
+/// and its flag in agreement, or a consent entry; `null` for a code that
+/// names none. Every document that carries a refusal reads its detail
+/// here.
+pub(crate) fn detail_of<E: de::Error>(
+    code: ErrorCode,
+    raw: Option<RawDetail>,
+) -> Result<Option<Detail>, E> {
+    let detail = match (code.entry().detail, raw) {
+        (None, None) => None,
+        (None, Some(raw)) => {
+            return Err(E::custom(format_args!(
+                "the code `{}` carries no detail, and the refusal holds {raw}",
+                code.as_str()
+            )));
+        }
+        (Some(shape), None) => {
+            return Err(E::custom(format_args!(
+                "the code `{}` carries a detail of `{}`, and the refusal holds none",
+                code.as_str(),
+                shape.name()
+            )));
+        }
+        (Some(DetailShape::Word(vocabulary)), Some(RawDetail::Word(word))) => {
+            match Detail::parse(vocabulary, &word) {
+                Some(detail) => Some(detail),
+                None => {
+                    return Err(E::custom(format_args!(
+                        "`{word}` is no word of `{}`, the detail of the code `{}`",
+                        vocabulary.entry().name,
+                        code.as_str()
+                    )));
+                }
+            }
+        }
+        (Some(DetailShape::Publication), Some(RawDetail::Publication { step, uncertain })) => {
+            match PublicationStep::new(step) {
+                Some(step) if step.uncertain() == uncertain => {
+                    Some(Detail::Publication { step, uncertain })
+                }
+                Some(step) => {
+                    return Err(E::custom(format_args!(
+                        "`uncertain` is {uncertain} at step {}: a publication is uncertain \
+                         at step 8 alone, the detail of the code `{}`",
+                        step.number(),
+                        code.as_str()
+                    )));
+                }
+                None => {
+                    return Err(E::custom(format_args!(
+                        "`step` {step} is no step of a publication {PUBLICATION_STEPS:?}, \
+                         the detail of the code `{}`",
+                        code.as_str()
+                    )));
+                }
+            }
+        }
+        (Some(DetailShape::Consent), Some(RawDetail::Consent(entry))) => {
+            Some(Detail::Consent(*entry))
+        }
+        (Some(shape), Some(raw)) => {
+            return Err(E::custom(format_args!(
+                "the code `{}` carries a detail of `{}`, and the refusal holds {raw}",
+                code.as_str(),
+                shape.name()
+            )));
+        }
+    };
+    Ok(detail)
+}
+
 /// A detail as written, before it is read in the shape of its code: a
 /// word, the object `{ step, uncertain }`, or a consent entry; an object
 /// holds the members of one shape alone, each once and of its type, and
 /// no other.
-enum RawDetail {
+pub(crate) enum RawDetail {
     Word(String),
     Publication { step: u64, uncertain: bool },
     Consent(alloc::boxed::Box<ConsentEntry>),

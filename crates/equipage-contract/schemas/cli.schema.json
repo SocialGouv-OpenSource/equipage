@@ -1,0 +1,524 @@
+{
+  "$id": "urn:equipage:contract:cli:1",
+  "$comment": "0001#3.2 The command surface equipage.cli/1 of the binary equipage, frozen in lot 1 (0001#1.5). Each verb writes exactly one JSON document to standard output, refusals included: UTF-8 with no byte-order mark, no trailing line feed, compact, with no escaping beyond JSON's own (decision 17 of #42); standard error is free text a host never parses. Every document carries schema equipage.cli/1 and an outcome, a word of cli_outcome, which tells the documents apart and nothing else may hold: version for version --json, published or unchanged for org import -, status for org status, checked for org admit, applied for org apply, refused for a refusal. resolve prints the view, urn:equipage:contract:resolved:1, its bytes alone, and no document of this schema (P1 of #42). A document of an answer is the answer in process plus schema and outcome, its members restated as references (P1 of #42): open, as the answer is, while the documents it carries keep their closedness. The exit status is 0 for an answer, 1 for a refusal with a code of the registry and 2 for usage_invalid (decision 15 of #42): the code, not the status, says why. The applied record reaches org import -, org status, org admit and org apply on an inherited descriptor named by --applied-record-fd: over applied_record_descriptor_max_bytes, document_too_large; named but empty, closed, or not one JSON value, applied_record_invalid, never read as no record (0002#5.7). The binary has no identity and always states its absence: no verb, option, stream or variable carries one (0002#4.1). The release grammar is $defs/invocation.",
+  "type": "object",
+  "additionalProperties": {},
+  "required": ["schema", "outcome"],
+  "properties": {
+    "schema": {
+      "$comment": "0001#1.1 The identifier of the command surface.",
+      "const": "equipage.cli/1"
+    },
+    "outcome": {
+      "$comment": "0001#3.2 A word of cli_outcome, judged by the documents below, so that a word that is none of them has one refusal.",
+      "type": "string"
+    }
+  },
+  "oneOf": [
+    {
+      "$comment": "0001#3.2 org import -: the answer of a publication (urn:equipage:contract:publication-answer:1), whose own outcome, published or unchanged, is the document's, its members restated (P1 of #42). Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["outcome", "generation", "validity", "first_import", "binding"],
+      "properties": {
+        "outcome": {
+          "$comment": "0002#5.4 published or unchanged, the words of publication_outcome, judged with first_import below, so that a word that is neither has one refusal.",
+          "type": "string"
+        },
+        "generation": {
+          "$comment": "0006#10 The generation the shared state now holds: the hint of the light read and the position.",
+          "$ref": "urn:equipage:contract:resolved:1#/$defs/generation"
+        },
+        "validity": {
+          "$comment": "0002#6.1 The candidate verdict of that generation, never superseded; revoked when a revocation import published it (0002#5.8).",
+          "$ref": "urn:equipage:contract:resolved:1#/$defs/verdict"
+        },
+        "first_import": {
+          "$comment": "0002#5.4 Whether the import is a first import, with neither trust state nor applied record, shown as one (0006#10).",
+          "type": "boolean"
+        },
+        "binding": {
+          "$comment": "0002#4.5 The answer of bind for the identity given, closed, by its own schema.",
+          "$ref": "urn:equipage:contract:bind-answer:1"
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "outcome": {
+              "$comment": "0006#7 The bundle was published.",
+              "const": "published"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "outcome": {
+              "$comment": "0006#7 The position is the stored one: nothing was written.",
+              "const": "unchanged"
+            },
+            "first_import": {
+              "$comment": "0002#5.4 A stored trust state was there: unchanged is never a first import.",
+              "const": false
+            }
+          }
+        }
+      ]
+    },
+    {
+      "$comment": "0001#3.2 org status <org-id>: the answer of a read (urn:equipage:contract:read-answer:1) and outcome status, its members restated (P1 of #42). When a record was handed in, applied is the refreshed record the core wrote, its exact bytes as a raw sub-value of the document: a host extracts it by its span and stores those bytes, never a value parsed and written again (0002#5.7). Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["outcome", "read", "generation", "validity", "continuity", "applied_verdict", "applied"],
+      "properties": {
+        "outcome": { "$comment": "0001#3.2 A read that answers.", "const": "status" },
+        "read": {
+          "$comment": "0006#6.2 absent or present, the words of read_outcome, judged with the other members below, so that a word that is neither has one refusal.",
+          "type": "string"
+        },
+        "generation": {
+          "$comment": "0006#10 The generation stored, or null when none is.",
+          "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:resolved:1#/$defs/generation" }]
+        },
+        "validity": {
+          "$comment": "0002#6.1 The candidate verdict of the generation stored, never superseded, or null when none is.",
+          "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:resolved:1#/$defs/verdict" }]
+        },
+        "continuity": {
+          "$comment": "0006#10 The class between the generation stored and the tool's applied record.",
+          "$ref": "urn:equipage:contract:read-answer:1#/$defs/continuity"
+        },
+        "applied_verdict": {
+          "$comment": "0002#6.1 The applied verdict of the record the tool handed in, beside the refreshed record; null when it handed in none.",
+          "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1#/$defs/applied_verdict" }]
+        },
+        "applied": {
+          "$comment": "0002#5.7 The applied record the core returns with the applied verdict, refreshed; null when the tool handed in none.",
+          "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1" }]
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "read": {
+              "$comment": "0006#6.2 No generation is stored.",
+              "const": "absent"
+            },
+            "generation": { "$comment": "0006#10 None is stored.", "type": "null" },
+            "validity": {
+              "$comment": "0002#6.1 No generation, no candidate verdict.",
+              "type": "null"
+            },
+            "continuity": {
+              "$comment": "0006#10 Absent and no applied record: the class none.",
+              "additionalProperties": {},
+              "properties": {
+                "class": {
+                  "$comment": "0006#10 Nothing is imported: an import is a first import.",
+                  "const": "none"
+                }
+              }
+            },
+            "applied_verdict": { "$comment": "0002#6.1 The tool applied nothing.", "type": "null" },
+            "applied": {
+              "$comment": "0002#5.7 The tool handed in no record.",
+              "type": "null"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "read": {
+              "$comment": "0006#6.2 A generation is stored.",
+              "const": "present"
+            },
+            "generation": {
+              "$comment": "0006#10 The generation stored.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "validity": {
+              "$comment": "0002#6.1 Its candidate verdict, which a tool obtains before it applies the generation.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "continuity": {
+              "$comment": "0006#10 Present and no applied record: the class available.",
+              "additionalProperties": {},
+              "properties": {
+                "class": {
+                  "$comment": "0006#10 The tool may apply it, with its own preview and consent.",
+                  "const": "available"
+                }
+              }
+            },
+            "applied_verdict": { "$comment": "0002#6.1 The tool applied nothing.", "type": "null" },
+            "applied": {
+              "$comment": "0002#5.7 The tool handed in no record.",
+              "type": "null"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "read": {
+              "$comment": "0006#6.2 A generation is stored.",
+              "const": "present"
+            },
+            "generation": {
+              "$comment": "0006#10 The generation stored.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "validity": {
+              "$comment": "0002#6.1 Its candidate verdict.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "continuity": {
+              "$comment": "0006#10 Present and an applied record at the same position or before it: in-sync or ahead.",
+              "additionalProperties": {},
+              "properties": {
+                "class": {
+                  "$comment": "0006#10 in-sync, or ahead: something newer than what the tool applied is there.",
+                  "enum": ["in-sync", "ahead"]
+                }
+              }
+            },
+            "applied_verdict": {
+              "$comment": "0002#6.1 The applied verdict of the record handed in.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "applied": {
+              "$comment": "0002#5.7 The record, refreshed.",
+              "type": "object",
+              "additionalProperties": {}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "$comment": "0001#3.2 org admit <resource>: the answer of an admission after the first six checks of 0003#41 (urn:equipage:contract:admission-answer:1), outcome checked, and the record's entry for the resource, which a host compares member for member with a consent in its own store before it builds anything to send to (0003#41, decision 10d of #42). The binary reads no consent. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["outcome", "destination", "applied_verdict", "applied", "entry"],
+      "properties": {
+        "outcome": {
+          "$comment": "0003#41 The first six checks passed; the seventh is the host's.",
+          "const": "checked"
+        },
+        "destination": {
+          "$comment": "0003#41 The description of the destination: organisation, resource, endpoint, network and valid_until.",
+          "$ref": "urn:equipage:contract:admission-answer:1#/$defs/destination"
+        },
+        "applied_verdict": {
+          "$comment": "0002#6.3 The applied verdict, one that allows a send, or null with no verdict.",
+          "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:admission-answer:1#/$defs/sendable_verdict" }]
+        },
+        "applied": {
+          "$comment": "0002#5.7 The applied record refreshed with the applied verdict, or null with no verdict.",
+          "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1" }]
+        },
+        "entry": {
+          "$comment": "0003#41 The applied record's entry for the resource, a consent entry, closed.",
+          "$ref": "urn:equipage:contract:consent:1"
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "applied_verdict": {
+              "$comment": "0002#6.1 An applied verdict travels with the refreshed record.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "applied": {
+              "$comment": "0002#5.7 The record returned again with every applied verdict.",
+              "type": "object",
+              "additionalProperties": {}
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "applied_verdict": {
+              "$comment": "0002#6.3 No verdict: the send is allowed from the record alone.",
+              "type": "null"
+            },
+            "applied": {
+              "$comment": "0002#5.7 No verdict, no refreshed record.",
+              "type": "null"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "$comment": "0001#3.2 org apply <org-id>: the applied record the core returns when a tool applies a generation (0002#5.7), outcome applied. applied is the record's exact bytes as the core wrote it, compact UTF-8 with no escaping beyond JSON's own, a raw sub-value of the document: a host extracts it by its span (a raw value, never a value parsed and written again) and stores those bytes. Open; the record keeps its closedness.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["outcome", "applied"],
+      "properties": {
+        "outcome": {
+          "$comment": "0002#5.7 The generation is applied.",
+          "const": "applied"
+        },
+        "applied": {
+          "$comment": "0002#5.7 The applied record of the generation applied, closed, by its own schema.",
+          "$ref": "urn:equipage:contract:applied-record:1"
+        }
+      }
+    },
+    {
+      "$comment": "0001#3.2 version --json, release build: the kind of the compiled root, pilot or production, and its fingerprint (0002#3.1). A release binary announces the kind of the root it pins (0005#5): root test is the test binary's, under urn:equipage:contract:cli-test:1, never this schema's. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["outcome", "root", "root_fingerprint"],
+      "properties": {
+        "outcome": {
+          "$comment": "0001#3.2 The version of the binary.",
+          "const": "version"
+        },
+        "root": {
+          "$comment": "0005#5 The kind of the compiled root of a release build: pilot, then production after the ceremony (0001#3.4).",
+          "enum": ["pilot", "production"]
+        },
+        "root_fingerprint": {
+          "$comment": "0002#3.1 The fingerprint of the compiled root, a digest.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+        }
+      }
+    },
+    {
+      "$comment": "0001#3.2 A refusal, of every verb, resolve included: the code of the closed registry, the kind of the document it concerns, the signer's identifier when one is concerned, and the detail the registry ties to the code (0002#7.5; decision 16 of #42). It quotes no content of a document that did not verify. Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schema", "outcome", "code", "document", "signer", "detail"],
+      "properties": {
+        "schema": {
+          "$comment": "0001#1.1 The identifier of the command surface.",
+          "const": "equipage.cli/1"
+        },
+        "outcome": { "$comment": "0001#3.2 A refusal.", "const": "refused" },
+        "code": {
+          "$comment": "0001#1.3 A code of the closed registry: usage_invalid for the usage refusal, before any read (0001#3.4).",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "document": {
+          "$comment": "0002#7.5 The kind of the document, a word of document_kind, or null for none.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "enum": ["root", "delegation", "profile", "snapshot", "release", "bundle"]
+            }
+          ]
+        },
+        "signer": {
+          "$comment": "0002#7.5 The signer's id, read from the verified parent, when one is concerned; null otherwise.",
+          "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }]
+        },
+        "detail": {
+          "$comment": "0002#11 The detail of the code, in the shape its entry of the registry names: a word of its vocabulary, the object of state_io, the consent entry of consent_required; null for a code that names none.",
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[a-z0-9#_-]+$" },
+            {
+              "$ref": "urn:equipage:contract:publication-answer:1#/$defs/state_io_detail"
+            },
+            { "$ref": "urn:equipage:contract:consent:1" }
+          ]
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "invocation": {
+      "$comment": "0001#3.2 The release grammar, as data: the arguments after the program name are the words of one verb, its operand, then its options in the order listed, each at most once, an option and its value two arguments. An operand is one argument, not empty and not starting with a dash; an organisation operand is judged by the state layer, whatever the caller checked (0006#2.4), and the operand of org import is -, its standard input. A value is one argument: a descriptor number of 3 or more in decimal without a leading zero, inherited open by the binary and read to its end before any decision (decision 13 of #42); an integer or a digest of its member of the position (0002#5.3). A required option is written, an optional one may be. Anything else is usage_invalid before any byte of standard input, of a descriptor, of the state or of the clock is read (0001#3.4): an unknown verb, option or operand, one missing, doubled, extra or out of order, a value outside its grammar, an option written with = or a short option, --, a request for help, the empty argument; and, in every build, an environment variable of the prefix EQUIPAGE_ that is set, even empty. No option selects a root, a time, a threshold, an algorithm, an acceptance, a source tier, an identity, a state directory, a key, a consent or the program started, and no verb imports from a path (0002#7.2, 0005#5): the time option of the test binary is urn:equipage:contract:cli-test:1#/$defs/invocation, never this schema's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verb", "operand", "options"],
+      "properties": {
+        "verb": {
+          "$comment": "0001#3.2 The words of the verb, judged by the forms below.",
+          "type": "string"
+        },
+        "operand": {
+          "$comment": "0001#3.2 What the operand names, or null for a verb that takes none.",
+          "type": ["string", "null"]
+        },
+        "options": {
+          "$comment": "0001#3.2 The options of the verb: each a name, the grammar of its value or null for a flag, and whether it is required.",
+          "type": "array"
+        }
+      },
+      "oneOf": [
+        {
+          "$comment": "0001#3.2 org import -: the bundle's exact bytes on standard input (0001#2.2), the applied record on its descriptor when the tool has one (0006#7).",
+          "additionalProperties": {},
+          "properties": {
+            "verb": {
+              "$comment": "0001#3.2 The words of the verb.",
+              "const": "org import"
+            },
+            "operand": { "$comment": "0001#3.2 What the operand names.", "const": "-" },
+            "options": {
+              "$comment": "0001#3.2 Its options, in the order written.",
+              "const": [
+                {
+                  "name": "--applied-record-fd",
+                  "value": "descriptor",
+                  "presence": "optional"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$comment": "0001#3.2 org status <org-id>: the applied record optional (P2 of #42).",
+          "additionalProperties": {},
+          "properties": {
+            "verb": {
+              "$comment": "0001#3.2 The words of the verb.",
+              "const": "org status"
+            },
+            "operand": {
+              "$comment": "0001#3.2 What the operand names.",
+              "const": "<org-id>"
+            },
+            "options": {
+              "$comment": "0001#3.2 Its options, in the order written.",
+              "const": [
+                {
+                  "name": "--applied-record-fd",
+                  "value": "descriptor",
+                  "presence": "optional"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$comment": "0001#3.2 resolve <org-id>: the view's bytes; it takes no applied record (decision 14 of #42).",
+          "additionalProperties": {},
+          "properties": {
+            "verb": { "$comment": "0001#3.2 The words of the verb.", "const": "resolve" },
+            "operand": {
+              "$comment": "0001#3.2 What the operand names.",
+              "const": "<org-id>"
+            },
+            "options": {
+              "$comment": "0001#3.2 Its options, in the order written.",
+              "const": []
+            }
+          }
+        },
+        {
+          "$comment": "0003#41 org admit <resource>: the applied record required, no consent.",
+          "additionalProperties": {},
+          "properties": {
+            "verb": {
+              "$comment": "0001#3.2 The words of the verb.",
+              "const": "org admit"
+            },
+            "operand": {
+              "$comment": "0001#3.2 What the operand names.",
+              "const": "<resource>"
+            },
+            "options": {
+              "$comment": "0001#3.2 Its options, in the order written.",
+              "const": [
+                {
+                  "name": "--applied-record-fd",
+                  "value": "descriptor",
+                  "presence": "required"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$comment": "0006#6.5 org apply <org-id>: the position the tool previewed, as six options in the order of the position, each once, then the applied record when the tool has one (0001#3.2).",
+          "additionalProperties": {},
+          "properties": {
+            "verb": {
+              "$comment": "0001#3.2 The words of the verb.",
+              "const": "org apply"
+            },
+            "operand": {
+              "$comment": "0001#3.2 What the operand names.",
+              "const": "<org-id>"
+            },
+            "options": {
+              "$comment": "0001#3.2 Its options, in the order written.",
+              "const": [
+                {
+                  "name": "--delegation-version",
+                  "value": "integer",
+                  "presence": "required"
+                },
+                {
+                  "name": "--profile-version",
+                  "value": "integer",
+                  "presence": "required"
+                },
+                {
+                  "name": "--snapshot-version",
+                  "value": "integer",
+                  "presence": "required"
+                },
+                {
+                  "name": "--delegation-sha384",
+                  "value": "digest",
+                  "presence": "required"
+                },
+                {
+                  "name": "--profile-sha384",
+                  "value": "digest",
+                  "presence": "required"
+                },
+                {
+                  "name": "--snapshot-sha384",
+                  "value": "digest",
+                  "presence": "required"
+                },
+                {
+                  "name": "--applied-record-fd",
+                  "value": "descriptor",
+                  "presence": "optional"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "$comment": "0001#3.2 version --json: it reads nothing.",
+          "additionalProperties": {},
+          "properties": {
+            "verb": { "$comment": "0001#3.2 The words of the verb.", "const": "version" },
+            "operand": { "$comment": "0001#3.2 What the operand names.", "const": null },
+            "options": {
+              "$comment": "0001#3.2 Its options, in the order written.",
+              "const": [
+                {
+                  "name": "--json",
+                  "value": null,
+                  "presence": "required"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

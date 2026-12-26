@@ -1,0 +1,7 @@
+{
+  "schema": "equipage.cli-test/1",
+  "outcome": "version",
+  "root": "pilot",
+  "root_fingerprint": "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615",
+  "snapshot_not_before": "2026-11-01T00:00:00Z"
+}

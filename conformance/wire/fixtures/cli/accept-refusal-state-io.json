@@ -1,0 +1,11 @@
+{
+  "schema": "equipage.cli/1",
+  "outcome": "refused",
+  "code": "state_io",
+  "document": null,
+  "signer": null,
+  "detail": {
+    "step": 8,
+    "uncertain": true
+  }
+}

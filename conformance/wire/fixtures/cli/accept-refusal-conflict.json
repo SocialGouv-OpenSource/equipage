@@ -1,0 +1,8 @@
+{
+  "schema": "equipage.cli/1",
+  "outcome": "refused",
+  "code": "state_conflict",
+  "document": null,
+  "signer": null,
+  "detail": "missing"
+}

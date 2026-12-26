@@ -145,7 +145,8 @@ impl Detail {
             | Vocabulary::BindAnswer
             | Vocabulary::PublicationOutcome
             | Vocabulary::ReadOutcome
-            | Vocabulary::ContinuityClass => None,
+            | Vocabulary::ContinuityClass
+            | Vocabulary::CliOutcome => None,
         }
     }
 

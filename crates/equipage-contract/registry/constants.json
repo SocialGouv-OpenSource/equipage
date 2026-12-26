@@ -6,6 +6,7 @@
     { "name": "delegation_payload_max_bytes", "value": 32768, "unit": "bytes", "rules": ["0002#1.11"], "status": "confirmed", "decision": null },
     { "name": "snapshot_payload_max_bytes", "value": 4096, "unit": "bytes", "rules": ["0002#1.11"], "status": "confirmed", "decision": null },
     { "name": "root_payload_max_bytes", "value": 65536, "unit": "bytes", "rules": ["0002#1.11"], "status": "confirmed", "decision": null },
+    { "name": "applied_record_descriptor_max_bytes", "value": 262144, "unit": "bytes", "rules": ["0002#5.7"], "status": "confirmed", "decision": null },
     { "name": "generation_file_max_bytes", "value": 262144, "unit": "bytes", "rules": ["0006#3"], "status": "confirmed", "decision": null },
     { "name": "generation_writer_max_bytes", "value": 64, "unit": "bytes", "rules": ["0006#3"], "status": "confirmed", "decision": null },
     { "name": "state_lock_wait_seconds", "value": 10, "unit": "seconds", "rules": ["0006#5.4"], "status": "confirmed", "decision": null },
@@ -59,7 +60,8 @@
     { "name": "bind_answer", "words": ["verified", "declared"], "ordered": false, "rules": ["0002#4", "0002#5.7"], "status": "confirmed", "decision": null },
     { "name": "publication_outcome", "words": ["published", "unchanged"], "ordered": false, "rules": ["0002#5.4", "0006#7"], "status": "confirmed", "decision": null },
     { "name": "read_outcome", "words": ["absent", "present"], "ordered": false, "rules": ["0006#10"], "status": "confirmed", "decision": null },
-    { "name": "continuity_class", "words": ["none", "available", "in-sync", "ahead"], "ordered": false, "rules": ["0006#10"], "status": "confirmed", "decision": null }
+    { "name": "continuity_class", "words": ["none", "available", "in-sync", "ahead"], "ordered": false, "rules": ["0006#10"], "status": "confirmed", "decision": null },
+    { "name": "cli_outcome", "words": ["published", "unchanged", "status", "checked", "applied", "version", "refused"], "ordered": false, "rules": ["0001#3.2"], "status": "confirmed", "decision": null }
   ],
   "identifiers": [
     { "identifier": "equipage.cli/1", "kind": "contract", "rules": ["0001#1.1", "0001#3.2"] },

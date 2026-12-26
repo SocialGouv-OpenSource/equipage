@@ -46,8 +46,8 @@ fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The contract schemas #49, #50 and #51 write.
-const SCHEMAS: [&str; 18] = [
+/// The contract schemas #49, #50, #51 and #52 write.
+const SCHEMAS: [&str; 20] = [
     "scalars",
     "envelope",
     "protected-header",
@@ -66,6 +66,8 @@ const SCHEMAS: [&str; 18] = [
     "read-answer",
     "admission-answer",
     "consent-record",
+    "cli",
+    "cli-test",
 ];
 
 /// The directory that holds the fixtures of the containers, the one that
@@ -78,7 +80,7 @@ const WIRE_FIXTURES: &str = "conformance/wire/fixtures";
 /// The schemas whose fixtures are containers, and those whose fixtures are
 /// wire documents; every other schema's lie under [`DOCUMENT_FIXTURES`].
 const CONTAINERS: [&str; 3] = ["envelope", "protected-header", "bundle"];
-const WIRES: [&str; 9] = [
+const WIRES: [&str; 11] = [
     "resolved",
     "consent",
     "identity",
@@ -88,6 +90,8 @@ const WIRES: [&str; 9] = [
     "read-answer",
     "admission-answer",
     "consent-record",
+    "cli",
+    "cli-test",
 ];
 
 /// The three fixture roots.
@@ -665,6 +669,10 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
         &[],
     ),
     (
+        "conformance/wire/fixtures/applied-record/accept-compact-member-order.json",
+        &[],
+    ),
+    (
         "conformance/wire/fixtures/applied-record/accept-email-domain.json",
         &[],
     ),
@@ -965,6 +973,146 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     (
         "conformance/wire/fixtures/consent-record/reject-member-added.json",
         &[("/account", "additionalProperties")],
+    ), // The command surface (record 0001, section 3, rule 2) and the test
+    // surface (record 0007, section 3, rule 5), #52.
+    ("conformance/wire/fixtures/cli/accept-admit.json", &[]),
+    (
+        "conformance/wire/fixtures/cli/accept-admit-no-verdict.json",
+        &[],
+    ),
+    ("conformance/wire/fixtures/cli/accept-apply.json", &[]),
+    (
+        "conformance/wire/fixtures/cli/accept-import-published.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-import-unchanged.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-refusal-conflict.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-refusal-consent.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-refusal-release.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-refusal-signer.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-refusal-state-io.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-refusal-usage.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-status-absent.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-status-available.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-status-forward-members.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-status-in-sync.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-version-pilot.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/accept-version-production.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-admit-entry-member-added.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-admit-entry-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-apply-record-member-added.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-import-unchanged-first-import.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-outcome-unknown.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-detail-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-document-unknown.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-member-added.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-schema-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-schema-test.json",
+        &[("/schema", "const")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-status-applied-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-version-fingerprint-short.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-version-root-test.json",
+        &[("", "oneOf")],
+    ),
+    ("conformance/wire/fixtures/cli-test/accept.json", &[]),
+    (
+        "conformance/wire/fixtures/cli-test/accept-forward-members.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/cli-test/reject-floor-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/cli-test/reject-floor-not-time.json",
+        &[("/snapshot_not_before", "pattern")],
+    ),
+    (
+        "conformance/wire/fixtures/cli-test/reject-outcome-status.json",
+        &[("/outcome", "const")],
+    ),
+    (
+        "conformance/wire/fixtures/cli-test/reject-root-pilot.json",
+        &[("/root", "const")],
+    ),
+    (
+        "conformance/wire/fixtures/cli-test/reject-schema-release.json",
+        &[("/schema", "const")],
     ),
 ];
 
@@ -1172,7 +1320,7 @@ fn the_member_names_of_the_schemas_are_the_pinned_inventory() {
 /// refused, the same name under another object of the same schema
 /// included. No stored or signed document, the applied record and the
 /// consent record included, holds one.
-const VERDICT_MEMBERS: [&str; 8] = [
+const VERDICT_MEMBERS: [&str; 12] = [
     "resolved/properties/validity",
     "publication-answer/properties/validity",
     "read-answer/properties/validity",
@@ -1181,6 +1329,10 @@ const VERDICT_MEMBERS: [&str; 8] = [
     "read-answer/oneOf/*/properties/applied_verdict",
     "admission-answer/properties/applied_verdict",
     "admission-answer/oneOf/*/properties/applied_verdict",
+    "cli/oneOf/*/properties/validity",
+    "cli/oneOf/*/oneOf/*/properties/validity",
+    "cli/oneOf/*/properties/applied_verdict",
+    "cli/oneOf/*/oneOf/*/properties/applied_verdict",
 ];
 
 /// The logical location of a member: its place, every index that follows
@@ -2289,4 +2441,355 @@ fn the_contract_schemas_of_documents_judge_an_object_at_their_root() {
     ] {
         assert!(!judges_at_its_root(&parse(&text)), "{text}");
     }
+}
+
+// The command surface `equipage.cli/1` and the test surface
+// `equipage.cli-test/1` (#52).
+
+/// A schema less its comments, its identifier and its definitions, each
+/// reference local to `base` written absolute: what two schemas compare on
+/// when one restates the other's members.
+fn restated(schema: &Json, base: &str) -> Json {
+    match schema {
+        Json::Object(members) => Json::Object(
+            members
+                .iter()
+                .filter(|(key, _)| !matches!(key.as_str(), "$comment" | "$id" | "$defs"))
+                .map(|(key, value)| match (key.as_str(), value) {
+                    ("$ref", Json::String(reference)) if reference.starts_with('#') => {
+                        (key.clone(), Json::String(format!("{base}{reference}")))
+                    }
+                    _ => (key.clone(), restated(value, base)),
+                })
+                .collect(),
+        ),
+        Json::Array(items) => Json::Array(items.iter().map(|item| restated(item, base)).collect()),
+        other => other.clone(),
+    }
+}
+
+/// The schema less the members `names`, from its `properties` and its
+/// `required`.
+fn less_members(schema: &Json, names: &[&str]) -> Json {
+    let Json::Object(members) = schema else {
+        panic!("a schema object");
+    };
+    Json::Object(
+        members
+            .iter()
+            .map(|(key, value)| match (key.as_str(), value) {
+                ("properties", Json::Object(properties)) => (
+                    key.clone(),
+                    Json::Object(
+                        properties
+                            .iter()
+                            .filter(|(name, _)| !names.contains(&name.as_str()))
+                            .cloned()
+                            .collect(),
+                    ),
+                ),
+                ("required", Json::Array(items)) => (
+                    key.clone(),
+                    Json::Array(
+                        items
+                            .iter()
+                            .filter(|item| !item.as_str().is_some_and(|name| names.contains(&name)))
+                            .cloned()
+                            .collect(),
+                    ),
+                ),
+                _ => (key.clone(), value.clone()),
+            })
+            .collect(),
+    )
+}
+
+/// The document of `equipage.cli/1` whose `outcome` is `word`, judged by
+/// its own `const` or by the `const` of a branch of its own `oneOf`.
+fn cli_document<'a>(cli: &'a Json, word: &str) -> &'a Json {
+    let outcome_of = |branch: &Json| {
+        branch
+            .pointer("/properties/outcome/const")
+            .and_then(Json::as_str)
+            .map(str::to_string)
+    };
+    let found: Vec<&Json> = cli
+        .get("oneOf")
+        .and_then(Json::as_array)
+        .expect("the documents")
+        .iter()
+        .filter(|document| {
+            outcome_of(document).as_deref() == Some(word)
+                || document
+                    .get("oneOf")
+                    .and_then(Json::as_array)
+                    .is_some_and(|forms| {
+                        forms
+                            .iter()
+                            .any(|form| outcome_of(form).as_deref() == Some(word))
+                    })
+        })
+        .collect();
+    assert_eq!(found.len(), 1, "one document answers `{word}`");
+    found[0]
+}
+
+/// Each document of an answer is that answer plus its envelope, member for
+/// member (P1 of #42): its members restated as references, the forms of
+/// its `oneOf` the answer's, and only `schema`, `outcome` and, for
+/// `org admit`, `entry` beside them.
+#[test]
+fn each_document_of_an_answer_is_the_answer_plus_its_envelope() {
+    let registry = registry();
+    let cli = registry
+        .document("urn:equipage:contract:cli:1")
+        .expect("the command surface");
+    for (word, answer, envelope) in [
+        ("published", "publication-answer", &[][..]),
+        ("status", "read-answer", &["outcome"][..]),
+        ("checked", "admission-answer", &["outcome", "entry"][..]),
+    ] {
+        let id = format!("urn:equipage:contract:{answer}:1");
+        let answer_schema = registry.document(&id).expect("the answer");
+        let document = less_members(&restated(cli_document(cli, word), &id), envelope);
+        let expected = restated(answer_schema, &id);
+        assert!(
+            document.same(&expected),
+            "the document of `{word}` is not `{answer}` plus its envelope:\n{document:?}\n{expected:?}"
+        );
+    }
+    let entry = cli_document(cli, "checked")
+        .pointer("/properties/entry/$ref")
+        .and_then(Json::as_str);
+    assert_eq!(entry, Some("urn:equipage:contract:consent:1"));
+    let applied = cli_document(cli, "applied");
+    assert_eq!(
+        applied
+            .pointer("/properties/applied/$ref")
+            .and_then(Json::as_str),
+        Some("urn:equipage:contract:applied-record:1")
+    );
+    assert_eq!(
+        applied.get("required"),
+        Some(&Json::Array(vec![
+            Json::String("outcome".to_string()),
+            Json::String("applied".to_string())
+        ]))
+    );
+}
+
+/// The outcomes of the documents are the words of `cli_outcome`, each
+/// once, and the import's are the publication's own.
+#[test]
+fn the_outcomes_of_the_documents_are_the_words_of_cli_outcome() {
+    use equipage_contract::vocab::{CliOutcome, PublicationOutcome};
+    let registry = registry();
+    let cli = registry
+        .document("urn:equipage:contract:cli:1")
+        .expect("the command surface");
+    let mut words = Vec::new();
+    for document in cli
+        .get("oneOf")
+        .and_then(Json::as_array)
+        .expect("documents")
+    {
+        let forms: Vec<&Json> = match document.pointer("/properties/outcome/const") {
+            Some(_) => vec![document],
+            None => document
+                .get("oneOf")
+                .and_then(Json::as_array)
+                .expect("the forms that judge the outcome")
+                .iter()
+                .collect(),
+        };
+        for form in forms {
+            if let Some(word) = form
+                .pointer("/properties/outcome/const")
+                .and_then(Json::as_str)
+            {
+                words.push(word.to_string());
+            }
+        }
+    }
+    assert_eq!(words, CliOutcome::WORDS);
+    for word in PublicationOutcome::WORDS {
+        assert!(words.iter().any(|found| found == word), "{word}");
+    }
+}
+
+/// A release build announces the kind of the root it pins, pilot or
+/// production (record 0005, section 5): `test` is the test surface's
+/// alone, and the version document of the test surface holds the floor.
+#[test]
+fn the_release_version_announces_pilot_or_production_and_the_test_version_test() {
+    use equipage_contract::vocab::RootKind;
+    let registry = registry();
+    let cli = registry
+        .document("urn:equipage:contract:cli:1")
+        .expect("the command surface");
+    let release: Vec<&str> = cli_document(cli, "version")
+        .pointer("/properties/root/enum")
+        .and_then(Json::as_array)
+        .expect("the kinds of a release root")
+        .iter()
+        .filter_map(Json::as_str)
+        .collect();
+    let expected: Vec<&str> = RootKind::WORDS
+        .iter()
+        .copied()
+        .filter(|word| *word != RootKind::Test.as_str())
+        .collect();
+    assert_eq!(release, expected);
+    let test = registry
+        .document("urn:equipage:contract:cli-test:1")
+        .expect("the test surface");
+    assert_eq!(
+        test.pointer("/properties/root/const")
+            .and_then(Json::as_str),
+        Some(RootKind::Test.as_str())
+    );
+    assert!(test.pointer("/properties/snapshot_not_before").is_some());
+    assert!(
+        cli_document(cli, "version")
+            .pointer("/properties/snapshot_not_before")
+            .is_none()
+    );
+}
+
+/// The option names of a grammar: every `name` of the `options` of each
+/// form.
+fn option_names(invocation: &Json) -> Vec<String> {
+    let mut names = Vec::new();
+    for form in invocation
+        .get("oneOf")
+        .and_then(Json::as_array)
+        .expect("forms")
+    {
+        for option in form
+            .pointer("/properties/options/const")
+            .and_then(Json::as_array)
+            .expect("the options of a form")
+        {
+            let name = option.get("name").and_then(Json::as_str).expect("a name");
+            if !names.iter().any(|known| known == name) {
+                names.push(name.to_string());
+            }
+        }
+    }
+    names
+}
+
+/// The release grammar lists the surface, and no option of it names an
+/// input a release build refuses (record 0002, Verification row "No way
+/// past a refusal"; record 0005, section 5): the six verbs, the descriptor
+/// of the applied record, `--json`, and the six members of the position.
+#[test]
+fn the_release_grammar_names_no_input_a_release_build_refuses() {
+    let registry = registry();
+    let invocation = registry
+        .document("urn:equipage:contract:cli:1")
+        .and_then(|cli| cli.pointer("/$defs/invocation"))
+        .expect("the release grammar");
+    let verbs: Vec<&str> = invocation
+        .get("oneOf")
+        .and_then(Json::as_array)
+        .expect("forms")
+        .iter()
+        .filter_map(|form| {
+            form.pointer("/properties/verb/const")
+                .and_then(Json::as_str)
+        })
+        .collect();
+    assert_eq!(
+        verbs,
+        [
+            "org import",
+            "org status",
+            "resolve",
+            "org admit",
+            "org apply",
+            "version"
+        ]
+    );
+    let names = option_names(invocation);
+    assert_eq!(
+        names,
+        [
+            "--applied-record-fd",
+            "--delegation-version",
+            "--profile-version",
+            "--snapshot-version",
+            "--delegation-sha384",
+            "--profile-sha384",
+            "--snapshot-sha384",
+            "--json"
+        ]
+    );
+    for name in &names {
+        for refused in [
+            "root",
+            "time",
+            "clock",
+            "threshold",
+            "algorithm",
+            "accept",
+            "trust",
+            "tier",
+            "identity",
+            "state",
+            "dir",
+            "key",
+            "consent",
+            "program",
+            "path",
+            "file",
+        ] {
+            assert!(
+                !name.split('-').any(|word| word == refused),
+                "`{name}` names `{refused}`, an input a release build refuses"
+            );
+        }
+    }
+}
+
+/// The grammar of the test binary is the release grammar after one option,
+/// the time, and nothing else (decisions 20 and 23 of #42).
+#[test]
+fn the_test_grammar_is_the_release_grammar_after_the_time_option() {
+    let registry = registry();
+    let invocation = registry
+        .document("urn:equipage:contract:cli-test:1")
+        .and_then(|test| test.pointer("/$defs/invocation"))
+        .expect("the test grammar");
+    assert_eq!(
+        invocation
+            .pointer("/properties/release/$ref")
+            .and_then(Json::as_str),
+        Some("urn:equipage:contract:cli:1#/$defs/invocation")
+    );
+    let names: Vec<&str> = invocation
+        .get("properties")
+        .and_then(Json::as_object)
+        .expect("members")
+        .iter()
+        .map(|(name, _)| name.as_str())
+        .collect();
+    assert_eq!(names, ["time_option", "release"]);
+    let option = invocation
+        .pointer("/properties/time_option/const")
+        .expect("the time option");
+    assert_eq!(
+        option.get("name").and_then(Json::as_str),
+        Some("--test-time")
+    );
+    assert_eq!(option.get("value").and_then(Json::as_str), Some("time"));
+    let release = registry
+        .document("urn:equipage:contract:cli:1")
+        .and_then(|cli| cli.pointer("/$defs/invocation"))
+        .expect("the release grammar");
+    assert!(
+        !option_names(release)
+            .iter()
+            .any(|name| name == "--test-time")
+    );
 }

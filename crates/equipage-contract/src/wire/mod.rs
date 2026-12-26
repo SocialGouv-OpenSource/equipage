@@ -24,6 +24,10 @@
 //!   and 10; record 0003, rule 41), open as the view is; the documents they
 //!   carry keep their own closedness.
 //! - [`consent`] also holds the consent record (rule 42), closed.
+//! - [`cli`]: the documents of the command surface `equipage.cli/1`
+//!   (record 0001, section 3, rule 2), each an answer plus `schema` and
+//!   `outcome`, open, and the refusal, closed; the version document of the
+//!   test surface `equipage.cli-test/1` (record 0007, section 3, rule 5).
 //!
 //! A member that is required and may be null is read by [`present`]: serde
 //! fills a missing `Option` field with `None`, which would read a forgotten
@@ -39,6 +43,7 @@ use serde::{Deserialize, Deserializer};
 pub mod admission;
 pub mod applied;
 pub mod binding;
+pub mod cli;
 pub mod consent;
 pub mod identity;
 pub mod position;

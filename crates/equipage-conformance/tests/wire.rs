@@ -37,6 +37,10 @@ use equipage_contract::vocab::{
 use equipage_contract::wire::admission::AdmissionAnswer;
 use equipage_contract::wire::applied::AppliedRecord;
 use equipage_contract::wire::binding::{Anchor, Binding};
+use equipage_contract::wire::cli::{
+    AdmitDocument, ApplyDocument, ImportDocument, RefusalDocument, StatusDocument,
+    TestVersionDocument, VersionDocument,
+};
 use equipage_contract::wire::consent::{ConsentEntry, ConsentRecord};
 use equipage_contract::wire::identity::Identity;
 use equipage_contract::wire::position::{ClosedPosition, Position};
@@ -95,7 +99,26 @@ fn through_type(schema: &str, bytes: &[u8]) -> Result<Json, String> {
         "read-answer" => round::<ReadAnswer>(bytes),
         "admission-answer" => round::<AdmissionAnswer>(bytes),
         "consent-record" => round::<ConsentRecord>(bytes),
+        "cli" => cli_document(bytes),
+        "cli-test" => round::<TestVersionDocument>(bytes),
         other => panic!("`{other}` has no wire type"),
+    }
+}
+
+/// A document of the command surface through the type its `outcome`
+/// names, as a host reads it: a word no document answers is refused.
+fn cli_document(bytes: &[u8]) -> Result<Json, String> {
+    let value = equipage_conformance::reader::parse_bytes(bytes, Role::Payload)?;
+    match value.get("outcome").and_then(Json::as_str) {
+        Some("published" | "unchanged") => round::<ImportDocument>(bytes),
+        Some("status") => round::<StatusDocument>(bytes),
+        Some("checked") => round::<AdmitDocument>(bytes),
+        Some("applied") => round::<ApplyDocument>(bytes),
+        Some("version") => round::<VersionDocument>(bytes),
+        Some("refused") => round::<RefusalDocument>(bytes),
+        other => Err(format!(
+            "no document of the command surface answers {other:?}"
+        )),
     }
 }
 
@@ -167,6 +190,24 @@ const KNOWN: &[&str] = &[
     "admission-answer/accept-superseded",
     "consent-record/accept",
     "consent-record/accept-entry-notice-null",
+    "applied-record/accept-compact-member-order",
+    "cli/accept-admit",
+    "cli/accept-admit-no-verdict",
+    "cli/accept-apply",
+    "cli/accept-import-published",
+    "cli/accept-import-unchanged",
+    "cli/accept-refusal-conflict",
+    "cli/accept-refusal-consent",
+    "cli/accept-refusal-release",
+    "cli/accept-refusal-signer",
+    "cli/accept-refusal-state-io",
+    "cli/accept-refusal-usage",
+    "cli/accept-status-absent",
+    "cli/accept-status-available",
+    "cli/accept-status-in-sync",
+    "cli/accept-version-pilot",
+    "cli/accept-version-production",
+    "cli-test/accept",
 ];
 
 /// The accept fixtures that add members: each with the JSON pointers of
@@ -201,6 +242,11 @@ const FORWARD: &[(&str, &[&str])] = &[
             "/applied_verdict/note",
         ],
     ),
+    (
+        "cli/accept-status-forward-members",
+        &["/future_member", "/continuity/since"],
+    ),
+    ("cli-test/accept-forward-members", &["/core_version"]),
     (
         "resolved/accept-forward-members",
         &[
@@ -338,6 +384,24 @@ const REJECTS: &[(&str, bool)] = &[
     ("consent-record/reject-given-at-missing", false),
     ("consent-record/reject-given-at-not-time", true),
     ("consent-record/reject-member-added", false),
+    ("cli/reject-admit-entry-member-added", false),
+    ("cli/reject-admit-entry-missing", false),
+    ("cli/reject-apply-record-member-added", false),
+    ("cli/reject-import-unchanged-first-import", true),
+    ("cli/reject-outcome-unknown", false),
+    ("cli/reject-refusal-detail-missing", false),
+    ("cli/reject-refusal-document-unknown", false),
+    ("cli/reject-refusal-member-added", false),
+    ("cli/reject-schema-missing", false),
+    ("cli/reject-schema-test", false),
+    ("cli/reject-status-applied-missing", false),
+    ("cli/reject-version-fingerprint-short", true),
+    ("cli/reject-version-root-test", true),
+    ("cli-test/reject-floor-missing", false),
+    ("cli-test/reject-floor-not-time", true),
+    ("cli-test/reject-outcome-status", false),
+    ("cli-test/reject-root-pilot", false),
+    ("cli-test/reject-schema-release", false),
 ];
 
 fn path(name: &str) -> String {
@@ -366,6 +430,8 @@ fn the_tables_name_every_fixture_on_disk_once() {
         "read-answer",
         "admission-answer",
         "consent-record",
+        "cli",
+        "cli-test",
     ] {
         found.extend(fixtures_of(schema));
     }
@@ -1080,4 +1146,190 @@ fn the_three_positions_hold_the_same_six_members_with_the_same_grammars() {
     let schema_names: Vec<String> = shape(&record).into_iter().map(|(name, _)| name).collect();
     assert_eq!(open, schema_names);
     assert_eq!(closed, schema_names);
+}
+
+// The documents of the command surface (#52).
+
+/// A value less the members `names` at its top.
+fn less_top(value: &Json, names: &[&str]) -> Json {
+    Json::Object(
+        value
+            .as_object()
+            .expect("an object")
+            .iter()
+            .filter(|(name, _)| !names.contains(&name.as_str()))
+            .cloned()
+            .collect(),
+    )
+}
+
+/// A document of an answer, less its envelope, reads as that answer and
+/// writes back what the document's type writes, less the same envelope:
+/// the document restates every member of the answer and adds only
+/// `schema`, `outcome` and, for `org admit`, `entry` (P1 of #42).
+#[test]
+fn a_document_less_its_envelope_is_its_answer_member_for_member() {
+    for (name, envelope) in [
+        ("cli/accept-import-published", &["schema"][..]),
+        ("cli/accept-import-unchanged", &["schema"][..]),
+        ("cli/accept-status-absent", &["schema", "outcome"][..]),
+        ("cli/accept-status-available", &["schema", "outcome"][..]),
+        ("cli/accept-status-in-sync", &["schema", "outcome"][..]),
+        ("cli/accept-admit", &["schema", "outcome", "entry"][..]),
+        (
+            "cli/accept-admit-no-verdict",
+            &["schema", "outcome", "entry"][..],
+        ),
+    ] {
+        let bytes = bytes_of(&path(name));
+        let document = cli_document(&bytes).unwrap_or_else(|error| panic!("{name}: {error}"));
+        let answer_bytes = {
+            let value = less_top(&read(&path(name)), envelope);
+            let mut text = String::new();
+            write_json(&value, &mut text);
+            text.into_bytes()
+        };
+        let answer = match envelope.len() {
+            1 => round::<PublicationAnswer>(&answer_bytes),
+            2 => round::<ReadAnswer>(&answer_bytes),
+            _ => round::<AdmissionAnswer>(&answer_bytes),
+        }
+        .unwrap_or_else(|error| panic!("{name} less its envelope: {error}"));
+        assert_eq!(less_top(&document, envelope), answer, "{name}");
+        for member in envelope {
+            assert!(document.get(member).is_some(), "{name}: `{member}` written");
+        }
+    }
+}
+
+/// Writes a value as JSON text, members in their order.
+fn write_json(value: &Json, out: &mut String) {
+    match value {
+        Json::Null => out.push_str("null"),
+        Json::Bool(flag) => out.push_str(if *flag { "true" } else { "false" }),
+        Json::Integer(number) => out.push_str(&number.to_string()),
+        Json::String(text) => {
+            out.push('"');
+            for c in text.chars() {
+                match c {
+                    '"' => out.push_str("\\\""),
+                    '\\' => out.push_str("\\\\"),
+                    c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+                    c => out.push(c),
+                }
+            }
+            out.push('"');
+        }
+        Json::Array(items) => {
+            out.push('[');
+            for (position, item) in items.iter().enumerate() {
+                if position > 0 {
+                    out.push(',');
+                }
+                write_json(item, out);
+            }
+            out.push(']');
+        }
+        Json::Object(members) => {
+            out.push('{');
+            for (position, (name, member)) in members.iter().enumerate() {
+                if position > 0 {
+                    out.push(',');
+                }
+                write_json(&Json::String(name.clone()), out);
+                out.push(':');
+                write_json(member, out);
+            }
+            out.push('}');
+        }
+    }
+}
+
+/// The applied record an `org apply` document carries is the record's
+/// exact bytes, which a host extracts by their span (record 0002, rule
+/// 5.7): a compact record whose members stand in another order than its
+/// type writes them, holding non-ASCII text and an escaped quote, comes
+/// out of the document byte for byte, wherever it stands in it, while
+/// the type reads the same record.
+#[test]
+fn the_applied_record_of_an_apply_document_comes_out_as_its_exact_bytes() {
+    use equipage_conformance::reader::raw_member;
+    let record = bytes_of(&path("applied-record/accept-compact-member-order"));
+    assert!(!record.ends_with(b"\n"), "compact, as the core writes it");
+    assert!(record.iter().any(|byte| *byte >= 0x80), "non-ASCII text");
+    assert!(
+        record.windows(2).any(|pair| pair == b"\\\""),
+        "an escaped quote"
+    );
+    let alone: AppliedRecord = read_wire(&record).expect("the record");
+    let names = |value: &Json| -> Vec<String> {
+        value
+            .as_object()
+            .expect("an object")
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect()
+    };
+    assert_ne!(
+        names(&read(&path("applied-record/accept-compact-member-order"))),
+        names(&write_wire(&alone).expect("written")),
+        "the type writes the members in another order"
+    );
+    let head = b"{\"schema\":\"equipage.cli/1\",\"outcome\":\"applied\",\"applied\":".to_vec();
+    let mut last = head;
+    last.extend_from_slice(&record);
+    last.push(b'}');
+    let mut first = b"{ \"applied\" : ".to_vec();
+    first.extend_from_slice(&record);
+    first.extend_from_slice(b" ,\n \"schema\": \"equipage.cli/1\", \"outcome\": \"applied\" }");
+    for document in [last, first] {
+        assert_eq!(
+            raw_member(&document, "applied").expect("the span"),
+            record,
+            "{}",
+            String::from_utf8_lossy(&document)
+        );
+        let typed: ApplyDocument = read_wire(&document).expect("an apply document");
+        assert_eq!(typed.applied, alone);
+    }
+}
+
+/// A refusal document ties its detail to its code, as a refusal does: a
+/// word of another code's vocabulary, which the schema's pattern admits,
+/// is refused by the type.
+#[test]
+fn a_refusal_document_refuses_a_detail_its_code_does_not_name() {
+    let registry = registry();
+    let bytes = br#"{"schema":"equipage.cli/1","outcome":"refused","code":"usage_invalid","document":null,"signer":null,"detail":"missing"}"#;
+    let value = equipage_conformance::reader::parse_bytes(bytes, Role::Payload).expect("JSON");
+    assert!(
+        registry
+            .validate("urn:equipage:contract:cli:1", &value, Context::default())
+            .expect("judged")
+            .is_empty(),
+        "the schema admits the word"
+    );
+    let refused = read_wire::<RefusalDocument>(bytes).expect_err("the type refuses it");
+    assert!(refused.contains("usage_invalid"), "{refused}");
+    let conflict = br#"{"schema":"equipage.cli/1","outcome":"refused","code":"state_conflict","document":null,"signer":null,"detail":"missing"}"#;
+    assert!(read_wire::<RefusalDocument>(conflict).is_ok());
+}
+
+/// The fixed words of the documents are words of `cli_outcome`, and the
+/// import's outcome is the publication's own.
+#[test]
+fn the_outcome_words_of_the_document_types_are_the_words_of_cli_outcome() {
+    use equipage_contract::vocab::CliOutcome;
+    use equipage_contract::wire::cli::{
+        AppliedOutcome, CheckedOutcome, RefusedOutcome, StatusOutcome, VersionOutcome,
+    };
+    let mut words: Vec<&str> = PublicationOutcome::WORDS.to_vec();
+    words.extend([
+        StatusOutcome::WORD,
+        CheckedOutcome::WORD,
+        AppliedOutcome::WORD,
+        VersionOutcome::WORD,
+        RefusedOutcome::WORD,
+    ]);
+    assert_eq!(words, CliOutcome::WORDS);
 }

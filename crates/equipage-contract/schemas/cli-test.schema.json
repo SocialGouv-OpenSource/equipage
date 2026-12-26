@@ -1,0 +1,51 @@
+{
+  "$id": "urn:equipage:contract:cli-test:1",
+  "$comment": "0007#3.5 The surface equipage.cli-test/1 of the test binary, apart from equipage.cli/1 so that the release schema lists none of it (decision 23 of #42). The test binary is separately named; its root and its floor are compiled, one test build per root and floor a run pins, and its time comes from its one option, which only a build whose compiled root is of kind test accepts (0001#3.4; decision 20 of #42). Its version --json writes the document below; every other document it writes is a document of urn:equipage:contract:cli:1, with that schema. A runner reads this document before a run and compares root_fingerprint and snapshot_not_before with the entry of build.json the run pins, and stops the run on a mismatch (0007#3.8, clause 2). Open.",
+  "type": "object",
+  "additionalProperties": {},
+  "required": ["schema", "outcome", "root", "root_fingerprint", "snapshot_not_before"],
+  "properties": {
+    "schema": {
+      "$comment": "0007#3.5 The identifier of the test surface.",
+      "const": "equipage.cli-test/1"
+    },
+    "outcome": {
+      "$comment": "0001#3.2 The version of the binary, as in equipage.cli/1.",
+      "const": "version"
+    },
+    "root": {
+      "$comment": "0001#3.4 The kind of the compiled root: test, and no other.",
+      "const": "test"
+    },
+    "root_fingerprint": {
+      "$comment": "0002#3.1 The fingerprint of the compiled test root, a digest.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+    },
+    "snapshot_not_before": {
+      "$comment": "0002#6.6 The floor compiled beside the root, a time (decision 22 of #42).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    }
+  },
+  "$defs": {
+    "invocation": {
+      "$comment": "0007#3.5 The grammar of the test binary: the one option it adds, --test-time <time>, written before the words of the verb and at most once, its value a time in the notation of 0002 (0002#1.11), then the release invocation unchanged (urn:equipage:contract:cli:1#/$defs/invocation). Without the option the test binary reads the system clock, as a release build does. The option anywhere else, doubled or with a value outside its grammar is usage_invalid before any read.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["time_option", "release"],
+      "properties": {
+        "time_option": {
+          "$comment": "0007#3.5 The option and the grammar of its value, before the words of the verb.",
+          "const": {
+            "name": "--test-time",
+            "value": "time",
+            "presence": "optional"
+          }
+        },
+        "release": {
+          "$comment": "0001#3.2 The release invocation that follows it, unchanged.",
+          "$ref": "urn:equipage:contract:cli:1#/$defs/invocation"
+        }
+      }
+    }
+  }
+}

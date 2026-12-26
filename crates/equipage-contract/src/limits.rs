@@ -73,6 +73,10 @@ pub const PROFILE_PAYLOAD_MAX_BYTES: u64 = 32_768;
 pub const DELEGATION_PAYLOAD_MAX_BYTES: u64 = 32_768;
 pub const SNAPSHOT_PAYLOAD_MAX_BYTES: u64 = 4_096;
 pub const ROOT_PAYLOAD_MAX_BYTES: u64 = 65_536;
+/// The bound of the inherited descriptor that hands an applied record to
+/// the binary, checked before parsing: over it, `document_too_large`
+/// (record 0002, rule 5.7).
+pub const APPLIED_RECORD_DESCRIPTOR_MAX_BYTES: u64 = 262_144;
 pub const GENERATION_FILE_MAX_BYTES: u64 = 262_144;
 pub const GENERATION_WRITER_MAX_BYTES: u64 = 64;
 pub const STATE_LOCK_WAIT_SECONDS: u64 = 10;
@@ -155,6 +159,11 @@ pub const CONSTANTS: &[Constant] = &[
         "root_payload_max_bytes",
         ROOT_PAYLOAD_MAX_BYTES,
         &["0002#1.11"],
+    ),
+    bytes(
+        "applied_record_descriptor_max_bytes",
+        APPLIED_RECORD_DESCRIPTOR_MAX_BYTES,
+        &["0002#5.7"],
     ),
     bytes(
         "generation_file_max_bytes",
@@ -324,6 +333,18 @@ mod tests {
         assert_eq!(DELEGATION_LIFETIME_MAX_SECONDS, 34_300_800);
         assert_eq!(CLOCK_TOLERANCE_SECONDS, 300);
         assert_eq!(INTEGER_MAX, 9_007_199_254_740_991);
+    }
+
+    /// The descriptor of the applied record is bounded where record 0002,
+    /// rule 5.7, bounds it, above the record's worst case of about
+    /// 173 000 bytes.
+    #[test]
+    fn the_descriptor_of_the_applied_record_is_bounded_at_262_144_bytes() {
+        assert_eq!(APPLIED_RECORD_DESCRIPTOR_MAX_BYTES, 262_144);
+        assert_eq!(
+            constant("applied_record_descriptor_max_bytes").map(|entry| entry.value),
+            Some(Value::Integer(262_144, Unit::Bytes))
+        );
     }
 
     #[test]

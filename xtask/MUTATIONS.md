@@ -2762,3 +2762,21 @@ The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one
 | lint-7 | `recipes.rs`: sibling: the entries of both recipes taken from all the entries, the removed ones too | `siblings_that_share_a_recipe_whose_signatures_are_removed_hold_the_entries_that_remain` |
 
 The two other uses of the entries of a `Built` in the sibling code are right as they are: `reindexed` counts the entries of each envelope BEFORE the operations, because the pointer of an operation names the entry of the structure the operation acts on (removing the entries first would move the index it names); and `outside`, the slots beside the entries of the two recipes, takes the envelopes of all the entries, so that the slots of a removed array of entries, which stay in `Built`, are no slot outside the entries (the two recipes of a pair hold them in their own order).
+### The command surface, the test surface, the operation `cli.surface` and its vectors (#52), edited by hand
+
+Each mutation is an edit of the contract crate (a registry list, a vocabulary word, a wire type), of a contract or operation schema, of the published registry, of a shard or vector under `conformance/`, or of a branch of the lint or of the reader, restored byte for byte after its run (the file's bytes compared with those saved before; after a mutation under `conformance/`, `task conformance:index` ran again before the test was read): none starts a program, touches a path or reads a home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). Tests are the unit tests of the contract crate and `tests/schemas.rs`, `tests/wire.rs` and `tests/lint.rs` of the conformance crate.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| registry | `id.rs`: `document_too_large` removed from the codes of the row `equipage.cli/1` | `every_code_the_binary_emits_is_a_code_of_the_command_surface` |
+| registry | `limits.rs`: the descriptor's bound written 262 145 | `the_descriptor_of_the_applied_record_is_bounded_at_262_144_bytes` |
+| schema | `cli.schema.json`: `applied_verdict` dropped from the required members of the status document | `each_document_of_an_answer_is_the_answer_plus_its_envelope` |
+| vocab | `vocab.rs`: the word `checked` of `CliOutcome` spelt `check` | `the_outcomes_of_the_documents_are_the_words_of_cli_outcome` |
+| schema | `cli.schema.json`: `test` added to the kinds of the release root | `the_release_version_announces_pilot_or_production_and_the_test_version_test` (+1 more) |
+| schema | `cli.schema.json`: the option `--json` of `version` renamed `--root` | `the_release_grammar_names_no_input_a_release_build_refuses` |
+| schema | `cli-test.schema.json`: the time option renamed `--time` | `the_test_grammar_is_the_release_grammar_after_the_time_option` |
+| wire | `reader.rs`: `raw_member` reads the span into a `serde_json::Value` and writes it again | `the_applied_record_of_an_apply_document_comes_out_as_its_exact_bytes` |
+| wire | `cli.rs`: the refusal document keeps no detail, its code's shape unread | `a_refusal_document_refuses_a_detail_its_code_does_not_name` |
+| wire | `cli.rs`: a fixed word (`schema`, `outcome`, `root`) accepts any word | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: `present` removed from `StatusDocument.applied` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: the member `entry` dropped from `AdmitDocument` | `a_document_less_its_envelope_is_its_answer_member_for_member` (+2 more) |
