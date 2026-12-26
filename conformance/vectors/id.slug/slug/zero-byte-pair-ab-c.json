@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "id.slug/slug/zero-byte-pair-ab-c", "kind": "positive",
+  "operation": "id.slug", "layer": "semantic",
+  "rules": ["0003#17", "0003#18"], "coverage": ["0003-D05", "0003-V14"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": { "organisation": "ab", "resource": "c" },
+  "expect": { "slug": "17c62fcfc8ddb828bc92" },
+  "derived": [{ "derivation": "slug", "at": "/expect/slug", "parts": [{ "input": "/organisation" }, { "input": "/resource" }] }],
+  "mutations": ["M-0003-V14-zero-byte-removed"], "seen_red": null
+}

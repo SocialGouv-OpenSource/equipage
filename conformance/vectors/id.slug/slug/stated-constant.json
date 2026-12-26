@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "id.slug/slug/stated-constant", "kind": "positive",
+  "operation": "id.slug", "layer": "semantic",
+  "rules": ["0003#17"], "coverage": ["0003-D05", "0003-V14"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": { "organisation": "example-org", "resource": "llm-main" },
+  "expect": { "slug": "ba9be02f3aa28973c573" },
+  "derived": [{ "derivation": "slug", "at": "/expect/slug", "parts": [{ "input": "/organisation" }, { "input": "/resource" }] }],
+  "mutations": ["M-0003-V14-zero-byte-removed"], "seen_red": null
+}

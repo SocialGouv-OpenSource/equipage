@@ -1,0 +1,5 @@
+{ "mutations_format": 1, "entries": [
+  { "id": "M-0003-V14-zero-byte-removed", "record_mutation": "0003-V14",
+    "forbidden": "the zero byte between the two identifiers removed: (ab, c) and (a, bc) give one slug",
+    "reddens": ["id.slug/slug/stated-constant", "id.slug/slug/two-63-character-identifiers", "id.slug/slug/zero-byte-pair-ab-c", "id.slug/slug/zero-byte-pair-a-bc"] }
+] }

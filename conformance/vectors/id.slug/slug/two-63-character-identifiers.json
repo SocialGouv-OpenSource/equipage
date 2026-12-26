@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "id.slug/slug/two-63-character-identifiers", "kind": "positive",
+  "operation": "id.slug", "layer": "semantic",
+  "rules": ["0003#15", "0003#17"], "coverage": ["0003-D05", "0003-V14"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": { "organisation": "example-org-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "resource": "llm-main-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" },
+  "expect": { "slug": "c9ba514500302e000533" },
+  "derived": [{ "derivation": "slug", "at": "/expect/slug", "parts": [{ "input": "/organisation" }, { "input": "/resource" }] }],
+  "mutations": ["M-0003-V14-zero-byte-removed"], "seen_red": null
+}

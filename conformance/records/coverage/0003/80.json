@@ -1,7 +1,7 @@
 {
   "coverage_format": 1, "record": "0003", "ticket": "#80",
   "lines": [
-    {"line": "0003-V14", "ticket": "#46", "disposition": {"planned": "#80"}, "share": {"guard": ["lint-8"], "by": "#46"}, "note": "Landed: the shape of the slug in derivations.json and its recomputation (#46); owed: the four id.slug vectors (#80); the provider-identifier half is lot 4"}
+    {"line": "0003-V14", "ticket": "#46", "disposition": {"not-data": "lot 4", "reason": "The provider identifier Sepia's adapter writes from the slug (record 0003, rule 39) is lot 4"}, "share": {"guard": ["lint-8"], "by": "#46"}, "note": "Landed: the shape of the slug in derivations.json and its recomputation (#46); the four id.slug vectors that hold it (#80)"}
   ],
   "pairs": [],
   "rules": []
