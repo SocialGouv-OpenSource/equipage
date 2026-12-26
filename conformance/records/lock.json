@@ -8,7 +8,7 @@
     { "path": "0005-threat-model.md", "sha384": "aff377eda50387bd97cda5cd3b75621cf836ac52af771edfbae2701296ceec8e0e6149e611aa27eb2a36ebff4c247a0d", "len": 55236 },
     { "path": "0006-shared-state-protocol.md", "sha384": "b924720f48282084de0ca12d33268071429af85aa6d6ece7a9b0efc47d0796715532168da196549add8634190faef440", "len": 62386 },
     { "path": "0007-annex-traceability.md", "sha384": "77ae7fa90a305575a711f4ecc74062c42b6266ea86f709cf9504d67141105d1537185af66409ceea1687f758323fc918", "len": 52773 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "5ca0d9c8d8fcb1cde47ba04fbb2c1ddbef3cc0a0d62e997a2a11b0016a6d0039c83d05ccd19736c1ad92b1f271750433", "len": 103256 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "f49315899348a37093884c0011a2cb6b3bd8c82fa6c9905cf82443e41dafdeeb71fcb139dc604c2a9c22076befd2e244", "len": 106596 },
     { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 }
   ]
 }
