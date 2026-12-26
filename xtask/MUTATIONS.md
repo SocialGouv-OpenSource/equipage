@@ -2438,3 +2438,16 @@ Each mutation is an edit of the contract crate's `code.rs`, of the published reg
 | lint-10 | `coverage.schema.json`: `uniqueItems` dropped from `share`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
 | lint-10 | `coverage.schema.json`: `uniqueItems` dropped from a vector item's `vectors`, the index written again | `a_share_that_repeats_a_vector_is_red` |
 | lint-10 | `coverage.schema.json`: `uniqueItems` dropped from a guard item's `guard`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.rs`: the later lot's share refusal applied whatever lot the row's `not-data` names | `a_later_lot_row_with_another_disposition_and_a_share_answers_the_mismatch_alone` |
+| lint-10 | `coverage.rs`: the later lot's share refusal applied whatever the row's disposition | `a_later_lot_row_with_another_disposition_and_a_share_answers_the_mismatch_alone` |
+| lint-10 | `coverage.schema.json`: `guard` no longer required in a guard item, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `vectors` no longer required in a vector item, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `type` dropped from the items of a guard item's `guard`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `type` dropped from a guard item's `guard`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `type` dropped from a vector item's `vectors`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `items` dropped from a vector item's `vectors`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: a guard item's `by` no longer held to the ticket grammar, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: a vector item's `by` no longer held to the ticket grammar, the index written again | `a_share_of_vectors_whose_ticket_is_malformed_is_red` |
+| lint-10 | `coverage.rs`: the guards of a share judged only in its last item | `every_item_of_a_share_is_judged_whatever_its_place` |
+| lint-10 | `coverage.rs`: the guards of a share judged on a line only, never on a pair or a rule | `a_share_of_vectors_on_a_pair_or_a_rule_is_judged` |
+| lint-10 | `coverage.rs`: a share beside a guard or vectors disposition refused on a line only | `a_share_of_vectors_on_a_pair_or_a_rule_is_judged` |

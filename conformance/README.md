@@ -139,7 +139,10 @@ and one that counts a double. A runner:
    way its `share` lists what has landed, one item per part:
    `{"vectors": [...], "by": "#<ticket>"}` for your vectors, judged as a
    vector disposition is, or `{"guard": [...], "by": "#<ticket>"}`. An
-   item of another ticket stays; yours is added beside it.
+   item of another ticket stays; yours is added beside it. A share stands
+   only on a Verification row of lot 1, a pair or a rule, beside any
+   disposition but `vectors` and `guard`, which claim the whole: never on
+   a deliverable, a code entry or a row the annex gives to a later lot.
 7. Run `devbox run -- task conformance:index`, then
    `devbox run -- task conformance:check`, unpiped, and read the exit
    code.

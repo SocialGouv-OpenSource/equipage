@@ -5343,6 +5343,36 @@ fn a_share_of_no_part_or_in_the_single_form_is_red() {
             r##""share": [{"guard": ["contract:cross", "contract:cross"], "by": "#44"}]"##,
             no_branch,
         ),
+        (
+            "share-ticket-alone",
+            r##""share": [{"by": "#44"}]"##,
+            no_branch,
+        ),
+        (
+            "share-guard-not-a-word",
+            r##""share": [{"guard": [1], "by": "#44"}]"##,
+            no_branch,
+        ),
+        (
+            "share-guard-not-a-list",
+            r##""share": [{"guard": "contract:cross", "by": "#44"}]"##,
+            no_branch,
+        ),
+        (
+            "share-vectors-not-a-list",
+            r##""share": [{"vectors": "x", "by": "#44"}]"##,
+            no_branch,
+        ),
+        (
+            "share-vectors-not-an-identifier",
+            r##""share": [{"vectors": [1], "by": "#44"}]"##,
+            no_branch,
+        ),
+        (
+            "share-guard-ticket-malformed",
+            r##""share": [{"guard": ["contract:cross"], "by": "44"}]"##,
+            no_branch,
+        ),
     ] {
         let mini = Mini::new(name);
         mini.edit(shard, landed, form);
@@ -5352,6 +5382,21 @@ fn a_share_of_no_part_or_in_the_single_form_is_red() {
             "{name}"
         );
     }
+}
+
+#[test]
+fn a_share_of_vectors_whose_ticket_is_malformed_is_red() {
+    let mini = Mini::new("share-vectors-ticket-malformed");
+    answer_the_provisional_vector_for_0003_v07(&mini);
+    mini.edit(
+        SHARD_0003_58,
+        ROW_0003_V07,
+        r##"{"line": "0003-V07", "ticket": "#58", "disposition": {"planned": "#58"}, "share": [{"vectors": ["endpoint/basic/provisional"], "by": "58"}]}"##,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/records/coverage/0003/58.json: lint-10: /lines/5/share/0: `oneOf`: the value matches 0 of the 2 branches, not one (0 more through `unset`)"
+    );
 }
 
 #[test]
@@ -5442,6 +5487,34 @@ fn a_share_on_a_row_the_annex_gives_to_a_later_lot_is_red() {
 }
 
 #[test]
+fn a_later_lot_row_with_another_disposition_and_a_share_answers_the_mismatch_alone() {
+    let shard = "conformance/records/coverage/0001/48.json";
+    let row = r##""disposition": {"not-data": "lots 2 and 3a", "reason": "Trace of the binary"}}"##;
+    for (name, disposition) in [
+        (
+            "share-later-lot-other-lot",
+            r##""disposition": {"not-data": "lot 4", "reason": "Trace of the binary"}"##,
+        ),
+        (
+            "share-later-lot-planned",
+            r##""disposition": {"planned": "#48"}"##,
+        ),
+    ] {
+        let mini = Mini::new(name);
+        mini.edit(
+            shard,
+            row,
+            &format!(r##"{disposition}, "share": [{{"guard": ["lint-9"], "by": "#45"}}]}}"##),
+        );
+        assert_eq!(
+            one(&mini.check()),
+            "conformance/records/coverage/0001/48.json: lint-10: `0001-V08`: the annex gives it to lots 2 and 3a: its disposition is `not-data` `lots 2 and 3a`, with its reason",
+            "{name}"
+        );
+    }
+}
+
+#[test]
 fn a_share_beside_vectors_that_claim_the_whole_row_is_red() {
     let mini = Mini::new("share-beside-vectors");
     answer_the_provisional_vector_for_0003_v07(&mini);
@@ -5471,6 +5544,18 @@ fn a_share_of_vectors_on_a_pair_or_a_rule_is_judged() {
             r##"{"rule": "0003#20", "disposition": {"planned": "#58"}, "share": [{"vectors": ["endpoint/basic/accepted"], "by": "#58"}]}"##,
             "`0003#20`: the share's `endpoint/basic/accepted` does not name it in its `rules`",
         ),
+        (
+            "share-guard-rule",
+            RULE_0003_20,
+            r##"{"rule": "0003#20", "disposition": {"planned": "#58"}, "share": [{"guard": ["lint-99"], "by": "#58"}]}"##,
+            "`0003#20`: the share's `lint-99` is no member of the gate and no rule of the lint",
+        ),
+        (
+            "share-beside-guard-rule",
+            RULE_0003_20,
+            r##"{"rule": "0003#20", "disposition": {"guard": ["lint-9"]}, "share": [{"guard": ["lint-9"], "by": "#58"}]}"##,
+            "`0003#20`: a `share` names what has landed of an entry still owed: its disposition names what owes the rest, never a guard or vectors, which claim the whole",
+        ),
     ] {
         let mini = Mini::new(name);
         mini.edit(SHARD_0003_58, entry, shared);
@@ -5494,6 +5579,11 @@ fn every_item_of_a_share_is_judged_whatever_its_place() {
             "share-vector-first",
             r##"[{"vectors": ["endpoint/basic/gone"], "by": "#58"}, {"guard": ["lint-9"], "by": "#45"}]"##,
             "the share's `endpoint/basic/gone` is no vector",
+        ),
+        (
+            "share-guard-first",
+            r##"[{"guard": ["lint-99"], "by": "#45"}, {"guard": ["lint-9"], "by": "#58"}]"##,
+            "the share's `lint-99` is no member of the gate and no rule of the lint",
         ),
     ] {
         let mini = Mini::new(name);

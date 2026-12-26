@@ -16,7 +16,7 @@
     { "path": "format/build.schema.json", "sha384": "128223b2d58be42873d535b20cfcb2b0bc5972523b2bd9c61fdb80aa6dd0d14ea394b8d0638bec85f125c7f1b478a8d3", "len": 1662 },
     { "path": "format/corpus-mapping.schema.json", "sha384": "c8fb5591389ee80912f9f2e1d80439eda92c63710b0df68227e1f5077e5fedd27a4b0e43b4caebb1108f5336556b4f72", "len": 6308 },
     { "path": "format/corpus-source.schema.json", "sha384": "a701d1daa7f53ddba2ede920bf1f038c8bf52ebd7551ae1734b2357ed33f50dc7b6d186dfaeac3495f4ccc72835a12f6", "len": 5219 },
-    { "path": "format/coverage.schema.json", "sha384": "1aa6a8bf07748cc6efecf8477c28c95ae575327d8145eb565f99a376f6929a7f1c0b2adcbc0147f445f7015b5892dc0d", "len": 10242 },
+    { "path": "format/coverage.schema.json", "sha384": "c20f501c46779cecec1cfaa407ee36ca6f8ebf0ec04b5ee64d8b64f76f67e446182a254728b9f03b359968346068a09d", "len": 10341 },
     { "path": "format/derivations.json", "sha384": "d6f221b14271f08b41036b1f9a03db3f313b10c2898d38633c01c42a0a4620884873e5f430474b4b0b660731dd2e7ee9", "len": 1109 },
     { "path": "format/derivations.schema.json", "sha384": "b9c0f0a647143f392a8c10dc274184bf0a48f7d3e1505a1ab15bfd8d7cc22714cf97803d45865352893254b65006ef1c", "len": 4297 },
     { "path": "format/efforts.schema.json", "sha384": "63375e5c3acf624054b0209e7b9fc6e34c005b9b2bbbc272209b2286a31e847ef5c03599bbcc7f49586c700a4a282aa3", "len": 2953 },

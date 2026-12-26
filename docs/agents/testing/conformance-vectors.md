@@ -122,9 +122,13 @@ owner per contract").
   list with one item per landed part, `{ guard, by }` or
   `{ vectors, by }` (the guards or the vectors, and the ticket that
   landed them), beside the `planned` ticket that owes the rest, or
-  `not-data` when only a later lot does. Several tickets may each hold
+  `not-data` when only a later lot does; it may stand beside any
+  disposition but `guard` and `vectors`, which claim the whole. Several tickets may each hold
   a part of one row. A vector item is judged as a vector disposition
-  is: the vector exists, is not blocked and names the entry. Every `.md` under `docs/adr` but `README.md` is a record
+  is: the vector exists, is not blocked and names the entry. A line with
+  no disposition (a deliverable, a code entry) carries no share, and nor
+  does a row the annex gives to a later lot: the annex's "the others
+  carry a share" names the tickets of its cell, not this member. Every `.md` under `docs/adr` but `README.md` is a record
   name, or red. The pairs and the cited rules come
   from the crate's Rust lists, the states from the published files.
 - **The state of each contract** is printed, one note per row of
