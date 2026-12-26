@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -248,6 +248,12 @@ model client, classifier included, send to the same origin of a local fake
 gateway with the expected model and effort; and a tampered bundle leaves the
 shared state and Sepia's files identical to the byte.
 
+*Amended on 2026-12-26 by the owner's acceptance of
+[decision record 0008](0008-alpaga-the-front-door.md), section 3:* The
+second slice brings an organisation's hosted iterion instance to Alpaga,
+which is its client, behind the gates of that record's rule 3.8. This slice
+stays as written.
+
 ### 8. Not built, and not promised
 
 The first slice builds none of the following, and **promises no
@@ -261,7 +267,7 @@ contract, with its own record.
 | Launch of an MCP server on behalf of another tool | H2 |
 | Root rotation; production root | H3 (the exit from the pilot is already decided in decision record 0002) |
 | Resolver by e-mail domain; several organisations in use | H3 |
-| Cloud identity; an organisation's hosted workflow instance | H4 |
+| Cloud identity; an organisation's hosted workflow instance | The second slice (decision record 0008, section 3) |
 | Keys minted instead of typed | H4 |
 | An enforced tier of settings; a source tier for a bundle the IT department placed; a path a tool reads without a user's gesture | Its own record, no horizon assigned |
 | macOS, Windows | Their own record, no horizon assigned |
@@ -276,9 +282,15 @@ names.
 
 | Horizon | Delivers | Trigger |
 | --- | --- | --- |
-| H2 | Tool manifest and registry; a data-driven suite menu in Alpaga; two bridges: iterion's MCP server in Sepia, read-only with an explicit scope, and "open this thread in Sepia" as a visible draft | The first slice merged in both tools |
+| H2 | Tool manifest and registry; a data-driven suite menu in Alpaga; two bridges: iterion's MCP server in Sepia, read-only with an explicit scope, and "open this thread in Sepia" as a visible draft; a trial of Sepia in a tab of Alpaga's shell, beside that handoff | The first slice merged in both tools |
 | H3 | Production root; a two-step resolver (a signed pointer holding no internal host, then the profile after authentication); several organisations | The first user outside the pilot, or a second organisation |
-| H4 | Minted keys, per tool; an organisation's hosted workflow instance; a Tchap tool server for agents | The gateway's version and licence known; an instance deployed |
+| H4 | Minted keys, per tool; a Tchap tool server for agents | The gateway's version and licence known |
+
+*Amended on 2026-12-26 by the owner's acceptance of
+[decision record 0008](0008-alpaga-the-front-door.md), sections 2 and 3:*
+An organisation's hosted workflow instance and the identity it needs leave
+H4 for the second slice, which arrives ahead of H4 behind the gates of that
+record's rule 3.8; H2 gains the trial of Sepia in a tab of Alpaga's shell.
 
 ### 9. Non-goals
 
