@@ -1119,6 +1119,11 @@ fn coverage(
                 judged.rows += 1;
                 let not_data = disposition.get("not-data").and_then(Json::as_str);
                 match (line.ticket.strip_prefix(NOT_LOT_1), not_data) {
+                    (Some(lot), Some(written)) if lot == written && first.entry.get("share").is_some() => out.violations.push(Violation::new(
+                        &first.shard.path,
+                        RULE_COVERAGE,
+                        format!("`{id}`: the annex gives it to {lot}, with no share in lot 1: it carries no `share`"),
+                    )),
                     (Some(lot), Some(written)) if lot == written => {}
                     (Some(lot), _) => out.violations.push(Violation::new(
                         &first.shard.path,
@@ -1139,6 +1144,13 @@ fn coverage(
                 &first.shard.path,
                 RULE_COVERAGE,
                 format!("`{id}` is no Verification row: it has no disposition (a code's pairs have theirs)"),
+            )),
+            // A share is the landed part of a disposition still owed: a line
+            // with no disposition has none to share.
+            (_, None) if first.entry.get("share").is_some() => out.violations.push(Violation::new(
+                &first.shard.path,
+                RULE_COVERAGE,
+                format!("`{id}` is no Verification row: it has no share, which is part of a disposition"),
             )),
             (_, None) => {}
         }

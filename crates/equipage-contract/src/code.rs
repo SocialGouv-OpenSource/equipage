@@ -54,8 +54,9 @@ pub enum Emitter {
     StateLayer,
     /// A host's adapter.
     Host,
-    /// The argument handling of the binary `equipage` (record 0001,
-    /// section 3), which refuses before the core is called.
+    /// The binary `equipage` itself, before the core is called: its
+    /// argument handling (record 0001, section 3) and its read of the
+    /// descriptor that hands it an applied record (record 0002, rule 5.7).
     Binary,
 }
 

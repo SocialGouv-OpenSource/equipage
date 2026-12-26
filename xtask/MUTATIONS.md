@@ -1798,8 +1798,8 @@ test: write the test, then run the row again.
 | code | `code.rs`: rule 3.7 of record 0002 dropped from `bundle_invalid` | `the_codes_of_answer_b1_are_named_and_none_waits` |
 | code | `code.rs`: the detail of `header_member_invalid` read in `header_member`, the forbidden names | `the_codes_of_answer_b1_are_named_and_none_waits` (+1 more) |
 | code | `code.rs`: the usage refusal left pending beside its code | `the_codes_of_answer_b1_are_named_and_none_waits` |
-| code | `code.rs`: `document_too_large` emitted by the core alone | `each_code_names_a_set_of_emitters_and_only_document_too_large_has_two` |
-| code | `code.rs`: `usage_invalid` emitted by the binary twice | `each_code_names_a_set_of_emitters_and_only_document_too_large_has_two` (+1 more) |
+| code | `code.rs`: `document_too_large` emitted by the core alone | `each_code_names_a_set_of_emitters_and_only_the_descriptor_codes_have_more_than_one` |
+| code | `code.rs`: `usage_invalid` emitted by the binary twice | `each_code_names_a_set_of_emitters_and_only_the_descriptor_codes_have_more_than_one` (+1 more) |
 | detail | `detail.rs`: the step 9 added to the steps of a publication | `a_publication_step_is_one_of_the_steps_of_the_record_and_no_other` |
 | vocab | `vocab.rs`: `profile_rule` left provisional on B2 | `the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails` |
 | vocab | `vocab.rs`: `notice-id-duplicate` spelled `alias-duplicate`, one word twice | `the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails` |
@@ -2425,3 +2425,16 @@ Each mutation is an edit of the contract crate's `code.rs`, of the published reg
 | lint-10 | `coverage.schema.json`: `type` dropped from `share` | `a_share_of_no_part_or_in_the_single_form_is_red` |
 | lint-10 | `coverage.schema.json`: `by` no longer required in a vector item | `a_share_of_vectors_that_names_no_ticket_is_red` |
 | lint-10 | `0001/45.json`: the share of `0001-V03` left in the single form | `the_repository_tree_passes` |
+| lint-10 | `coverage.rs`: a share on a line with no disposition accepted | `a_share_on_a_line_with_no_disposition_is_red` |
+| lint-10 | `coverage.rs`: a share on a row the annex gives to a later lot accepted | `a_share_on_a_row_the_annex_gives_to_a_later_lot_is_red` |
+| lint-10 | `coverage.rs`: a share beside a `vectors` disposition accepted, only the guard disposition refused | `a_share_beside_vectors_that_claim_the_whole_row_is_red` |
+| lint-10 | `coverage.rs`: only the first item of a share judged | `every_item_of_a_share_is_judged_whatever_its_place` (+3 more) |
+| lint-10 | `coverage.rs`: the vectors of a share item judged only when it comes last | `every_item_of_a_share_is_judged_whatever_its_place` |
+| lint-10 | `coverage.rs`: the vectors of a share judged on a line only, never on a pair or a rule | `a_share_of_vectors_on_a_pair_or_a_rule_is_judged` |
+| lint-10 | `coverage.schema.json`: `minItems` dropped from a vector item's `vectors`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `minItems` dropped from a guard item's `guard`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `type` dropped from the guard branch of an item, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `by` no longer required in a guard item, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `uniqueItems` dropped from `share`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `uniqueItems` dropped from a vector item's `vectors`, the index written again | `a_share_that_repeats_a_vector_is_red` |
+| lint-10 | `coverage.schema.json`: `uniqueItems` dropped from a guard item's `guard`, the index written again | `a_share_of_no_part_or_in_the_single_form_is_red` |
