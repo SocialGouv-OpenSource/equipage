@@ -67,8 +67,33 @@ segment encodes; a root slot its literal and the derivation
   `not-judged` case. The header of a kept entry is then exempt from the
   key duty for the one member the change alters
   ([test-keys.md](test-keys.md));
+- rule 4, the twin of a free-shape recipe is its operation: the operations
+  of every recipe each side reaches, with their places, are compared; equal,
+  the change is another of the list; the negative's holding exactly one
+  more, that operation is the change (`op`, the place from the top recipe,
+  for a member added the member's own place, and its value: the change
+  holds one if and only if the operation does), `follows`
+  makes no signature again, and every slot and entry is the twin's but the
+  slot a `slot-form` names, whose dependents are kept signatures. A second
+  operation, in a nested recipe too, is a second difference; a change of the
+  entries of a pair whose operation names an entry of that array is
+  refused; an operation that appends bytes names no place and is the
+  `bytes` vectors';
+- rule 7, the sibling of a free-shape recipe holds the same operations,
+  nested recipes and their places included, each place under an array of
+  entries naming the same entry in its new place (entry `i` of `n` is
+  `n-1-i`), and the same fixtures; a recipe whose entries are, in each
+  envelope, byte-equal in segments and declarations has the same bytes in
+  every order: it has no sibling, and names none;
 - rule 3: a container vector names the reject fixture of its free-shape
-  recipe, or the accept fixture of its template.
+  recipe, or the accept fixture of its template; rule 8, that fixture is
+  the one of the operation: the container schema refuses it by the keyword
+  the operation breaks (`additionalProperties` for a member added,
+  `required` or `minItems` for one removed, `pattern` for a slot of another
+  form) at the kind of place the operation names (the container, a nested
+  container, the array of entries, an entry, or the slot), each recipe
+  judged on its own operation, a member repeated or bytes appended bound
+  by the name of the fixture alone.
 
 `conformance:crypto` judges each entry of every recipe as a triple, over
 the signing input it assembles from the recipe's own segments as `signs`
@@ -105,9 +130,12 @@ recipe entry's input or the key's control.
   a `typ_mismatch` (record 0007, section 2): its plan is reviewed like
   code. A signature of another length stops it too. Its mutation toward a DER signature is therefore seen
   red with that check removed as well, so that the gate is what refuses.
-- **A free-shape recipe in a pair.** A twin pair or a sibling pair that
-  holds a free-shape recipe is refused: what its operation changes beyond
-  the slots is defined with the first container negatives (#56).
+- **A free-shape recipe in a pair.** The operation is the change of the
+  twin (it names its recipe's file, its place from the top recipe, and for
+  a member added the member itself), and a sibling holds it at the same
+  entry in the other order: write the operation of the sibling's recipe
+  with the index `n-1-i`, and the same in each nested recipe. Two recipes
+  that hold an operation at the same position in both orders are red.
 - **No byte operation yet.** The byte operation of section 2, rule 8 (a
   byte written at an offset) is not in the recipe format; the first
   `bytes` vectors (#57) owe it.

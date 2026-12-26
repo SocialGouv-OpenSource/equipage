@@ -132,6 +132,8 @@ pub struct Template {
     pub id: String,
     pub path: String,
     pub fixture: String,
+    /// The schema of the contract that judges its containers.
+    pub schema: String,
     pub text: Text,
     pub members: Vec<Member>,
 }
@@ -307,6 +309,11 @@ fn template_of(id: &str, path: &str, document: &Json) -> Template {
             .and_then(Json::as_str)
             .unwrap_or("")
             .to_string(),
+        schema: document
+            .get("schema")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string(),
         text: Text {
             object_open: literal("object_open"),
             object_close: literal("object_close"),
@@ -435,8 +442,46 @@ pub struct Built {
     pub reached: BTreeSet<String>,
     /// Places, from the top, of the slots a `slot-form` operation names.
     pub waived: BTreeSet<String>,
+    /// The structural operation of every recipe reached, with its place.
+    pub operations: Vec<PlacedOperation>,
     /// Each finding with the recipe it belongs to.
     pub findings: Vec<(String, String)>,
+}
+
+/// The structural operation of a recipe, with the recipe that holds it and
+/// the place of that recipe from the top.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacedOperation {
+    pub recipe: String,
+    pub prefix: String,
+    pub operation: Json,
+    pub fixture: Option<String>,
+}
+
+impl PlacedOperation {
+    pub fn word(&self) -> &str {
+        self.operation
+            .get("op")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+    }
+
+    /// The place the operation names, from the top recipe: the member added
+    /// is the place of the member itself.
+    pub fn place(&self) -> String {
+        let at = self
+            .operation
+            .get("at")
+            .and_then(Json::as_str)
+            .unwrap_or("");
+        match (
+            self.word(),
+            self.operation.get("name").and_then(Json::as_str),
+        ) {
+            ("member-added", Some(name)) => child(&format!("{}{at}", self.prefix), name),
+            _ => format!("{}{at}", self.prefix),
+        }
+    }
 }
 
 impl Built {
@@ -512,6 +557,12 @@ impl Builder<'_> {
         let mut out = level.out;
         if let Some(operation) = recipe.document.get("operation") {
             self.operate(id, operation, pointer, &mut out);
+            self.built.operations.push(PlacedOperation {
+                recipe: id.to_string(),
+                prefix: pointer.to_string(),
+                operation: operation.clone(),
+                fixture: recipe.fixture().map(str::to_string),
+            });
         }
         self.stack.pop();
         Some(out)
@@ -1079,7 +1130,7 @@ pub fn check(
                 finding(out, path, RULE_ASSEMBLY, detail.clone());
             }
         }
-        free_shape_rules(library, recipe, out);
+        free_shape_rules(library, inputs, recipe, out);
         for slot in built.slots.iter().filter(|slot| slot.recipe == recipe.id) {
             slot_rules(
                 inputs,
@@ -1210,7 +1261,7 @@ fn first_difference(left: &[u8], right: &[u8]) -> usize {
         .unwrap_or(left.len().min(right.len()))
 }
 
-fn free_shape_rules(library: &Library, recipe: &Recipe, out: &mut Outcome) {
+fn free_shape_rules(library: &Library, inputs: &Inputs<'_>, recipe: &Recipe, out: &mut Outcome) {
     let path = shown(&recipe.path);
     match (recipe.document.get("operation").is_some(), recipe.fixture()) {
         (false, None) => {}
@@ -1238,6 +1289,14 @@ fn free_shape_rules(library: &Library, recipe: &Recipe, out: &mut Outcome) {
                     RULE_ASSEMBLY,
                     format!("/fixture: `{fixture}` is no reject fixture of `{}` under {folder}/", recipe.template()),
                 ));
+            } else if let Some(operation) = recipe.document.get("operation")
+                && let Some(detail) = fixture_binding(inputs, template, fixture, operation)
+            {
+                out.violations.push(Violation::new(
+                    &path,
+                    RULE_ASSEMBLY,
+                    format!("/fixture: `{fixture}` is no reject fixture of the operation: {detail}"),
+                ));
             }
         }
     }
@@ -1248,6 +1307,102 @@ fn free_shape_rules(library: &Library, recipe: &Recipe, out: &mut Outcome) {
             "/pinned: a free-shape recipe pins no bytes: only the golden envelope is committed whole",
         ));
     }
+}
+
+/// What kind of object a place of a container is: the root, a nested
+/// container (a member the template fills by another template), the array
+/// of entries, an entry, or a member.
+fn place_kind(template: &Template, pointer: &str) -> &'static str {
+    let tokens: Vec<&str> = pointer.split('/').skip(1).collect();
+    match tokens.as_slice() {
+        [] => "the container",
+        [.., "signatures", number] if number.bytes().all(|byte| byte.is_ascii_digit()) => {
+            "an entry"
+        }
+        [.., "signatures"] => "the array of entries",
+        [name]
+            if template
+                .members
+                .iter()
+                .any(|member| member.name == *name && matches!(member.node, Node::Template(_))) =>
+        {
+            "a nested container"
+        }
+        _ => "a member",
+    }
+}
+
+/// Why `fixture` is no reject fixture of `operation`, when it is not: the
+/// container schema refuses it, by the keyword the operation breaks, at the
+/// kind of place the operation names (a member added where the schema
+/// allows none, a member or an entry removed where it requires one, a slot
+/// of another form). Operations that no schema keyword shows (a member
+/// repeated, bytes appended) are bound by the name of their fixture alone.
+fn fixture_binding(
+    inputs: &Inputs<'_>,
+    template: &Template,
+    fixture: &str,
+    operation: &Json,
+) -> Option<String> {
+    let word = operation.get("op").and_then(Json::as_str).unwrap_or("");
+    let at = operation.get("at").and_then(Json::as_str).unwrap_or("");
+    let keywords: &[&str] = match word {
+        "member-added" => &["additionalProperties"],
+        "member-removed" => &["required", "minItems"],
+        "slot-form" => &["pattern"],
+        _ => return None,
+    };
+    let document = match reader::read_file(&inputs.dir.join(fixture), Role::FormatFixture) {
+        Ok(document) => document,
+        Err(error) => return Some(format!("it does not read: {error}")),
+    };
+    let failures = match inputs
+        .registry
+        .validate(&template.schema, &document, Context::default())
+    {
+        Ok(failures) => failures,
+        Err(error) => return Some(format!("`{}` cannot judge it: {error}", template.schema)),
+    };
+    if failures.is_empty() {
+        return Some(format!("`{}` accepts it", template.schema));
+    }
+    let parent = |pointer: &str| {
+        pointer
+            .rsplit_once('/')
+            .map(|(parent, _)| parent.to_string())
+            .unwrap_or_default()
+    };
+    let last = |pointer: &str| pointer.rsplit('/').next().unwrap_or("").to_string();
+    for failure in &failures {
+        let fits = keywords.contains(&failure.keyword)
+            && match word {
+                "member-added" => {
+                    place_kind(template, &parent(&failure.at)) == place_kind(template, at)
+                }
+                "member-removed" => {
+                    place_kind(template, &failure.at) == place_kind(template, &parent(at))
+                }
+                _ => last(&failure.at) == last(at),
+            };
+        if !fits {
+            return Some(format!(
+                "`{word}` at `{at}` is bound to a refusal by {} at {}, and the schema refuses it by `{}` at `{}`",
+                keywords
+                    .iter()
+                    .map(|word| format!("`{word}`"))
+                    .collect::<Vec<_>>()
+                    .join(" or "),
+                match word {
+                    "member-added" => "an object of the kind the operation names",
+                    "member-removed" => "the object or array that held the member",
+                    _ => "the slot the operation names",
+                },
+                failure.keyword,
+                failure.at
+            ));
+        }
+    }
+    None
 }
 
 fn slot_rules(
@@ -1532,6 +1687,54 @@ fn entry_rules(
     }
 }
 
+/// Whether the signature entries of every envelope of `built` are
+/// byte-equal in their segments and declarations.
+fn same_in_every_order(built: &Built) -> bool {
+    let mut by_envelope: BTreeMap<&str, Vec<SiblingEntry>> = BTreeMap::new();
+    for entry in &built.entries {
+        by_envelope
+            .entry(entry.envelope.as_str())
+            .or_default()
+            .push((
+                entry.fill.clone(),
+                entry.signature.clone(),
+                entry.protected.clone(),
+                entry.header.clone(),
+            ));
+    }
+    by_envelope
+        .values()
+        .all(|list| list.windows(2).all(|pair| pair[0] == pair[1]))
+}
+
+/// `place` with the position of the entry it goes through, if any, taken
+/// in the other order: entry `i` of `n` is `n-1-i`.
+fn reindexed(place: &str, built: &Built) -> String {
+    let mut by_envelope: BTreeMap<&str, usize> = BTreeMap::new();
+    for entry in &built.entries {
+        *by_envelope.entry(entry.envelope.as_str()).or_default() += 1;
+    }
+    for (envelope, count) in by_envelope {
+        let Some(rest) = place.strip_prefix(&format!("{envelope}/")) else {
+            continue;
+        };
+        let (number, tail) = rest.split_once('/').unwrap_or((rest, ""));
+        let Ok(position) = number.parse::<usize>() else {
+            continue;
+        };
+        if position >= count {
+            continue;
+        }
+        let mapped = format!("{envelope}/{}", count - 1 - position);
+        return if tail.is_empty() {
+            mapped
+        } else {
+            format!("{mapped}/{tail}")
+        };
+    }
+    place.to_string()
+}
+
 /// What a sibling must hold of an entry: its declarations, its signature,
 /// its protected segment and its header literal.
 type SiblingEntry = (Json, Vec<u8>, Option<Vec<u8>>, Option<String>);
@@ -1554,20 +1757,12 @@ fn sibling_rules(
     if built.out.is_none() {
         return false;
     }
-    // The order of the entries of a free-shape recipe is read after its
-    // operation: its sibling is defined with the first container negatives
-    // (#56), and refused until then.
-    if let Some(free) = free_shape_in(library, built) {
-        if recipe.permutation_of().is_some() || built.entries.len() >= 2 {
-            finding(format!(
-                "`{free}` is a free-shape recipe: the sibling of a recipe that holds one is judged once #56 defines it, and refused until then"
-            ));
-        }
-        return false;
-    }
     let count = built.entries.len();
+    // Every envelope's entries byte-equal in segments and declarations: the
+    // recipe has the same bytes in every order, and no sibling.
+    let alike = same_in_every_order(built);
     let Some(sibling) = recipe.permutation_of() else {
-        if count >= 2 {
+        if count >= 2 && !alike {
             finding(format!(
                 "{count} signature entries and no `permutation_of`: a recipe with two entries or more has its sibling in the other order"
             ));
@@ -1578,6 +1773,13 @@ fn sibling_rules(
         finding(format!(
             "/permutation_of: a recipe of {count} signature entry has no other order"
         ));
+        return false;
+    }
+    if alike {
+        finding(
+            "/permutation_of: the signature entries of every envelope are byte-equal in their segments and declarations: the recipe has the same bytes in every order, and no sibling"
+                .to_string(),
+        );
         return false;
     }
     if sibling == recipe.id {
@@ -1602,13 +1804,50 @@ fn sibling_rules(
     if !built.findings.is_empty() || !theirs.findings.is_empty() {
         return false;
     }
-    if other.template() != recipe.template()
-        || other.document.get("operation") != recipe.document.get("operation")
-    {
+    if other.template() != recipe.template() {
         finding(format!(
-            "/permutation_of: `{sibling}` is of another template or operation"
+            "/permutation_of: `{sibling}` is of another template"
         ));
         return true;
+    }
+    // The graph of operations, nested recipes and their places included,
+    // with each place under an array of entries naming the same entry in its
+    // new place: the order is read after the operation.
+    let operations = |built: &Built, reindex: bool| {
+        let mut list: Vec<String> = built
+            .operations
+            .iter()
+            .map(|held| {
+                let place = if reindex {
+                    reindexed(&held.place(), built)
+                } else {
+                    held.place()
+                };
+                let member = |name: &str| {
+                    held.operation
+                        .get(name)
+                        .and_then(Json::as_str)
+                        .unwrap_or("")
+                        .to_string()
+                };
+                format!(
+                    "{}\u{0}{place}\u{0}{}\u{0}{}\u{0}{}\u{0}{}",
+                    held.word(),
+                    member("name"),
+                    member("value"),
+                    member("text"),
+                    held.fixture.as_deref().unwrap_or("")
+                )
+            })
+            .collect();
+        list.sort();
+        list
+    };
+    if operations(built, true) != operations(theirs, false) {
+        finding(format!(
+            "/permutation_of: the operations of `{sibling}`, with those of the recipes it reaches, are not those of `{}` with each entry they name in its new place, and the same fixtures",
+            recipe.id
+        ));
     }
     let outside = |built: &Built| {
         let envelopes: BTreeSet<&str> = built
@@ -1743,11 +1982,20 @@ pub fn vector_assemblies(
 }
 
 /// The signature entries the recipes `names` hold, those of the recipes
-/// they name included; a recipe that does not build holds none.
+/// they name included, that have another order; a recipe that does not
+/// build holds none, nor one whose entries are the same in every order.
 pub fn entry_count(library: &Library, dir: &Path, names: &[String]) -> usize {
     names
         .iter()
-        .map(|name| library.build(dir, name).entries.len())
+        .map(|name| {
+            let built = library.build(dir, name);
+            // Entries that are the same in every order have no other one.
+            if same_in_every_order(&built) {
+                0
+            } else {
+                built.entries.len()
+            }
+        })
         .sum()
 }
 
@@ -1765,15 +2013,6 @@ pub fn clear_twins(library: &Library, dir: &Path, names: &[String]) -> BTreeSet<
         }
     }
     twins
-}
-
-/// The first free-shape recipe among those `built` reached.
-fn free_shape_in(library: &Library, built: &Built) -> Option<String> {
-    built
-        .reached
-        .iter()
-        .find(|id| library.recipes.get(*id).is_some_and(Recipe::is_free_shape))
-        .cloned()
 }
 
 /// The place of the member `name` beside the last token of `pointer`.
@@ -1912,15 +2151,37 @@ fn twin_findings(
         // Red by lint rule 8 already.
         return findings;
     }
-    // A structural operation changes what the slots alone show: the change
-    // of a free-shape recipe's twin is defined with the first container
-    // negatives (#56), and refused until then.
-    if let Some(free) = free_shape_in(library, &a).or_else(|| free_shape_in(library, &b)) {
-        findings.push(format!(
-            "`{free}` is a free-shape recipe: a twin pair that holds one is judged once #56 defines its change, and refused until then"
-        ));
-        return findings;
+    // The operations of every recipe each side reached: equal, the change is
+    // another of the list; the negative's holding exactly one more, that
+    // operation is the change; anything else is a second difference.
+    // Two recipes of two files hold the same operation when its place, its
+    // members and its fixture are the same.
+    let same = |x: &PlacedOperation, y: &PlacedOperation| {
+        x.prefix == y.prefix && x.operation == y.operation && x.fixture == y.fixture
+    };
+    // The multiset difference, once: the operations of the twin the negative
+    // lacks, and those of the negative's the twin lacks.
+    let mut rest = a.operations.clone();
+    let mut missing = 0;
+    for operation in &b.operations {
+        match rest.iter().position(|held| same(held, operation)) {
+            Some(position) => {
+                rest.remove(position);
+            }
+            None => missing += 1,
+        }
     }
+    let extra: Option<PlacedOperation> = match (missing, rest.len()) {
+        (0, 0) => None,
+        (0, 1) => rest.pop(),
+        _ => {
+            findings.push(format!(
+                "the structural operations of `{mine}` and of `{theirs}`, those of the recipes they reach, differ by more than one operation of the negative's ({} it holds that the twin's do not, {missing} of the twin's it lacks): a second difference",
+                rest.len()
+            ));
+            return findings;
+        }
+    };
     let op = change.get("op").and_then(Json::as_str).unwrap_or("");
     let at = change.get("at").and_then(Json::as_str).unwrap_or("");
     let file = change.get("file").and_then(Json::as_str).unwrap_or("");
@@ -2014,6 +2275,75 @@ fn twin_findings(
         }
         remade_seen
     };
+    if let Some(operation) = extra {
+        let word = operation.word().to_string();
+        let place = operation.place();
+        if word == "bytes-appended" {
+            findings.push(format!(
+                "`{}` appends bytes, which name no place: the twin of a container with bytes appended is defined with the `bytes` vectors",
+                operation.recipe
+            ));
+            return findings;
+        }
+        if op != word {
+            findings.push(format!(
+                "/change/op: the negative's recipes hold one more operation than the twin's, `{word}` in `{}`, and it is the change: `{op}` is another word",
+                operation.recipe
+            ));
+        }
+        if file != recipe_path(&operation.recipe) {
+            findings.push(format!(
+                "/change/file: an operation is a change of the recipe that holds it, `{}`",
+                recipe_path(&operation.recipe)
+            ));
+        }
+        if at != place {
+            findings.push(format!(
+                "/change/at: the operation names `{place}` from the top recipe, and the change names `{at}`"
+            ));
+        }
+        // The change holds a value if and only if the operation holds one, and
+        // the two are the same.
+        match (operation.operation.get("value"), change.get("value")) {
+            (Some(text), Some(declared)) => {
+                let held = text
+                    .as_str()
+                    .and_then(|text| reader::parse_bytes(text.as_bytes(), Role::Payload).ok());
+                if !held.as_ref().is_some_and(|held| held.same(declared)) {
+                    findings.push(
+                        "/change/value: the value of the member added is not the operation's"
+                            .to_string(),
+                    );
+                }
+            }
+            (Some(_), None) => findings.push(format!(
+                "/change/value: the operation `{word}` holds a value, and the change names none"
+            )),
+            (None, Some(_)) => findings.push(format!(
+                "/change/value: the operation `{word}` holds no value, and the change names one"
+            )),
+            (None, None) => {}
+        }
+        if reencoded || remade {
+            findings.push(
+                "/follows: an operation re-encodes no payload and makes no signature again"
+                    .to_string(),
+            );
+        }
+        if word == "slot-form" {
+            match (mine_slots.get(&place), their_slots.get(&place)) {
+                (Some(x), Some(y)) if x.bytes != y.bytes => {}
+                _ => findings.push(format!(
+                    "/change/at: `{place}` is no slot whose segment tells `{mine}` from `{theirs}`: a `slot-form` operation names the slot that holds another form"
+                )),
+            }
+            compare(&place, &|_| false, &mut findings);
+        } else {
+            compare("", &|_| false, &mut findings);
+        }
+        return findings;
+    }
+    let operation_places: Vec<String> = a.operations.iter().map(PlacedOperation::place).collect();
     let mut remade_seen = false;
     match op {
         "segment-replaced" => {
@@ -2129,6 +2459,13 @@ fn twin_findings(
                 .filter(|entry| under(&entry.envelope))
                 .map(|entry| format!("{}/", entry.envelope))
                 .collect();
+            for place in &operation_places {
+                if envelopes.iter().any(|envelope| place.starts_with(envelope.as_str())) {
+                    findings.push(format!(
+                        "the operation at `{place}` names an entry of an array this change moves: a change of the entries of a pair that holds such an operation is not defined"
+                    ));
+                }
+            }
             // Every slot outside those entries, the envelope's payload
             // first, is the twin's: the entries themselves are compared
             // above, each with its whole declaration.

@@ -386,8 +386,8 @@
       "required": ["op", "at"],
       "properties": {
         "op": {
-          "$comment": "0007#3.2 A member set, added or removed in a clear file; one item added to or removed from an array of a clear file or of the input; a segment replaced; every signature entry of one signer removed; one signature entry removed or repeated.",
-          "enum": ["member-set", "member-added", "member-removed", "item-added", "item-removed", "segment-replaced", "signer-removed", "entry-removed", "entry-repeated"]
+          "$comment": "0007#3.2 A member set, added or removed in a clear file; one item added to or removed from an array of a clear file or of the input; a segment replaced; every signature entry of one signer removed; one signature entry removed or repeated; a slot of another form; a member or an entry repeated.",
+          "enum": ["member-set", "member-added", "member-removed", "item-added", "item-removed", "segment-replaced", "signer-removed", "entry-removed", "entry-repeated", "slot-form", "member-repeated"]
         },
         "at": {
           "$comment": "0007#3.2 The place of the change.",

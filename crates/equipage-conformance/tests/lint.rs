@@ -2416,6 +2416,10 @@ fn recipe_of(mini: &Mini, name: &str, len: usize, operation: bool) -> String {
     );
     let (extra, assembled) = if operation {
         mini.write(
+            "crates/equipage-contract/schemas/mini.schema.json",
+            r#"{ "$id": "urn:equipage:contract:mini:1", "$comment": "0002#1.2 A miniature container.", "type": "object", "additionalProperties": false, "required": ["payload"], "properties": { "payload": { "$comment": "0002#1.2 The payload.", "type": "string" } } }"#,
+        );
+        mini.write(
             "conformance/format/fixtures/mini/reject-member-added.json",
             "{\"payload\":\"e30\",\"extra\":1}",
         );
@@ -6019,11 +6023,12 @@ fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
 // the bundle of `org-a` under the first test root.
 
 /// What the recipe miniatures copy from the repository, files or trees.
-const RECIPE_COPIES: [&str; 13] = [
+const RECIPE_COPIES: [&str; 14] = [
     "conformance/format/templates",
-    "conformance/format/fixtures/envelope/accept.json",
-    "conformance/format/fixtures/envelope/reject-member-added.json",
-    "conformance/format/fixtures/bundle/accept.json",
+    "conformance/format/fixtures/envelope",
+    "conformance/format/fixtures/bundle",
+    "crates/equipage-contract/schemas/envelope.schema.json",
+    "crates/equipage-contract/schemas/bundle.schema.json",
     "conformance/recipes/golden",
     "conformance/recipes/org-a",
     "conformance/segments/golden",
@@ -7771,48 +7776,6 @@ fn a_sibling_that_changes_an_input_of_fewer_than_two_entries_is_red() {
     );
 }
 
-const FREE_SHAPE: &str = r#""operation": { "op": "member-added", "at": "", "name": "extra", "value": "null" }, "fixture": "format/fixtures/envelope/reject-member-added.json", "#;
-
-#[test]
-fn a_twin_pair_that_holds_a_free_shape_recipe_is_refused_until_56() {
-    let mini = segment_twins("free-twin", false);
-    mini.edit(
-        "conformance/recipes/golden/one-negative.json",
-        r#""template": "envelope/1", "fill""#,
-        &format!(r#""template": "envelope/1", {FREE_SHAPE}"fill""#),
-    );
-    let lines = red(&mini.check());
-    assert!(
-        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: `golden/one-negative` is a free-shape recipe: a twin pair that holds one is judged once #56 defines its change, and refused until then")),
-        "{lines:#?}"
-    );
-}
-
-#[test]
-fn a_sibling_pair_of_free_shape_recipes_is_refused_until_56() {
-    let mini = with_recipes("free-sibling");
-    for recipe in [GOLDEN, GOLDEN_REVERSED] {
-        mini.edit(
-            recipe,
-            "  \"template\": \"envelope/1\",\n",
-            &format!(
-                "  \"template\": \"envelope/1\",\n  {}\n",
-                FREE_SHAPE.trim_end_matches(' ')
-            ),
-        );
-    }
-    let lines = red(&mini.check());
-    for (path, id) in [
-        (GOLDEN, "golden/envelope"),
-        (GOLDEN_REVERSED, "golden/envelope-reversed"),
-    ] {
-        assert!(
-            lines.contains(&format!("{path}: lint-7: `{id}` is a free-shape recipe: the sibling of a recipe that holds one is judged once #56 defines it, and refused until then")),
-            "{lines:#?}"
-        );
-    }
-}
-
 // #126: the kept signature, the held-key exemption and the table keys.
 
 /// The raw public key of `signer` for `alg`, from the manifest of the
@@ -8680,5 +8643,997 @@ fn the_signers_of_one_delegation_table_belong_to_one_organisation() {
         Vec::<String>::new(),
         "{}",
         run.stdout
+    );
+}
+
+// #126: the twin and the sibling of a free-shape recipe.
+
+fn rule7_of(run: &Run, file: &str) -> Vec<String> {
+    let prefix = format!("{file}: lint-7: ");
+    run.stdout
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+/// The `operation` and `fixture` members of a free-shape recipe.
+fn free(operation: &str, fixture: &str) -> String {
+    format!(r#""operation": {operation}, "fixture": "format/fixtures/{fixture}", "#)
+}
+
+const ADD_EXTRA: &str = r#"{ "op": "member-added", "at": "", "name": "extra", "value": "null" }"#;
+const REMOVE_SIGNATURE: &str = r#"{ "op": "member-removed", "at": "/signatures/0/signature" }"#;
+
+/// `accepted` assembles `golden/one`, `semantic` assembles `golden/neg`,
+/// the same recipe with the structural operation `operation` and its
+/// reject fixture; `edit` makes the assembled bytes of `neg` from those of
+/// `one`; `change` is `semantic`'s twin change.
+fn operation_twins(
+    name: &str,
+    operation: &str,
+    fixture: &str,
+    edit: &dyn Fn(&Mini, &str) -> String,
+    change: &str,
+    follows: &str,
+) -> Mini {
+    let mini = with_recipes(name);
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    let valid = one_entry(&mini, "one", &header, GOLDEN_SIGNATURE, "\"verifies\"", "");
+    one_entry(
+        &mini,
+        "neg",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        &free(operation, fixture),
+    );
+    let broken = edit(&mini, &valid);
+    let input = |assembled: &str, recipe: &str| {
+        format!(
+            "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/{recipe}\", \"sha384\": \"{}\", \"len\": {} }} }}",
+            sha384_hex(&mini, assembled.as_bytes()),
+            assembled.len()
+        )
+    };
+    let old = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
+    mini.edit(SEMANTIC_FILE, old, &input(&broken, "neg"));
+    mini.edit(ACCEPTED_FILE, old, &input(&valid, "one"));
+    mini.edit(BAD_FILE, old, &input(&valid, "one"));
+    mini.edit(
+        SEMANTIC_FILE,
+        r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
+        &format!(r#""change": {change}, "follows": {follows}"#),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini
+}
+
+fn with_extra(_: &Mini, valid: &str) -> String {
+    format!("{},\"extra\":null}}", valid.trim_end_matches('}'))
+}
+
+fn without_signature(mini: &Mini, valid: &str) -> String {
+    valid.replacen(
+        &format!(
+            ",\"signature\":\"{}\"",
+            mini.read(&format!("conformance/{GOLDEN_SIGNATURE}"))
+        ),
+        "",
+        1,
+    )
+}
+
+const ADDED: &str =
+    r#"{ "op": "member-added", "file": "recipes/golden/neg.json", "at": "/extra", "value": null }"#;
+const REMOVED: &str = r#"{ "op": "member-removed", "file": "recipes/golden/neg.json", "at": "/signatures/0/signature" }"#;
+
+#[test]
+fn the_twin_of_a_free_shape_recipe_is_its_operation() {
+    let run = operation_twins(
+        "op-added",
+        ADD_EXTRA,
+        "envelope/reject-member-added.json",
+        &with_extra,
+        ADDED,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    assert_eq!(
+        rule8_of(&run, NEG_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    let run = operation_twins(
+        "op-removed",
+        REMOVE_SIGNATURE,
+        "envelope/reject-entry-member-removed.json",
+        &without_signature,
+        REMOVED,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red() {
+    let at = |change: &str| {
+        operation_twins(
+            "op-wrong",
+            ADD_EXTRA,
+            "envelope/reject-member-added.json",
+            &with_extra,
+            change,
+            BOTH_FOLLOWS,
+        )
+        .check()
+    };
+    let red = |detail: &str| format!("{SEMANTIC_FILE}: lint-4: /twin: {detail}");
+    let run =
+        at(r#"{ "op": "member-removed", "file": "recipes/golden/neg.json", "at": "/extra" }"#);
+    assert!(twin_findings(&run).contains(&red("/change/op: the negative's recipes hold one more operation than the twin's, `member-added` in `golden/neg`, and it is the change: `member-removed` is another word")), "{}", run.stdout);
+    let run = at(
+        r#"{ "op": "member-added", "file": "recipes/golden/neg.json", "at": "/other", "value": null }"#,
+    );
+    assert!(twin_findings(&run).contains(&red("/change/at: the operation names `/extra` from the top recipe, and the change names `/other`")), "{}", run.stdout);
+    let run = at(
+        r#"{ "op": "member-added", "file": "recipes/golden/one.json", "at": "/extra", "value": null }"#,
+    );
+    assert!(twin_findings(&run).contains(&red("/change/file: an operation is a change of the recipe that holds it, `recipes/golden/neg.json`")), "{}", run.stdout);
+    let run = at(
+        r#"{ "op": "member-added", "file": "recipes/golden/neg.json", "at": "/extra", "value": "other" }"#,
+    );
+    assert!(
+        twin_findings(&run).contains(&red(
+            "/change/value: the value of the member added is not the operation's"
+        )),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_operation_makes_no_signature_again() {
+    let follows = r#"["digest-recomputed", "length-updated", "signatures-remade"]"#;
+    let run = operation_twins(
+        "op-remade",
+        ADD_EXTRA,
+        "envelope/reject-member-added.json",
+        &with_extra,
+        ADDED,
+        follows,
+    )
+    .check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /follows: an operation re-encodes no payload and makes no signature again")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_second_slot_that_differs_under_an_operation_is_red() {
+    // The operation is the whole change: the entry's declaration stays.
+    let run = operation_twins(
+        "op-slot",
+        ADD_EXTRA,
+        "envelope/reject-member-added.json",
+        &with_extra,
+        ADDED,
+        BOTH_FOLLOWS,
+    );
+    run.edit(
+        NEG_FILE,
+        "\"signer\": \"org-a-signer-1\"",
+        "\"signer\": \"org-a-signer-2\"",
+    );
+    let lines = twin_findings(&run.check());
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the signature slot at `/signatures/0/signature` differs from the twin's recipe `golden/one`: a second difference, outside the declared change and the signatures it makes again")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_slot_form_is_the_change_of_the_slot_it_names_and_its_dependents_are_kept_signatures() {
+    let padded = |mini: &Mini, valid: &str| {
+        let payload = mini.read(GOLDEN_PAYLOAD_SEGMENT);
+        mini.write(
+            "conformance/segments/golden/neg.payload.b64u",
+            &format!("{payload}="),
+        );
+        valid.replacen(
+            &format!("\"payload\":\"{payload}\""),
+            &format!("\"payload\":\"{payload}=\""),
+            1,
+        )
+    };
+    let operation = r#"{ "op": "slot-form", "at": "/payload" }"#;
+    let change = r#"{ "op": "slot-form", "file": "recipes/golden/neg.json", "at": "/payload" }"#;
+    let build = |name: &str, expect: &str| {
+        let mini = operation_twins(
+            name,
+            operation,
+            "envelope/reject-unused-bits.json",
+            &padded,
+            change,
+            BOTH_FOLLOWS,
+        );
+        mini.edit(
+            NEG_FILE,
+            "\"segment\": \"segments/golden/envelope/payload.b64u\"",
+            "\"segment\": \"segments/golden/neg.payload.b64u\"",
+        );
+        mini.edit(
+            NEG_FILE,
+            "\"expect\": \"verifies\"",
+            &format!("\"expect\": {expect}"),
+        );
+        mini
+    };
+    let run = build("slot-form", "\"fails\"").check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    // The kept signature declared as the twin's is no declared dependent.
+    let run = build("slot-form-verifies", "\"verifies\"").check();
+    assert!(
+        twin_findings(&run).iter().any(|line| line.contains("is no declared dependent of it: it is not declared `fails`")),
+        "{}",
+        run.stdout
+    );
+    // A slot-form that names a slot holding the twin's segment.
+    let mini = build("slot-form-same", "\"fails\"");
+    mini.edit(
+        NEG_FILE,
+        "\"segment\": \"segments/golden/neg.payload.b64u\"",
+        "\"segment\": \"segments/golden/envelope/payload.b64u\"",
+    );
+    let run = mini.check();
+    assert!(
+        twin_findings(&run).iter().any(|line| line.contains(
+            "/change/at: `/payload` is no slot whose segment tells `golden/neg` from `golden/one`"
+        )),
+        "{}",
+        run.stdout
+    );
+}
+
+/// The bundle recipe `name` of `org-a`'s, its `profile` the recipe `profile`,
+/// and `operation` when given.
+fn bundle_over(mini: &Mini, name: &str, profile: &str, operation: Option<(&str, &str)>) {
+    let text = mini
+        .read("conformance/recipes/org-a/bundle.json")
+        .replace("  \"permutation_of\": \"org-a/bundle-reversed\",\n", "")
+        .replace(
+            "\"recipe\": \"org-a/profile\"",
+            &format!("\"recipe\": \"{profile}\""),
+        );
+    let text = match operation {
+        Some((operation, fixture)) => text.replacen(
+            "\"template\": \"bundle/1\",",
+            &format!("\"template\": \"bundle/1\", {}", free(operation, fixture)),
+            1,
+        ),
+        None => text,
+    };
+    mini.write(&format!("conformance/recipes/golden/{name}.json"), &text);
+}
+
+/// Two bundles assembled by `semantic` (`golden/bneg`) and `accepted` and
+/// `bad-scheme` (`golden/btwin`): the profile of `bneg` is `golden/neg`.
+fn bundle_twins(name: &str, bundle_operation: Option<(&str, &str)>, change: &str) -> Mini {
+    let mini = operation_twins(
+        name,
+        ADD_EXTRA,
+        "envelope/reject-member-added.json",
+        &with_extra,
+        ADDED,
+        BOTH_FOLLOWS,
+    );
+    bundle_over(&mini, "btwin", "golden/one", None);
+    bundle_over(&mini, "bneg", "golden/neg", bundle_operation);
+    for (file, recipe, tail) in [
+        (SEMANTIC_FILE, "bneg", "x"),
+        (ACCEPTED_FILE, "btwin", ""),
+        (BAD_FILE, "btwin", ""),
+    ] {
+        let current = mini.read(file);
+        let start = current
+            .find("\"assemble\": \"golden/")
+            .expect("an assemble");
+        let end = current[start..].find("\"sha384\"").expect("a digest") + start;
+        let digest = sha384_hex(&mini, format!("{recipe}{tail}").as_bytes());
+        let length = 40 + tail.len() + recipe.len();
+        let rest = &current[end..];
+        let stop = rest.find('}').expect("an end") + end;
+        mini.edit(
+            file,
+            &current[start..stop],
+            &format!(
+                "\"assemble\": \"golden/{recipe}\", \"sha384\": \"{digest}\", \"len\": {length}"
+            ),
+        );
+    }
+    let old = mini.read(SEMANTIC_FILE);
+    let start = old.find("\"change\": ").expect("a change");
+    let end = old[start..].find(", \"follows\"").expect("follows") + start;
+    mini.edit(
+        SEMANTIC_FILE,
+        &old[start..end],
+        &format!("\"change\": {change}"),
+    );
+    mini.edit(SEMANTIC_FILE, BOTH_FOLLOWS, r#"["digest-recomputed"]"#);
+    mini
+}
+
+#[test]
+fn an_operation_of_a_nested_recipe_is_the_change_at_its_place_from_the_top() {
+    let change = r#"{ "op": "member-added", "file": "recipes/golden/neg.json", "at": "/profile/extra", "value": null }"#;
+    let run = bundle_twins("nested-op", None, change).check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn a_second_operation_hidden_in_a_nested_recipe_is_red() {
+    // The bundle holds an operation too, while the change names the nested one.
+    let top = (
+        r#"{ "op": "member-removed", "at": "/snapshot" }"#,
+        "bundle/reject-member-removed.json",
+    );
+    let change = r#"{ "op": "member-added", "file": "recipes/golden/neg.json", "at": "/profile/extra", "value": null }"#;
+    let run = bundle_twins("nested-two", Some(top), change).check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the structural operations of `golden/bneg` and of `golden/btwin`, those of the recipes they reach, differ by more than one operation of the negative's (2 it holds that the twin's do not, 0 of the twin's it lacks): a second difference"
+        )]
+    );
+}
+
+#[test]
+fn the_two_twins_of_an_order_vector_are_each_judged_against_it() {
+    let build = |name: &str, order_op: &str| {
+        let mini = operation_twins(
+            name,
+            ADD_EXTRA,
+            "envelope/reject-member-added.json",
+            &with_extra,
+            ADDED,
+            BOTH_FOLLOWS,
+        );
+        // `bad-scheme` is the clear-file fault, `semantic` the operation: the
+        // order vector holds both.
+        mini.edit(
+            SEMANTIC_FILE,
+            "\"change\": { \"op\": \"member-added\"",
+            "\"change\": { \"op\": \"member-added\"",
+        );
+        with_order(&mini);
+        let neg = mini.read(SEMANTIC_FILE);
+        let start = neg.find("\"input\": ").expect("an input");
+        let end = neg[start..].find("\n").expect("a line") + start;
+        mini.edit(
+            ORDER_FILE,
+            "\"input\": { \"endpoint\": \"https://a.example/v1\" },",
+            &neg[start..end],
+        );
+        mini.edit(
+            ORDER_FILE,
+            "{ \"of\": \"endpoint/basic/bad-scheme\", \"change\": { \"op\": \"member-added\", \"at\": \"/environment\" }, \"follows\": [] }",
+            &format!("{{ \"of\": \"endpoint/basic/bad-scheme\", \"change\": {order_op}, \"follows\": {BOTH_FOLLOWS} }}"),
+        );
+        mini.edit(ORDER_FILE, "\"environment\": { \"LANG\": \"unset\" },", "");
+        mini
+    };
+    let run = build("order-free", ADDED).check();
+    assert_eq!(
+        rule4_of(&run, ORDER_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    let run = build("order-free-wrong", r#"{ "op": "member-added", "file": "recipes/golden/neg.json", "at": "/other", "value": null }"#).check();
+    assert_eq!(
+        rule4_of(&run, ORDER_FILE),
+        [format!(
+            "{ORDER_FILE}: lint-4: /twin/0: /change/at: the operation names `/extra` from the top recipe, and the change names `/other`"
+        )]
+    );
+}
+
+const PROFILE: &str = "conformance/recipes/org-a/profile.json";
+const PROFILE_REVERSED: &str = "conformance/recipes/org-a/profile-reversed.json";
+const ORG_A_BUNDLE: &str = "conformance/recipes/org-a/bundle.json";
+
+/// The profile envelope of `org-a` and its sibling, each holding the
+/// removal of the signature member of the entry `at` and `at_reversed`.
+fn profile_siblings(name: &str, at: &str, at_reversed: &str) -> Mini {
+    let mini = with_recipes(name);
+    for (file, at) in [(PROFILE, at), (PROFILE_REVERSED, at_reversed)] {
+        mini.edit(
+            file,
+            "  \"template\": \"envelope/1\",\n",
+            &format!(
+                "  \"template\": \"envelope/1\",\n  \"operation\": {{ \"op\": \"member-removed\", \"at\": \"{at}\" }},\n  \"fixture\": \"format/fixtures/envelope/reject-entry-member-removed.json\",\n"
+            ),
+        );
+    }
+    mini
+}
+
+#[test]
+fn the_sibling_of_a_free_shape_recipe_names_the_same_entry_in_its_new_place() {
+    // Four entries: the entry 0 is the entry 3 of the other order.
+    let run = profile_siblings(
+        "sibling-op",
+        "/signatures/0/signature",
+        "/signatures/3/signature",
+    )
+    .check();
+    assert_eq!(
+        rule7_of(&run, PROFILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    assert_eq!(
+        rule7_of(&run, PROFILE_REVERSED),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    assert_eq!(
+        rule7_of(&run, ORG_A_BUNDLE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_operation_at_the_same_position_in_the_other_order_is_red_in_the_recipe_and_in_the_bundle_over_it()
+ {
+    let run = profile_siblings(
+        "sibling-same-place",
+        "/signatures/0/signature",
+        "/signatures/0/signature",
+    )
+    .check();
+    let detail = |of: &str, other: &str| {
+        format!(
+            "/permutation_of: the operations of `{of}`, with those of the recipes it reaches, are not those of `{other}` with each entry they name in its new place, and the same fixtures"
+        )
+    };
+    assert!(
+        rule7_of(&run, PROFILE).contains(&format!(
+            "{PROFILE}: lint-7: {}",
+            detail("org-a/profile-reversed", "org-a/profile")
+        )),
+        "{}",
+        run.stdout
+    );
+    // The bundle over the profile reaches the operation through its nested recipe.
+    assert!(
+        rule7_of(&run, ORG_A_BUNDLE).iter().any(|line| line.contains("/permutation_of: the operations of `org-a/bundle-reversed`")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn another_fixture_than_the_siblings_is_red() {
+    let mini = profile_siblings(
+        "sibling-fixture",
+        "/signatures/0/signature",
+        "/signatures/3/signature",
+    );
+    mini.edit(
+        PROFILE_REVERSED,
+        "reject-entry-member-removed.json",
+        "reject-signatures-empty.json",
+    );
+    let run = mini.check();
+    assert!(
+        rule7_of(&run, PROFILE).iter().any(
+            |line| line.contains("/permutation_of: the operations of `org-a/profile-reversed`")
+        ),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn another_operation_than_the_siblings_is_red() {
+    let mini = profile_siblings(
+        "sibling-operation",
+        "/signatures/0/signature",
+        "/signatures/3/signature",
+    );
+    mini.edit(
+        PROFILE_REVERSED,
+        "\"member-removed\"",
+        "\"member-repeated\"",
+    );
+    let run = mini.check();
+    assert!(
+        rule7_of(&run, PROFILE).iter().any(
+            |line| line.contains("/permutation_of: the operations of `org-a/profile-reversed`")
+        ),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_recipe_whose_entries_are_the_same_in_every_order_has_no_sibling() {
+    let mini = with_recipes("alike");
+    halves(
+        &mini,
+        "alike",
+        &["ml-dsa-87:verifies", "ml-dsa-87:verifies"],
+        "",
+    );
+    let file = "conformance/recipes/golden/alike.json";
+    let run = mini.check();
+    assert_eq!(rule7_of(&run, file), Vec::<String>::new(), "{}", run.stdout);
+    // One that names a sibling anyway is red.
+    mini.edit(
+        file,
+        "\"template\": \"envelope/1\",",
+        "\"template\": \"envelope/1\", \"permutation_of\": \"golden/alike-reversed\",",
+    );
+    let run = mini.check();
+    assert!(
+        rule7_of(&run, file).contains(&format!("{file}: lint-7: /permutation_of: the signature entries of every envelope are byte-equal in their segments and declarations: the recipe has the same bytes in every order, and no sibling")),
+        "{}",
+        run.stdout
+    );
+    // Two entries that differ in anything have one.
+    halves(
+        &mini,
+        "unlike",
+        &["ml-dsa-87:verifies", "ml-dsa-87:fails"],
+        "",
+    );
+    let run = mini.check();
+    assert!(
+        rule7_of(&run, "conformance/recipes/golden/unlike.json").contains(&"conformance/recipes/golden/unlike.json: lint-7: 2 signature entries and no `permutation_of`: a recipe with two entries or more has its sibling in the other order".to_string()),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_vector_that_assembles_entries_the_same_in_every_order_names_no_sibling() {
+    let mini = with_recipes("alike-vector");
+    let assembled = halves(
+        &mini,
+        "alike",
+        &["ml-dsa-87:verifies", "ml-dsa-87:verifies"],
+        "",
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
+        &format!(
+            "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/alike\", \"sha384\": \"{}\", \"len\": {} }} }}",
+            sha384_hex(&mini, assembled.as_bytes()),
+            assembled.len()
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(
+        rule7_of(&run, ACCEPTED_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+/// A neg recipe `golden/bound` holding `operation` and `fixture`; the
+/// findings of lint rule 8 about its fixture.
+fn bound(name: &str, operation: &str, fixture: &str) -> Vec<String> {
+    let mini = with_recipes(name);
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    one_entry(
+        &mini,
+        "bound",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        &free(operation, fixture),
+    );
+    let file = "conformance/recipes/golden/bound.json";
+    let prefix = format!("{file}: lint-8: /fixture: ");
+    mini.check()
+        .stdout
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn a_free_shape_recipe_names_the_reject_fixture_of_its_operation() {
+    let ok = [
+        (ADD_EXTRA, "envelope/reject-member-added.json"),
+        (
+            r#"{ "op": "member-added", "at": "/signatures/0", "name": "extra", "value": "1" }"#,
+            "envelope/reject-entry-member-added.json",
+        ),
+        (
+            REMOVE_SIGNATURE,
+            "envelope/reject-entry-member-removed.json",
+        ),
+        (
+            r#"{ "op": "member-removed", "at": "/payload" }"#,
+            "envelope/reject-member-removed.json",
+        ),
+        (
+            r#"{ "op": "member-removed", "at": "/signatures/0" }"#,
+            "envelope/reject-signatures-empty.json",
+        ),
+        (
+            r#"{ "op": "slot-form", "at": "/signatures/0/signature" }"#,
+            "envelope/reject-padding.json",
+        ),
+        (
+            r#"{ "op": "slot-form", "at": "/payload" }"#,
+            "envelope/reject-unused-bits.json",
+        ),
+    ];
+    for (position, (operation, fixture)) in ok.iter().enumerate() {
+        assert_eq!(
+            bound(&format!("bound-{position}"), operation, fixture),
+            Vec::<String>::new(),
+            "{operation} {fixture}"
+        );
+    }
+    let wrong = [
+        // A member added, a fixture that lacks a member.
+        (ADD_EXTRA, "envelope/reject-member-removed.json"),
+        // A member added to the container, a fixture that adds one to an entry.
+        (ADD_EXTRA, "envelope/reject-entry-member-added.json"),
+        // One member of an entry removed, a fixture that empties the entries.
+        (REMOVE_SIGNATURE, "envelope/reject-signatures-empty.json"),
+        // A member removed, a fixture that adds one.
+        (REMOVE_SIGNATURE, "envelope/reject-entry-member-added.json"),
+        // A slot of another form, another slot.
+        (
+            r#"{ "op": "slot-form", "at": "/payload" }"#,
+            "envelope/reject-padding.json",
+        ),
+        // A slot of another form, a fixture that adds a member.
+        (
+            r#"{ "op": "slot-form", "at": "/payload" }"#,
+            "envelope/reject-member-added.json",
+        ),
+    ];
+    for (position, (operation, fixture)) in wrong.iter().enumerate() {
+        let lines = bound(&format!("unbound-{position}"), operation, fixture);
+        assert_eq!(lines.len(), 1, "{operation} {fixture}: {lines:#?}");
+        assert!(
+            lines[0].contains(&format!(
+                "`format/fixtures/{fixture}` is no reject fixture of the operation: "
+            )),
+            "{lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn the_operation_of_a_bundle_names_a_bundle_fixture_of_its_kind() {
+    let bundle = |name: &str, fixture: &str| {
+        let mini = with_recipes(name);
+        bundle_over(
+            &mini,
+            "bounded",
+            "org-a/profile",
+            Some((r#"{ "op": "member-removed", "at": "/snapshot" }"#, fixture)),
+        );
+        let prefix = "conformance/recipes/golden/bounded.json: lint-8: /fixture: ";
+        mini.check()
+            .stdout
+            .lines()
+            .filter(|line| line.starts_with(prefix))
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        bundle("bundle-bound", "bundle/reject-member-removed.json"),
+        Vec::<String>::new()
+    );
+    let lines = bundle("bundle-unbound", "bundle/reject-root.json");
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+}
+
+#[test]
+fn a_change_of_the_entries_beside_an_operation_that_names_one_is_refused() {
+    let mini = entry_twins(
+        "entry-and-operation",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &removed("/signatures/1"),
+        BOTH_FOLLOWS,
+    );
+    halves(
+        &mini,
+        "twin",
+        &TWO,
+        &free(
+            REMOVE_SIGNATURE,
+            "envelope/reject-entry-member-removed.json",
+        ),
+    );
+    halves(
+        &mini,
+        "neg",
+        &["ml-dsa-87:verifies"],
+        &free(
+            REMOVE_SIGNATURE,
+            "envelope/reject-entry-member-removed.json",
+        ),
+    );
+    let run = mini.check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the operation at `/signatures/0/signature` names an entry of an array this change moves: a change of the entries of a pair that holds such an operation is not defined")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn bytes_appended_name_no_place_for_a_twin_change() {
+    let appended = r#"{ "op": "bytes-appended", "text": " x" }"#;
+    let edit = |_: &Mini, valid: &str| format!("{valid} x");
+    let run = operation_twins(
+        "op-appended",
+        appended,
+        "envelope/reject-member-added.json",
+        &edit,
+        ADDED,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: `golden/neg` appends bytes, which name no place: the twin of a container with bytes appended is defined with the `bytes` vectors"
+        )]
+    );
+}
+
+#[test]
+fn operations_that_differ_in_their_members_or_their_fixture_are_not_the_same_operation() {
+    let second = |extra: &str| {
+        let mini = operation_twins(
+            "op-differ",
+            ADD_EXTRA,
+            "envelope/reject-member-added.json",
+            &with_extra,
+            ADDED,
+            BOTH_FOLLOWS,
+        );
+        mini.edit(
+            "conformance/recipes/golden/one.json",
+            "\"template\": \"envelope/1\",",
+            &format!("\"template\": \"envelope/1\", {extra}"),
+        );
+        twin_findings(&mini.check())
+    };
+    let red = format!(
+        "{SEMANTIC_FILE}: lint-4: /twin: the structural operations of `golden/neg` and of `golden/one`, those of the recipes they reach, differ by more than one operation of the negative's (1 it holds that the twin's do not, 1 of the twin's it lacks): a second difference"
+    );
+    // The twin holds the operation of the negative with another value.
+    let other_value = free(
+        r#"{ "op": "member-added", "at": "", "name": "extra", "value": "1" }"#,
+        "envelope/reject-member-added.json",
+    );
+    assert_eq!(second(&other_value), std::slice::from_ref(&red));
+    // The twin holds it with another fixture.
+    let other_fixture = free(ADD_EXTRA, "envelope/reject-entry-member-added.json");
+    assert_eq!(second(&other_fixture), std::slice::from_ref(&red));
+    // The twin holds exactly the operation of the negative: the change is another.
+    let same = free(ADD_EXTRA, "envelope/reject-member-added.json");
+    let lines = second(&same);
+    assert!(!lines.contains(&red), "{lines:#?}");
+}
+
+#[test]
+fn the_same_operation_at_another_place_from_the_top_is_not_the_same_operation() {
+    let mini = bundle_twins("op-place", None, ADDED);
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    one_entry(
+        &mini,
+        "opone",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        &free(ADD_EXTRA, "envelope/reject-member-added.json"),
+    );
+    // The twin holds the operation in its profile, the negative in its snapshot.
+    bundle_over(&mini, "btwin", "golden/opone", None);
+    bundle_over(&mini, "bneg", "golden/one", None);
+    mini.edit(
+        "conformance/recipes/golden/bneg.json",
+        "\"recipe\": \"org-a/snapshot\"",
+        "\"recipe\": \"golden/opone\"",
+    );
+    let run = mini.check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the structural operations of `golden/bneg` and of `golden/btwin`, those of the recipes they reach, differ by more than one operation of the negative's (1 it holds that the twin's do not, 1 of the twin's it lacks): a second difference")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_reject_fixture_that_the_schema_accepts_is_no_reject_fixture() {
+    let mini = with_recipes("bound-accepted");
+    let accept = mini.read("conformance/format/fixtures/envelope/accept.json");
+    mini.write(
+        "conformance/format/fixtures/envelope/reject-fake.json",
+        &accept,
+    );
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    one_entry(
+        &mini,
+        "bound",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        &free(ADD_EXTRA, "envelope/reject-fake.json"),
+    );
+    let run = mini.check();
+    assert!(
+        run.stdout.lines().any(|line| line == "conformance/recipes/golden/bound.json: lint-8: /fixture: `format/fixtures/envelope/reject-fake.json` is no reject fixture of the operation: `urn:equipage:contract:envelope:1` accepts it"),
+        "{}",
+        run.stdout
+    );
+}
+
+const REPEAT_ENTRY: &str = r#"{ "op": "member-repeated", "at": "/signatures/0" }"#;
+
+fn with_entry_repeated(_: &Mini, valid: &str) -> String {
+    let start = valid.find("\"signatures\":[").expect("entries") + 14;
+    let entry = &valid[start..valid.len() - 2];
+    format!("{}{entry},{entry}]}}", &valid[..start])
+}
+
+#[test]
+fn the_twin_of_a_member_repeated_is_the_operation_at_its_place() {
+    let change = |at: &str| {
+        format!(r#"{{ "op": "member-repeated", "file": "recipes/golden/neg.json", "at": "{at}" }}"#)
+    };
+    let build = |name: &str, at: &str| {
+        operation_twins(
+            name,
+            REPEAT_ENTRY,
+            "envelope/reject-member-added.json",
+            &with_entry_repeated,
+            &change(at),
+            BOTH_FOLLOWS,
+        )
+        .check()
+    };
+    let run = build("op-repeated", "/signatures/0");
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    let run = build("op-repeated-elsewhere", "/signatures/1");
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: the operation names `/signatures/0` from the top recipe, and the change names `/signatures/1`"
+        )]
+    );
+}
+
+#[test]
+fn the_change_of_an_operation_holds_a_value_if_and_only_if_the_operation_does() {
+    let red = |detail: &str| format!("{SEMANTIC_FILE}: lint-4: /twin: /change/value: {detail}");
+    // A member added: the value is the change's.
+    let missing = r#"{ "op": "member-added", "file": "recipes/golden/neg.json", "at": "/extra" }"#;
+    let run = operation_twins(
+        "value-missing",
+        ADD_EXTRA,
+        "envelope/reject-member-added.json",
+        &with_extra,
+        missing,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [red(
+            "the operation `member-added` holds a value, and the change names none"
+        )]
+    );
+    // The operations that hold none.
+    let removed = r#"{ "op": "member-removed", "file": "recipes/golden/neg.json", "at": "/signatures/0/signature", "value": 1 }"#;
+    let run = operation_twins(
+        "value-extra-removed",
+        REMOVE_SIGNATURE,
+        "envelope/reject-entry-member-removed.json",
+        &without_signature,
+        removed,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [red(
+            "the operation `member-removed` holds no value, and the change names one"
+        )]
+    );
+    let repeated = r#"{ "op": "member-repeated", "file": "recipes/golden/neg.json", "at": "/signatures/0", "value": 1 }"#;
+    let run = operation_twins(
+        "value-extra-repeated",
+        REPEAT_ENTRY,
+        "envelope/reject-member-added.json",
+        &with_entry_repeated,
+        repeated,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [red(
+            "the operation `member-repeated` holds no value, and the change names one"
+        )]
+    );
+}
+
+#[test]
+fn a_member_added_to_a_nested_container_is_bound_to_a_refusal_at_that_container() {
+    let bundle = |name: &str, at: &str, fixture: &str| {
+        let mini = with_recipes(name);
+        let operation =
+            format!(r#"{{ "op": "member-added", "at": "{at}", "name": "extra", "value": "1" }}"#);
+        bundle_over(
+            &mini,
+            "bounded",
+            "org-a/profile",
+            Some((&operation, fixture)),
+        );
+        let prefix = "conformance/recipes/golden/bounded.json: lint-8: /fixture: ";
+        mini.check()
+            .stdout
+            .lines()
+            .filter(|line| line.starts_with(prefix))
+            .map(str::to_string)
+            .collect::<Vec<_>>()
+    };
+    // The profile of the bundle, the fixture that adds a member to it.
+    assert_eq!(
+        bundle(
+            "nested-bound",
+            "/profile",
+            "bundle/reject-envelope-member-added.json"
+        ),
+        Vec::<String>::new()
+    );
+    // The bundle itself, a fixture that adds a member to a nested envelope; and the converse.
+    assert_eq!(
+        bundle(
+            "nested-unbound",
+            "",
+            "bundle/reject-envelope-member-added.json"
+        )
+        .len(),
+        1
+    );
+    assert_eq!(
+        bundle(
+            "nested-unbound-converse",
+            "/profile",
+            "bundle/reject-member-added.json"
+        )
+        .len(),
+        1
     );
 }

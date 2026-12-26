@@ -176,12 +176,13 @@ owner per contract").
   read the run again. A vector file that cannot be read silences "no
   vector" findings until it can.
 - **The recipe share is in `recipes.rs`.** A slot or entry change
-  (`segment-replaced`, `signer-removed`, `entry-*`), a change in
-  `recipes/` or a recipe payload's clear twin, and `payload-reencoded` or
-  `signatures-remade` are judged there ([recipes.md](recipes.md)); a
-  differing `sha384` or `len` of an `assemble` input under any other
-  change is a second difference. `item-added`, `item-removed` and signer
-  table keys are judged in `relational.rs` ([test-keys.md](test-keys.md)).
+  (`segment-replaced`, `signer-removed`, `entry-*`, `slot-form`), a
+  free-shape recipe's operation, a change in `recipes/` or a recipe's
+  clear payload, `payload-reencoded` and `signatures-remade` are judged
+  there ([recipes.md](recipes.md)); a differing `sha384` or `len`
+  of an `assemble` input under any other change is a second difference.
+  Item changes and table keys: `relational.rs`
+  ([test-keys.md](test-keys.md)).
 
 ## Mutating the crate
 

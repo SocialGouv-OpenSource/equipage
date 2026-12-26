@@ -2574,3 +2574,55 @@ The rows of the held-key rule and of the recipe share of lint rule 4 that this c
 | lint-8 | `recipes.rs`: a key held for a negative accepted in a recipe that vector does not assemble | `a_key_held_for_a_negative_signs_for_that_vector_alone` (+1 more) |
 
 Not mutated, or mutants that no test can see, so unguarded as far as this table says: the clause that the entry be declared `fails` in the exemption of `entry_rules` and the choice of the entry by its place are defences of depth, since a kept signature reaches the set only through a twin pair that rule 4 found clean, which already requires `fails` and a dependent entry; the exemption of all three members when one is exempt cannot be told from the exemption of one, since the other members of a header that differs from a valid twin's in exactly one are the twin's and pass; the comparison of the file in the exemption of a table key (the pointers of an input, `/input`, and of a payload, `/roles` and `/signers`, never meet).
+
+### The twin and the sibling of a free-shape recipe, the reject fixture of an operation (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one fresh copy of the workspace per row, as the previous table (copy of a pristine tree no command ran in, the replacement made from outside before any command runs in it, the whole `--test lint` target run, one shared cargo target directory, the packages read from the vendored directory). The driver is `target/lot1-run/126/mutate2.py`, the mutants `mutants4.json` and `mutants-existing4.json` beside it. Two mutants of the first run survived (the place of an operation as part of its identity, a fixture the schema accepts) and have their test since: their rows ran again on the code with it. The miniatures are `operation_twins`, `bundle_twins`, `profile_siblings` and `bound` of `tests/lint.rs`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `recipes.rs`: twin of a free-shape recipe: the place of an operation no longer part of its identity | `the_same_operation_at_another_place_from_the_top_is_not_the_same_operation` |
+| lint-4 | `recipes.rs`: twin of a free-shape recipe: the members of an operation no longer part of its identity | `operations_that_differ_in_their_members_or_their_fixture_are_not_the_same_operation` |
+| lint-4 | `recipes.rs`: twin of a free-shape recipe: the fixture of an operation no longer part of its identity | `operations_that_differ_in_their_members_or_their_fixture_are_not_the_same_operation` |
+| lint-4 | `recipes.rs`: operation as the change: another word accepted | `a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red` |
+| lint-4 | `recipes.rs`: operation as the change: another file accepted | `a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red` |
+| lint-4 | `recipes.rs`: operation as the change: another place accepted | `a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red` (+1 more) |
+| lint-4 | `recipes.rs`: operation as the change: signatures made again accepted | `an_operation_makes_no_signature_again` |
+| lint-4 | `recipes.rs`: operation as the change: a slot-form on a slot of the twin's segment accepted | `a_slot_form_is_the_change_of_the_slot_it_names_and_its_dependents_are_kept_signatures` |
+| lint-4 | `recipes.rs`: operation as the change: the slots beside a slot-form no longer compared | `a_slot_form_is_the_change_of_the_slot_it_names_and_its_dependents_are_kept_signatures` |
+| lint-4 | `recipes.rs`: operation as the change: the slots beside the operation no longer compared | `a_second_slot_that_differs_under_an_operation_is_red` |
+| lint-4 | `recipes.rs`: operation as the change: bytes appended taken for a place | `bytes_appended_name_no_place_for_a_twin_change` |
+| lint-4 | `recipes.rs`: change of the entries: an operation that names an entry of the moved array accepted | `a_change_of_the_entries_beside_an_operation_that_names_one_is_refused` |
+| lint-8 | `recipes.rs`: reject fixture: any keyword of the schema accepted | `a_free_shape_recipe_names_the_reject_fixture_of_its_operation` |
+| lint-8 | `recipes.rs`: reject fixture: the kind of object a member is added to no longer compared | `a_free_shape_recipe_names_the_reject_fixture_of_its_operation` |
+| lint-8 | `recipes.rs`: reject fixture: the kind of object a member is removed from no longer compared | `a_free_shape_recipe_names_the_reject_fixture_of_its_operation` |
+| lint-8 | `recipes.rs`: reject fixture: the slot of another form no longer compared | `a_free_shape_recipe_names_the_reject_fixture_of_its_operation` |
+| lint-8 | `recipes.rs`: reject fixture: a fixture the schema accepts accepted | `a_reject_fixture_that_the_schema_accepts_is_no_reject_fixture` |
+| lint-8 | `recipes.rs`: reject fixture: an array too short no longer a refusal of a member removed | `a_free_shape_recipe_names_the_reject_fixture_of_its_operation` |
+| lint-7 | `recipes.rs`: sibling of a free-shape recipe: the entry an operation names no longer taken in its new place | `an_operation_at_the_same_position_in_the_other_order_is_red_in_the_recipe_and_in_the_bundle_over_it` (+1 more) |
+| lint-7 | `recipes.rs`: sibling of a free-shape recipe: the graph of operations no longer compared | `an_operation_at_the_same_position_in_the_other_order_is_red_in_the_recipe_and_in_the_bundle_over_it` (+2 more) |
+| lint-7 | `recipes.rs`: sibling of a free-shape recipe: the entry counted from the wrong end | `an_operation_at_the_same_position_in_the_other_order_is_red_in_the_recipe_and_in_the_bundle_over_it` (+1 more) |
+| lint-7 | `recipes.rs`: entries the same in every order: a sibling asked of them | `a_recipe_whose_entries_are_the_same_in_every_order_has_no_sibling` |
+| lint-7 | `recipes.rs`: entries the same in every order: a sibling they name accepted | `a_recipe_whose_entries_are_the_same_in_every_order_has_no_sibling` |
+| lint-7 | `recipes.rs`: entries the same in every order: every recipe taken for such a one | `a_declared_signing_input_other_than_the_templates_is_red` (+26 more) |
+| lint-7 | `recipes.rs`: entries the same in every order: a vector that assembles them asked a sibling | `a_vector_that_assembles_entries_the_same_in_every_order_names_no_sibling` |
+| lint-4 | `recipes.rs`: change of an operation: a missing value accepted | `the_change_of_an_operation_holds_a_value_if_and_only_if_the_operation_does` |
+| lint-4 | `recipes.rs`: change of an operation: a value the operation does not hold accepted | `the_change_of_an_operation_holds_a_value_if_and_only_if_the_operation_does` |
+| lint-4 | `recipes.rs`: change of an operation: the value no longer compared with the operation's | `a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red` |
+| lint-1 | `vector.schema.json`: change op: member-repeated off the closed list | `the_twin_of_a_member_repeated_is_the_operation_at_its_place` (+2 more) |
+| lint-4 | `recipes.rs`: operations of a twin: the one more taken for equal | `a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red` (+9 more) |
+| lint-4 | `recipes.rs`: operations of a twin: the operations the negative lacks no longer counted | `operations_that_differ_in_their_members_or_their_fixture_are_not_the_same_operation` (+1 more) |
+| lint-4 | `recipes.rs`: operations of a twin: every set taken for equal | `a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red` (+12 more) |
+| lint-8 | `recipes.rs`: reject fixture: a nested container taken for the container | `a_member_added_to_a_nested_container_is_bound_to_a_refusal_at_that_container` |
+
+The two rows of the earlier tables that the new code replaces are these: "a twin pair that holds a free-shape recipe refused until #56 defines its change" and "a sibling pair of free-shape recipes refused" are the rows D1 to D3 (the operations of a twin) and S2, which mutate the boundary of what is now accepted; their two tests were rewritten as `the_twin_of_a_free_shape_recipe_is_its_operation` and `the_sibling_of_a_free_shape_recipe_names_the_same_entry_in_its_new_place`. The existing rows of rule 7 and of the operation and its fixture ran again on the new code:
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-7 | `recipes.rs`: a recipe of two entries or more accepted without permutation_of | `a_recipe_without_its_sibling_or_with_one_in_the_same_order_is_red` (+1 more) |
+| lint-7 | `recipes.rs`: a sibling's entries compared in the same order, not the reverse | `the_recipes_of_the_repository_pass_and_the_lint_says_what_it_judged` (+21 more) |
+| lint-8 | `recipes.rs`: an operation without its fixture, or a fixture without its operation, accepted | `an_operation_without_its_fixture_is_red` |
+
+The rows V1 to V4, D1 to D3 and N1 ran on the code of the fixes that followed the first review of this group, D1 to D3 in place of the two rows G1 and G2 whose code the multiset difference replaced: the change of an operation holds a value if and only if the operation does, `member-repeated` is a word of the closed list, the sets of operations are compared by one multiset difference (two equal sets in another order cannot be built: the recipes reached are listed in the order of the skeleton, and an operation of one place stays at that place, so the shortcut of the order added no path), and a member added to a nested container is bound to a refusal at that container (the bundle's `profile`). The rows G3 to G8 ran again on that code. A copy keeps the times of its files, so a row that edits no Rust source may reuse the build of the row before it from the shared cargo target directory: V4, the one such row of the tables of #126 run on fresh copies, ran again with every source of the copy touched first, and its line gives that run; a row that edits a Rust source rebuilds the whole crate.
+
+Not mutated, so unguarded as far as this table says: a reject fixture of a member repeated or of bytes appended, which no schema keyword shows and which the name of the fixture alone binds, and the form of a slot (the fixture is bound to the slot the operation names, not to which deformation it holds).

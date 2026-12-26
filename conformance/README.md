@@ -137,7 +137,13 @@ and one that counts a double. A runner:
    the exact bytes give (a stored bundle, its digest), which each declares
    as derived from its own input; a vector whose
    assembled inputs hold two signature entries or more has one, which
-   assembles the recipes' siblings (lint rule 7).
+   assembles the recipes' siblings (lint rule 7). The twin of a free-shape
+   recipe is its operation: the change names the recipe that holds it and
+   its place from the top recipe, and every slot and entry is the twin's
+   but the slot a `slot-form` names. Its sibling holds the operation at
+   the same entry in the other order (entry `i` of `n` is `n-1-i`), nested
+   recipes included; a recipe whose entries are identical in every order
+   has no sibling.
 5. Declare each derived value under `derived`: its shape of
    `format/derivations.json`, the place of its literal and its parts, one
    reference per reference of the shape. The lint assembles, hashes with
