@@ -325,12 +325,14 @@ pub fn check(
         permutation_rule(inputs, read, &known, out);
     }
     let shapes = derivation_shapes(inputs, out);
+    let signers = crate::recipes::signers(inputs.dir);
     let mut batch = Batch::default();
     for read in vectors.iter().filter(|read| read.clean) {
         if let Some(shapes) = &shapes {
             derived_values(inputs, read, shapes, &mut batch, out);
         }
         twin_rule(inputs, read, &known, shapes.as_ref(), out);
+        table_keys(inputs, read, signers.as_ref(), out);
     }
     batch.judge(digester, out)
 }
@@ -1258,6 +1260,232 @@ fn twin_rule(
     }
 }
 
+/// The twins a vector names, one or two.
+fn twins_of(vector: &Json) -> Vec<&Json> {
+    match vector.get("twin") {
+        None => Vec::new(),
+        Some(Json::Array(items)) => items.iter().collect(),
+        Some(single) => vec![single],
+    }
+}
+
+/// Lint rule 4, record 0007 section 4 rule 9 (b): each key string of a
+/// signer table, in the input of a vector or in a clear root or delegation
+/// payload it names, is the raw key of the manifest of the table's own
+/// signer: the identifier, the algorithm and the role (or the organisation)
+/// are the manifest entry's. The one place a twin's change puts a string
+/// (a member set or added, an item added) may hold another.
+fn table_keys(
+    inputs: &Inputs<'_>,
+    read: &ReadVector,
+    signers: Option<&BTreeMap<String, crate::recipes::Signer>>,
+    out: &mut Outcome,
+) {
+    let vector = &read.vector;
+    // (file, pointer): the places the twins' changes put a value at.
+    let exempt: Vec<(String, String)> = twins_of(vector)
+        .iter()
+        .filter_map(|twin| {
+            let change = twin.get("change")?;
+            matches!(
+                change.get("op").and_then(Json::as_str)?,
+                "member-set" | "member-added" | "item-added"
+            )
+            .then(|| {
+                (
+                    change
+                        .get("file")
+                        .and_then(Json::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                    change
+                        .get("at")
+                        .and_then(Json::as_str)
+                        .unwrap_or("")
+                        .to_string(),
+                )
+            })
+        })
+        .collect();
+    // (file, base pointer, the signers array, what the signer must be).
+    let mut tables: Vec<(String, String, &Json, Holder)> = Vec::new();
+    for (prefix, operation, input, _) in lint::parts(vector) {
+        if operation != "verify/table" {
+            continue;
+        }
+        let holder = match (
+            input.get("document").and_then(Json::as_str),
+            input.get("role").and_then(Json::as_str),
+        ) {
+            (Some("root"), Some(role)) => Holder::Role(role.to_string()),
+            (Some("delegation"), _) => Holder::AnyOrg,
+            _ => continue,
+        };
+        if let Some(list) = input.get("table").and_then(|table| table.get("signers")) {
+            tables.push((
+                String::new(),
+                format!("{prefix}/input/table/signers"),
+                list,
+                holder,
+            ));
+        }
+    }
+    let documents: Vec<(String, Json)> = vector
+        .get("clear")
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .filter_map(|entry| entry.get("file").and_then(Json::as_str))
+        .filter(|file| file.starts_with("payloads/"))
+        .filter_map(|file| {
+            let document = crate::reader::read_file(&inputs.dir.join(file), Role::Payload).ok()?;
+            Some((file.to_string(), document))
+        })
+        .collect();
+    for (file, document) in &documents {
+        match document.get("schema").and_then(Json::as_str) {
+            Some("equipage.root/1") => {
+                for (role, entry) in document
+                    .get("roles")
+                    .and_then(Json::as_object)
+                    .unwrap_or(&[])
+                {
+                    if let Some(list) = entry.get("signers") {
+                        tables.push((
+                            file.clone(),
+                            format!("/roles/{role}/signers"),
+                            list,
+                            Holder::Role(role.clone()),
+                        ));
+                    }
+                }
+            }
+            Some("equipage.delegation/1") => {
+                if let (Some(list), Some(org)) = (
+                    document.get("signers"),
+                    document.get("org").and_then(Json::as_str),
+                ) {
+                    tables.push((
+                        file.clone(),
+                        "/signers".to_string(),
+                        list,
+                        Holder::Org(org.to_string()),
+                    ));
+                }
+            }
+            _ => {}
+        }
+    }
+    if tables.is_empty() {
+        return;
+    }
+    let Some(signers) = signers else {
+        out.violations.push(Violation::new(
+            &read.path,
+            RULE_TWINS,
+            format!(
+                "the table keys are not judged: the manifest `{}` cannot be read, and a key of a table is the raw key of its own signer (record 0007, section 4, rule 9 (b))",
+                crate::crypto::MANIFEST
+            ),
+        ));
+        return;
+    };
+    for (file, base, list, holder) in tables {
+        // The organisation of the first signer of a delegation table that
+        // names none: every signer of that table belongs to it.
+        let mut organisation: Option<String> = None;
+        let shown_file = if file.is_empty() {
+            String::new()
+        } else {
+            format!("`{file}` ")
+        };
+        let mut finding = |place: &str, detail: String| {
+            if exempt
+                .iter()
+                .any(|(changed, at)| *changed == file && under(place, at))
+            {
+                return;
+            }
+            out.violations.push(Violation::new(
+                &read.path,
+                RULE_TWINS,
+                format!("{shown_file}{place}: {detail}"),
+            ));
+        };
+        for (position, signer) in list.as_array().unwrap_or(&[]).iter().enumerate() {
+            let here = index(&base, position);
+            let (Some(id), Some(keys)) = (
+                signer.get("id").and_then(Json::as_str),
+                signer.get("keys").and_then(Json::as_object),
+            ) else {
+                continue;
+            };
+            let Some(known) = signers.get(id) else {
+                finding(
+                    &here,
+                    format!(
+                        "`{id}` is no signer of the manifest: a key of a table is the raw key of its own signer (record 0007, section 4, rule 9 (b))"
+                    ),
+                );
+                continue;
+            };
+            let fits = match &holder {
+                Holder::Role(role) => known.role.as_deref() == Some(role.as_str()),
+                Holder::AnyOrg => match (&known.org, &organisation) {
+                    (Some(org), None) => {
+                        organisation = Some(org.clone());
+                        true
+                    }
+                    (Some(org), Some(first)) if org == first => true,
+                    (Some(org), Some(first)) => {
+                        finding(
+                            &here,
+                            format!(
+                                "`{id}` belongs to the organisation `{org}` and another signer of the table to `{first}`: the signers of one delegation table belong to one organisation (record 0007, section 4, rule 9 (b))"
+                            ),
+                        );
+                        true
+                    }
+                    (None, _) => false,
+                },
+                Holder::Org(org) => known.org.as_deref() == Some(org.as_str()),
+            };
+            if !fits {
+                finding(
+                    &here,
+                    format!(
+                        "`{id}` is no signer of the manifest of the table's role or organisation: a key of a table is the raw key of its own signer (record 0007, section 4, rule 9 (b))"
+                    ),
+                );
+            }
+            for (alg, key) in keys {
+                let Some(text) = key.as_str() else {
+                    continue;
+                };
+                if known.raw.get(alg).map(String::as_str) != Some(text) {
+                    finding(
+                        &child(&child(&here, "keys"), alg),
+                        format!(
+                            "the `{alg}` key string is not the raw key of the manifest of `{id}`, the table's own signer (record 0007, section 4, rule 9 (b))"
+                        ),
+                    );
+                }
+            }
+        }
+    }
+}
+
+/// What the signers of a table must be in the manifest.
+enum Holder {
+    /// A signer of the root's role.
+    Role(String),
+    /// A signer of one organisation, the same for every signer of the table
+    /// (a delegation's table, no organisation named in the input).
+    AnyOrg,
+    /// A signer of that organisation.
+    Org(String),
+}
+
 /// The places where a derived value of `vector` sits, each with the file
 /// that holds it (`""` for the vector itself) and its derivation.
 fn derived_places(vector: &Json) -> Vec<(String, String, String)> {
@@ -1320,7 +1548,18 @@ fn compare_twin(
         .is_some_and(|file| file.starts_with("recipes/") || recipe_twins.contains(file))
         || follows.iter().any(|follow| RECIPE_FOLLOWS.contains(follow))
     {
-        return recipe_twin(inputs, read, other, &change, &follows);
+        let mut kept = Vec::new();
+        let found = recipe_twin(inputs, read, other, &change, &follows, &mut kept);
+        // Only a twin pair that is clean declares a kept signature.
+        if found.is_empty() {
+            out.summary
+                .kept
+                .extend(kept.into_iter().map(|kept| crate::recipes::KeptSignature {
+                    vector: id(vector).to_string(),
+                    ..kept
+                }));
+        }
+        return found;
     }
     if !change_at.starts_with('/') {
         findings.push(format!("/change/at: `{change_at}` is no JSON pointer"));
@@ -1563,6 +1802,7 @@ fn recipe_twin(
     other: &ReadVector,
     change: &Json,
     follows: &[&str],
+    kept: &mut Vec<crate::recipes::KeptSignature>,
 ) -> Vec<String> {
     let mut findings = Vec::new();
     let vector = &read.vector;
@@ -1635,11 +1875,10 @@ fn recipe_twin(
             .to_string()
     };
     let (mine, theirs) = (name(vector), name(&other.vector));
-    for detail in
-        crate::recipes::compare_twin(inputs.library, inputs.dir, &mine, &theirs, change, follows)
-    {
-        findings.push(detail);
-    }
+    let (details, found) =
+        crate::recipes::compare_twin(inputs.library, inputs.dir, &mine, &theirs, change, follows);
+    findings.extend(details);
+    kept.extend(found);
     findings
 }
 

@@ -24,7 +24,18 @@ member holds the manifest to that inventory (`TEST_ROOTS`, `ROOT_ROLES`,
 `TEST_ORGS` and `SIGNERS_PER_ORG` in `crypto.rs`). A signer whose
 `held_for` names a vector is held for that negative alone: it is outside
 the counts of its issuer, its keys are its own, and lint rule 8 holds them
-to that vector (section 4, rule 9). Record 0007 fixes the roots,
+to that vector (section 4, rule 9). A signature kept over an input its
+twin changes, declared `fails`, is the other way a header may break that
+rule: lint rule 8 exempts it for the one header member (`alg`, `kid` or
+`typ`) the twin's change alters, and only for that negative and its sibling
+in the other order; any other vector that assembles the recipe, a header
+that differs in two members, an entry not declared `fails` and a twin pair
+rule 4 finds red exempt nothing. A key string of a signer table, in a
+vector's input or in a clear root or delegation payload it names, is the
+raw key of the manifest of the table's own signer, but at the place the
+twin's change names (lint rule 4); the signers of one delegation table
+belong to one organisation, and a manifest that cannot be read is a
+finding of the lint, not a table left unjudged. Record 0007 fixes the roots,
 the roles and their counts, and the organisations; three signers per
 organisation is #53's choice. These keys
 are public for good: no release build trusts a root of kind `test`

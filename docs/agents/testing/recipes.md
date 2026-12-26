@@ -58,6 +58,15 @@ segment encodes; a root slot its literal and the derivation
   clear file or of a vector's input differs by one item added or removed
   (`item-added`, at the item in the vector that holds it; `item-removed`,
   at the item in the twin), the rest equal in order;
+- rule 4, a signature kept over the changed input: a signature entry whose
+  signing input holds the slot a change replaces and whose segment is the
+  twin's is a declared dependent, and MUST be declared `fails`, its
+  declaration the twin's but `expect`; `signatures-remade` is not declared
+  for it. A signature replaced by another of its length goes from
+  `verifies` to `fails`, with nothing else changed; another length is a
+  `not-judged` case. The header of a kept entry is then exempt from the
+  key duty for the one member the change alters
+  ([test-keys.md](test-keys.md));
 - rule 3: a container vector names the reject fixture of its free-shape
   recipe, or the accept fixture of its template.
 

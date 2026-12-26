@@ -126,6 +126,10 @@ pub struct Summary {
     pub registries: crate::registries::Judged,
     /// Twin pairs compared by lint rule 4.
     pub twins_compared: usize,
+    /// The signatures kept over a changed input that clean twin pairs
+    /// declare, which lint rule 8 reads for the key duty of section 4,
+    /// rule 9 (a).
+    pub kept: Vec<crate::recipes::KeptSignature>,
     /// Entries of the mutation shards read by lint rule 5.
     pub mutation_entries: usize,
     /// Derived values assembled, hashed and compared by lint rule 8.

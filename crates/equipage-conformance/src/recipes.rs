@@ -30,6 +30,7 @@
 //! The assembled container is built by [`assembled::fill`] and only
 //! measured, hashed and compared: no reader function receives it.
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -870,6 +871,12 @@ pub struct Signer {
     pub held_for: Option<String>,
     /// `kid` by algorithm.
     pub kids: BTreeMap<String, String>,
+    /// The raw public key, base64url, by algorithm.
+    pub raw: BTreeMap<String, String>,
+    /// The role a root's signer holds, or the organisation an
+    /// organisation's signer belongs to.
+    pub role: Option<String>,
+    pub org: Option<String>,
 }
 
 /// The document kinds a signer's role signs (record 0002, rule 1.1): role
@@ -894,9 +901,15 @@ pub fn signers(dir: &Path) -> Option<BTreeMap<String, Signer>> {
     for signer in manifest.get("signers")?.as_array()? {
         let id = signer.get("id")?.as_str()?.to_string();
         let mut kids = BTreeMap::new();
+        let mut raw = BTreeMap::new();
         for (alg, key) in signer.get("keys")?.as_object()? {
             kids.insert(alg.clone(), key.get("kid")?.as_str()?.to_string());
+            if let Some(text) = key.get("raw").and_then(Json::as_str) {
+                raw.insert(alg.clone(), text.to_string());
+            }
         }
+        let issuer = signer.get("issuer")?;
+        let text = |name: &str| issuer.get(name).and_then(Json::as_str).map(str::to_string);
         signers.insert(
             id,
             Signer {
@@ -906,6 +919,9 @@ pub fn signers(dir: &Path) -> Option<BTreeMap<String, Signer>> {
                     .and_then(Json::as_str)
                     .map(str::to_string),
                 kids,
+                raw,
+                role: text("role"),
+                org: text("org"),
             },
         );
     }
@@ -939,6 +955,19 @@ fn is_root_literal(bytes: &[u8]) -> bool {
         && bytes
             .iter()
             .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+/// A signature kept over an input its vector's twin changes, found by the
+/// recipe share of lint rule 4 in a twin pair that is clean: the entry, the
+/// header member the change alters when it alters exactly one (`alg`, `kid`
+/// or `typ`), and the vector it is kept for.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct KeptSignature {
+    /// The recipe that declares the entry, and its place there.
+    pub recipe: String,
+    pub at: String,
+    pub member: Option<String>,
+    pub vector: String,
 }
 
 /// What lint rule 8 and the recipe share of rule 7 read beside the library.
@@ -1336,6 +1365,15 @@ fn entry_rules(
     out: &mut Outcome,
 ) {
     let path = shown(&recipe.path);
+    // The signatures kept over an input a clean twin pair changes, which the
+    // pass of lint rule 4 found for this entry.
+    let kept: Vec<KeptSignature> = out
+        .summary
+        .kept
+        .iter()
+        .filter(|kept| kept.recipe == recipe.id && kept.at == entry.at)
+        .cloned()
+        .collect();
     let mut finding = |detail: String| {
         out.violations.push(Violation::new(
             &path,
@@ -1415,26 +1453,77 @@ fn entry_rules(
             .and_then(Json::as_str)
             .map(str::to_string)
     };
-    let alg = entry.alg();
-    let detail = match (member("alg"), member("kid"), member("typ")) {
-        (Some(header_alg), Some(kid), Some(typ)) => {
-            let mut wrong = Vec::new();
-            if header_alg != alg {
-                wrong.push(format!("its `alg` is `{header_alg}`"));
-            }
-            if signer.kids.get(alg) != Some(&kid) {
-                wrong.push("its `kid` is not the key's".to_string());
-            }
-            if !signer.kinds.contains(&typ.as_str()) {
-                wrong.push(format!(
-                    "its `typ` `{typ}` is no document kind of the signer's role"
-                ));
-            }
-            (!wrong.is_empty()).then(|| wrong.join(", "))
+    // Section 4, rule 9 (a): a signature kept over an input its twin changes
+    // and declared `fails` is exempt from the duty for the one header member
+    // the change alters, for that negative and its sibling alone.
+    let mut exempt: Option<&str> = None;
+    if !kept.is_empty() && header.is_some() {
+        let owners: BTreeSet<&String> = kept.iter().map(|kept| &kept.vector).collect();
+        let allowed: BTreeSet<&String> = owners
+            .iter()
+            .copied()
+            .chain(owners.iter().filter_map(|owner| {
+                inputs
+                    .vectors
+                    .get(*owner)
+                    .and_then(|vector| vector.2.as_ref())
+            }))
+            .collect();
+        let foreign: BTreeSet<&String> = inputs
+            .vectors
+            .iter()
+            .filter(|(id, (_, names, _))| {
+                !allowed.contains(id)
+                    && names
+                        .iter()
+                        .any(|name| library.build(inputs.dir, name).reached.contains(&recipe.id))
+            })
+            .map(|(id, _)| id)
+            .collect();
+        for other in &foreign {
+            finding(format!(
+                "a signature of `{signer_id}` is kept over an input its negative's twin changes, and `{other}` assembles `{}` too: the exemption of section 4, rule 9 (a) serves that negative and its sibling alone",
+                recipe.id
+            ));
         }
-        _ => Some(
-            "its header literal is no object with the strings `alg`, `kid` and `typ`".to_string(),
-        ),
+        let members: BTreeSet<&str> = kept
+            .iter()
+            .filter_map(|kept| kept.member.as_deref())
+            .collect();
+        let fails = entry.fill.get("expect").and_then(Json::as_str) == Some("fails");
+        if foreign.is_empty()
+            && fails
+            && members.len() == 1
+            && kept.iter().all(|kept| kept.member.is_some())
+        {
+            exempt = members.into_iter().next();
+        }
+    }
+    let alg = entry.alg();
+    let (header_alg, kid, typ) = (member("alg"), member("kid"), member("typ"));
+    let detail = if [("alg", &header_alg), ("kid", &kid), ("typ", &typ)]
+        .iter()
+        .any(|(name, value)| value.is_none() && exempt != Some(name))
+    {
+        Some("its header literal is no object with the strings `alg`, `kid` and `typ`".to_string())
+    } else {
+        let mut wrong = Vec::new();
+        if exempt != Some("alg") && header_alg.as_deref() != Some(alg) {
+            wrong.push(format!(
+                "its `alg` is `{}`",
+                header_alg.as_deref().unwrap_or("")
+            ));
+        }
+        if exempt != Some("kid") && signer.kids.get(alg) != kid.as_ref() {
+            wrong.push("its `kid` is not the key's".to_string());
+        }
+        if exempt != Some("typ") && !signer.kinds.contains(&typ.as_deref().unwrap_or("")) {
+            wrong.push(format!(
+                "its `typ` `{}` is no document kind of the signer's role",
+                typ.as_deref().unwrap_or("")
+            ));
+        }
+        (!wrong.is_empty()).then(|| wrong.join(", "))
     };
     if let Some(detail) = detail {
         finding(format!(
@@ -1762,6 +1851,60 @@ pub fn compare_twin(
     theirs: &str,
     change: &Json,
     follows: &[&str],
+) -> (Vec<String>, Vec<KeptSignature>) {
+    let kept = RefCell::new(Vec::new());
+    let findings = twin_findings(library, dir, mine, theirs, change, follows, &kept);
+    (findings, kept.into_inner())
+}
+
+/// What a signature of an entry is declared to give, as written.
+fn expectation(slot: &Slot) -> Option<&Json> {
+    slot.fill.get("expect")
+}
+
+/// A fill without its file names and its expectation.
+fn declared_but_expect(slot: &Slot) -> Json {
+    match declared(slot) {
+        Json::Object(members) => Json::Object(
+            members
+                .into_iter()
+                .filter(|(name, _)| name != "expect")
+                .collect(),
+        ),
+        other => other,
+    }
+}
+
+/// The members `alg`, `kid` and `typ` of two header literals that differ,
+/// a member that is no string read as absent.
+fn header_members_differing(mine: Option<&str>, theirs: Option<&str>) -> Vec<&'static str> {
+    let read = |header: Option<&str>| {
+        header.and_then(|header| reader::parse_bytes(header.as_bytes(), Role::HeaderLiteral).ok())
+    };
+    let (mine, theirs) = (read(mine), read(theirs));
+    ["alg", "kid", "typ"]
+        .into_iter()
+        .filter(|name| {
+            let text = |header: &Option<Json>| {
+                header
+                    .as_ref()
+                    .and_then(|header| header.get(name))
+                    .and_then(Json::as_str)
+                    .map(str::to_string)
+            };
+            text(&mine) != text(&theirs)
+        })
+        .collect()
+}
+
+fn twin_findings(
+    library: &Library,
+    dir: &Path,
+    mine: &str,
+    theirs: &str,
+    change: &Json,
+    follows: &[&str],
+    kept: &RefCell<Vec<KeptSignature>>,
 ) -> Vec<String> {
     let mut findings = Vec::new();
     let (a, b) = (library.build(dir, mine), library.build(dir, theirs));
@@ -1816,6 +1959,42 @@ pub fn compare_twin(
             match (mine_slots.get(place), their_slots.get(place)) {
                 (Some(x), Some(y)) => {
                     let same_declared = declared(x) == declared(y);
+                    if allowed.contains(place) && x.role == SlotRole::Signature && x.bytes == y.bytes {
+                        // A signature kept over the changed input: a declared
+                        // dependent of the slot, which fails (section 3, rule
+                        // 2, row `twin`).
+                        let mut wrong = Vec::new();
+                        if declared_but_expect(x) != declared_but_expect(y) {
+                            wrong.push("its declaration differs from the twin's beyond `expect`");
+                        }
+                        if expectation(x).and_then(Json::as_str) != Some("fails") {
+                            wrong.push("it is not declared `fails`");
+                        }
+                        if !matches!(expectation(y).and_then(Json::as_str), Some("verifies" | "fails")) {
+                            wrong.push("the twin declares neither `verifies` nor `fails`");
+                        }
+                        if remade {
+                            wrong.push("`signatures-remade` is declared, and this signature is kept");
+                        }
+                        if wrong.is_empty() {
+                            let found = |built: &Built| built.entries.iter().find(|entry| &entry.pointer == place).cloned();
+                            if let (Some(mine_entry), Some(their_entry)) = (found(&a), found(&b)) {
+                                let differing = header_members_differing(mine_entry.header.as_deref(), their_entry.header.as_deref());
+                                kept.borrow_mut().push(KeptSignature {
+                                    recipe: mine_entry.recipe.clone(),
+                                    at: mine_entry.at.clone(),
+                                    member: (differing.len() == 1).then(|| differing[0].to_string()),
+                                    vector: String::new(),
+                                });
+                            }
+                        } else {
+                            findings.push(format!(
+                                "the signature slot at `{place}` is kept over the changed `{changed}` and is no declared dependent of it: {}",
+                                wrong.join(", ")
+                            ));
+                        }
+                        continue;
+                    }
                     if x.bytes == y.bytes && same_declared {
                         continue;
                     }
@@ -1845,7 +2024,32 @@ pub fn compare_twin(
                 ));
             }
             match (mine_slots.get(at), their_slots.get(at)) {
-                (Some(x), Some(y)) if x.bytes != y.bytes => {}
+                (Some(x), Some(y)) if x.bytes != y.bytes => {
+                    if x.role == SlotRole::Signature {
+                        // A signature replaced is a change at its own slot: its
+                        // declaration is the twin's but `expect`, which goes from
+                        // `verifies` to `fails` for a signature of the same
+                        // length, or to a `not-judged` case.
+                        if declared_but_expect(x) != declared_but_expect(y) {
+                            findings.push(format!(
+                                "/change/at: the declaration of the signature slot `{at}` differs from the twin's beyond `expect`"
+                            ));
+                        }
+                        match (expectation(y).and_then(Json::as_str), expectation(x)) {
+                            (Some("verifies"), Some(Json::String(word))) if word == "fails" => {
+                                if x.bytes.len() != y.bytes.len() {
+                                    findings.push(format!(
+                                        "/change/at: the signature at `{at}` is declared `fails` and is of another length than the twin's: a signature of another length is a case of `not-judged`, never of this change"
+                                    ));
+                                }
+                            }
+                            (Some("verifies"), Some(Json::Object(_))) => {}
+                            _ => findings.push(format!(
+                                "/change/at: the signature slot `{at}` replaced goes from `verifies` in the twin to `fails`, or to `not-judged`, in the negative"
+                            )),
+                        }
+                    }
+                }
                 _ => findings.push(format!(
                     "/change/at: `{at}` is no slot whose segment tells `{mine}` from `{theirs}`"
                 )),

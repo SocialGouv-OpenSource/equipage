@@ -7812,3 +7812,873 @@ fn a_sibling_pair_of_free_shape_recipes_is_refused_until_56() {
         );
     }
 }
+
+// #126: the kept signature, the held-key exemption and the table keys.
+
+/// The raw public key of `signer` for `alg`, from the manifest of the
+/// repository.
+fn raw_key(signer: &str, alg: &str) -> String {
+    let path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance/keys/test/manifest.json");
+    let text = fs::read_to_string(path).expect("the manifest of the repository");
+    let after = &text[text
+        .find(&format!("\"id\": \"{signer}\""))
+        .expect("a signer")..];
+    let after = &after[after.find(&format!("\"{alg}\": {{")).expect("a key")..];
+    let after = &after[after.find("\"raw\": \"").expect("a raw key") + 8..];
+    after[..after.find('"').expect("an end")].to_string()
+}
+
+/// A signer of a table, written with the raw keys of the manifest.
+fn table_signer(id: &str) -> String {
+    format!(
+        r#"{{ "id": "{id}", "keys": {{ "ML-DSA-87": "{}", "ES384": "{}" }} }}"#,
+        raw_key(id, "ML-DSA-87"),
+        raw_key(id, "ES384")
+    )
+}
+
+const TABLE_REFUSED: &str = r#"{ "outcome": "refused", "code": "signer_table_invalid", "document": "delegation", "signer": null, "detail": "keys-shape" }"#;
+
+/// The three vectors of the miniature are `verify/table` vectors: `accepted`
+/// holds the table `twin`, `semantic` the table `negative`, both of the
+/// document and role `head` (a JSON text of `"document": ..., "role": ...`),
+/// `change` being `semantic`'s twin change.
+fn table_vectors(name: &str, head: &str, twin: &str, negative: &str, change: &str) -> Mini {
+    let mini = with_recipes(name);
+    for schema in ["input", "expect"] {
+        copy_into(
+            &mini,
+            &format!("conformance/format/operations/verify/table/{schema}.schema.json"),
+        );
+    }
+    let input = |table: &str| format!("\"input\": {{ {head}, \"table\": {table} }}");
+    let old = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
+    mini.write("conformance/mutations/verify/table/basic.json", MUTATIONS);
+    // The shard of the miniature's own `endpoint.canonical` vectors, which
+    // this miniature wrote itself, moves to the operation of its vectors.
+    fs::remove_file(mini.root.join(MUTATION_SHARD)).expect("the shard the miniature wrote");
+    for (file, table, expect) in [
+        (ACCEPTED_FILE, twin, r#"{ "outcome": "accepted" }"#),
+        (BAD_FILE, twin, TABLE_REFUSED),
+        (SEMANTIC_FILE, negative, TABLE_REFUSED),
+    ] {
+        mini.edit(
+            file,
+            "\"operation\": \"endpoint.canonical\"",
+            "\"operation\": \"verify/table\"",
+        );
+        mini.edit(file, old, &input(table));
+        let current = mini.read(file);
+        let start = current.find("\"expect\": ").expect("an expect");
+        let end = current[start..].find('\n').expect("a line") + start;
+        let line = current[start..end].to_string();
+        mini.edit(file, &line, &format!("\"expect\": {expect},"));
+    }
+    mini.edit(
+        SEMANTIC_FILE,
+        r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
+        &format!(r#""change": {change}, "follows": []"#),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini
+}
+
+/// The findings of lint rule 4 on `file`.
+fn rule4_of(run: &Run, file: &str) -> Vec<String> {
+    let prefix = format!("{file}: lint-4: ");
+    run.stdout
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+fn table_of(signers: &[String], threshold: u32) -> String {
+    format!(
+        r#"{{ "threshold": {threshold}, "signers": [{}] }}"#,
+        signers.join(", ")
+    )
+}
+
+const DELEGATION_HEAD: &str = r#""document": "delegation", "role": null"#;
+const THRESHOLD: &str = r#"{ "op": "member-set", "at": "/input/table/threshold" }"#;
+
+fn mistyped(key: &str) -> String {
+    let mut text = key.to_string();
+    let last = text.pop().expect("a key");
+    text.push(if last == 'A' { 'B' } else { 'A' });
+    text
+}
+
+fn key_finding(file: &str, place: &str, alg: &str, id: &str) -> String {
+    format!(
+        "{file}: lint-4: {place}: the `{alg}` key string is not the raw key of the manifest of `{id}`, the table's own signer (record 0007, section 4, rule 9 (b))"
+    )
+}
+
+#[test]
+fn the_keys_of_a_table_that_are_its_signers_raw_keys_pass() {
+    let one = [table_signer("org-a-signer-1")];
+    let mini = table_vectors(
+        "table-keys",
+        DELEGATION_HEAD,
+        &table_of(&one, 1),
+        &table_of(&one, 0),
+        THRESHOLD,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_mistyped_key_of_a_table_is_red_in_every_vector_that_holds_it() {
+    let good = table_signer("org-a-signer-1");
+    let bad = good.replace(
+        &raw_key("org-a-signer-1", "ES384"),
+        &mistyped(&raw_key("org-a-signer-1", "ES384")),
+    );
+    let (twin, negative) = (table_of(std::slice::from_ref(&bad), 1), table_of(&[bad], 0));
+    let run = table_vectors(
+        "table-mistyped",
+        DELEGATION_HEAD,
+        &twin,
+        &negative,
+        THRESHOLD,
+    )
+    .check();
+    let place = "/input/table/signers/0/keys/ES384";
+    assert_eq!(
+        rule4_of(&run, ACCEPTED_FILE),
+        [key_finding(ACCEPTED_FILE, place, "ES384", "org-a-signer-1")]
+    );
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        [key_finding(SEMANTIC_FILE, place, "ES384", "org-a-signer-1")]
+    );
+}
+
+#[test]
+fn the_one_place_a_twin_changes_may_hold_another_key_string() {
+    let good = table_signer("org-a-signer-1");
+    let ml = raw_key("org-a-signer-1", "ML-DSA-87");
+    let deformed = good.replace(&ml, &mistyped(&ml));
+    let change = r#"{ "op": "member-set", "at": "/input/table/signers/0/keys/ML-DSA-87" }"#;
+    let run = table_vectors(
+        "table-changed-key",
+        DELEGATION_HEAD,
+        &table_of(std::slice::from_ref(&good), 1),
+        &table_of(std::slice::from_ref(&deformed), 1),
+        change,
+    )
+    .check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    // The same deformation, declared at another place, is a second finding.
+    let elsewhere = r#"{ "op": "member-set", "at": "/input/table/signers/0/keys/ES384" }"#;
+    let run = table_vectors(
+        "table-changed-elsewhere",
+        DELEGATION_HEAD,
+        &table_of(&[good], 1),
+        &table_of(&[deformed], 1),
+        elsewhere,
+    )
+    .check();
+    assert!(
+        rule4_of(&run, SEMANTIC_FILE).contains(&key_finding(
+            SEMANTIC_FILE,
+            "/input/table/signers/0/keys/ML-DSA-87",
+            "ML-DSA-87",
+            "org-a-signer-1"
+        )),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_key_of_another_signer_in_a_table_is_red() {
+    let one = table_signer("org-a-signer-1");
+    let other = raw_key("org-a-signer-2", "ES384");
+    let swapped = one.replace(&raw_key("org-a-signer-1", "ES384"), &other);
+    let run = table_vectors(
+        "table-swapped",
+        DELEGATION_HEAD,
+        &table_of(std::slice::from_ref(&swapped), 1),
+        &table_of(&[swapped], 0),
+        THRESHOLD,
+    )
+    .check();
+    assert_eq!(
+        rule4_of(&run, ACCEPTED_FILE),
+        [key_finding(
+            ACCEPTED_FILE,
+            "/input/table/signers/0/keys/ES384",
+            "ES384",
+            "org-a-signer-1"
+        )]
+    );
+}
+
+#[test]
+fn a_signer_of_another_role_or_of_no_manifest_entry_is_red() {
+    let root_signer = table_signer("test-root-1-root-1");
+    let held = |head: &str, signer: &str, name: &str| {
+        let table = table_of(&[signer.to_string()], 1);
+        table_vectors(
+            name,
+            head,
+            &table,
+            &table_of(&[signer.to_string()], 0),
+            THRESHOLD,
+        )
+        .check()
+    };
+    let fits = held(
+        r#""document": "root", "role": "root""#,
+        &root_signer,
+        "table-role-fits",
+    );
+    assert_eq!(
+        rule4_of(&fits, ACCEPTED_FILE),
+        Vec::<String>::new(),
+        "{}",
+        fits.stdout
+    );
+    let wrong_role = held(
+        r#""document": "root", "role": "snapshot""#,
+        &root_signer,
+        "table-role",
+    );
+    assert_eq!(
+        rule4_of(&wrong_role, ACCEPTED_FILE),
+        [format!(
+            "{ACCEPTED_FILE}: lint-4: /input/table/signers/0: `test-root-1-root-1` is no signer of the manifest of the table's role or organisation: a key of a table is the raw key of its own signer (record 0007, section 4, rule 9 (b))"
+        )]
+    );
+    let in_a_delegation = held(DELEGATION_HEAD, &root_signer, "table-delegation");
+    assert_eq!(
+        rule4_of(&in_a_delegation, ACCEPTED_FILE).len(),
+        1,
+        "{}",
+        in_a_delegation.stdout
+    );
+    let unknown = held(
+        DELEGATION_HEAD,
+        &root_signer.replace("test-root-1-root-1", "nobody"),
+        "table-unknown",
+    );
+    assert_eq!(
+        rule4_of(&unknown, ACCEPTED_FILE),
+        [format!(
+            "{ACCEPTED_FILE}: lint-4: /input/table/signers/0: `nobody` is no signer of the manifest: a key of a table is the raw key of its own signer (record 0007, section 4, rule 9 (b))"
+        )]
+    );
+}
+
+#[test]
+fn a_signer_added_to_a_table_may_hold_what_the_twin_changes_alone() {
+    let one = table_signer("org-a-signer-1");
+    let stranger = table_signer("org-a-signer-2").replace("org-a-signer-2", "nobody");
+    let change = r#"{ "op": "item-added", "at": "/input/table/signers/1" }"#;
+    let run = table_vectors(
+        "table-added",
+        DELEGATION_HEAD,
+        &table_of(std::slice::from_ref(&one), 1),
+        &table_of(&[one.clone(), stranger.clone()], 1),
+        change,
+    )
+    .check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    // Another signer beyond the one added is judged.
+    let mistaken = one.replace(
+        &raw_key("org-a-signer-1", "ES384"),
+        &mistyped(&raw_key("org-a-signer-1", "ES384")),
+    );
+    let run = table_vectors(
+        "table-added-and-mistyped",
+        DELEGATION_HEAD,
+        &table_of(std::slice::from_ref(&mistaken), 1),
+        &table_of(&[mistaken, stranger], 1),
+        change,
+    )
+    .check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        [key_finding(
+            SEMANTIC_FILE,
+            "/input/table/signers/0/keys/ES384",
+            "ES384",
+            "org-a-signer-1"
+        )]
+    );
+}
+
+#[test]
+fn the_keys_of_a_clear_root_payload_a_vector_names_are_judged() {
+    let mini = with_recipes("clear-root-keys");
+    let root = mini.read("conformance/payloads/roots/test-root-1.json");
+    let ml = raw_key("test-root-1-root-1", "ML-DSA-87");
+    mini.write(
+        "conformance/payloads/roots/test-root-1-bad.json",
+        &root.replacen(&ml, &mistyped(&ml), 1),
+    );
+    let entry = |file: &str| {
+        format!(
+            r#"{{ "file": "payloads/roots/{file}", "schema": "urn:equipage:contract:root:1" }}"#
+        )
+    };
+    let clear =
+        r#"{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }"#;
+    mini.edit(ACCEPTED_FILE, clear, &entry("test-root-1.json"));
+    let run = mini.check();
+    assert_eq!(
+        rule4_of(&run, ACCEPTED_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        &entry("test-root-1.json"),
+        &entry("test-root-1-bad.json"),
+    );
+    let run = mini.check();
+    assert_eq!(
+        rule4_of(&run, ACCEPTED_FILE),
+        [format!(
+            "{ACCEPTED_FILE}: lint-4: `payloads/roots/test-root-1-bad.json` /roles/root/signers/0/keys/ML-DSA-87: the `ML-DSA-87` key string is not the raw key of the manifest of `test-root-1-root-1`, the table's own signer (record 0007, section 4, rule 9 (b))"
+        )]
+    );
+}
+
+/// `accepted` assembles `golden/one`, the valid entry; `semantic` assembles
+/// `golden/neg`, the same entry under `header` with `expect`, its signature
+/// kept; the twin change is `change` and `follows` what occurs.
+fn kept_twins(
+    name: &str,
+    header: &dyn Fn(&str) -> String,
+    expect: &str,
+    follows: Option<&str>,
+) -> Mini {
+    let mini = with_recipes(name);
+    let valid_header = golden_header(&mini, "equipage-profile-v1+json");
+    let valid = one_entry(
+        &mini,
+        "one",
+        &valid_header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        "",
+    );
+    let changed = header(&valid_header);
+    let broken = one_entry(&mini, "neg", &changed, GOLDEN_SIGNATURE, expect, "");
+    let input = |assembled: &str, recipe: &str| {
+        format!(
+            "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/{recipe}\", \"sha384\": \"{}\", \"len\": {} }} }}",
+            sha384_hex(&mini, assembled.as_bytes()),
+            assembled.len()
+        )
+    };
+    let old = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
+    mini.edit(SEMANTIC_FILE, old, &input(&broken, "neg"));
+    mini.edit(ACCEPTED_FILE, old, &input(&valid, "one"));
+    mini.edit(BAD_FILE, old, &input(&valid, "one"));
+    let follows = follows.map(str::to_string).unwrap_or_else(|| {
+        if broken.len() == valid.len() {
+            r#"["digest-recomputed"]"#.to_string()
+        } else {
+            r#"["digest-recomputed", "length-updated"]"#.to_string()
+        }
+    });
+    mini.edit(
+        SEMANTIC_FILE,
+        r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
+        &format!(
+            r#""change": {{ "op": "segment-replaced", "file": "recipes/golden/neg.json", "at": "/signatures/0/protected" }}, "follows": {follows}"#
+        ),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini
+}
+
+fn typ_snapshot(header: &str) -> String {
+    header.replace("equipage-profile-v1+json", "equipage-snapshot-v1+json")
+}
+
+fn kid_of(header: &str) -> String {
+    let start = header.find("\"kid\":\"").expect("a kid") + 7;
+    header[start..start + header[start..].find('"').expect("an end")].to_string()
+}
+
+fn other_kid(header: &str) -> String {
+    let kid = kid_of(header);
+    header.replace(&kid, &mistyped(&kid))
+}
+
+const NEG_FILE: &str = "conformance/recipes/golden/neg.json";
+
+fn rule8_of(run: &Run, file: &str) -> Vec<String> {
+    let prefix = format!("{file}: lint-8: ");
+    run.stdout
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+const TYP_VIOLATION: &str = "conformance/recipes/golden/neg.json: lint-8: /fill/signatures/0/signature: the ML-DSA-87 key of `org-a-signer-1` signs for its one signer and role (record 0007, section 4, rule 9), and its `typ` `equipage-snapshot-v1+json` is no document kind of the signer's role: a key that breaks the rule on purpose is held for its one negative in the manifest";
+
+#[test]
+fn a_signature_kept_over_a_header_its_twin_changes_is_exempt_for_that_member_alone() {
+    // The typ, the kid and the algorithm in turn: one member differs.
+    for (name, header) in [
+        (
+            "kept-typ",
+            Box::new(typ_snapshot) as Box<dyn Fn(&str) -> String>,
+        ),
+        ("kept-kid", Box::new(other_kid)),
+        (
+            "kept-alg",
+            Box::new(|header: &str| header.replace("\"alg\":\"ML-DSA-87\"", "\"alg\":\"ES384\"")),
+        ),
+    ] {
+        let run = kept_twins(name, &*header, "\"fails\"", None).check();
+        assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
+    }
+}
+
+#[test]
+fn a_kept_signature_whose_header_lacks_the_member_its_twin_changes_is_exempt_too() {
+    let without_kid =
+        |header: &str| header.replace(&format!("\"kid\":\"{}\",", kid_of(header)), "");
+    let run = kept_twins("kept-no-kid", &without_kid, "\"fails\"", None).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_header_that_differs_in_two_members_exempts_neither() {
+    let both = |header: &str| typ_snapshot(&other_kid(header));
+    let run = kept_twins("kept-two-members", &both, "\"fails\"", None).check();
+    let lines = rule8_of(&run, NEG_FILE);
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(lines[0].contains("and its `kid` is not the key's, its `typ` `equipage-snapshot-v1+json` is no document kind"), "{lines:#?}");
+}
+
+#[test]
+fn a_kept_signature_declared_otherwise_than_fails_is_no_dependent_and_no_exemption() {
+    let run = kept_twins("kept-verifies", &typ_snapshot, "\"verifies\"", None).check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the signature slot at `/signatures/0/signature` is kept over the changed `/signatures/0/protected` and is no declared dependent of it: it is not declared `fails`"
+        )]
+    );
+    assert_eq!(rule8_of(&run, NEG_FILE), [TYP_VIOLATION]);
+}
+
+#[test]
+fn an_unclean_twin_pair_exempts_nothing() {
+    let run = kept_twins("kept-unclean", &typ_snapshot, "\"fails\"", Some("[]")).check();
+    assert!(!rule4_of(&run, SEMANTIC_FILE).is_empty(), "{}", run.stdout);
+    assert_eq!(rule8_of(&run, NEG_FILE), [TYP_VIOLATION]);
+}
+
+#[test]
+fn another_vector_that_assembles_the_recipe_of_a_kept_signature_is_red() {
+    let mini = kept_twins("kept-foreign", &typ_snapshot, "\"fails\"", None);
+    // `bad-scheme`, another negative, assembles the negative's recipe too.
+    let assembled = mini.read(BAD_FILE);
+    let start = assembled
+        .find("\"assemble\": \"golden/one\"")
+        .expect("an input");
+    mini.edit(
+        BAD_FILE,
+        &assembled[start..start + 24],
+        "\"assemble\": \"golden/neg\"",
+    );
+    let run = mini.check();
+    let lines = rule8_of(&run, NEG_FILE);
+    assert!(
+        lines.contains(&"conformance/recipes/golden/neg.json: lint-8: /fill/signatures/0/signature: a signature of `org-a-signer-1` is kept over an input its negative's twin changes, and `endpoint/basic/bad-scheme` assembles `golden/neg` too: the exemption of section 4, rule 9 (a) serves that negative and its sibling alone".to_string()),
+        "{lines:#?}"
+    );
+    assert!(lines.contains(&TYP_VIOLATION.to_string()), "{lines:#?}");
+}
+
+#[test]
+fn a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_nothing_else() {
+    let replaced = |edit: &dyn Fn(&Mini)| {
+        let mini = segment_twins("replaced-signature", false);
+        edit(&mini);
+        rule4_of(&mini.check(), SEMANTIC_FILE)
+    };
+    let slot = "conformance/recipes/golden/one-negative.json";
+    // Declared as the twin is: no dependent of anything, and no `fails`.
+    let lines =
+        replaced(&|mini| mini.edit(slot, "\"expect\": \"fails\"", "\"expect\": \"verifies\""));
+    assert_eq!(
+        lines,
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: the signature slot `/signatures/0/signature` replaced goes from `verifies` in the twin to `fails`, or to `not-judged`, in the negative"
+        )]
+    );
+    // Another declaration beyond `expect`.
+    let lines = replaced(&|mini| {
+        mini.edit(
+            slot,
+            "\"signer\": \"org-a-signer-1\"",
+            "\"signer\": \"org-a-signer-2\"",
+        )
+    });
+    assert_eq!(
+        lines,
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: the declaration of the signature slot `/signatures/0/signature` differs from the twin's beyond `expect`"
+        )]
+    );
+    // A signature of another length declared `fails`.
+    let lines = replaced(&|mini| {
+        mini.edit(
+            slot,
+            "segments/golden/flipped.b64u",
+            "segments/golden/envelope/signature.org-a-signer-1.es384.b64u",
+        )
+    });
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /change/at: the signature at `/signatures/0/signature` is declared `fails` and is of another length than the twin's: a signature of another length is a case of `not-judged`, never of this change")),
+        "{lines:#?}"
+    );
+    // The same signature, declared a `not-judged` case, is not that error.
+    let lines = replaced(&|mini| {
+        mini.edit(
+            slot,
+            "segments/golden/flipped.b64u",
+            "segments/golden/envelope/signature.org-a-signer-1.es384.b64u",
+        );
+        mini.edit(
+            slot,
+            "\"expect\": \"fails\"",
+            "\"expect\": { \"not-judged\": \"length\" }",
+        );
+    });
+    assert!(
+        !lines.iter().any(|line| line.contains("/change/at:")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_signature_remade_is_a_dependent_only_when_the_twin_declares_it() {
+    // The header changes, the signature is another one of its length, declared as
+    // the twin's: made again, which `follows` says or the slot is a second difference.
+    let remade = |follows: &str| {
+        let mini = kept_twins("remade", &typ_snapshot, "\"verifies\"", Some(follows));
+        let mut flipped = mini.read(GOLDEN_ML_DSA_SIGNATURE).into_bytes();
+        flipped[100] = if flipped[100] == b'A' { b'B' } else { b'A' };
+        mini.write(
+            "conformance/segments/golden/flipped.b64u",
+            &String::from_utf8(flipped).expect("ASCII"),
+        );
+        mini.edit(NEG_FILE, GOLDEN_SIGNATURE, "segments/golden/flipped.b64u");
+        rule4_of(&mini.check(), SEMANTIC_FILE)
+    };
+    let declared = r#"["digest-recomputed", "length-updated", "signatures-remade"]"#;
+    let lines = remade(declared);
+    assert!(
+        !lines.iter().any(|line| line.contains("second difference")),
+        "{lines:#?}"
+    );
+    let lines = remade(r#"["digest-recomputed", "length-updated"]"#);
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the signature slot at `/signatures/0/signature` differs from the twin's recipe `golden/one`: a second difference, outside the declared change and the signatures it makes again")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_kept_signature_is_no_remade_one() {
+    let run = kept_twins(
+        "kept-and-remade",
+        &typ_snapshot,
+        "\"fails\"",
+        Some(r#"["digest-recomputed", "length-updated", "signatures-remade"]"#),
+    )
+    .check();
+    assert!(
+        rule4_of(&run, SEMANTIC_FILE).iter().any(
+            |line| line.contains("`signatures-remade` is declared, and this signature is kept")
+        ),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_slot_that_no_change_touches_keeps_its_declaration() {
+    // The replaced signature is the first entry's; the second entry's, whose
+    // bytes are the twin's, is declared for another signer: a second difference.
+    let twin = ["ml-dsa-87:verifies", "es384:verifies"];
+    let negative = ["ml-dsa-87:fails+sig-es384", "es384:verifies@org-a-signer-2"];
+    let change = r#"{ "op": "segment-replaced", "file": "recipes/golden/neg.json", "at": "/signatures/0/signature" }"#;
+    let run = entry_twins("declaration-kept", &twin, &negative, change, BOTH_FOLLOWS).check();
+    assert!(
+        rule4_of(&run, SEMANTIC_FILE).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the signature slot at `/signatures/1/signature` differs from the twin's recipe `golden/twin`: a second difference, outside the declared change and the signatures it makes again")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_kept_signature_whose_twin_declares_neither_verifies_nor_fails_is_no_dependent() {
+    let mini = kept_twins("kept-twin-not-judged", &typ_snapshot, "\"fails\"", None);
+    mini.edit(
+        "conformance/recipes/golden/one.json",
+        "\"expect\": \"verifies\"",
+        "\"expect\": { \"not-judged\": \"length\" }",
+    );
+    let run = mini.check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the signature slot at `/signatures/0/signature` is kept over the changed `/signatures/0/protected` and is no declared dependent of it: the twin declares neither `verifies` nor `fails`"
+        )]
+    );
+}
+
+#[test]
+fn the_sibling_of_the_negative_may_assemble_the_recipe_of_a_kept_signature() {
+    let mini = kept_twins("kept-sibling", &typ_snapshot, "\"fails\"", None);
+    let bad = mini.read(BAD_FILE);
+    let start = bad.find("\"assemble\": \"golden/one\"").expect("an input");
+    mini.edit(
+        BAD_FILE,
+        &bad[start..start + 24],
+        "\"assemble\": \"golden/neg\"",
+    );
+    mini.edit(
+        BAD_FILE,
+        "\"mutations\": [\"M-mini-dash-accepted\"],",
+        "\"mutations\": [\"M-mini-dash-accepted\"], \"permutation_of\": \"endpoint/basic/semantic\",",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"mutations\": [\"M-mini-environment-ignored\"],",
+        "\"mutations\": [\"M-mini-environment-ignored\"], \"permutation_of\": \"endpoint/basic/bad-scheme\",",
+    );
+    let run = mini.check();
+    assert_eq!(
+        rule8_of(&run, NEG_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn the_keys_of_a_clear_delegation_payload_are_those_of_its_organisation() {
+    let mini = with_recipes("clear-delegation-keys");
+    let clear =
+        r#"{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }"#;
+    mini.write(
+        "crates/equipage-contract/schemas/any.schema.json",
+        "{ \"$id\": \"urn:mini:contract:any\", \"$comment\": \"0002#3.2 Any object.\", \"type\": \"object\" }\n",
+    );
+    let delegation = |file: &str| {
+        format!(r#"{{ "file": "payloads/{file}", "schema": "urn:mini:contract:any" }}"#)
+    };
+    mini.edit(ACCEPTED_FILE, clear, &delegation("org-a/delegation.json"));
+    let run = mini.check();
+    assert_eq!(
+        rule4_of(&run, ACCEPTED_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    let text = mini.read("conformance/payloads/org-a/delegation.json");
+    mini.write(
+        "conformance/payloads/org-a/of-b.json",
+        &text.replacen("\"org\": \"org-a\"", "\"org\": \"org-b\"", 1),
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        &delegation("org-a/delegation.json"),
+        &delegation("org-a/of-b.json"),
+    );
+    let run = mini.check();
+    let lines = rule4_of(&run, ACCEPTED_FILE);
+    assert_eq!(lines.len(), 3, "{lines:#?}");
+    assert_eq!(
+        lines[0],
+        format!(
+            "{ACCEPTED_FILE}: lint-4: `payloads/org-a/of-b.json` /signers/0: `org-a-signer-1` is no signer of the manifest of the table's role or organisation: a key of a table is the raw key of its own signer (record 0007, section 4, rule 9 (b))"
+        )
+    );
+}
+
+#[test]
+fn a_kept_signature_declared_for_another_signer_than_its_twins_is_no_dependent() {
+    let mini = kept_twins("kept-other-signer", &typ_snapshot, "\"fails\"", None);
+    mini.edit(
+        NEG_FILE,
+        "\"signer\": \"org-a-signer-1\"",
+        "\"signer\": \"org-a-signer-2\"",
+    );
+    let run = mini.check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the signature slot at `/signatures/0/signature` is kept over the changed `/signatures/0/protected` and is no declared dependent of it: its declaration differs from the twin's beyond `expect`"
+        )]
+    );
+}
+
+#[test]
+fn a_replaced_signature_is_a_not_judged_case_only_of_a_twin_that_verifies() {
+    let mini = segment_twins("replaced-not-judged", false);
+    let slot = "conformance/recipes/golden/one-negative.json";
+    mini.edit(
+        "conformance/recipes/golden/one.json",
+        "\"expect\": \"verifies\"",
+        "\"expect\": \"fails\"",
+    );
+    mini.edit(
+        slot,
+        "\"expect\": \"fails\"",
+        "\"expect\": { \"not-judged\": \"length\" }",
+    );
+    let lines = rule4_of(&mini.check(), SEMANTIC_FILE);
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /change/at: the signature slot `/signatures/0/signature` replaced goes from `verifies` in the twin to `fails`, or to `not-judged`, in the negative")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_header_of_another_algorithm_than_its_key_is_red() {
+    let mini = with_recipes("header-alg");
+    let header = golden_header(&mini, "equipage-profile-v1+json")
+        .replace("\"alg\":\"ML-DSA-87\"", "\"alg\":\"ES384\"");
+    one_entry(
+        &mini,
+        "other",
+        &header,
+        GOLDEN_SIGNATURE,
+        "\"verifies\"",
+        "",
+    );
+    let lines = rule8_of(&mini.check(), "conformance/recipes/golden/other.json");
+    assert_eq!(
+        lines,
+        [
+            "conformance/recipes/golden/other.json: lint-8: /fill/signatures/0/signature: the ML-DSA-87 key of `org-a-signer-1` signs for its one signer and role (record 0007, section 4, rule 9), and its `alg` is `ES384`: a key that breaks the rule on purpose is held for its one negative in the manifest"
+        ]
+    );
+}
+
+#[test]
+fn a_table_whose_keys_cannot_be_judged_for_want_of_the_manifest_is_red() {
+    let one = [table_signer("org-a-signer-1")];
+    let mini = table_vectors(
+        "table-no-manifest",
+        DELEGATION_HEAD,
+        &table_of(&one, 1),
+        &table_of(&one, 0),
+        THRESHOLD,
+    );
+    fs::remove_file(mini.root.join("conformance/keys/test/manifest.json"))
+        .expect("the copy of the manifest");
+    let run = mini.check();
+    let expected = |file: &str| {
+        format!(
+            "{file}: lint-4: the table keys are not judged: the manifest `keys/test/manifest.json` cannot be read, and a key of a table is the raw key of its own signer (record 0007, section 4, rule 9 (b))"
+        )
+    };
+    assert!(
+        run.stdout
+            .lines()
+            .any(|line| line == expected(ACCEPTED_FILE)),
+        "{}",
+        run.stdout
+    );
+    assert!(
+        run.stdout
+            .lines()
+            .any(|line| line == expected(SEMANTIC_FILE)),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn the_signers_of_one_delegation_table_belong_to_one_organisation() {
+    let a = [
+        table_signer("org-a-signer-1"),
+        table_signer("org-a-signer-2"),
+    ];
+    let run = table_vectors(
+        "table-one-org",
+        DELEGATION_HEAD,
+        &table_of(&a, 1),
+        &table_of(&a, 0),
+        THRESHOLD,
+    )
+    .check();
+    assert_eq!(
+        rule4_of(&run, ACCEPTED_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    let mixed = [
+        table_signer("org-a-signer-1"),
+        table_signer("org-b-signer-1"),
+    ];
+    let run = table_vectors(
+        "table-two-orgs",
+        DELEGATION_HEAD,
+        &table_of(&mixed, 1),
+        &table_of(&mixed, 0),
+        THRESHOLD,
+    )
+    .check();
+    assert_eq!(
+        rule4_of(&run, ACCEPTED_FILE),
+        [format!(
+            "{ACCEPTED_FILE}: lint-4: /input/table/signers/1: `org-b-signer-1` belongs to the organisation `org-b` and another signer of the table to `org-a`: the signers of one delegation table belong to one organisation (record 0007, section 4, rule 9 (b))"
+        )]
+    );
+    // A signer added from another organisation is the twin's change: its place is exempt.
+    let change = r#"{ "op": "item-added", "at": "/input/table/signers/1" }"#;
+    let run = table_vectors(
+        "table-added-org",
+        DELEGATION_HEAD,
+        &table_of(&a[..1], 1),
+        &table_of(&mixed, 1),
+        change,
+    )
+    .check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}

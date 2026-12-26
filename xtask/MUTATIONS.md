@@ -2530,4 +2530,47 @@ The rows of the twin rule that this change touches ran again on the new code, in
 | lint-4 | `relational.rs`: signer-removed judged by the clear-file share | `a_change_of_the_recipe_share_between_vectors_that_assemble_no_recipe_is_red` |
 | lint-4 | `recipes.rs`: a slot of the twin's recipe that differs taken as equal | `a_twin_whose_second_segment_differs_is_red` (+2 more) |
 
-Not mutated, so unguarded as far as this table says: the routing of `entry-removed` and `entry-repeated` by their word in `relational.rs` (the change names a file under `recipes/`, which routes it all the same: an equivalent mutant), the clause `!left.iter().any(...)` of the `signer-removed` expectation (covered by the comparison that follows it: an equivalent mutant), the comparison of the declaration of a slot in `compare` (`let same_declared = declared(x) == declared(y)`) and the `remade` condition of the dependents' allowance, which no test of the recipe share reaches before the kept signatures of the next change, and the counts of the summary line.
+Not mutated, so unguarded as far as this table says: the routing of `entry-removed` and `entry-repeated` by their word in `relational.rs` (the change names a file under `recipes/`, which routes it all the same: an equivalent mutant), the clause `!left.iter().any(...)` of the `signer-removed` expectation (covered by the comparison that follows it: an equivalent mutant), the comparison of the declaration of a slot in `compare` (`let same_declared = declared(x) == declared(y)`) and the `remade` condition of the dependents' allowance, which the tests of the kept signatures, in the next table, now reach, and the counts of the summary line.
+
+### The kept signature, the held-key exemption and the table keys (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on **one fresh copy of the workspace per row**: the copy is made from a pristine copy no command ever ran in (the tracked and untracked files, no `.git`, no `target`), the one exact text replacement is made from outside before any command runs in it, and the whole `--test lint` target is run (310 tests for the first rows, 313 once the three tests of the last rows were added, 315 for the last three rows of the first table); the copy is then moved aside, never edited again. The crates.io packages are read from a vendored directory (`cargo vendor --offline`, made outside the sandbox) and one cargo target directory is shared by the rows. A row names the first test that went red on its own `assert!` or `assert_eq!`, and its "+N more" counts within that target. The driver is `target/lot1-run/126/mutate2.py`, the mutants `mutants2.json` and `mutants-existing2.json` beside it. An unmutated copy passed all of them. The rows that mutate `relational.rs` read clear files and the manifest: they ran in the sandbox too. The miniatures are `kept_twins`, `table_vectors` and the helpers of the tests above them in `tests/lint.rs`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `recipes.rs`: kept signature: the declaration beyond expect no longer compared | `a_kept_signature_declared_for_another_signer_than_its_twins_is_no_dependent` |
+| lint-4 | `recipes.rs`: kept signature: no longer required to be declared fails | `a_kept_signature_declared_otherwise_than_fails_is_no_dependent_and_no_exemption` |
+| lint-4 | `recipes.rs`: kept signature: the twin no longer required to declare verifies or fails | `a_kept_signature_whose_twin_declares_neither_verifies_nor_fails_is_no_dependent` |
+| lint-4 | `recipes.rs`: kept signature: signatures-remade declared with it accepted | `a_kept_signature_is_no_remade_one` |
+| lint-4 | `recipes.rs`: kept signature: a header that differs in two members exempts the first | `a_header_that_differs_in_two_members_exempts_neither` |
+| lint-4 | `recipes.rs`: kept signature: every signature of the twin taken for a dependent | `a_signer_removed_passes_when_the_rest_is_the_twins` (+5 more) |
+| lint-4 | `recipes.rs`: replaced signature: the declaration beyond expect no longer compared | `a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_nothing_else` |
+| lint-4 | `recipes.rs`: replaced signature: another length accepted for fails | `a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_nothing_else` |
+| lint-4 | `recipes.rs`: replaced signature: any string expectation accepted | `a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_nothing_else` |
+| lint-4 | `recipes.rs`: replaced signature: not-judged accepted whatever the twin declares | `a_replaced_signature_is_a_not_judged_case_only_of_a_twin_that_verifies` |
+| lint-8 | `recipes.rs`: held-key exemption: another vector that assembles the recipe accepted | `another_vector_that_assembles_the_recipe_of_a_kept_signature_is_red` |
+| lint-8 | `recipes.rs`: held-key exemption: the sibling no longer allowed | `the_sibling_of_the_negative_may_assemble_the_recipe_of_a_kept_signature` |
+| lint-8 | `recipes.rs`: held-key exemption: the typ check dropped | `a_header_that_differs_in_two_members_exempts_neither` (+4 more) |
+| lint-8 | `recipes.rs`: held-key exemption: the kid check dropped | `a_header_that_differs_in_two_members_exempts_neither` (+1 more) |
+| lint-8 | `recipes.rs`: held-key exemption: the alg check dropped | `a_header_of_another_algorithm_than_its_key_is_red` |
+| lint-8 | `recipes.rs`: held-key exemption: a member that is absent no longer waived | `a_kept_signature_whose_header_lacks_the_member_its_twin_changes_is_exempt_too` |
+| lint-8 | `relational.rs`: held-key exemption: a twin pair that is not clean still declares its kept signatures | `an_unclean_twin_pair_exempts_nothing` |
+| lint-4 | `relational.rs`: table keys: the place of the change no longer exempt | `a_signer_added_to_a_table_may_hold_what_the_twin_changes_alone` (+1 more) |
+| lint-4 | `relational.rs`: table keys: the whole table exempt when the twin changes any place of it | `a_mistyped_key_of_a_table_is_red_in_every_vector_that_holds_it` (+2 more) |
+| lint-4 | `relational.rs`: table keys: the key string no longer compared with the manifest | `a_key_of_another_signer_in_a_table_is_red` (+4 more) |
+| lint-4 | `relational.rs`: table keys: the role of the signer no longer held | `a_signer_of_another_role_or_of_no_manifest_entry_is_red` (+1 more) |
+| lint-4 | `relational.rs`: table keys: a signer of no manifest entry accepted | `a_signer_of_another_role_or_of_no_manifest_entry_is_red` |
+| lint-4 | `relational.rs`: table keys: a manifest that cannot be read no longer a finding | `a_table_whose_keys_cannot_be_judged_for_want_of_the_manifest_is_red` |
+| lint-4 | `relational.rs`: table keys: the organisation of the first signer of a delegation table no longer kept | `the_signers_of_one_delegation_table_belong_to_one_organisation` |
+| lint-4 | `relational.rs`: table keys: a signer of another organisation than the first's accepted | `the_signers_of_one_delegation_table_belong_to_one_organisation` |
+
+The rows of the held-key rule and of the recipe share of lint rule 4 that this change touches (the rows of the `typ` and of the `kid` check dropped above are those of the header rule, red on `a_key_that_signs_outside_its_signer_and_role_is_red`) ran again on the new code, and the two mutants of the previous table that no test reached (the declaration of a slot, the remade allowance) now have theirs:
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `recipes.rs`: a slot of the twin's recipe that differs taken as equal | `a_twin_whose_second_segment_differs_is_red` (+4 more) |
+| lint-4 | `recipes.rs`: the declaration of a slot no longer compared | `a_slot_that_no_change_touches_keeps_its_declaration` |
+| lint-4 | `recipes.rs`: the dependents of a changed slot allowed to differ without signatures-remade | `a_signature_remade_is_a_dependent_only_when_the_twin_declares_it` |
+| lint-8 | `recipes.rs`: a key held for a negative accepted in a recipe that vector does not assemble | `a_key_held_for_a_negative_signs_for_that_vector_alone` (+1 more) |
+
+Not mutated, or mutants that no test can see, so unguarded as far as this table says: the clause that the entry be declared `fails` in the exemption of `entry_rules` and the choice of the entry by its place are defences of depth, since a kept signature reaches the set only through a twin pair that rule 4 found clean, which already requires `fails` and a dependent entry; the exemption of all three members when one is exempt cannot be told from the exemption of one, since the other members of a header that differs from a valid twin's in exactly one are the twin's and pass; the comparison of the file in the exemption of a table key (the pointers of an input, `/input`, and of a payload, `/roles` and `/signers`, never meet).
