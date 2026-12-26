@@ -1845,10 +1845,10 @@ fn the_repository_tree_passes() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(0), "{stdout}{stderr}");
-    // The computed state of each contract, pinned: eleven frozen of
-    // thirteen since #52 wrote the command surface; `state_format 1` waits
-    // for R1 and R7 alone, the test surface for the schemas of
-    // `cli.surface`.
+    // The computed state of each contract, pinned: twelve frozen of
+    // thirteen since #52 wrote the command surface, the test surface and
+    // the schemas of `cli.surface`; `state_format 1` waits for R1 and R7
+    // alone.
     let prefix = "note: crates/equipage-contract/registry/contracts.json: ";
     let states: Vec<&str> = stderr
         .lines()
@@ -1873,11 +1873,11 @@ fn the_repository_tree_passes() {
     expected.extend([
         "`state_format 1` is open: `generation-file.schema.json` /properties/state_format carries `x-provisional` R7; `generation-file.schema.json` /properties/org carries `x-provisional` R1".to_string(),
         "`equipage.cli/1` is frozen".to_string(),
-        "`equipage.cli-test/1` is open: the operation `cli.surface` has no input and expect schemas".to_string(),
+        "`equipage.cli-test/1` is frozen".to_string(),
     ]);
     assert_eq!(states, expected, "{stderr}");
     assert!(
-        stderr.contains("13 contract(s) of which 11 frozen"),
+        stderr.contains("13 contract(s) of which 12 frozen"),
         "{stderr}"
     );
 }
@@ -11123,5 +11123,98 @@ fn a_clear_file_changed_holds_no_other_difference_than_the_change() {
         )],
         "{}",
         run.stdout
+    );
+}
+
+// Lint rule 9 on the vectors of `cli.surface` (#52).
+
+/// A miniature that holds the operation schemas of `cli.surface` of the
+/// repository and one vector of it, a version positive of its one build.
+fn cli_mini(name: &str, expect: &str, input: &str) -> Mini {
+    let mini = Mini::new(name);
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for part in ["input", "expect"] {
+        let file = format!("conformance/format/operations/cli.surface/{part}.schema.json");
+        mini.write(
+            &file,
+            &fs::read_to_string(repository.join(&file)).expect("a schema of cli.surface"),
+        );
+    }
+    mini.write(
+        "conformance/vectors/cli.surface/version/test-root-1.json",
+        &format!(
+            "{{\n  \"vector_format\": 1, \"id\": \"cli.surface/version/test-root-1\", \"kind\": \"positive\",\n  \"operation\": \"cli.surface\", \"layer\": \"semantic\",\n  \"rules\": [\"0001#3.2\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"seen_red\": null, \"mutations\": [],\n  \"input\": {input},\n  \"expect\": {expect}\n}}\n"
+        ),
+    );
+    mini
+}
+
+const CLI_VERSION: &str = r#"{ "outcome": "version", "root": "test", "root_fingerprint": "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615", "snapshot_not_before": "2026-11-01T00:00:00Z" }"#;
+const CLI_INPUT: &str = r#"{ "arguments": ["version", "--json"] }"#;
+const CLI_VECTOR: &str = "conformance/vectors/cli.surface/version/test-root-1.json";
+
+#[test]
+fn a_vector_of_cli_surface_that_announces_its_build_passes() {
+    let run = cli_mini("cli-clean", CLI_VERSION, CLI_INPUT).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_argument_list_in_a_vector_of_another_operation_is_red() {
+    let mini = Mini::new("arguments-elsewhere");
+    // The input schema of the miniature admits the member, so that rule 9
+    // alone stands between the vector and acceptance.
+    mini.edit(
+        "conformance/format/operations/endpoint.canonical/input.schema.json",
+        "\"label\": {",
+        "\"arguments\": { \"$comment\": \"0007#3.2 A command line.\", \"type\": \"array\" },\n    \"label\": {",
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "\"endpoint\": \"https://b.example\" }",
+        "\"endpoint\": \"https://b.example\", \"arguments\": [\"version\"] }",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/arguments: an argument list in a vector of `endpoint.canonical`: only `cli.surface` holds arguments"
+    );
+}
+
+#[test]
+fn a_descriptor_number_written_twice_is_red() {
+    let mini = cli_mini(
+        "descriptor-twice",
+        CLI_VERSION,
+        r#"{ "arguments": ["version", "--json"], "descriptors": [{ "fd": 3, "closed": true }, { "fd": 3, "applied": { "b64u": "" } }] }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{CLI_VECTOR}: lint-9: /input/descriptors/1/fd: the descriptor 3 is written twice: a number names one descriptor"
+        )
+    );
+}
+
+#[test]
+fn a_version_expectation_off_the_fingerprint_of_its_build_is_red() {
+    let other = CLI_VERSION.replace("72a5db4f", "82a5db4f");
+    let mini = cli_mini("version-fingerprint", &other, CLI_INPUT);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{CLI_VECTOR}: lint-9: /expect/root_fingerprint: `82a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615`, where the entry `test-root-1` of build.json pins `72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615`: the test binary of a build announces that build's"
+        )
+    );
+}
+
+#[test]
+fn a_version_expectation_off_the_floor_of_its_build_is_red() {
+    let other = CLI_VERSION.replace("2026-11-01T00:00:00Z", "2026-11-02T00:00:00Z");
+    let mini = cli_mini("version-floor", &other, CLI_INPUT);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{CLI_VECTOR}: lint-9: /expect/snapshot_not_before: `2026-11-02T00:00:00Z`, where the entry `test-root-1` of build.json pins `2026-11-01T00:00:00Z`: the test binary of a build announces that build's"
+        )
     );
 }

@@ -2780,3 +2780,11 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | wire | `cli.rs`: a fixed word (`schema`, `outcome`, `root`) accepts any word | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
 | wire | `cli.rs`: `present` removed from `StatusDocument.applied` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
 | wire | `cli.rs`: the member `entry` dropped from `AdmitDocument` | `a_document_less_its_envelope_is_its_answer_member_for_member` (+2 more) |
+| lint-9 | `lint.rs`: an argument list accepted in a vector of any operation | `an_argument_list_in_a_vector_of_another_operation_is_red` |
+| lint-9 | `lint.rs`: a descriptor number written twice accepted | `a_descriptor_number_written_twice_is_red` |
+| lint-9 | `lint.rs`: the root fingerprint of a version expectation left uncompared with its build | `a_version_expectation_off_the_fingerprint_of_its_build_is_red` |
+| lint-9 | `lint.rs`: the floor of a version expectation left uncompared with its build | `a_version_expectation_off_the_floor_of_its_build_is_red` |
+| schema | `cli.surface/input.schema.json`: a descriptor holding bytes accepted from number 1 | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: a closed descriptor accepted from number 2 | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: `closed` accepted false | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: the root of a version expectation any string | `the_input_and_expectation_of_cli_surface_hold_their_shape` |

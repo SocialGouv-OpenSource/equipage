@@ -2793,3 +2793,58 @@ fn the_test_grammar_is_the_release_grammar_after_the_time_option() {
             .any(|name| name == "--test-time")
     );
 }
+
+/// The input of `cli.surface` holds an argument list, an optional time,
+/// standard input as bytes and the descriptors the binary inherits, each
+/// a number of 3 or more holding a record's bytes or closed; its
+/// expectation is a refusal, an answer's outcome or the test version
+/// document.
+#[test]
+fn the_input_and_expectation_of_cli_surface_hold_their_shape() {
+    let input = |text: &str| operation_accepts("cli.surface:input", text);
+    for accepted in [
+        r#"{ "arguments": [] }"#,
+        r#"{ "arguments": ["org", "status", ""], "time": "2026-11-15T00:00:00Z" }"#,
+        r#"{ "arguments": ["org", "import", "-"], "stdin": { "b64u": "bm90IGpzb24" } }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 3, "applied": { "file": "payloads/applied/foreign-root.json" } }, { "fd": 4, "closed": true }] }"#,
+    ] {
+        assert!(input(accepted), "{accepted}");
+    }
+    for refused in [
+        r#"{ }"#,
+        r#"{ "arguments": ["\u0007"] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 2, "closed": true }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 1, "applied": { "b64u": "" } }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 3, "closed": false }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 3 }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 3, "closed": true, "applied": { "b64u": "" } }] }"#,
+        r#"{ "arguments": ["x"], "time": "2026-11-15" }"#,
+        r#"{ "arguments": ["x"], "environment": {} }"#,
+    ] {
+        assert!(!input(refused), "{refused}");
+    }
+    let expect = |text: &str| operation_accepts("cli.surface:expect", text);
+    let digest = "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615";
+    for accepted in [
+        r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "document_invalid", "document": "release", "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "status" }"#.to_string(),
+        r#"{ "outcome": "resolved" }"#.to_string(),
+        format!(r#"{{ "outcome": "version", "root": "test", "root_fingerprint": "{digest}", "snapshot_not_before": "2026-11-01T00:00:00Z" }}"#),
+    ] {
+        assert!(expect(&accepted), "{accepted}");
+    }
+    for refused in [
+        r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "signer": null }"#
+            .to_string(),
+        r#"{ "outcome": "version" }"#.to_string(),
+        r#"{ "outcome": "status", "read": "absent" }"#.to_string(),
+        format!(
+            r#"{{ "outcome": "version", "root": "pilot", "root_fingerprint": "{digest}", "snapshot_not_before": "2026-11-01T00:00:00Z" }}"#
+        ),
+        format!(r#"{{ "outcome": "version", "root": "test", "root_fingerprint": "{digest}" }}"#),
+    ] {
+        assert!(!expect(&refused), "{refused}");
+    }
+}

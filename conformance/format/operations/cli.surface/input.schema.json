@@ -1,0 +1,52 @@
+{
+  "$id": "urn:equipage:conformance:operation:cli.surface:input",
+  "$comment": "0007#3.2 The input of cli.surface, run through the test binary alone (C1, decision 19 of #42): the arguments the runner passes after the program name and after the time option it places from time, the bytes of standard input, and the descriptors the binary inherits (row build, input.time, as the owner's answer on the plan of #52 amends it). A token of arguments is under test, never a time of the run. The environment and the tree are the vector's own. Lint rule 9 holds that no other operation holds arguments and that no descriptor number is written twice.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["arguments"],
+  "properties": {
+    "arguments": {
+      "$comment": "0001#3.2 The arguments, in order, each one argument of printable ASCII, the empty argument included: what the grammar of the test binary judges.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[ -~]*$" }
+    },
+    "time": {
+      "$comment": "0007#3.5 The time of the run: the runner writes --test-time and this time before the arguments; absent, the test binary reads the system clock.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "stdin": {
+      "$comment": "0001#2.2 The bytes the runner writes on standard input before it closes it; absent, zero bytes and the end of the stream at once, the same input.",
+      "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes"
+    },
+    "descriptors": {
+      "$comment": "0002#5.7 The descriptors the binary inherits, each number 3 or more and written once (lint rule 9): a pipe holding the bytes of an applied record, which ends after them, or a number the runner makes sure is closed. Every other descriptor of 3 or more is closed in the binary.",
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/descriptor" }
+    }
+  },
+  "$defs": {
+    "descriptor": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fd", "applied"],
+          "properties": {
+            "fd": { "$comment": "0002#5.7 The descriptor number, 3 or more.", "type": "integer", "minimum": 3 },
+            "applied": { "$comment": "0002#5.7 The bytes the descriptor holds: an applied record, file under payloads/ named in clear with urn:equipage:contract:applied-record:1 (and fails_at for one it refuses), or b64u for bytes that are no record.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fd", "closed"],
+          "properties": {
+            "fd": { "$comment": "0002#5.7 The descriptor number, 3 or more.", "type": "integer", "minimum": 3 },
+            "closed": { "$comment": "0002#5.7 The number is closed in the binary: named, it is applied_record_invalid.", "const": true }
+          }
+        }
+      ]
+    }
+  }
+}

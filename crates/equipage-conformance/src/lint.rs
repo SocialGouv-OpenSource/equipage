@@ -42,6 +42,10 @@
 //!   lint rule 3 then judges that file whatever the layer, `bytes`
 //!   included: a positive's validates, a negative's fails at its
 //!   `fails_at`;
+//!   an `input` holds `arguments` in a vector of `cli.surface` alone, a
+//!   descriptor number of a `cli.surface` input is written once, and the
+//!   version document a `cli.surface` vector expects holds the root
+//!   fingerprint and the floor of the entry of `build.json` it names;
 //!   every operation it runs has at least
 //!   one `must-run` cell in `bindings.json`. The matrix is judged whatever
 //!   the vectors: every cell holds the cell, the `by` and the `source` that
@@ -87,6 +91,11 @@ pub const REDUCTIONS_SCHEMA: &str = "urn:equipage:conformance:reductions:1";
 pub const BUILD_SCHEMA: &str = "urn:equipage:conformance:build:1";
 pub const BUILD_FILE: &str = "build.json";
 pub const INDEX_SCHEMA: &str = "urn:equipage:conformance:index:1";
+
+/// The one operation whose input holds an argument list, and the member
+/// that holds it (lint rule 9).
+pub const CLI_SURFACE: &str = "cli.surface";
+pub const ARGUMENTS: &str = "arguments";
 
 /// The three bindings of section 3, rule 5.
 pub const BINDINGS: [&str; 3] = ["in-process", "binary", "core-test"];
@@ -547,19 +556,32 @@ fn build_entries(
     registry: &Registry,
     digester: &mut dyn Digester,
     out: &mut Outcome,
-) -> Result<Option<BTreeSet<String>>, String> {
+) -> Result<Option<BTreeMap<String, BuildEntry>>, String> {
     let Some(document) = format_file(dir, BUILD_FILE, BUILD_SCHEMA, registry, out, false) else {
         return Ok(None);
     };
     let path = shown(BUILD_FILE);
-    let mut names = BTreeSet::new();
+    let mut names = BTreeMap::new();
     let mut roots = Vec::new();
     for (name, entry) in document
         .get("entries")
         .and_then(Json::as_object)
         .unwrap_or_default()
     {
-        names.insert(name.clone());
+        let text = |member: &str| {
+            entry
+                .get(member)
+                .and_then(Json::as_str)
+                .unwrap_or("")
+                .to_string()
+        };
+        names.insert(
+            name.clone(),
+            BuildEntry {
+                fingerprint: text("fingerprint"),
+                snapshot_not_before: text("snapshot_not_before"),
+            },
+        );
         let root = entry.get("root").and_then(Json::as_str).unwrap_or("");
         let full = dir.join(root);
         if !root.starts_with("payloads/") || !full.is_file() {
@@ -614,6 +636,14 @@ fn build_entries(
     Ok(Some(names))
 }
 
+/// What an entry of `build.json` pins, as a run's test binary announces
+/// it in its version document.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BuildEntry {
+    pub fingerprint: String,
+    pub snapshot_not_before: String,
+}
+
 /// The role a clear file is read in, from where it lies; `None` for a
 /// tree that holds no clear file (`segments/`, `corpora/`) or a file that
 /// is no JSON.
@@ -642,7 +672,7 @@ struct Judged<'a> {
     dir: &'a Path,
     in_roots: &'a BTreeSet<String>,
     bindings: &'a BTreeMap<String, Vec<(String, String)>>,
-    builds: Option<&'a BTreeSet<String>>,
+    builds: Option<&'a BTreeMap<String, BuildEntry>>,
     library: &'a crate::recipes::Library,
 }
 
@@ -950,7 +980,7 @@ impl Judged<'_> {
         }
         if let Some(build) = vector.get("build").and_then(Json::as_str) {
             match self.builds {
-                Some(names) if names.contains(build) => {}
+                Some(names) if names.contains_key(build) => {}
                 Some(_) => add(format!("/build: `{build}` is no entry of build.json")),
                 None => add(format!(
                     "/build: `{build}` names an entry of build.json, which does not exist"
@@ -1030,6 +1060,75 @@ impl Judged<'_> {
                 add(format!(
                     "{at}/file: `{pinned}`, the pinned schema of `{role}`, judges no object at its root: a carried file is judged by a schema that does"
                 ));
+            }
+        }
+        // An argument list is a vector of cli.surface alone: no other
+        // operation receives a command line (record 0007, section 3, rule
+        // 2, row `build`, `input.time`).
+        let mut inputs: Vec<(String, Option<&str>, &Json)> = Vec::new();
+        if let Some(input) = vector.get("input") {
+            inputs.push((
+                "/input".to_string(),
+                vector.get("operation").and_then(Json::as_str),
+                input,
+            ));
+        }
+        for (position, step) in steps.iter().enumerate() {
+            if let Some(input) = step.get("input") {
+                inputs.push((
+                    format!("/steps/{position}/input"),
+                    step.get("operation").and_then(Json::as_str),
+                    input,
+                ));
+            }
+        }
+        for (at, operation, input) in &inputs {
+            if *operation != Some(CLI_SURFACE) && input.get(ARGUMENTS).is_some() {
+                add(format!(
+                    "{at}/{ARGUMENTS}: an argument list in a vector of `{}`: only `{CLI_SURFACE}` holds arguments",
+                    operation.unwrap_or("no operation")
+                ));
+            }
+            if *operation != Some(CLI_SURFACE) {
+                continue;
+            }
+            // Each descriptor the binary inherits is written once.
+            let mut numbers = BTreeSet::new();
+            for (position, descriptor) in input
+                .get("descriptors")
+                .and_then(Json::as_array)
+                .unwrap_or(&[])
+                .iter()
+                .enumerate()
+            {
+                if let Some(fd) = descriptor.get("fd").and_then(Json::as_integer)
+                    && !numbers.insert(fd)
+                {
+                    add(format!(
+                        "{at}/descriptors/{position}/fd: the descriptor {fd} is written twice: a number names one descriptor"
+                    ));
+                }
+            }
+        }
+        // A version document of the test binary announces the root and the
+        // floor of the vector's build (answer C2): its expectation holds
+        // exactly those of the entry of build.json the vector names.
+        if vector.get("operation").and_then(Json::as_str) == Some(CLI_SURFACE)
+            && let Some(expect) = vector.get("expect")
+            && expect.get("outcome").and_then(Json::as_str) == Some("version")
+            && let Some(build) = vector.get("build").and_then(Json::as_str)
+            && let Some(entry) = self.builds.and_then(|entries| entries.get(build))
+        {
+            for (member, pinned) in [
+                ("root_fingerprint", &entry.fingerprint),
+                ("snapshot_not_before", &entry.snapshot_not_before),
+            ] {
+                let held = expect.get(member).and_then(Json::as_str).unwrap_or("");
+                if held != pinned {
+                    add(format!(
+                        "/expect/{member}: `{held}`, where the entry `{build}` of build.json pins `{pinned}`: the test binary of a build announces that build's"
+                    ));
+                }
             }
         }
         let mut operations: Vec<&str> = vector
