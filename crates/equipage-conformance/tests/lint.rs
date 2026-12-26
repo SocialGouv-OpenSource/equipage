@@ -2690,6 +2690,22 @@ fn a_repeat_outside_its_schema_is_red() {
             "repeat-unit-outside-the-alphabet",
             r#"{ "repeat": { "unit": "A!A", "count": 65537 } }"#,
         ),
+        (
+            "repeat-head-outside-the-alphabet",
+            r#"{ "repeat": { "head": "A!", "unit": "AAA", "count": 65537 } }"#,
+        ),
+        (
+            "repeat-tail-outside-the-alphabet",
+            r#"{ "repeat": { "unit": "AAA", "count": 65537, "tail": "A!" } }"#,
+        ),
+        (
+            "repeat-unit-not-a-string",
+            r#"{ "repeat": { "unit": 5, "count": 65537 } }"#,
+        ),
+        (
+            "repeat-tail-not-a-string",
+            r#"{ "repeat": { "unit": "AAA", "count": 65537, "tail": 5 } }"#,
+        ),
     ] {
         let mini = with_repeat(name, key, [Some(BOUND_131074); 3]);
         let lines = red(&mini.check());
@@ -2768,9 +2784,63 @@ fn a_repeat_in_a_step_expectation_is_red() {
     );
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/steps.json: lint-1: /steps/0/expect/tree/0/content: a `repeat` stands only in an input, which a runner expands before the operation runs"
+        "conformance/vectors/endpoint.canonical/basic/steps.json: lint-1: /steps/0/expect/tree/0/content: a `repeat` never stands in an expectation, which no runner expands"
     );
 }
+
+#[test]
+fn a_repeat_in_a_vector_expectation_is_red_once() {
+    let mini = Mini::new("repeat-vector-expect");
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_TREE,
+    );
+    mini.write(
+        &format!("{VECTOR_DIR}/expect-tree.json"),
+        &vector(
+            "expect-tree",
+            "limit",
+            "semantic",
+            "null",
+            r#""mutations": [],
+  "input": { "endpoint": "https://a.example/v1" },
+  "expect": { "outcome": "accepted", "tree": [ { "path": "a", "type": "file", "mode": "0644", "content": { "repeat": { "unit": "AA", "count": 3 } } } ] }"#,
+        ),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/expect-tree.json: lint-1: /expect/tree/0/content: a `repeat` never stands in an expectation, which no runner expands"
+    );
+}
+
+#[test]
+fn a_repeat_at_the_bound_of_a_step_input_passes() {
+    let mini = Mini::new("repeat-step-input");
+    mini.write(
+        &format!("{VECTOR_DIR}/steps.json"),
+        &vector(
+            "steps",
+            "limit",
+            "semantic",
+            "null",
+            &format!(
+                r#""mutations": [],
+  "bound": {BOUND_STEP},
+  "steps": [ {{ "operation": "endpoint.canonical", "input": {{ "endpoint": "https://a.example/v1", "key": {REPEAT_131074} }}, "expect": {{ "outcome": "accepted" }} }} ]"#
+            ),
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(", 1 bound(s) measured; "),
+        "{}",
+        run.stderr
+    );
+}
+
+const BOUND_STEP: &str =
+    r#"{ "constant": "bundle_max_bytes", "offset": 2, "at": "/steps/0/input/key" }"#;
 
 /// A string of three Unicode scalar values that holds eight bytes of UTF-8
 /// and four UTF-16 units: each of the three counts gives another length.

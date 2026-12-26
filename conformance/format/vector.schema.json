@@ -188,7 +188,7 @@
       }
     },
     "repeated": {
-      "$comment": "0007#3.2 A byte input repeated: head, then unit count times, then tail, which a runner expands before the operation runs; only at the place a boundary vector measures, at most 1 048 576 bytes expanded (lint rules 1 and 12).",
+      "$comment": "0007#3.2 A byte input repeated: head, then unit count times, then tail, which a runner expands before the operation runs; never in an expectation, only at the place a boundary vector measures, at most 1 048 576 bytes expanded (lint rules 1 and 12).",
       "type": "object",
       "additionalProperties": false,
       "required": ["repeat"],

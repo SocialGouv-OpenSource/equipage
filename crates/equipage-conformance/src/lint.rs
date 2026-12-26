@@ -1427,9 +1427,31 @@ fn byte_forms(vector: &Json, places: &[String], path: &str, out: &mut Outcome) {
     }
 }
 
+/// Whether `at` lies in an expectation, the vector's (`/expect`) or a
+/// step's (`/steps/<n>/expect`): what a runner compares, never builds.
+fn in_expectation(at: &str) -> bool {
+    let under = |place: &str, root: &str| {
+        place == root
+            || place
+                .strip_prefix(root)
+                .is_some_and(|rest| rest.starts_with('/'))
+    };
+    if under(at, "/expect") {
+        return true;
+    }
+    at.strip_prefix("/steps/")
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(number, tail)| {
+            !number.is_empty()
+                && number.bytes().all(|b| b.is_ascii_digit())
+                && under(&format!("/{tail}"), "/expect")
+        })
+}
+
 /// The rules of a `repeat` at `at` that its schema cannot state: canonical
-/// parts, a place in an input (the vector's or a step's, never an
-/// expectation), the place a `bound` measures, and the expanded ceiling.
+/// parts, never in an expectation (a runner expands what it builds, the
+/// inputs and the starting tree, before the operation runs), the place a
+/// `bound` measures, and the expanded ceiling.
 fn repeat_form(vector: &Json, at: &str, repeat: &Json, path: &str, out: &mut Outcome) {
     let mut push = |detail: String| {
         out.violations
@@ -1446,10 +1468,11 @@ fn repeat_form(vector: &Json, at: &str, repeat: &Json, path: &str, out: &mut Out
             ));
         }
     }
-    if !(at.starts_with("/input/") || crate::relational::is_step_input(at)) {
+    if in_expectation(at) {
         push(format!(
-            "{at}: a `repeat` stands only in an input, which a runner expands before the operation runs"
+            "{at}: a `repeat` never stands in an expectation, which no runner expands"
         ));
+        return;
     }
     let measured = vector
         .get("bound")

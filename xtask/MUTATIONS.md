@@ -2476,7 +2476,15 @@ Each mutation is an edit of `lint.rs`, `registries.rs` or `vector.schema.json`, 
 | lint-1 | `vector.schema.json`: the repeated branch dropped from `bytes` | `a_repeat_at_the_place_its_bound_measures_is_measured_from_its_parts` (+2 more) |
 | lint-1 | `lint.rs`: the repeated definition dropped from `BYTES_DEFINITIONS` | `every_definition_that_holds_a_byte_form_is_one_the_lint_marks` |
 | lint-1 | `lint.rs`: the ceiling moved one byte up | `a_repeat_above_its_ceiling_is_red` |
-| lint-1 | `lint.rs`: a `repeat` accepted outside an input, in a step's expectation | `a_repeat_in_a_step_expectation_is_red` |
+| lint-1 | `lint.rs`: a `repeat` accepted in an expectation | `a_repeat_in_a_step_expectation_is_red` (+1 more) |
+| lint-1 | `lint.rs`: the vector's own expectation no longer one | `a_repeat_in_a_vector_expectation_is_red_once` |
+| lint-1 | `lint.rs`: a step's expectation no longer one | `a_repeat_in_a_step_expectation_is_red` |
+| lint-1 | `lint.rs`: the judgment goes on past a repeat in an expectation | `a_repeat_in_a_vector_expectation_is_red_once` |
+| lint-1 | `lint.rs`: every place under a step counted as an expectation | `a_repeat_at_the_bound_of_a_step_input_passes` |
+| lint-1 | `vector.schema.json`: `pattern` dropped from `head` | `a_repeat_outside_its_schema_is_red` |
+| lint-1 | `vector.schema.json`: `pattern` dropped from `tail` | `a_repeat_outside_its_schema_is_red` |
+| lint-1 | `vector.schema.json`: `type` dropped from `unit` | `a_repeat_outside_its_schema_is_red` |
+| lint-1 | `vector.schema.json`: `type` dropped from `tail` | `a_repeat_outside_its_schema_is_red` |
 | lint-1 | `vector.schema.json`: `repeat` no longer required in `$defs/repeated`, so `{}` is a byte input | `a_repeat_outside_its_schema_is_red` |
 | lint-1 | `vector.schema.json`: the outer `additionalProperties` of `$defs/repeated` set to `{}` | `a_repeat_outside_its_schema_is_red` |
 | lint-1 | `vector.schema.json`: `pattern` dropped from `unit` | `a_repeat_outside_its_schema_is_red` |

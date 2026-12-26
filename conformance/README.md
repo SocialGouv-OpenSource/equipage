@@ -115,8 +115,8 @@ and one that counts a double. A runner:
    "<b64u>"}}` is the head, then the unit `count` times, then the tail,
    `head` and `tail` optional, at most 1 048 576 bytes expanded. A runner
    expands it before the operation runs; lint rule 12 measures it from its
-   parts, never expanded (lint rules 1 and 12). It stands in an input, the
-   vector's or a step's, never in an expectation. The twins of a boundary
+   parts, never expanded (lint rules 1 and 12). It never stands in an
+   expectation, the vector's or a step's, which no runner expands. The twins of a boundary
    vector hold the same form, so that their change is one place of the
    `repeat` (its `count`, its `head`): a twin in `b64u` against one in
    `repeat` differs at two places.
