@@ -1699,7 +1699,11 @@ fn beside(pointer: &str, name: &str) -> String {
 /// A fill without its file names: two slots of the same bytes and the
 /// same declarations are the same slot, whichever file holds them.
 fn declared(slot: &Slot) -> Json {
-    match &slot.fill {
+    declared_fill(&slot.fill)
+}
+
+fn declared_fill(fill: &Json) -> Json {
+    match fill {
         Json::Object(members) => Json::Object(
             members
                 .iter()
@@ -1709,6 +1713,21 @@ fn declared(slot: &Slot) -> Json {
         ),
         other => other.clone(),
     }
+}
+
+/// What a twin holds of an entry: its declaration without file names, its
+/// signature, its protected segment and header literal. The payload it
+/// signs over is a slot outside the entries, which `compare` holds to the
+/// twin's.
+type EntryKey = (Json, Vec<u8>, Option<Vec<u8>>, Option<String>);
+
+fn entry_key(entry: &Entry) -> EntryKey {
+    (
+        declared_fill(&entry.fill),
+        entry.signature.clone(),
+        entry.protected.clone(),
+        entry.header.clone(),
+    )
 }
 
 fn without(document: &Json, at: &str) -> Option<Json> {
@@ -1836,37 +1855,68 @@ pub fn compare_twin(
             }
             remade_seen = compare(at, &|_| false, &mut findings);
         }
-        "signer-removed" => {
+        "signer-removed" | "entry-removed" | "entry-repeated" => {
+            let what = match op {
+                "signer-removed" => "a signer removed",
+                "entry-removed" => "an entry removed",
+                _ => "an entry repeated",
+            };
             if file != recipe_path(mine) {
                 findings.push(format!(
-                    "/change/file: a signer removed is a change of the negative's recipe `{}`",
+                    "/change/file: {what} is a change of the negative's recipe `{}`",
                     recipe_path(mine)
                 ));
             }
             let signer = change.get("signer").and_then(Json::as_str).unwrap_or("");
-            let under = |envelope: &str| envelope.rsplit_once('/').map(|(parent, _)| parent) == Some(at);
+            // The array of entries the change is at: every entry of the
+            // envelope at `at` for a signer, the array holding the entry at
+            // `at` for an entry.
+            let (array, position) = match (op, at.rsplit_once('/')) {
+                ("signer-removed", _) => (None, None),
+                (_, Some((array, last))) => (Some(array), last.parse::<usize>().ok()),
+                _ => (Some(""), None),
+            };
+            let under = |envelope: &str| match array {
+                Some(array) => envelope == array,
+                None => envelope.rsplit_once('/').map(|(parent, _)| parent) == Some(at),
+            };
             let list = |built: &Built| {
                 built
                     .entries
                     .iter()
                     .filter(|entry| under(&entry.envelope))
-                    .map(|entry| {
-                        (
-                            entry.signer().unwrap_or("").to_string(),
-                            entry.fill.get("alg").cloned(),
-                            entry.fill.get("expect").cloned(),
-                            entry.signature.clone(),
-                            entry.protected.clone(),
-                        )
-                    })
+                    .map(|entry| (entry.signer().unwrap_or("").to_string(), entry_key(entry)))
                     .collect::<Vec<_>>()
             };
             let (left, right) = (list(&a), list(&b));
-            let kept: Vec<_> = right.iter().filter(|entry| entry.0 != signer).cloned().collect();
-            if right.len() == kept.len() || left.iter().any(|entry| entry.0 == signer) || left != kept {
-                findings.push(format!(
-                    "/change: `{mine}` at `{at}` is not `{theirs}` with every entry of `{signer}` removed and the others in their order"
-                ));
+            let expected: Option<Vec<_>> = match op {
+                "signer-removed" => {
+                    let kept: Vec<_> = right.iter().filter(|entry| entry.0 != signer).cloned().collect();
+                    (right.len() != kept.len() && !left.iter().any(|entry| entry.0 == signer)).then_some(kept)
+                }
+                _ => position.filter(|at| *at < right.len()).map(|at| {
+                    let mut expected = right.clone();
+                    if op == "entry-removed" {
+                        expected.remove(at);
+                    } else {
+                        let copy = expected[at].clone();
+                        expected.insert(at + 1, copy);
+                    }
+                    expected
+                }),
+            };
+            if expected.is_none_or(|expected| left != expected) {
+                findings.push(match op {
+                    "signer-removed" => format!(
+                        "/change: `{mine}` at `{at}` is not `{theirs}` with every entry of `{signer}` removed and the others in their order"
+                    ),
+                    "entry-removed" => format!(
+                        "/change: `{mine}` is not `{theirs}` with the entry at `{at}` removed and the others in their order, each with its segments and declarations"
+                    ),
+                    _ => format!(
+                        "/change: `{mine}` is not `{theirs}` with the entry at `{at}` followed by an exact copy of itself and the others in their order, each with its segments and declarations"
+                    ),
+                });
             }
             let envelopes: BTreeSet<String> = a
                 .entries
@@ -1875,9 +1925,14 @@ pub fn compare_twin(
                 .filter(|entry| under(&entry.envelope))
                 .map(|entry| format!("{}/", entry.envelope))
                 .collect();
+            // Every slot outside those entries, the envelope's payload
+            // first, is the twin's: the entries themselves are compared
+            // above, each with its whole declaration.
             compare("", &|place| envelopes.iter().any(|envelope| place.starts_with(envelope.as_str())), &mut findings);
             if reencoded || remade {
-                findings.push("/follows: a signer removed re-encodes no payload and makes no signature again".to_string());
+                findings.push(format!(
+                    "/follows: {what} re-encodes no payload and makes no signature again"
+                ));
             }
             return findings;
         }

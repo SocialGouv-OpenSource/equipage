@@ -1313,9 +1313,11 @@ fn compare_twin(
         .map(|(_, name)| name)
         .collect();
     let recipe_twins = crate::recipes::clear_twins(inputs.library, inputs.dir, &assembled);
-    if matches!(op, "segment-replaced" | "signer-removed")
-        || change_file
-            .is_some_and(|file| file.starts_with("recipes/") || recipe_twins.contains(file))
+    if matches!(
+        op,
+        "segment-replaced" | "signer-removed" | "entry-removed" | "entry-repeated"
+    ) || change_file
+        .is_some_and(|file| file.starts_with("recipes/") || recipe_twins.contains(file))
         || follows.iter().any(|follow| RECIPE_FOLLOWS.contains(follow))
     {
         return recipe_twin(inputs, read, other, &change, &follows);
@@ -1419,7 +1421,20 @@ fn compare_twin(
         "member-set" => matches!((value, twin_value), (Some(a), Some(b)) if !a.same(b)),
         "member-added" => value.is_some() && twin_value.is_none() && parent_is_object(side_theirs),
         "member-removed" => value.is_none() && twin_value.is_some() && parent_is_object(side_mine),
+        "item-added" => items_differ_by_one(side_mine, side_theirs, change_at),
+        "item-removed" => items_differ_by_one(side_theirs, side_mine, change_at),
         _ => false,
+    };
+    // The change of an item is at the item; the arrays that hold it differ
+    // as a whole, and that difference is the change's.
+    let item_op = matches!(op, "item-added" | "item-removed");
+    let change_scope = if item_op {
+        change_at
+            .rsplit_once('/')
+            .map(|(parent, _)| parent)
+            .unwrap_or("")
+    } else {
+        change_at
     };
     // A member set names the one place that differs: a pointer above two
     // differing places would let a twin differ twice under one change.
@@ -1444,6 +1459,8 @@ fn compare_twin(
     if let Some(declared) = change.get("value") {
         if op == "member-removed" {
             findings.push("/change/value: a member removed has no value".to_string());
+        } else if op == "item-removed" {
+            findings.push("/change/value: an item removed has no value".to_string());
         } else if !value.is_some_and(|held| held.same(declared)) {
             findings.push(format!(
                 "/change/value: the vector holds another value at `{change_at}`"
@@ -1452,7 +1469,7 @@ fn compare_twin(
     }
     // Every other difference is a dependent, declared and recomputed.
     let in_change =
-        |file: &str, place: &str| file == change_file.unwrap_or("") && under(place, change_at);
+        |file: &str, place: &str| file == change_file.unwrap_or("") && under(place, change_scope);
     let derived_mine = derived_places(vector);
     let derived_theirs = derived_places(&other.vector);
     let mut kinds_seen = BTreeSet::new();
@@ -1508,6 +1525,32 @@ fn compare_twin(
         ));
     }
     findings
+}
+
+/// Whether the array of `longer` that holds the item at `at` is the array
+/// of `shorter` at the same parent with that one item inserted, the rest
+/// equal and in order.
+fn items_differ_by_one(longer: &Json, shorter: &Json, at: &str) -> bool {
+    let Some((parent, last)) = at.rsplit_once('/') else {
+        return false;
+    };
+    let Ok(position) = last.parse::<usize>() else {
+        return false;
+    };
+    let (Some(Json::Array(long)), Some(Json::Array(short))) =
+        (longer.pointer(parent), shorter.pointer(parent))
+    else {
+        return false;
+    };
+    long.len() == short.len() + 1
+        && position < long.len()
+        && long
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| *at != position)
+            .map(|(_, item)| item)
+            .zip(short)
+            .all(|(l, r)| l.same(r))
 }
 
 /// The recipe share of lint rule 4, on the vector's side: the two vectors

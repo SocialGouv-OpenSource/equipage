@@ -6642,6 +6642,859 @@ fn a_twin_whose_second_segment_differs_is_red() {
     );
 }
 
+// #126: the twin changes of an entry and of an array item.
+
+/// Writes `recipes/golden/<name>.json`, an envelope over the golden payload
+/// whose entries are the golden halves named by `entries`, each
+/// `half:expect[@signer]`, `half` being `ml-dsa-87` or `es384`; returns the
+/// assembled bytes. The segments are the golden envelope's.
+fn halves(mini: &Mini, name: &str, entries: &[&str], extra: &str) -> String {
+    let mut fills = Vec::new();
+    let mut assembled = Vec::new();
+    for spec in entries {
+        let (spec, signer) = spec.split_once('@').unwrap_or((spec, "org-a-signer-1"));
+        // `+sig-<half>` and `+prot-<half>` take that segment from the other half.
+        let mut parts = spec.split('+');
+        let (half, expect) = parts
+            .next()
+            .and_then(|head| head.split_once(':'))
+            .expect("half:expect");
+        let (mut sig_half, mut prot_half) = (half, half);
+        for part in parts {
+            match part.split_once('-') {
+                Some(("sig", other)) => sig_half = other,
+                Some(("prot", other)) => prot_half = other,
+                _ => panic!("a segment option: {part}"),
+            }
+        }
+        let alg = if half == "es384" {
+            "ES384"
+        } else {
+            "ML-DSA-87"
+        };
+        let protected =
+            format!("segments/golden/envelope/protected.org-a-signer-1.{prot_half}.b64u");
+        let signature =
+            format!("segments/golden/envelope/signature.org-a-signer-1.{sig_half}.b64u");
+        let header = String::from_utf8(
+            base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(mini.read(&format!(
+                    "conformance/segments/golden/envelope/protected.org-a-signer-1.{half}.b64u"
+                )))
+                .expect("a base64url segment"),
+        )
+        .expect("UTF-8")
+        .replace('"', "\\\"");
+        fills.push(format!(
+            r#"{{ "protected": {{ "segment": "{protected}", "header": "{header}" }},
+    "signature": {{ "segment": "{signature}", "alg": "{alg}", "key": {{ "signer": "{signer}" }}, "signs": ["protected", "2E", "payload"], "expect": "{expect}" }} }}"#
+        ));
+        assembled.push(format!(
+            r#"{{"protected":"{}","signature":"{}"}}"#,
+            mini.read(&format!("conformance/{protected}")),
+            mini.read(&format!("conformance/{signature}"))
+        ));
+    }
+    mini.write(
+        &format!("conformance/recipes/golden/{name}.json"),
+        &format!(
+            r#"{{ "recipe_format": 1, "template": "envelope/1", {extra}"fill": {{
+  "payload": {{ "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }},
+  "signatures": [ {} ]
+}} }}
+"#,
+            fills.join(",\n  ")
+        ),
+    );
+    format!(
+        r#"{{"payload":"{}","signatures":[{}]}}"#,
+        mini.read(GOLDEN_PAYLOAD_SEGMENT),
+        assembled.join(",")
+    )
+}
+
+/// The negative `semantic` and its twin `accepted` assemble `golden/neg`
+/// and `golden/twin`, whose entries are `negative` and `twin`; `change` is
+/// the twin change `semantic` declares, `follows` its updates.
+fn entry_twins(name: &str, twin: &[&str], negative: &[&str], change: &str, follows: &str) -> Mini {
+    twins_of_envelopes(name, twin, negative, change, follows, false)
+}
+
+/// As [`entry_twins`], the two envelopes being the `profile` of two bundles
+/// `golden/btwin` and `golden/bneg` when `nested`: the places of the change
+/// are then under `/profile`, and the vectors assemble the bundles.
+fn twins_of_envelopes(
+    name: &str,
+    twin: &[&str],
+    negative: &[&str],
+    change: &str,
+    follows: &str,
+    nested: bool,
+) -> Mini {
+    let mini = with_recipes(name);
+    let mut valid = halves(&mini, "twin", twin, "");
+    let mut broken = halves(&mini, "neg", negative, "");
+    let (twin_recipe, neg_recipe) = if nested {
+        let bundle = mini
+            .read("conformance/recipes/org-a/bundle.json")
+            .replace("  \"permutation_of\": \"org-a/bundle-reversed\",\n", "");
+        for (bundle_name, envelope) in [("btwin", "twin"), ("bneg", "neg")] {
+            mini.write(
+                &format!("conformance/recipes/golden/{bundle_name}.json"),
+                &bundle.replace(
+                    "\"recipe\": \"org-a/profile\"",
+                    &format!("\"recipe\": \"golden/{envelope}\""),
+                ),
+            );
+        }
+        // Their assembled bytes are not computed: the miniature holds the
+        // two envelopes' bytes, which differ as the bundles' do.
+        valid.push('\n');
+        broken.push('\n');
+        ("btwin", "bneg")
+    } else {
+        ("twin", "neg")
+    };
+    let input = |assembled: &str, recipe: &str| {
+        format!(
+            "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/{recipe}\", \"sha384\": \"{}\", \"len\": {} }} }}",
+            sha384_hex(&mini, assembled.as_bytes()),
+            assembled.len()
+        )
+    };
+    let old = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
+    mini.edit(SEMANTIC_FILE, old, &input(&broken, neg_recipe));
+    mini.edit(ACCEPTED_FILE, old, &input(&valid, twin_recipe));
+    mini.edit(BAD_FILE, old, &input(&valid, twin_recipe));
+    mini.edit(
+        SEMANTIC_FILE,
+        r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
+        &format!(r#""change": {change}, "follows": {follows}"#),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini
+}
+
+/// The findings of lint rule 4 on the negative `semantic`.
+fn twin_findings(run: &Run) -> Vec<String> {
+    let prefix = format!("{SEMANTIC_FILE}: lint-4: ");
+    run.stdout
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+const BOTH_FOLLOWS: &str = r#"["digest-recomputed", "length-updated"]"#;
+const TWO: [&str; 2] = ["ml-dsa-87:verifies", "es384:verifies"];
+
+fn removed(at: &str) -> String {
+    format!(r#"{{ "op": "entry-removed", "file": "recipes/golden/neg.json", "at": "{at}" }}"#)
+}
+
+fn repeated(at: &str) -> String {
+    format!(r#"{{ "op": "entry-repeated", "file": "recipes/golden/neg.json", "at": "{at}" }}"#)
+}
+
+#[test]
+fn an_entry_removed_passes_when_the_rest_is_the_twins() {
+    let run = entry_twins(
+        "entry-removed",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &removed("/signatures/1"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn an_entry_removed_at_another_place_than_the_difference_is_red() {
+    let run = entry_twins(
+        "entry-removed-place",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &removed("/signatures/0"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/0` removed and the others in their order, each with its segments and declarations"
+        )]
+    );
+}
+
+#[test]
+fn two_entries_removed_under_one_change_are_red() {
+    let three = ["ml-dsa-87:verifies", "es384:verifies", "ml-dsa-87:verifies"];
+    let run = entry_twins(
+        "entry-removed-two",
+        &three,
+        &["es384:verifies"],
+        &removed("/signatures/0"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/0` removed and the others in their order, each with its segments and declarations"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_removed_that_leaves_another_declaration_in_the_rest_is_red() {
+    // The kept entry is the twin's first entry, and declared otherwise.
+    let run = entry_twins(
+        "entry-removed-declared",
+        &TWO,
+        &["ml-dsa-87:verifies@org-a-signer-2"],
+        &removed("/signatures/1"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/1` removed and the others in their order, each with its segments and declarations"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_removed_that_leaves_another_expectation_in_the_rest_is_red() {
+    let run = entry_twins(
+        "entry-removed-expect",
+        &TWO,
+        &["ml-dsa-87:fails"],
+        &removed("/signatures/1"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/1` removed and the others in their order, each with its segments and declarations"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_removed_that_changes_the_payload_is_red() {
+    let mini = entry_twins(
+        "entry-removed-payload",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &removed("/signatures/1"),
+        BOTH_FOLLOWS,
+    );
+    let other = b"{\"schema\":\"equipage.profile/1\"}";
+    mini.write(
+        "conformance/payloads/golden/other.json",
+        std::str::from_utf8(other).expect("ASCII"),
+    );
+    mini.write("conformance/segments/golden/other.b64u", &b64u(other));
+    mini.edit(
+        "conformance/recipes/golden/neg.json",
+        r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
+        r#""payload": { "segment": "segments/golden/other.b64u", "clear": "payloads/golden/other.json" }"#,
+    );
+    let run = mini.check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the payload slot at `/payload` differs from the twin's recipe `golden/twin`: a second difference, outside the declared change and the signatures it makes again")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_entry_removed_in_the_recipe_of_another_file_is_red() {
+    let change =
+        r#"{ "op": "entry-removed", "file": "recipes/golden/twin.json", "at": "/signatures/1" }"#;
+    let run = entry_twins(
+        "entry-removed-file",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        change,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/file: an entry removed is a change of the negative's recipe `recipes/golden/neg.json`"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_removed_that_declares_signatures_made_again_is_red() {
+    let follows = r#"["digest-recomputed", "length-updated", "signatures-remade"]"#;
+    let run = entry_twins(
+        "entry-removed-remade",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &removed("/signatures/1"),
+        follows,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /follows: an entry removed re-encodes no payload and makes no signature again"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_removed_without_the_updates_that_occur_is_red() {
+    let run = entry_twins(
+        "entry-removed-follows",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &removed("/signatures/1"),
+        "[]",
+    )
+    .check();
+    let lines = twin_findings(&run);
+    assert_eq!(lines.len(), 2, "{lines:#?}");
+    assert!(
+        lines[0].contains("`follows` does not declare `digest-recomputed`"),
+        "{lines:#?}"
+    );
+    assert!(
+        lines[1].contains("`follows` does not declare `length-updated`"),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn an_entry_repeated_passes_when_the_copy_is_exact() {
+    let run = entry_twins(
+        "entry-repeated",
+        &["ml-dsa-87:verifies"],
+        &["ml-dsa-87:verifies", "ml-dsa-87:verifies"],
+        &repeated("/signatures/0"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn an_entry_repeated_after_another_one_passes_in_its_place() {
+    let run = entry_twins(
+        "entry-repeated-second",
+        &TWO,
+        &["ml-dsa-87:verifies", "es384:verifies", "es384:verifies"],
+        &repeated("/signatures/1"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn an_entry_repeated_whose_copy_differs_is_red() {
+    let run = entry_twins(
+        "entry-repeated-copy",
+        &["ml-dsa-87:verifies"],
+        &["ml-dsa-87:verifies", "ml-dsa-87:fails"],
+        &repeated("/signatures/0"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/0` followed by an exact copy of itself and the others in their order, each with its segments and declarations"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_repeated_at_another_entry_than_the_copy_is_red() {
+    let run = entry_twins(
+        "entry-repeated-place",
+        &TWO,
+        &["ml-dsa-87:verifies", "es384:verifies", "es384:verifies"],
+        &repeated("/signatures/0"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/0` followed by an exact copy of itself and the others in their order, each with its segments and declarations"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_beyond_the_array_is_red() {
+    let run = entry_twins(
+        "entry-removed-beyond",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &removed("/signatures/7"),
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/7` removed and the others in their order, each with its segments and declarations"
+        )]
+    );
+}
+
+#[test]
+fn an_entry_removed_of_a_nested_envelope_is_judged_at_its_own_array() {
+    let at = |at: &str| {
+        format!(r#"{{ "op": "entry-removed", "file": "recipes/golden/bneg.json", "at": "{at}" }}"#)
+    };
+    let run = twins_of_envelopes(
+        "nested-removed",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &at("/profile/signatures/1"),
+        BOTH_FOLLOWS,
+        true,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    let run = twins_of_envelopes(
+        "nested-removed-elsewhere",
+        &TWO,
+        &["ml-dsa-87:verifies"],
+        &at("/delegation/signatures/1"),
+        BOTH_FOLLOWS,
+        true,
+    )
+    .check();
+    let lines = twin_findings(&run);
+    assert!(
+        lines.iter().any(|line| line.contains("/change: `golden/bneg` is not `golden/btwin` with the entry at `/delegation/signatures/1` removed")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn an_entry_repeated_of_a_nested_envelope_passes() {
+    let change = r#"{ "op": "entry-repeated", "file": "recipes/golden/bneg.json", "at": "/profile/signatures/0" }"#;
+    let run = twins_of_envelopes(
+        "nested-repeated",
+        &["es384:verifies"],
+        &["es384:verifies", "es384:verifies"],
+        change,
+        BOTH_FOLLOWS,
+        true,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn an_entry_removed_that_leaves_another_signature_or_protected_segment_in_the_rest_is_red() {
+    let red_change = format!(
+        "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/neg` is not `golden/twin` with the entry at `/signatures/1` removed and the others in their order, each with its segments and declarations"
+    );
+    for (name, kept) in [
+        ("entry-removed-signature", "ml-dsa-87:verifies+sig-es384"),
+        ("entry-removed-protected", "ml-dsa-87:verifies+prot-es384"),
+    ] {
+        let run = entry_twins(name, &TWO, &[kept], &removed("/signatures/1"), BOTH_FOLLOWS).check();
+        assert!(
+            twin_findings(&run).contains(&red_change),
+            "{name}: {}",
+            run.stdout
+        );
+    }
+}
+
+#[test]
+fn a_signer_removed_that_the_twin_does_not_hold_is_red() {
+    let run = twins_of_envelopes("signer-absent", &TWO, &TWO, SIGNER_2, "[]", true).check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/bneg` at `/profile` is not `golden/btwin` with every entry of `org-a-signer-2` removed and the others in their order"
+        )]
+    );
+}
+
+#[test]
+fn a_twin_change_of_a_word_outside_the_closed_list_is_red() {
+    let change =
+        r#"{ "op": "entry-added", "file": "recipes/golden/neg.json", "at": "/signatures/1" }"#;
+    let run = entry_twins(
+        "entry-added",
+        &["ml-dsa-87:verifies"],
+        &TWO,
+        change,
+        BOTH_FOLLOWS,
+    )
+    .check();
+    assert!(
+        run.stdout
+            .lines()
+            .any(|line| line.starts_with(&format!("{SEMANTIC_FILE}: lint-1: /twin: "))),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_item_added_at_a_place_beyond_the_array_is_red() {
+    let run = item_twins(
+        "item-beyond",
+        r#"["a", "b"]"#,
+        r#"["a", "b", "c"]"#,
+        &item("item-added", "/input/table/signers/9"),
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the declared change `item-added` at `/input/table/signers/9` is not what tells the vector from `endpoint/basic/accepted` there"
+        )]
+    );
+}
+
+const SIGNER_2: &str = r#"{ "op": "signer-removed", "file": "recipes/golden/bneg.json", "at": "/profile", "signer": "org-a-signer-2" }"#;
+const FOUR: [&str; 4] = [
+    "ml-dsa-87:verifies",
+    "es384:verifies",
+    "ml-dsa-87:verifies@org-a-signer-2",
+    "es384:verifies@org-a-signer-2",
+];
+
+#[test]
+fn a_signer_removed_passes_when_the_rest_is_the_twins() {
+    let run =
+        twins_of_envelopes("signer-removed", &FOUR, &TWO, SIGNER_2, BOTH_FOLLOWS, true).check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn a_signer_removed_that_changes_the_payload_is_red() {
+    let mini = twins_of_envelopes(
+        "signer-removed-payload",
+        &FOUR,
+        &TWO,
+        SIGNER_2,
+        BOTH_FOLLOWS,
+        true,
+    );
+    let other = b"{\"schema\":\"equipage.profile/1\"}";
+    mini.write(
+        "conformance/payloads/golden/other.json",
+        std::str::from_utf8(other).expect("ASCII"),
+    );
+    mini.write("conformance/segments/golden/other.b64u", &b64u(other));
+    mini.edit(
+        "conformance/recipes/golden/neg.json",
+        r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
+        r#""payload": { "segment": "segments/golden/other.b64u", "clear": "payloads/golden/other.json" }"#,
+    );
+    let run = mini.check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the payload slot at `/profile/payload` differs from the twin's recipe `golden/btwin`: a second difference, outside the declared change and the signatures it makes again")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_signer_removed_that_leaves_another_declaration_in_the_rest_is_red() {
+    let run = twins_of_envelopes(
+        "signer-removed-declared",
+        &FOUR,
+        &["ml-dsa-87:verifies", "es384:fails"],
+        SIGNER_2,
+        BOTH_FOLLOWS,
+        true,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change: `golden/bneg` at `/profile` is not `golden/btwin` with every entry of `org-a-signer-2` removed and the others in their order"
+        )]
+    );
+}
+
+/// The vectors `semantic` and `accepted` hold, in their input, a table
+/// whose `signers` are `negative` and `twin`; `change` is `semantic`'s.
+fn item_twins(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
+    let mini = Mini::new(name);
+    let old = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
+    let input = |signers: &str| {
+        format!(
+            "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"table\": {{ \"threshold\": 1, \"signers\": {signers} }} }}"
+        )
+    };
+    mini.edit(SEMANTIC_FILE, old, &input(negative));
+    mini.edit(ACCEPTED_FILE, old, &input(twin));
+    mini.edit(BAD_FILE, old, &input(twin));
+    mini.edit(
+        SEMANTIC_FILE,
+        r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
+        &format!(r#""change": {change}, "follows": []"#),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini
+}
+
+fn item(op: &str, at: &str) -> String {
+    format!(r#"{{ "op": "{op}", "at": "{at}" }}"#)
+}
+
+#[test]
+fn an_item_added_to_a_table_array_passes_where_it_is_inserted() {
+    for (name, negative, at) in [
+        (
+            "item-added-last",
+            r#"["a", "b", "c"]"#,
+            "/input/table/signers/2",
+        ),
+        (
+            "item-added-first",
+            r#"["c", "a", "b"]"#,
+            "/input/table/signers/0",
+        ),
+    ] {
+        let run = item_twins(name, r#"["a", "b"]"#, negative, &item("item-added", at)).check();
+        assert_eq!(
+            twin_findings(&run),
+            Vec::<String>::new(),
+            "{name}: {}",
+            run.stdout
+        );
+    }
+}
+
+#[test]
+fn an_item_removed_from_a_table_array_passes_where_the_twin_holds_it() {
+    let run = item_twins(
+        "item-removed",
+        r#"["a", "b", "c"]"#,
+        r#"["a", "c"]"#,
+        &item("item-removed", "/input/table/signers/1"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn an_item_added_with_the_value_it_declares_passes_and_another_is_red() {
+    let change = |value: &str| {
+        format!(r#"{{ "op": "item-added", "at": "/input/table/signers/2", "value": {value} }}"#)
+    };
+    let run = item_twins(
+        "item-value",
+        r#"["a", "b"]"#,
+        r#"["a", "b", "c"]"#,
+        &change(r#""c""#),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    let run = item_twins(
+        "item-value-other",
+        r#"["a", "b"]"#,
+        r#"["a", "b", "c"]"#,
+        &change(r#""d""#),
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/value: the vector holds another value at `/input/table/signers/2`"
+        )]
+    );
+}
+
+#[test]
+fn an_item_change_that_is_not_the_one_difference_is_red() {
+    let not_it = |at: &str| {
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the declared change `item-added` at `{at}` is not what tells the vector from `endpoint/basic/accepted` there"
+        )
+    };
+    // Two items added, one declared.
+    let run = item_twins(
+        "item-two",
+        r#"["a"]"#,
+        r#"["a", "b", "c"]"#,
+        &item("item-added", "/input/table/signers/2"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), [not_it("/input/table/signers/2")]);
+    // One item added and another changed.
+    let run = item_twins(
+        "item-and-set",
+        r#"["a", "b"]"#,
+        r#"["x", "b", "c"]"#,
+        &item("item-added", "/input/table/signers/2"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), [not_it("/input/table/signers/2")]);
+    // The arrays of one length.
+    let run = item_twins(
+        "item-same-length",
+        r#"["a", "b"]"#,
+        r#"["a", "c"]"#,
+        &item("item-added", "/input/table/signers/1"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), [not_it("/input/table/signers/1")]);
+    // An item removed declared as added.
+    let run = item_twins(
+        "item-wrong-word",
+        r#"["a", "b", "c"]"#,
+        r#"["a", "b"]"#,
+        &item("item-added", "/input/table/signers/2"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), [not_it("/input/table/signers/2")]);
+}
+
+#[test]
+fn an_item_removed_that_declares_a_value_is_red() {
+    let change = r#"{ "op": "item-removed", "at": "/input/table/signers/1", "value": "b" }"#;
+    let run = item_twins(
+        "item-removed-value",
+        r#"["a", "b", "c"]"#,
+        r#"["a", "c"]"#,
+        change,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/value: an item removed has no value"
+        )]
+    );
+}
+
+#[test]
+fn an_item_change_at_a_member_of_an_object_is_red() {
+    let run = item_twins(
+        "item-at-member",
+        r#"["a", "b"]"#,
+        r#"["a", "b", "c"]"#,
+        &item("item-added", "/input/table/threshold"),
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the declared change `item-added` at `/input/table/threshold` is not what tells the vector from `endpoint/basic/accepted` there"
+        )]
+    );
+}
+
+const LIST_SCHEMA: &str = r#"{
+  "$id": "urn:mini:contract:list",
+  "$comment": "0002#2.2 A list document of the miniature.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["items"],
+  "properties": {
+    "items": { "$comment": "0002#2.2 The items.", "type": "array", "items": { "type": "string" } }
+  }
+}
+"#;
+
+/// `semantic` and `accepted` name one clear list file each, `negative` and
+/// `twin`.
+fn list_twins(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
+    let mini = Mini::new(name);
+    mini.write(
+        "crates/equipage-contract/schemas/list.schema.json",
+        LIST_SCHEMA,
+    );
+    mini.write(
+        "conformance/payloads/list-twin.json",
+        &format!("{{ \"items\": {twin} }}\n"),
+    );
+    mini.write(
+        "conformance/payloads/list-negative.json",
+        &format!("{{ \"items\": {negative} }}\n"),
+    );
+    mini.edit(
+        ACCEPTED_FILE,
+        r#"{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }"#,
+        r#"{ "file": "payloads/list-twin.json", "schema": "urn:mini:contract:list" }"#,
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        r#"{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }"#,
+        r#"{ "file": "payloads/list-negative.json", "schema": "urn:mini:contract:list" }"#,
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
+        &format!(r#""change": {change}, "follows": []"#),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini
+}
+
+#[test]
+fn an_item_of_a_clear_file_added_or_removed_passes_and_a_second_item_is_red() {
+    let at = |op: &str, at: &str| {
+        format!(r#"{{ "op": "{op}", "file": "payloads/list-negative.json", "at": "{at}" }}"#)
+    };
+    let run = list_twins(
+        "list-added",
+        r#"["a", "b"]"#,
+        r#"["a", "b", "c"]"#,
+        &at("item-added", "/items/2"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    let removed =
+        r#"{ "op": "item-removed", "file": "payloads/list-negative.json", "at": "/items/1" }"#;
+    let run = list_twins(
+        "list-removed",
+        r#"["a", "b", "c"]"#,
+        r#"["a", "c"]"#,
+        removed,
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    let run = list_twins(
+        "list-two",
+        r#"["a"]"#,
+        r#"["a", "b", "c"]"#,
+        &at("item-added", "/items/2"),
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the declared change `item-added` at `/items/2` of `payloads/list-negative.json` is not what tells the vector from `endpoint/basic/accepted` there"
+        )]
+    );
+}
+
 /// A positive vector `endpoint/basic/<name>` of layer semantic, its key the
 /// byte input that assembles `recipe`, its sibling `sibling` when given.
 fn assembling_vector(mini: &Mini, name: &str, recipe: &str, sibling: Option<&str>) {

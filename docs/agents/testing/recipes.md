@@ -50,8 +50,14 @@ segment encodes; a root slot its literal and the derivation
   sibling assembles, place by place, the same recipe or its sibling, one
   place at least in the other order;
 - rule 4: a twin's recipe differs from its twin's by one segment replaced,
-  one signer removed or one member of a clear payload, plus the signatures
-  over it made again when `follows` says so;
+  one signer removed, one entry removed or repeated (`entry-removed`,
+  `entry-repeated`, at the entry in the twin's recipe; the other entries,
+  each with its segments and declaration, and every slot outside them, the
+  payload first, are the twin's) or one member of a clear payload, plus
+  the signatures over it made again when `follows` says so; an array of a
+  clear file or of a vector's input differs by one item added or removed
+  (`item-added`, at the item in the vector that holds it; `item-removed`,
+  at the item in the twin), the rest equal in order;
 - rule 3: a container vector names the reject fixture of its free-shape
   recipe, or the accept fixture of its template.
 

@@ -175,11 +175,14 @@ owner per contract").
   and 7 one that fails the vector format: fix the first finding, then
   read the run again. A vector file that cannot be read silences "no
   vector" findings until it can.
-- **The recipe share is in `recipes.rs`.** A `segment-replaced` or
-  `signer-removed` change, a change in `recipes/` or in the clear twin of
-  a recipe's payload, and `payload-reencoded` or `signatures-remade`, are
-  judged there ([recipes.md](recipes.md)); a differing `sha384` or `len`
-  of an `assemble` input under any other change is a second difference.
+- **The recipe share is in `recipes.rs`.** A `segment-replaced`,
+  `signer-removed`, `entry-removed` or `entry-repeated` change, a change
+  in `recipes/` or in the clear twin of a recipe's payload, and
+  `payload-reencoded` or `signatures-remade`, are judged there
+  ([recipes.md](recipes.md)); a differing `sha384` or `len` of an
+  `assemble` input under any other change is a second difference. An
+  `item-added` or `item-removed` change is the clear share's, in
+  `relational.rs`.
 
 ## Mutating the crate
 

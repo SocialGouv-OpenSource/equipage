@@ -2491,3 +2491,43 @@ Each mutation is an edit of `lint.rs`, `registries.rs` or `vector.schema.json`, 
 | lint-1 | `vector.schema.json`: `type` dropped from `head` | `a_repeat_outside_its_schema_is_red` |
 | lint-1 | `vector.schema.json`: `type` dropped from `count` | `a_repeat_outside_its_schema_is_red` |
 | lint-1 | `vector.schema.json`: `type` dropped from the object of `repeat` | `a_repeat_outside_its_schema_is_red` |
+
+### The twin changes of an entry and of an array item (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one copy of the workspace (the tracked and untracked files, no `.git`, no `target`) under the scratch, its crates.io packages read from a vendored directory (`cargo vendor --offline`, made outside the sandbox) and one cargo target directory shared by the rows; one exact text replacement per row, the file restored after it, and the whole `--test lint` target run (290 tests): a row names the first test that went red on its own `assert!` or `assert_eq!`, and its "+N more" counts within that target. The driver is `target/lot1-run/126/mutate.py`, the mutants `mutants.json` beside it. An unmutated copy passed the 290 tests. Rows B2 to B8 mutate `items_differ_by_one` and the item arms of `compare_twin` of `relational.rs`, which read clear files: they ran in the sandbox too. The miniatures are `entry_twins`, `twins_of_envelopes`, `item_twins` and `list_twins` of `tests/lint.rs`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `recipes.rs`: entry-removed: the entry not removed from the expected list | `an_entry_removed_in_the_recipe_of_another_file_is_red` (+4 more) |
+| lint-4 | `recipes.rs`: entry-repeated: the copy not inserted in the expected list | `an_entry_repeated_after_another_one_passes_in_its_place` (+2 more) |
+| lint-4 | `recipes.rs`: entry key: the declaration no longer held | `a_signer_removed_that_leaves_another_declaration_in_the_rest_is_red` (+2 more) |
+| lint-4 | `recipes.rs`: entry key: the signature no longer held | `an_entry_removed_that_leaves_another_signature_or_protected_segment_in_the_rest_is_red` |
+| lint-4 | `recipes.rs`: entry key: the protected segment no longer held | `an_entry_removed_that_leaves_another_signature_or_protected_segment_in_the_rest_is_red` |
+| lint-4 | `recipes.rs`: entry ops: every array of entries taken for the changed one | `an_entry_removed_of_a_nested_envelope_is_judged_at_its_own_array` (+1 more) |
+| lint-4 | `recipes.rs`: entry ops and signer: the changed file no longer held to the negative's recipe | `an_entry_removed_in_the_recipe_of_another_file_is_red` |
+| lint-4 | `recipes.rs`: entry ops and signer: signatures made again accepted | `an_entry_removed_that_declares_signatures_made_again_is_red` |
+| lint-4 | `recipes.rs`: entry ops and signer: the slots outside the entries no longer compared | `a_signer_removed_that_changes_the_payload_is_red` (+1 more) |
+| lint-4 | `recipes.rs`: entry ops and signer: the entries no longer compared with the expected list | `a_signer_removed_that_leaves_another_declaration_in_the_rest_is_red` (+8 more) |
+| lint-4 | `recipes.rs`: signer removed: a signer the twin does not hold accepted | `a_signer_removed_that_the_twin_does_not_hold_is_red` |
+| lint-4 | `relational.rs`: items: the arrays that hold the item taken for no part of the change | `an_item_added_at_a_place_beyond_the_array_is_red` (+7 more) |
+| lint-4 | `relational.rs`: items: more than one item of difference accepted | `an_item_change_that_is_not_the_one_difference_is_red` (+1 more) |
+| lint-4 | `relational.rs`: items: the rest of the array no longer compared | `an_item_change_that_is_not_the_one_difference_is_red` |
+| lint-4 | `relational.rs`: items: the item's own place no longer skipped | `an_item_added_to_a_table_array_passes_where_it_is_inserted` (+3 more) |
+| lint-4 | `relational.rs`: items: the place of the item no longer held inside the array | `an_item_added_at_a_place_beyond_the_array_is_red` |
+| lint-4 | `relational.rs`: item-removed: the item looked for on the vector's side | `an_item_of_a_clear_file_added_or_removed_passes_and_a_second_item_is_red` (+2 more) |
+| lint-4 | `relational.rs`: item-removed: a declared value accepted | `an_item_removed_that_declares_a_value_is_red` |
+| lint-4 | `relational.rs`: item-added: looked for on the twin's side | `an_item_added_to_a_table_array_passes_where_it_is_inserted` (+3 more) |
+| lint-1 | `vector.schema.json`: entry-repeated off the closed list | `an_entry_repeated_at_another_entry_than_the_copy_is_red` (+2 more) |
+| lint-1 | `vector.schema.json`: item-added off the closed list | `an_item_added_at_a_place_beyond_the_array_is_red` (+5 more) |
+
+The rows of the twin rule that this change touches ran again on the new code, in the same copy (`mutants-existing.json`): the rows of `relational.rs` "a difference outside the change and its dependents no longer reported" (E1), "a member removed taken for the difference whatever the two sides hold" (E2), "the value a change declares no longer compared with the vector" (E3), "`signer-removed` judged by the clear-file share" (E4), and the row of `recipes.rs` "a slot of the twin's recipe that differs taken as equal" (E5) are still red, on the tests they name or on more:
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `relational.rs`: a difference outside the change and its dependents no longer reported | `a_dependent_neither_recomputable_nor_declared_is_red` (+6 more) |
+| lint-4 | `relational.rs`: a member removed taken for the difference whatever the two sides hold | `a_declared_change_that_is_not_the_difference_is_red` |
+| lint-4 | `relational.rs`: the value a change declares no longer compared with the vector | `a_declared_value_the_vector_does_not_hold_is_red` (+1 more) |
+| lint-4 | `relational.rs`: signer-removed judged by the clear-file share | `a_change_of_the_recipe_share_between_vectors_that_assemble_no_recipe_is_red` |
+| lint-4 | `recipes.rs`: a slot of the twin's recipe that differs taken as equal | `a_twin_whose_second_segment_differs_is_red` (+2 more) |
+
+Not mutated, so unguarded as far as this table says: the routing of `entry-removed` and `entry-repeated` by their word in `relational.rs` (the change names a file under `recipes/`, which routes it all the same: an equivalent mutant), the clause `!left.iter().any(...)` of the `signer-removed` expectation (covered by the comparison that follows it: an equivalent mutant), the comparison of the declaration of a slot in `compare` (`let same_declared = declared(x) == declared(y)`) and the `remade` condition of the dependents' allowance, which no test of the recipe share reaches before the kept signatures of the next change, and the counts of the summary line.
