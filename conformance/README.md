@@ -46,14 +46,16 @@ counts a double. A runner:
    of the bytes of `index.json`. The lint holds the index to its roots both
    ways, digest and length (lint rule 1), so a runner reads what the gate
    judged.
-2. **MUST declare its binding and one entry of `build.json`.** A paired run
-   declares the two bindings `in-process` and `binary` of one release, with
-   the same index, entry of `build.json` and times. Through `binary`,
-   before any vector, it compares the root fingerprint and the floor the
-   test binary announces with that entry, and stops the run on a mismatch
-   (answer C2).
+2. **MUST declare its binding and one entry of `build.json`, and run the
+   vectors whose `build` is that entry.** A paired run declares the two
+   bindings `in-process` and `binary` of one release, with the same index,
+   entry of `build.json` and times, and is made once for each entry.
+   Through `binary`, before any vector, it compares the root fingerprint
+   and the floor the test binary announces with that entry, and stops the
+   run on a mismatch (answer C2).
 3. **MUST run, through the real binding, every vector of every operation
-   the matrix assigns to that binding.** The matrix is
+   the matrix assigns to that binding whose `build` is the entry of the
+   run.** The matrix is
    `format/bindings.json`, as record 0007, section 3, rule 6 fixes it: a
    cell `must-run` assigns the operation to the binding; `not-assigned`
    says by which rule or answer it does not; each names in `source` the
@@ -78,10 +80,14 @@ counts a double. A runner:
    `blocked`, never a pass (lint rule 11 (a)).
 7. **MUST NOT report green unless** no vector is `fail`; no vector is
    `blocked` that the indexed `reductions.json` does not name; every
-   assigned vector ran; each passing negative or order vector has its twins
-   passing in the same run; and no assigned operation has zero vectors.
-   There is no exclusion list and no capability a runner may decline. A
-   run through a double MUST NOT count.
+   assigned vector of the run's entry ran; and each passing negative or
+   order vector has its twins passing in the same run, which shares its
+   entry, since `build` is part of what twins compare. A binding of a
+   release is green when, on one index, a green run exists for each entry
+   of `build.json` that an assigned vector names, and no assigned
+   operation has zero vectors across those runs. There is no exclusion
+   list and no capability a runner may decline. A run through a double
+   MUST NOT count.
 
 ## Add a vector
 

@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`) and clauses 2, 3 and 7 of rule 8 of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7 and section 11, 0005 rule 5, and 0006 section 6 point 5.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -478,7 +478,7 @@ the rule are therefore fixed here:
    | `layer` | `bytes`, `container`, `schema`, `semantic`, `crypto`, `state`: the table of section 2 |
    | Bytes | A byte input MUST hold exactly one of `b64u`, `assemble` (a recipe: a runner fills the template and checks digest and length) or `file` (the exact bytes of a hand-written output of the core under `payloads/`, section 2 rule 7, named in `clear` with its schema and with `fails_at` for a negative), and MUST NOT be a JSON value standing for bytes. `b64u` MUST NOT hold a signed container or any part of one (a bundle, an envelope, one of its segments), in an input or in the content of a tree entry: a signed container is always `assemble`, from clear files and a recipe, and a byte-level corruption of one is a step of its recipe (an offset and the bytes written there), never committed bytes. `b64u` carries only bytes that are no signed container, such as a public key |
    | `steps` | An ordered list of (operation, input, expect) on one starting tree: the form of a sequence |
-   | `build`, `input.time` | `build` is the name of an entry of `build.json`, which holds the root and the floor the run pins. A time appears only in `input.time` and forces `requires: ["time"]`. Both say what a run needs, never how a test binary receives it, which C2 answers (rule 5). No vector holds a command line |
+   | `build`, `input.time` | `build` is the name of an entry of `build.json`, which holds the root and the floor the run pins. A time appears only in `input.time` and forces `requires: ["time"]`. Both say what a run needs, never how a test binary receives it, which C2 answers (rule 5). No vector holds a command line but a vector of `cli.surface`, whose input holds the argument list the runner passes after the time option it places from `input.time`: a token of that list is under test, never a time of the run, and lint rule 9 holds that no other operation holds arguments |
    | `bound` | A boundary vector names a constant of `registry/constants.json`, an offset and the place measured; lint rule 12 judges the length |
    | Tree and environment | A tree is a list of entries (relative path, type, mode, content, link target); an environment value is `unset`, `empty`, `relative` or `scratch`. A runner builds both under its own temporary directory |
    | `expect` | A refusal: `code`, `document`, `signer`, `detail`, compared exactly. A success: a projection fixed per operation; never the bytes of a view, never `core_version`. Every expectation of a state operation, each step's included, also gives the tree it leaves (entries and modes), a refusal's too: a refusal leaves its starting tree, but for what 0006 section 7 lets a refused writer leave |
@@ -491,6 +491,9 @@ the rule are therefore fixed here:
 
    *Amended on 2026-12-26 by the owner's answer on #51, recorded under
    "What stays open": the rows "Bytes", `expect` and `permutation_of`.*
+
+   *Amended on 2026-12-26 by the owner's answer on #52, recorded under
+   "What stays open": the row `build`, `input.time`.*
 
 3. **Operations, closed.** Fifteen host operations: `verify/bundle`,
    `resolve`, `endpoint.canonical`, `endpoint.equal`, `id.slug`, `bind`,
@@ -607,14 +610,16 @@ the rule are therefore fixed here:
    1. MUST read the index, check the SHA-384 and the length of every file
       it will consume before anything runs, and name the set by the digest
       of the index;
-   2. MUST declare its binding and one entry of `build.json`; a paired run
-      declares the two bindings `in-process` and `binary` of one release,
-      with the same index, entry of `build.json` and times; through
-      `binary`, before any vector, compare the root fingerprint and the
-      floor the test binary announces with that entry, and stop the run on
-      a mismatch (C2);
+   2. MUST declare its binding and one entry of `build.json`, and run the
+      vectors whose `build` is that entry; a paired run declares the two
+      bindings `in-process` and `binary` of one release, with the same
+      index, entry of `build.json` and times, and is made once for each
+      entry; through `binary`, before any vector, compare the root
+      fingerprint and the floor the test binary announces with that entry,
+      and stop the run on a mismatch (C2);
    3. MUST run, through the real binding, every vector of every operation
-      the matrix assigns to that binding;
+      the matrix assigns to that binding whose `build` is the entry of the
+      run;
    4. MUST, for each, validate the actual output against the contract
       schema of the operation's answer, then compare the projection; a view
       without `core_version` fails here; and, after each state operation and
@@ -629,14 +634,19 @@ the rule are therefore fixed here:
    6. MUST emit one line per vector: `pass`, `fail`, `blocked` or
       `not-assigned`;
    7. MUST NOT report green unless: no `fail`; no `blocked` vector that the
-      indexed `reductions.json` does not name; every assigned vector run;
-      each passing negative or order vector with its twins passing in the same run; no
-      assigned operation with zero vectors. There is no exclusion list and
-      no capability a runner may decline. A run through a double MUST NOT
-      count.
+      indexed `reductions.json` does not name; every assigned vector of the
+      run's entry run; each passing negative or order vector with its twins
+      passing in the same run. A binding of a release is green when, on one
+      index, a green run exists for each entry of `build.json` that an
+      assigned vector names, and no assigned operation has zero vectors
+      across those runs. There is no exclusion list and no capability a
+      runner may decline. A run through a double MUST NOT count.
 
    *Amended on 2026-12-26 by the owner's answer on #51, recorded under
    "What stays open": clause 4.*
+
+   *Amended on 2026-12-26 by the owner's answer on #52, recorded under
+   "What stays open": clauses 2, 3 and 7.*
 
    No runner that drives a core exists in lot 1: the clauses are first run
    in lot 2.
@@ -1203,6 +1213,36 @@ status 1 and the failure on standard output, but another standard error
 than the one #41 measured, an R or an S out of range or a point at
 infinity. Both shapes are measured and count as the exact outcome of a
 failed verification, and no other (section 4, rules 2 and 3).
+
+**The plan review of #52 is answered.** The owner answered on 2026-12-26,
+on #52, each point on its recommended option. A vector of `cli.surface`
+holds the argument list the runner passes after the time option it places
+from `input.time`: a token of that list is under test, never a time of the
+run, and lint rule 9 holds that no other operation holds arguments
+(section 3 rule 2, the row `build`, `input.time`). The prefix `EQUIPAGE_`
+is reserved: a variable of that prefix that is set, even empty, is
+`usage_invalid` before any read, in every build of the binary, the test
+binary included, and the state location stays the user's input (0001
+section 3 rule 4; 0005 rule 5). The six members of the position a tool
+previewed are six options of `org apply`, after its operand, in the order
+of the position, each once: a position missing, doubled, out of order or
+outside its grammar is `usage_invalid` before any read, and a well-formed
+position that changed stays `state_position_changed` (0001 section 3 rule
+2; 0006 section 6 point 5). A run is scoped to one entry of `build.json`,
+and a binding of a release is green when one index has a green run for
+each entry an assigned vector names (rule 8, clauses 2, 3 and 7). The
+descriptor of the applied record is `document_too_large` over its bound,
+and `applied_record_invalid` when it is named but empty, closed, or not one
+JSON value (0002 rule 5.7 and section 11). The section of
+`conformance/README.md` that #52 writes for the binding `binary` states the
+time, the build, the version check before a run, the descriptor of the
+applied record, the stated absence of an identity and the whole of
+`cli.surface`; the verb, preparation and projection of every other
+operation through `binary` are the lot 2 runner's, and the carrier input of
+`id.slug` is #127's. A coverage entry's `share` is a list whose items are
+`{ guard, by }` or `{ vectors, by }`, and lint rule 10 judges a vector item
+as it judges a vector disposition: the vector exists, is not blocked and
+names the subject (the coverage format).
 
 *These block a freeze or the close of the lot.*
 
