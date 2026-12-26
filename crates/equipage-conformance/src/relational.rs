@@ -54,7 +54,7 @@ use crate::lint::{self, MATRIX, Outcome};
 use crate::reader::Role;
 use crate::report::Violation;
 use crate::schema::Registry;
-use crate::value::{Json, child, index};
+use crate::value::{Json, child, index, items_differ_by_one};
 
 pub const RULE_TWINS: &str = "lint-4";
 pub const RULE_MUTATIONS: &str = "lint-5";
@@ -1429,9 +1429,15 @@ fn table_keys(
                 );
                 continue;
             };
+            // A signer at the place the twin changes never establishes the
+            // organisation of the table, nor is judged by it.
+            let changed_here = exempt
+                .iter()
+                .any(|(changed, at)| *changed == file && under(&here, at));
             let fits = match &holder {
                 Holder::Role(role) => known.role.as_deref() == Some(role.as_str()),
                 Holder::AnyOrg => match (&known.org, &organisation) {
+                    (Some(_), _) if changed_here => true,
                     (Some(org), None) => {
                         organisation = Some(org.clone());
                         true
@@ -1675,6 +1681,18 @@ fn compare_twin(
     } else {
         change_at
     };
+    // An array changes by its items, never by a member set of the whole array
+    // (record 0007, section 3, rule 2, row `twin`).
+    if op == "member-set"
+        && matches!(
+            (value, twin_value),
+            (Some(Json::Array(_)), Some(Json::Array(_)))
+        )
+    {
+        findings.push(format!(
+            "/change/at: `{change_at}` is an array on both sides: an array changes by its items, `item-added`, `item-removed`, or a `member-set` of one item"
+        ));
+    }
     // A member set names the one place that differs: a pointer above two
     // differing places would let a twin differ twice under one change.
     let changed_places: Vec<&str> = differences
@@ -1764,32 +1782,6 @@ fn compare_twin(
         ));
     }
     findings
-}
-
-/// Whether the array of `longer` that holds the item at `at` is the array
-/// of `shorter` at the same parent with that one item inserted, the rest
-/// equal and in order.
-fn items_differ_by_one(longer: &Json, shorter: &Json, at: &str) -> bool {
-    let Some((parent, last)) = at.rsplit_once('/') else {
-        return false;
-    };
-    let Ok(position) = last.parse::<usize>() else {
-        return false;
-    };
-    let (Some(Json::Array(long)), Some(Json::Array(short))) =
-        (longer.pointer(parent), shorter.pointer(parent))
-    else {
-        return false;
-    };
-    long.len() == short.len() + 1
-        && position < long.len()
-        && long
-            .iter()
-            .enumerate()
-            .filter(|(at, _)| *at != position)
-            .map(|(_, item)| item)
-            .zip(short)
-            .all(|(l, r)| l.same(r))
 }
 
 /// The recipe share of lint rule 4, on the vector's side: the two vectors

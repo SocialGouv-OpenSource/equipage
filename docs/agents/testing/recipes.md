@@ -105,6 +105,14 @@ segment encodes; a root slot its literal and the derivation
   container, the array of entries, an entry, or the slot), each recipe
   judged on its own operation, a member repeated or bytes appended bound
   by the name of the fixture alone.
+  The fixture of a member added fails for the member of the operation's
+  name (a name the schema defines has no such fixture), that of a member
+  removed for the member the recipe removes, and that of an entry removed
+  holds as many items as the recipe's array after the removal. A member
+  added that the object holds already is a member repeated, and refused.
+  The entries under the place of a member removed ask no sibling. An array changes by its items
+  (`item-added`, `item-removed`, in a clear payload of a recipe too), never
+  by a `member-set` of the whole array.
   A literal replaced (`at`: a member the template fixes as a literal, the
   `bundle` member of `bundle/1`; `value`: its JSON text) names a slot, a
   nested container or an absent member in vain; its twin change is

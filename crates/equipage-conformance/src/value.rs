@@ -155,6 +155,32 @@ pub fn index(pointer: &str, at: usize) -> String {
     out
 }
 
+/// Whether the array of `longer` that holds the item at `at` is the array
+/// of `shorter` at the same parent with that one item inserted, the rest
+/// equal and in order.
+pub fn items_differ_by_one(longer: &Json, shorter: &Json, at: &str) -> bool {
+    let Some((parent, last)) = at.rsplit_once('/') else {
+        return false;
+    };
+    let Ok(position) = last.parse::<usize>() else {
+        return false;
+    };
+    let (Some(Json::Array(long)), Some(Json::Array(short))) =
+        (longer.pointer(parent), shorter.pointer(parent))
+    else {
+        return false;
+    };
+    long.len() == short.len() + 1
+        && position < long.len()
+        && long
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| *at != position)
+            .map(|(_, item)| item)
+            .zip(short)
+            .all(|(l, r)| l.same(r))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

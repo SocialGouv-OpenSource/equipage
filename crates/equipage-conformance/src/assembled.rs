@@ -80,6 +80,13 @@ impl Out {
             },
             Operation::Added { name, value } => match self.at_mut(tokens) {
                 Some(Out::Object(_, members)) => {
+                    // A member the object holds already, written again, is a member
+                    // repeated, not a member added.
+                    if members.iter().any(|(held, _)| held == name) {
+                        return Err(format!(
+                            "adds `{name}`, which the object holds already: that is a member repeated"
+                        ));
+                    }
                     members.push((name.clone(), Out::Raw(value.clone())));
                     Ok(())
                 }
@@ -309,7 +316,7 @@ mod tests {
 
     #[test]
     fn an_operation_at_no_place_of_its_kind_is_refused() {
-        let cases: [(Operation, &str); 6] = [
+        let cases: [(Operation, &str); 7] = [
             (
                 Operation::Added {
                     name: "x".into(),
@@ -320,6 +327,13 @@ mod tests {
             (Operation::Removed, ""),
             (Operation::Removed, "/absent"),
             (Operation::Repeated, "/signatures/2"),
+            (
+                Operation::Added {
+                    name: "payload".into(),
+                    value: b"1".to_vec(),
+                },
+                "",
+            ),
             (Operation::Replaced(b"1".to_vec()), "/signatures"),
             (Operation::Replaced(b"1".to_vec()), "/absent"),
         ];

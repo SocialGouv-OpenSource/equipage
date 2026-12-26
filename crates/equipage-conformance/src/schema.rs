@@ -106,6 +106,9 @@ pub struct Failure {
     pub at: String,
     pub keyword: &'static str,
     pub detail: String,
+    /// The member a `required` or an `additionalProperties` failure is
+    /// about; none for another keyword.
+    pub subject: Option<String>,
 }
 
 /// What a validation knows beyond the schema: the decision a provisional
@@ -294,6 +297,7 @@ impl Registry {
                 at: at.to_string(),
                 keyword,
                 detail,
+                subject: None,
             });
         };
         let members = match schema {
@@ -384,7 +388,12 @@ impl Registry {
                         .filter_map(Json::as_str)
                     {
                         if !present.iter().any(|(key, _)| key == name) {
-                            fail(out, "required", format!("the member `{name}` is missing"));
+                            out.push(Failure {
+                                at: at.to_string(),
+                                keyword: "required",
+                                detail: format!("the member `{name}` is missing"),
+                                subject: Some(name.to_string()),
+                            });
                         }
                     }
                 }
@@ -406,6 +415,7 @@ impl Registry {
                                 at: place,
                                 keyword: "additionalProperties",
                                 detail: format!("the member `{name}` is not allowed"),
+                                subject: Some(name.clone()),
                             });
                         } else {
                             self.walk(base, value, member, &place, context, depth, out)?;
@@ -433,6 +443,7 @@ impl Registry {
                                 at: place,
                                 keyword: "propertyNames",
                                 detail: format!("the member name `{name}` is refused"),
+                                subject: None,
                             });
                         }
                     }

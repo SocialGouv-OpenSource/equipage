@@ -43,7 +43,7 @@ use crate::lint::{Outcome, shown, validate_into};
 use crate::reader::{self, Role};
 use crate::report::Violation;
 use crate::schema::{Context, Registry};
-use crate::value::{Json, child, index};
+use crate::value::{Json, child, index, items_differ_by_one};
 
 pub const RULE_ASSEMBLY: &str = "lint-8";
 pub const RULE_ORDER: &str = "lint-7";
@@ -1377,7 +1377,13 @@ fn free_shape_rules(library: &Library, inputs: &Inputs<'_>, recipe: &Recipe, out
                     format!("/fixture: `{fixture}` is no reject fixture of `{}` under {folder}/", recipe.template()),
                 ));
             } else if let Some(operation) = recipe.document.get("operation")
-                && let Some(detail) = fixture_binding(inputs, template, fixture, operation)
+                && let Some(detail) = fixture_binding(
+                    inputs,
+                    template,
+                    fixture,
+                    operation,
+                    recipe.document.get("fill").unwrap_or(&Json::Null),
+                )
             {
                 out.violations.push(Violation::new(
                     &path,
@@ -1438,6 +1444,7 @@ fn fixture_binding(
     template: &Template,
     fixture: &str,
     operation: &Json,
+    fill: &Json,
 ) -> Option<String> {
     let word = operation.get("op").and_then(Json::as_str).unwrap_or("");
     let at = operation.get("at").and_then(Json::as_str).unwrap_or("");
@@ -1482,11 +1489,34 @@ fn fixture_binding(
     for failure in &failures {
         let fits = keywords.contains(&failure.keyword)
             && match word {
+                // The member the fixture adds is the one of the operation, at an
+                // object of the same kind: a name the schema defines has no such
+                // failure in any fixture.
                 "member-added" => {
                     place_kind(template, &parent(&failure.at)) == place_kind(template, at)
+                        && failure.subject.as_deref()
+                            == operation.get("name").and_then(Json::as_str)
                 }
                 "member-removed" => {
                     place_kind(template, &failure.at) == place_kind(template, &parent(at))
+                        && if last(at).parse::<usize>().is_ok() {
+                            // An entry of an array: the array that remains holds as
+                            // many items as the fixture's at its refusal.
+                            let remains = fill
+                                .pointer(&parent(at))
+                                .and_then(Json::as_array)
+                                .map(|items| items.len().saturating_sub(1));
+                            failure.keyword == "minItems"
+                                && remains
+                                    == document
+                                        .pointer(&failure.at)
+                                        .and_then(Json::as_array)
+                                        .map(<[Json]>::len)
+                        } else {
+                            // A member of an object: the one the fixture lacks.
+                            failure.keyword == "required"
+                                && failure.subject.as_deref() == Some(last(at).as_str())
+                        }
                 }
                 _ => last(&failure.at) == last(at),
             };
@@ -1845,11 +1875,34 @@ fn entry_rules(
     }
 }
 
+/// The signature entries that remain once the structural operations are
+/// done: those not under the place of a `member-removed` (a nested container
+/// or an entry removed, nested recipes' operations included). `Built` keeps
+/// them all, the twin comparison and the oracle read them; the order of
+/// the entries that remain is what asks a sibling.
+fn remaining_entries(built: &Built) -> Vec<&Entry> {
+    let removed: Vec<String> = built
+        .operations
+        .iter()
+        .filter(|operation| operation.word() == "member-removed")
+        .map(PlacedOperation::place)
+        .collect();
+    built
+        .entries
+        .iter()
+        .filter(|entry| {
+            !removed.iter().any(|place| {
+                entry.pointer == *place || entry.pointer.starts_with(&format!("{place}/"))
+            })
+        })
+        .collect()
+}
+
 /// Whether the signature entries of every envelope of `built` are
 /// byte-equal in their segments and declarations.
 fn same_in_every_order(built: &Built) -> bool {
     let mut by_envelope: BTreeMap<&str, Vec<SiblingEntry>> = BTreeMap::new();
-    for entry in &built.entries {
+    for entry in remaining_entries(built) {
         by_envelope
             .entry(entry.envelope.as_str())
             .or_default()
@@ -1915,7 +1968,7 @@ fn sibling_rules(
     if built.out.is_none() {
         return false;
     }
-    let count = built.entries.len();
+    let count = remaining_entries(built).len();
     // Every envelope's entries byte-equal in segments and declarations: the
     // recipe has the same bytes in every order, and no sibling.
     let alike = same_in_every_order(built);
@@ -2151,7 +2204,7 @@ pub fn entry_count(library: &Library, dir: &Path, names: &[String]) -> usize {
             if same_in_every_order(&built) {
                 0
             } else {
-                built.entries.len()
+                remaining_entries(&built).len()
             }
         })
         .sum()
@@ -2686,7 +2739,9 @@ fn twin_findings(
             }
             return findings;
         }
-        "member-set" | "member-added" | "member-removed" if file.starts_with("payloads/") => {
+        "member-set" | "member-added" | "member-removed" | "item-added" | "item-removed"
+            if file.starts_with("payloads/") =>
+        {
             let Some((place, x)) = mine_slots.iter().find(|(_, slot)| {
                 slot.role == SlotRole::Payload && slot.fill.get("clear").and_then(Json::as_str) == Some(file)
             }) else {
@@ -2708,7 +2763,14 @@ fn twin_findings(
             match (read(file), read(twin_file)) {
                 (Some(left), Some(right)) => {
                     let fits = match op {
+                        "item-added" => items_differ_by_one(&left, &right, at),
+                        "item-removed" => items_differ_by_one(&right, &left, at),
                         "member-set" => {
+                            if matches!((left.pointer(at), right.pointer(at)), (Some(Json::Array(_)), Some(Json::Array(_)))) {
+                                findings.push(format!(
+                                    "/change/at: `{at}` is an array on both sides: an array changes by its items, `item-added`, `item-removed`, or a `member-set` of one item"
+                                ));
+                            }
                             left.pointer(at).zip(right.pointer(at)).is_some_and(|(l, r)| !l.same(r))
                                 && without(&left, at).zip(without(&right, at)).is_some_and(|(l, r)| l.same(&r))
                         }

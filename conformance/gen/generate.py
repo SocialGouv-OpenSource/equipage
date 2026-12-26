@@ -243,11 +243,11 @@ def check_plan(plan):
         fields = {"name", "envelope", "signer", "alg", "kind"}
         if kind == "signature-byte-flipped":
             fields |= {"offset"}
-            need(isinstance(spec.get("offset"), int) and 0 <= spec["offset"] < SIGNATURE_LEN[spec["alg"]],
+            need(type(spec.get("offset")) is int and 0 <= spec["offset"] < SIGNATURE_LEN[spec["alg"]],
                  "variant `%s`: an `offset` inside the signature" % name)
         elif kind == "input-byte-flipped":
             fields |= {"offset", "target"}
-            need(spec.get("target") in ("payload", "protected") and isinstance(spec.get("offset"), int)
+            need(spec.get("target") in ("payload", "protected") and type(spec.get("offset")) is int
                  and spec["offset"] >= 0,
                  "variant `%s`: a `target`, payload or protected, and an `offset`" % name)
         elif kind == "context-string":

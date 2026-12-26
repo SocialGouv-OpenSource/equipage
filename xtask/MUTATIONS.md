@@ -2716,3 +2716,29 @@ The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one
 M7 (the owners of a kept signature restricted to one) is red because the order vector and its negative twin assemble one recipe and each owns the kept signature through its own clean twin comparison: the union of the owners is what lets both pass. The twin side of a kept signature declared `fails` is reached only by an order vector whose faults both change a signed input (`a_negative_twin_may_hold_the_kept_signature_it_already_fails`).
 
 The rows A2 to A5 of the table of the literal replaced ran again on the code of these fixes and are still red (A1, whose arm now reads the literal it targets, is covered by `a_literal_replaced_names_nothing_but_a_member_the_template_fixes_as_a_literal` and the rows M8 and M9).
+
+### The fixes of the third and fourth review rounds (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one fresh copy of the workspace per row with every source of the copy touched (the driver `target/lot1-run/126/mutate2.py`, the mutants `mutants10.json` and `mutants11.json`); each mutant was read before it ran. Third round: a member added that the object holds already is refused (`assembled.rs`); the reject fixture of a member added fails for the member of the operation's name, that of a member removed for the member the recipe removes (`Failure` gains the `subject` of a `required` and of an `additionalProperties` failure), and that of an entry removed holds as many items as the recipe's array after the removal; the entries under the place of a member removed no longer count for the sibling (`remaining_entries`). Fourth round: a member set of an array on both sides is refused, in the clear share and in the clear payload of a recipe, the item words are judged in that payload with the helper of the clear share (moved to `value.rs`), and an item added at the place the twin changes establishes no organisation of a delegation table. The sibling count (H2) and the count of a vector's input (H3) first survived: the first was seen by a recipe whose entries remain one, the second by the number of entries a finding names. Two further rows are the harness of the generator (below).
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `assembled.rs`: member added: a member the object holds already accepted | `a_member_added_that_the_object_holds_is_a_member_repeated_and_is_refused` |
+| lint-8 | `recipes.rs`: reject fixture of a member added: the name of the member no longer compared | `a_free_shape_recipe_names_the_reject_fixture_of_its_operation` (+1 more) |
+| lint-8 | `recipes.rs`: reject fixture of a member removed: the member the fixture lacks no longer compared | `a_free_shape_recipe_names_the_reject_fixture_of_its_operation` |
+| lint-8 | `recipes.rs`: reject fixture of an entry removed: the count of items no longer compared | `the_entry_removed_leaves_as_many_items_as_the_fixture_that_empties_the_array` |
+| lint-8 | `schema.rs`: failure of a schema: the member of an additionalProperties failure not kept | `a_container_fixture_of_its_class_passes_and_another_is_red` (+3 more) |
+| lint-7 | `recipes.rs`: entries that remain: the operations that remove no longer read (every entry counts) | `the_entries_of_a_removed_nested_container_ask_no_sibling` |
+| lint-7 | `recipes.rs`: entries that remain: the sibling count taken from all the entries | `the_sibling_count_is_that_of_the_entries_that_remain` |
+| lint-7 | `recipes.rs`: entries that remain: the count of a vector's input taken from all the entries | `the_vector_that_assembles_a_recipe_counts_the_entries_that_remain` |
+| lint-7 | `recipes.rs`: entries that remain: the equality of the entries of an envelope taken from all of them | `the_entries_of_a_removed_nested_container_ask_no_sibling` |
+| lint-4 | `relational.rs`: member set of an array (clear file): the array on both sides accepted | `an_array_changes_by_its_items_and_never_by_a_member_set_of_the_whole_array` |
+| lint-4 | `recipes.rs`: member set of an array (clear payload of a recipe): the array on both sides accepted | `an_item_of_a_clear_payload_of_a_recipe_is_added_or_removed_by_the_item_words` |
+| lint-4 | `relational.rs`: delegation table: the signer at the place the twin changes establishes the organisation | `a_signer_added_at_the_start_of_a_delegation_table_establishes_no_organisation` |
+| lint-4 | `recipes.rs`: item added in a clear payload of a recipe: a moved item accepted | `an_item_of_a_clear_payload_of_a_recipe_is_added_or_removed_by_the_item_words` |
+| lint-4 | `recipes.rs`: item added in a clear payload of a recipe: the word refused as before | `an_item_of_a_clear_payload_of_a_recipe_is_added_or_removed_by_the_item_words` |
+| lint-4 | `recipes.rs`: item removed in a clear payload of a recipe: the word refused as before | `an_item_of_a_clear_payload_of_a_recipe_is_added_or_removed_by_the_item_words` |
+| generator | `generate.py`: the offset of a signature variant read with `isinstance(..., int)`, which holds for `true` | the generator over a plan whose variant has `"offset": true`: refused by name ("an `offset` inside the signature") with the check as it is; with `isinstance`, 99 files written and the gate green on `true` taken for 1 |
+| generator | `generate.py`: the offset of an input variant read with `isinstance(..., int)` | the same, for `input-byte-flipped`: refused by name ("a `target`, payload or protected, and an `offset`") with the check as it is; accepted with `isinstance` |
+
+The two generator rows ran in the harness of the table of the variants (`runvariants.py`, a scratch plan, a fresh copy under the sandbox): the generator has no test of its own in the tree. Not mutated, so unguarded as far as this table says: the message of the finding of an entry removed whose count differs, which the test names by its fixture alone.
