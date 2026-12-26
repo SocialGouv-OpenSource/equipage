@@ -102,7 +102,8 @@ pub struct CodeEntry {
     /// file (record 0006, sections 3 and 13).
     pub emitter: &'static [Emitter],
     /// The shape of the detail the code carries: a word of a vocabulary,
-    /// or the object of `state_io`; `None` when it carries none.
+    /// the object of `state_io`, or the consent entry of
+    /// `consent_required`; `None` when it carries none.
     pub detail: Option<DetailShape>,
     pub status: Status,
     /// The rules that name the code, `<record>#<rule>`.
@@ -119,6 +120,9 @@ macro_rules! detail_of {
     };
     (Publication) => {
         Some(DetailShape::Publication)
+    };
+    (Consent) => {
+        Some(DetailShape::Consent)
     };
     ($vocabulary:ident) => {
         Some(DetailShape::Word(Vocabulary::$vocabulary))
@@ -536,7 +540,7 @@ codes! {
         entries: ["0003-C22"],
     },
     ConsentRequired = "consent_required" {
-        class: Refusal, emitter: [Core], detail: [],
+        class: Refusal, emitter: [Core], detail: [Consent],
         status: Status::Confirmed,
         rules: ["0003#41", "0004#8"],
         witness: Witness::Vector(&[61]),
@@ -741,6 +745,17 @@ mod tests {
             ErrorCode::HeaderMemberInvalid.entry().detail,
             Some(DetailShape::Word(Vocabulary::HeaderRequiredMember))
         );
+        // The refusal of the last check of an admission carries the entry
+        // no consent covers (0003#41, as the answer on the plan of #51
+        // amends it); no other code carries an entry.
+        for code in ErrorCode::ALL {
+            assert_eq!(
+                code.entry().detail == Some(DetailShape::Consent),
+                *code == ErrorCode::ConsentRequired,
+                "{}",
+                code.as_str()
+            );
+        }
         for (code, rule) in [
             (ErrorCode::SignatureInvalid, "0002#1.10"),
             (ErrorCode::BundleInvalid, "0002#3.7"),

@@ -1,6 +1,8 @@
-//! The consent entry `equipage.consent/1` (record 0003, rule 42).
+//! The consent entry `equipage.consent/1` and the consent record (record
+//! 0003, rule 42).
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
@@ -45,4 +47,17 @@ pub struct ConsentOrganisation {
 pub struct NoticeRef {
     pub id: String,
     pub version: u64,
+}
+
+/// The consent record a tool keeps in its own store: the entry as the core
+/// computed it, the time of the user's gesture and the classes of data its
+/// sending code declares. Closed, as the entry is (rule 42, as the owner's
+/// answer on the plan of #51 amends it). That `given_at` is a time and
+/// each class a unique identifier is the schema's.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ConsentRecord {
+    pub entry: ConsentEntry,
+    pub given_at: String,
+    pub data_classes: Vec<String>,
 }

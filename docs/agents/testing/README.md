@@ -8,6 +8,7 @@
 | [corpora.md](corpora.md) | Copying, refreshing or reading a foreign test corpus under `conformance/corpora/`, its source record or its mapping, meeting a finding or an exit 2 of `conformance:corpora`. |
 | [recipes.md](recipes.md) | Writing or changing a template, a recipe, a segment, `build.json` or the generator's plan, running `task conformance:generate`, meeting a finding of lint rules 4, 7 or 8 about a recipe. |
 | [conformance-vectors.md](conformance-vectors.md) | Adding a vector, a scalar table or a schema under `conformance/` or the contract crate, meeting a finding of `conformance:check`, regenerating the index, mutating the conformance crate. |
+| [wire-documents.md](wire-documents.md) | Adding a wire type, a wire fixture or a contract schema an answer carries, writing a refusal's detail, carrying an applied record in a vector (`file`), meeting the NEVER check of `tests/schemas.rs`. |
 
 How the proof reaches a pull request is in
 [review and merge](../workflow/review-and-merge.md#the-pull-request).

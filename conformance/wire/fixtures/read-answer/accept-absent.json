@@ -1,0 +1,11 @@
+{
+  "read": "absent",
+  "generation": null,
+  "validity": null,
+  "continuity": {
+    "class": "none",
+    "renewal": null
+  },
+  "applied_verdict": null,
+  "applied": null
+}

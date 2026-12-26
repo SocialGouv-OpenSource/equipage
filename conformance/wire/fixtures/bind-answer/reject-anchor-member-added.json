@@ -1,0 +1,8 @@
+{
+  "answer": "verified",
+  "anchor": {
+    "kind": "email_domain",
+    "value": "example.org",
+    "label": "Example"
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "$id": "urn:equipage:conformance:operation:admit:expect",
+  "$comment": "0003#41 The projection of admit: the members of urn:equipage:contract:admission-answer:1, which a runner validates the actual answer against first, then compares member for member; or the refusal of the first check that fails. The entry of the resource, which org admit adds, is #52's.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "destination", "applied_verdict", "applied"],
+      "properties": {
+        "outcome": { "$comment": "0003#41 Every check passed.", "const": "admitted" },
+        "destination": { "$comment": "0003#41 The description of the destination.", "$ref": "urn:equipage:contract:admission-answer:1#/$defs/destination" },
+        "applied_verdict": { "$comment": "0002#6.3 The applied verdict that allows the send, or null with no verdict.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:admission-answer:1#/$defs/sendable_verdict" }] },
+        "applied": { "$comment": "0002#5.7 The refreshed record, or null with no verdict.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1" }] }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "applied_verdict": { "$comment": "0002#6.1 A verdict.", "type": "object", "additionalProperties": {} },
+            "applied": { "$comment": "0002#5.7 With its refreshed record.", "type": "object", "additionalProperties": {} }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "applied_verdict": { "$comment": "0002#6.3 No verdict.", "type": "null" },
+            "applied": { "$comment": "0002#5.7 No refreshed record.", "type": "null" }
+          }
+        }
+      ]
+    },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/refusal" }
+  ]
+}

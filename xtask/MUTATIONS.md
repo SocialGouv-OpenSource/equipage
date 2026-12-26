@@ -2218,6 +2218,106 @@ Each mutation is an edit of a type attribute, a vocabulary word, a schema or a r
 | lint-10 | `lint.rs`: the helper `with_rule_open_on` writing a planned entry in place of an open one | `an_open_entry_on_a_point_record_0007_no_longer_lists_is_red` |
 | lint-10 | `coverage.rs`: the check of an `open` entry inverted, a listed point refused | `an_open_entry_on_a_point_record_0007_still_lists_passes` (+3 more) |
 
+### The applied record, the answer of `bind`, the answers of the host operations, the consent record and their operation schemas (#51), edited by hand
+
+Each mutation is an edit of a type attribute, a vocabulary word, a schema, a registry file or a branch of the lint, restored byte for byte after its run (the file's bytes compared with those saved before): none starts a program, touches a path or reads a home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). Tests are `tests/wire.rs`, `tests/schemas.rs` and `tests/lint.rs` of the conformance crate, its unit tests, and the unit tests of the contract crate.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| wire | `applied.rs`: `deny_unknown_fields` removed from `AppliedRecord` | `an_unknown_member_is_refused_at_every_closed_depth_of_the_documents_of_51` (+1 more) |
+| wire | `position.rs`: `deny_unknown_fields` removed from `ClosedPosition` | `an_unknown_member_is_refused_at_every_closed_depth_of_the_documents_of_51` (+1 more) |
+| wire | `binding.rs`: `deny_unknown_fields` removed from `Binding` | `an_unknown_member_is_refused_at_every_closed_depth_of_the_documents_of_51` (+1 more) |
+| wire | `binding.rs`: `deny_unknown_fields` removed from `Anchor` | `an_unknown_member_is_refused_at_every_closed_depth_of_the_documents_of_51` (+1 more) |
+| wire | `consent.rs`: `deny_unknown_fields` removed from `ConsentRecord` | `an_unknown_member_is_refused_at_every_closed_depth_of_the_documents_of_51` (+1 more) |
+| wire | `applied.rs`: `AppliedFormat` accepts any unsigned integer | `the_applied_record_accepts_its_own_format_only` (+1 more) |
+| wire | `read.rs`: `present` removed from `ReadAnswer.applied` | `a_required_nullable_member_of_an_answer_is_never_read_from_its_absence` |
+| wire | `read.rs`: `present` removed from `ReadAnswer.generation` | `a_required_nullable_member_of_an_answer_is_never_read_from_its_absence` (+1 more) |
+| wire | `read.rs`: `present` removed from `Continuity.renewal` | `a_required_nullable_member_of_an_answer_is_never_read_from_its_absence` (+1 more) |
+| wire | `admission.rs`: `present` removed from `AdmissionAnswer.applied_verdict` | `a_required_nullable_member_of_an_answer_is_never_read_from_its_absence` |
+| wire | `binding.rs`: the variant `declared` renamed `declare` | `the_forms_of_the_answer_of_bind_are_the_words_of_the_vocabularies` (+2 more) |
+| wire | `vocab.rs`: the word `in-sync` of `ContinuityClass` spelt `in_sync` | `the_schema_words_of_the_answers_are_the_words_of_the_vocabularies` (+4 more) |
+| wire | `vocab.rs`: the word `in-sync` spelt `in_sync`, in the contract crate | `the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails` |
+| wire | `vocab.rs`: the word `conflict` added to `ContinuityClass` | `the_closed_sets_of_the_answers_refuse_an_unknown_word` (+2 more) |
+| wire | `read.rs`: `deny_unknown_fields` added to `ReadAnswer` | `a_forward_fixture_is_accepted_and_every_known_member_survives` |
+| wire | `publication.rs`: `deny_unknown_fields` added to `PublicationAnswer` | `a_forward_fixture_is_accepted_and_every_known_member_survives` |
+| wire | `admission.rs`: `deny_unknown_fields` added to `WireDestination` | `a_forward_fixture_is_accepted_and_every_known_member_survives` |
+| wire | `position.rs`: the member `delegation_version` of `ClosedPosition` renamed `delegation_number` on the wire | `the_three_positions_hold_the_same_six_members_with_the_same_grammars` (+3 more) |
+| vocab | `vocab.rs`: the word `declared` of `BindAnswer` spelt `declare` | `the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails` |
+| vocab | `vocab.rs`: the word `unchanged` of `PublicationOutcome` spelt `same` | `the_schema_words_of_the_answers_are_the_words_of_the_vocabularies` (+2 more) |
+| vocab | `vocab.rs`: the word `present` of `ReadOutcome` spelt `stored` | `a_known_accept_fixture_validates_and_round_trips_to_an_equal_value` (+3 more) |
+| schema | `applied-record.schema.json`: the record opened (`additionalProperties` false to {}) | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `applied-record.schema.json`: the position opened | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `bind-answer.schema.json`: the anchor opened | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `applied-record.schema.json`: the `const` 1 of `applied_format` turned into any integer | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `bind-answer.schema.json`: `maxProperties` 1 removed from the declared form | `every_fixture_gets_the_verdict_its_table_states` (+1 more) |
+| schema | `publication-answer.schema.json`: `first_import` false removed from the unchanged form | `every_fixture_gets_the_verdict_its_table_states` (+1 more) |
+| schema | `publication-answer.schema.json`: `validity` pointed at the applied verdict, which allows superseded | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `read-answer.schema.json`: `conflict` added to the classes of the continuity | `every_fixture_gets_the_verdict_its_table_states` (+1 more) |
+| schema | `read-answer.schema.json`: `conflict` added to the classes of the continuity | `the_schema_words_of_the_answers_are_the_words_of_the_vocabularies` |
+| schema | `read-answer.schema.json`: the absent form allowed a generation | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `read-answer.schema.json`: the applied form allowed a null generation (F3) | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `read-answer.schema.json`: the applied form allowed a null validity (F3) | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `admission-answer.schema.json`: the sendable verdict replaced by the applied verdict, which allows expired | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `consent-record.schema.json`: the record opened | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `consent-record.schema.json`: `uniqueItems` removed from `data_classes` (F13) | `every_fixture_gets_the_verdict_its_table_states` (+1 more) |
+| schema | `bind-answer.schema.json`: the grammar of a matrix_server anchor widened to any string | `every_fixture_gets_the_verdict_its_table_states` |
+| members | `consent-record.schema.json`: the member `given_at` renamed `given` | `the_member_names_of_the_schemas_are_the_pinned_inventory` (+2 more) |
+| never | `admission-answer.schema.json`: a member `validity` placed under the destination (F11) | `no_schema_defines_a_member_for_a_secret_a_tool_key_a_tier_or_a_tool` (+1 more) |
+| never | `publication-answer.schema.json`: the member `validity` renamed `candidate`, its allowed place left stale | `no_schema_defines_a_member_for_a_secret_a_tool_key_a_tier_or_a_tool` (+2 more) |
+| operations | `state/import/input.schema.json`: the stated absence widened to any identity | `import_admit_and_apply_hold_the_stated_absence_and_bind_holds_an_identity` |
+| operations | `admit/input.schema.json`: the stated absence widened to any identity | `import_admit_and_apply_hold_the_stated_absence_and_bind_holds_an_identity` |
+| operations | `state/apply/input.schema.json`: the stated absence widened to any identity | `import_admit_and_apply_hold_the_stated_absence_and_bind_holds_an_identity` |
+| operations | `host-operations.schema.json`: `tree` no longer required in a publication | `every_state_expectation_gives_the_tree_it_leaves_refusals_included` |
+| operations | `publication-answer.schema.json`: step 4 added to the steps of `state_io_detail` | `the_state_io_detail_of_the_schema_is_the_one_the_refusal_type_writes` (+1 more) |
+| operations | `publication-answer.schema.json`: `uncertain` at step 8 widened to any boolean | `the_state_io_detail_of_the_schema_is_the_one_the_refusal_type_writes` (+1 more) |
+| operations | `state/read/expect.schema.json`: the refusal of a publication, its object of `state_io` with it, accepted | `the_object_of_state_io_is_the_refusal_of_a_publication_alone` |
+| operations | `consent.cover/expect.schema.json`: the refusal accepting any code | `consent_cover_refuses_with_consent_required_and_the_entry_alone` |
+| operations | `state/read/input.schema.json`: `applied` no longer required (F2) | `every_state_input_holds_the_applied_record_or_null_and_admit_a_record` (+1 more) |
+| operations | `bind/input.schema.json`: the admission form accepting a null record (F4) | `bind_holds_one_form_per_entry_point` |
+| operations | `state/read/input.schema.json`: the organisation held to the identifier grammar (F12) | `the_organisation_of_a_state_input_is_a_raw_string_the_state_layer_judges` (+1 more) |
+| operations | `state/verdict/input.schema.json`: the organisation given a `minLength`, apart from the two other inputs of org status | `the_three_operations_of_org_status_share_one_input` (+1 more) |
+| operations | `admit/expect.schema.json`: the sendable verdict replaced by the applied verdict, which allows expired | `the_expectations_of_admit_and_of_the_reads_hold_their_forms` |
+| operations | `state/tree/expect.schema.json`: the read replaced by the class of `state/continuity` | `state_tree_takes_the_input_of_an_import_or_of_a_read_and_answers_one_of_three` (+2 more) |
+| lint-6 | `constants.json`: the word `ahead` dropped from `continuity_class` | `the_repository_tree_passes` |
+| lint-6 | `contracts.json`: the schema `bind-answer.schema.json` of `applied_format 1` named `bind.schema.json` | `the_repository_tree_passes` |
+| lint-6 | `registries.rs`: the detail of `consent_required` rendered null | `the_repository_tree_passes` |
+| lint-6 | `registries.rs`: an expected detail of `consent_required` accepted whatever the consent schema says | `the_detail_of_consent_required_is_a_consent_entry` |
+| lint-10 | `coverage.rs`: the one pair of `consent_required` defined with a null detail | `the_repository_tree_passes` |
+| lint-10 | `coverage.rs`: the one pair of `consent_required` defined with a null detail, in the crate | `an_entry_of_consent_required_covers_its_one_pair` |
+| lint-10 | `coverage.rs`: an entry of `consent_required` no longer covers its pair | `an_entry_of_consent_required_covers_its_one_pair` |
+| lint-11b | `applied-record.schema.json`: the position pointed at the generation file's, which reaches R1 and R7 | `the_repository_tree_passes` (the pinned states) |
+| lint-1 | `lint.rs`: a byte input judged by `b64u` and `assemble` alone, `file` beside them uncounted | `a_file_byte_input_beside_another_form_is_red` |
+| lint-1 | `vector.schema.json`: the form `file` given a second required member | `a_file_byte_input_named_in_clear_passes` |
+| lint-9 | `lint.rs`: the check that the index holds a `file` input removed | `a_file_byte_input_the_index_does_not_hold_is_red` |
+| lint-9 | `lint.rs`: the check that `clear` names a `file` input disabled | `a_file_byte_input_not_named_in_clear_is_red` |
+| lint-9 | `lint.rs`: the check that a `file` input lies under `payloads/` disabled | `a_file_byte_input_outside_payloads_is_red` |
+| detail | `code.rs`: `consent_required` carrying no detail | `the_codes_of_answer_b1_are_named_and_none_waits` (+2 more) |
+| detail | `refusal.rs`: a detail holding the members of both objects read as an entry | `a_detail_of_consent_required_off_the_entry_fails` |
+| detail | `refusal.rs`: a missing notice of an entry read as null | `a_detail_of_consent_required_off_the_entry_fails` |
+| detail | `refusal.rs`: the arm that reads an entry for `consent_required` removed | `the_detail_of_consent_required_is_the_entry_no_consent_covers` |
+| lint-9 | `lint.rs`: the check that a `file` input is named in `clear` with a contract schema disabled (review F1) | `a_file_byte_input_judged_by_a_schema_of_the_format_is_red` |
+| lint-9 | `lint.rs`: the check that an `applied` file input is named with the applied-record schema disabled (review F1) | `an_applied_record_judged_by_another_contract_schema_is_red` |
+| lint-3 | `lint.rs`: a vector of the `bytes` layer returning before its carried files are judged (review F1) | `the_file_a_byte_input_carries_is_judged_on_the_bytes_layer_too` |
+| lint-3 | `lint.rs`: the entries of `clear` of a `bytes` vector all skipped, a carried file included (review F1) | `the_file_a_byte_input_carries_is_judged_on_the_bytes_layer_too` |
+| lint-1 | `lint.rs`: `byte_inputs` adding every object of the input that holds `b64u`, `assemble` or `file`, the recursive search (review F3) | `an_object_that_is_no_byte_input_is_never_judged_as_one` |
+| schema | `schema.rs`: a `oneOf` branch noting its marks into the caller's log even when it does not match (review F3) | `a_mark_notes_the_places_a_definition_judges_through_the_branches_that_match` |
+| schema | `schema.rs`: a `$ref` to the marked definition no longer noted (review F3) | `a_mark_notes_the_places_a_definition_judges_through_the_branches_that_match` |
+| lint-1 | `schema.rs`: a `$ref` to the marked definition no longer noted, so no byte input is found (review F3) | `a_byte_input_that_is_not_canonical_base64url_is_red` |
+| operations | `state/tree/pair.schema.json`: the input of a read paired with every answer of `state/tree` (review F2) | `state_tree_pairs_each_form_of_its_input_with_the_answers_of_that_form` |
+| lint-1 | `lint.rs`: the pair schema of an operation never judged (review F2) | `the_pair_schema_of_an_operation_judges_its_input_and_expectation_together` |
+| lint-8 | `lint.rs`: the assembled definition dropped from `BYTES_DEFINITIONS`, so a bundle is no byte input (review round 2 F1) | `a_bundle_input_is_a_byte_input_whose_recipe_digest_and_length_are_checked` |
+| format | `host-operations.schema.json`: the bundle written again as its own definition, without the assembled one (review round 2 F1) | `every_definition_that_holds_a_byte_form_is_one_the_lint_marks` |
+| format | `verify/primitive/input.schema.json`: the key written as its own `b64u` object (review round 2 F1) | `every_definition_that_holds_a_byte_form_is_one_the_lint_marks` |
+| lint-9 | `lint.rs`: `judges_at_its_root` taking `$comment` and `$defs` for root keywords (review round 2 F2) | `a_file_byte_input_judged_by_a_contract_schema_of_definitions_only_is_red` |
+| lint-9 | `lint.rs`: the pinned schema of the `applied` carrier keyed on another member (review round 2 F2) | `an_applied_record_judged_by_another_contract_schema_is_red` |
+| format | `host-operations.schema.json`: the bundle written as a closed `{ file }` whose pattern is `^payloads(/…)+$` (review round 3 F1) | `every_definition_that_holds_a_byte_form_is_one_the_lint_marks` (+2 more) |
+| lint-9 | `lint.rs`: `judges_at_its_root` accepting a root `minLength` (review round 3 F2) | `a_file_byte_input_judged_by_a_contract_schema_of_definitions_only_is_red` |
+| lint-9 | `lint.rs`: a root `oneOf` accepted when any branch, not every branch, is an object (review round 3 F2) | `the_contract_schemas_of_documents_judge_an_object_at_their_root` |
+| lint-9 | `lint.rs`: an object root accepted without its `additionalProperties` (review round 3 F2) | `the_contract_schemas_of_documents_judge_an_object_at_their_root` |
+| lint-9 | `lint.rs`: a carried file at any role taken for the pinned `applied` role (review round 4 F2) | `a_file_byte_input_in_a_role_with_no_pinned_schema_is_red` |
+| lint-9 | `lint.rs`: the pinned schema accepted once loaded, whatever its root judges (review round 4 F2) | `a_pinned_schema_that_judges_no_object_is_red` |
+| lint-9 | `lint.rs`: the schema `clear` names for a pinned role no longer compared with the pinned one (review round 4 F2) | `an_applied_record_judged_by_another_contract_schema_is_red` |
+
 ### The two endpoint hosts of the allow-list (#63), edited by hand
 
 Each mutation is an edit of the shipped `xtask/public-hosts.txt`, restored byte for byte after its run. The tests read the file through `include_str!` and start no program, touch no path and read no home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). The tests are the unit tests of `xtask/src/public.rs`.

@@ -1,0 +1,86 @@
+{
+  "$id": "urn:equipage:contract:bind-answer:1",
+  "$comment": "0002#4.5 The answer of bind (0002#4): verified with its anchor, or declared. It travels in the applied record (0002#5.7) and beside it, in the answer of a publication, and names no account: the anchor is the entry of the delegation the identity matched, byte for byte, never the identifier of an account. Closed, in the record and beside it (0002#4.5, as the owner's answer on the plan of #51 amends it): a member added or changed is a new applied_format. Two forms and no other: { answer: verified, anchor } and { answer: declared }.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "answer": {
+      "$comment": "0002#4 verified or declared, the words of bind_answer; the form that matches is judged below."
+    },
+    "anchor": {
+      "$comment": "0002#4 The anchor of a verified answer; absent from a declared one."
+    }
+  },
+  "oneOf": [
+    {
+      "additionalProperties": {},
+      "required": ["answer", "anchor"],
+      "properties": {
+        "answer": {
+          "$comment": "0002#4 The identity given matched an entry of the delegation.",
+          "const": "verified"
+        },
+        "anchor": {
+          "$comment": "0002#4.5 The anchor the identity matched, closed.",
+          "$ref": "#/$defs/anchor"
+        }
+      }
+    },
+    {
+      "additionalProperties": {},
+      "required": ["answer"],
+      "maxProperties": 1,
+      "properties": {
+        "answer": {
+          "$comment": "0002#4.1 The stated absence of an identity, and it alone: the organisation is declared only.",
+          "const": "declared"
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "anchor": {
+      "$comment": "0002#4.5 The anchor of a verified answer: its kind, a word of identity_kind less absent (0002#4.1), and the entry of the delegation it matched. Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "$comment": "0002#4.1 matrix_server or email_domain; the form that matches is judged below."
+        },
+        "value": {
+          "$comment": "0002#3.2 The entry of matrix_servers or email_domains of the delegation, byte for byte."
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": {
+              "$comment": "0002#4 A server name of matrix_servers.",
+              "const": "matrix_server"
+            },
+            "value": {
+              "$comment": "0002#3.2 The server name, a host and an optional port.",
+              "$ref": "urn:equipage:contract:scalars:1#/$defs/matrix_server"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "required": ["kind", "value"],
+          "properties": {
+            "kind": {
+              "$comment": "0002#4 A domain of email_domains.",
+              "const": "email_domain"
+            },
+            "value": {
+              "$comment": "0002#3.2 The domain, in the host grammar.",
+              "$ref": "urn:equipage:contract:scalars:1#/$defs/host"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

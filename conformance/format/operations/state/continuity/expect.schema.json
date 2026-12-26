@@ -1,0 +1,17 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/continuity:expect",
+  "$comment": "0006#10 The projection of state/continuity: the class, the member continuity of urn:equipage:contract:read-answer:1, which a runner validates the actual answer against; or a refusal, state_conflict with its reason for a conflict, which is never a class; each with the tree it leaves.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "continuity", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0006#10 The class is computed.", "const": "classed" },
+        "continuity": { "$comment": "0006#10 none, available, in-sync or ahead, and for ahead whether it is a renewal.", "$ref": "urn:equipage:contract:read-answer:1#/$defs/continuity" },
+        "tree": { "$comment": "0006#6.1 The tree the read leaves: its starting tree.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      }
+    },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/state_refusal" }
+  ]
+}

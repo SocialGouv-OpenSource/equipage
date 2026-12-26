@@ -1,0 +1,11 @@
+{
+  "$id": "urn:equipage:conformance:operation:consent.cover:input",
+  "$comment": "0003#41 The input of consent.cover, the last check of an admission (0007#3.3): the record's entry for the resource and the consent records handed in, in process only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entry", "consents"],
+  "properties": {
+    "entry": { "$comment": "0003#42 The entry of the applied record for the resource.", "$ref": "urn:equipage:contract:consent:1" },
+    "consents": { "$comment": "0003#42 The consent records the tool handed in, each whole; may be empty.", "type": "array", "items": { "$ref": "urn:equipage:contract:consent-record:1" } }
+  }
+}

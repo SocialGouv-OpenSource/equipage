@@ -1569,40 +1569,24 @@ fn sibling_rules(
     true
 }
 
-/// The recipes each byte input of `vector` names, with the place of the
-/// input: every `assemble` of its input, steps and tree.
-pub fn assembled_inputs(vector: &Json) -> Vec<(String, String)> {
-    let mut found = Vec::new();
-    fn walk(value: &Json, at: &str, found: &mut Vec<(String, String)>) {
-        match value {
-            Json::Object(members) => {
-                if let Some(name) = value.get("assemble").and_then(Json::as_str) {
-                    found.push((at.to_string(), name.to_string()));
-                }
-                for (name, member) in members {
-                    walk(member, &child(at, name), found);
-                }
-            }
-            Json::Array(items) => {
-                for (position, item) in items.iter().enumerate() {
-                    walk(item, &index(at, position), found);
-                }
-            }
-            _ => {}
-        }
-    }
-    for root in ["input", "steps", "tree"] {
-        if let Some(value) = vector.get(root) {
-            walk(value, &format!("/{root}"), &mut found);
-        }
-    }
-    found
+/// The recipes the byte inputs of `vector` name, with the place of each
+/// input: every `assemble` among the byte inputs [`crate::lint::byte_inputs`]
+/// finds, in its input, its expectation, its steps and its tree.
+pub fn assembled_inputs(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
+    crate::lint::byte_inputs(registry, vector)
+        .into_iter()
+        .filter_map(|at| {
+            let name = vector.pointer(&at)?.get("assemble")?.as_str()?;
+            Some((at, name.to_string()))
+        })
+        .collect()
 }
 
 /// Digest and length of each assembled byte input of the vectors: each
 /// names a recipe that builds, whose bytes have them.
 pub fn vector_assemblies(
     library: &Library,
+    registry: &Registry,
     dir: &Path,
     vectors: &[(String, Json)],
     digester: &mut dyn Digester,
@@ -1610,7 +1594,7 @@ pub fn vector_assemblies(
 ) -> Result<usize, String> {
     let mut pending = Vec::new();
     for (path, vector) in vectors {
-        for (at, name) in assembled_inputs(vector) {
+        for (at, name) in assembled_inputs(registry, vector) {
             if !library.recipes.contains_key(&name) {
                 if !library.broken.contains(&name) {
                     out.violations.push(Violation::new(

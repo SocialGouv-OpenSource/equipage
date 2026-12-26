@@ -245,6 +245,39 @@ vocab! {
     }
 }
 
+vocab! {
+    /// The `answer` of `bind`: the identity is anchored in the delegation,
+    /// or the organisation is declared only (record 0002, section 4 and
+    /// rule 5.7). The `kind` of a verified answer's anchor is a word of
+    /// [`IdentityKind`] less `absent`.
+    BindAnswer { Verified = "verified", Declared = "declared" }
+}
+
+vocab! {
+    /// The `outcome` of a publication that is not refused: the bundle
+    /// became the trust state, or its position is the stored one and
+    /// nothing was written (record 0002, rule 5.4; record 0006, section 7).
+    PublicationOutcome { Published = "published", Unchanged = "unchanged" }
+}
+
+vocab! {
+    /// The `read` of an answer that reads the shared state: no generation
+    /// is stored, or one is (record 0006, sections 6 and 10).
+    ReadOutcome { Absent = "absent", Present = "present" }
+}
+
+vocab! {
+    /// The class of continuity between the shared generation and the
+    /// tool's applied record (record 0006, section 10). A conflict is never
+    /// a class: it is the refusal `state_conflict` with its reason.
+    ContinuityClass {
+        None = "none",
+        Available = "available",
+        InSync = "in-sync",
+        Ahead = "ahead",
+    }
+}
+
 /// Every vocabulary of the registry, once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Vocabulary {
@@ -267,6 +300,10 @@ pub enum Vocabulary {
     ValidityState,
     VerdictCause,
     IdentityKind,
+    BindAnswer,
+    PublicationOutcome,
+    ReadOutcome,
+    ContinuityClass,
 }
 
 /// One vocabulary as the registry publishes it.
@@ -305,6 +342,10 @@ impl Vocabulary {
         Vocabulary::ValidityState,
         Vocabulary::VerdictCause,
         Vocabulary::IdentityKind,
+        Vocabulary::BindAnswer,
+        Vocabulary::PublicationOutcome,
+        Vocabulary::ReadOutcome,
+        Vocabulary::ContinuityClass,
     ];
 
     /// The vocabulary's entry of the registry.
@@ -444,6 +485,34 @@ impl Vocabulary {
                     &["0002#4", "0002#4.1"],
                     Status::Confirmed,
                 ),
+                Vocabulary::BindAnswer => (
+                    "bind_answer",
+                    BindAnswer::WORDS,
+                    false,
+                    &["0002#4", "0002#5.7"],
+                    Status::Confirmed,
+                ),
+                Vocabulary::PublicationOutcome => (
+                    "publication_outcome",
+                    PublicationOutcome::WORDS,
+                    false,
+                    &["0002#5.4", "0006#7"],
+                    Status::Confirmed,
+                ),
+                Vocabulary::ReadOutcome => (
+                    "read_outcome",
+                    ReadOutcome::WORDS,
+                    false,
+                    &["0006#10"],
+                    Status::Confirmed,
+                ),
+                Vocabulary::ContinuityClass => (
+                    "continuity_class",
+                    ContinuityClass::WORDS,
+                    false,
+                    &["0006#10"],
+                    Status::Confirmed,
+                ),
             };
         VocabularyEntry {
             vocabulary: self,
@@ -531,6 +600,18 @@ mod tests {
             IdentityKind::WORDS,
             ["matrix_server", "email_domain", "absent"]
         );
+        assert_eq!(BindAnswer::WORDS, ["verified", "declared"]);
+        assert_eq!(PublicationOutcome::WORDS, ["published", "unchanged"]);
+        assert_eq!(ReadOutcome::WORDS, ["absent", "present"]);
+        assert_eq!(
+            ContinuityClass::WORDS,
+            ["none", "available", "in-sync", "ahead"]
+        );
+        // A conflict is a refusal with its reason, never a class.
+        for reason in ConflictReason::WORDS {
+            assert!(ContinuityClass::parse(reason).is_none(), "{reason}");
+        }
+        assert!(ContinuityClass::parse("conflict").is_none());
         // A cause is a kind of document the verdict judges.
         for word in VerdictCause::WORDS {
             assert!(DocumentKind::parse(word).is_some(), "{word}");

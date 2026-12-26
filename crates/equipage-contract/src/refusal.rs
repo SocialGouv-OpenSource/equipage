@@ -3,9 +3,10 @@
 //! signer's identifier when one is concerned, and its detail. A plain
 //! record, every member public: it carries no guarantee once built by
 //! hand. Deserialising it ties the detail to the code: the detail is read
-//! in the vocabulary the code's entry names, a code that names none takes
-//! `null` alone, and an unknown member, a member written twice or a
-//! missing one fails.
+//! in the shape the code's entry names (a word of its vocabulary, the
+//! object of `state_io`, the consent entry of `consent_required`), a code
+//! that names none takes `null` alone, and an unknown member, a member
+//! written twice or a missing one fails.
 
 use alloc::string::String;
 use core::fmt;
@@ -14,8 +15,11 @@ use serde::de::{self, Deserialize, Deserializer, MapAccess, Visitor};
 use serde::{Serialize, Serializer};
 
 use crate::code::ErrorCode;
-use crate::detail::{Detail, DetailShape, PUBLICATION_MEMBERS, PUBLICATION_STEPS, PublicationStep};
-use crate::vocab::DocumentKind;
+use crate::detail::{
+    CONSENT_MEMBERS, Detail, DetailShape, PUBLICATION_MEMBERS, PUBLICATION_STEPS, PublicationStep,
+};
+use crate::vocab::{DocumentKind, Network};
+use crate::wire::consent::{ConsentEntry, ConsentOrganisation, NoticeRef};
 
 /// One refusal, as a host receives it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,10 +37,10 @@ impl Refusal {
     /// Whether the detail has the shape the code names: none for a code
     /// that names none.
     pub fn detail_fits(&self) -> bool {
-        match (self.code.entry().detail, self.detail) {
+        match (self.code.entry().detail, &self.detail) {
             (None, None) => true,
             (Some(DetailShape::Publication), Some(Detail::Publication { step, uncertain })) => {
-                step.uncertain() == uncertain
+                step.uncertain() == *uncertain
             }
             (Some(shape), Some(detail)) => detail.shape() == shape,
             _ => false,
@@ -143,6 +147,9 @@ impl<'de> Visitor<'de> for RefusalVisitor {
                     }
                 }
             }
+            (Some(DetailShape::Consent), Some(RawDetail::Consent(entry))) => {
+                Some(Detail::Consent(*entry))
+            }
             (Some(shape), Some(raw)) => {
                 return Err(de::Error::custom(format_args!(
                     "the code `{}` carries a detail of `{}`, and the refusal holds {raw}",
@@ -161,11 +168,13 @@ impl<'de> Visitor<'de> for RefusalVisitor {
 }
 
 /// A detail as written, before it is read in the shape of its code: a
-/// word, or the object `{ step, uncertain }` with both members, each once
-/// and of its type, and no other.
+/// word, the object `{ step, uncertain }`, or a consent entry; an object
+/// holds the members of one shape alone, each once and of its type, and
+/// no other.
 enum RawDetail {
     Word(String),
     Publication { step: u64, uncertain: bool },
+    Consent(alloc::boxed::Box<ConsentEntry>),
 }
 
 impl fmt::Display for RawDetail {
@@ -174,6 +183,9 @@ impl fmt::Display for RawDetail {
             RawDetail::Word(word) => write!(formatter, "`{word}`"),
             RawDetail::Publication { step, uncertain } => {
                 write!(formatter, "{{ step: {step}, uncertain: {uncertain} }}")
+            }
+            RawDetail::Consent(entry) => {
+                write!(formatter, "the consent entry of `{}`", entry.resource)
             }
         }
     }
@@ -191,7 +203,7 @@ impl<'de> Visitor<'de> for RawDetailVisitor {
     type Value = RawDetail;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        formatter.write_str("a detail: a word, or the object { step, uncertain }")
+        formatter.write_str("a detail: a word, the object { step, uncertain }, or a consent entry")
     }
 
     fn visit_str<E: de::Error>(self, word: &str) -> Result<RawDetail, E> {
@@ -201,17 +213,64 @@ impl<'de> Visitor<'de> for RawDetailVisitor {
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<RawDetail, A::Error> {
         let mut step: Option<u64> = None;
         let mut uncertain: Option<bool> = None;
+        let mut root: Option<String> = None;
+        let mut organisation: Option<ConsentOrganisation> = None;
+        let mut resource: Option<String> = None;
+        let mut destination: Option<String> = None;
+        let mut network: Option<Network> = None;
+        let mut notice: Option<Option<NoticeRef>> = None;
+        // The members of the two objects, as one closed list: a member of
+        // neither is unknown.
+        const ALL: [&str; 8] = [
+            PUBLICATION_MEMBERS[0],
+            PUBLICATION_MEMBERS[1],
+            CONSENT_MEMBERS[0],
+            CONSENT_MEMBERS[1],
+            CONSENT_MEMBERS[2],
+            CONSENT_MEMBERS[3],
+            CONSENT_MEMBERS[4],
+            CONSENT_MEMBERS[5],
+        ];
         while let Some(name) = map.next_key::<String>()? {
             let seen = match name.as_str() {
                 "step" => step.replace(map.next_value()?).is_some(),
                 "uncertain" => uncertain.replace(map.next_value()?).is_some(),
-                _ => return Err(de::Error::unknown_field(&name, &PUBLICATION_MEMBERS)),
+                "root" => root.replace(map.next_value()?).is_some(),
+                "organisation" => organisation.replace(map.next_value()?).is_some(),
+                "resource" => resource.replace(map.next_value()?).is_some(),
+                "destination" => destination.replace(map.next_value()?).is_some(),
+                "network" => network.replace(map.next_value()?).is_some(),
+                "notice" => notice.replace(map.next_value()?).is_some(),
+                _ => return Err(de::Error::unknown_field(&name, &ALL)),
             };
             if seen {
                 return Err(de::Error::custom(format_args!(
                     "the member `{name}` of the detail is written twice"
                 )));
             }
+        }
+        let publication = step.is_some() || uncertain.is_some();
+        let consent = root.is_some()
+            || organisation.is_some()
+            || resource.is_some()
+            || destination.is_some()
+            || network.is_some()
+            || notice.is_some();
+        if publication && consent {
+            return Err(de::Error::custom(
+                "a detail holds the members of the object of `state_io` and of a consent entry",
+            ));
+        }
+        if consent {
+            return Ok(RawDetail::Consent(alloc::boxed::Box::new(ConsentEntry {
+                root: root.ok_or_else(|| de::Error::missing_field("root"))?,
+                organisation: organisation
+                    .ok_or_else(|| de::Error::missing_field("organisation"))?,
+                resource: resource.ok_or_else(|| de::Error::missing_field("resource"))?,
+                destination: destination.ok_or_else(|| de::Error::missing_field("destination"))?,
+                network: network.ok_or_else(|| de::Error::missing_field("network"))?,
+                notice: notice.ok_or_else(|| de::Error::missing_field("notice"))?,
+            })));
         }
         Ok(RawDetail::Publication {
             step: step.ok_or_else(|| de::Error::missing_field("step"))?,
@@ -533,6 +592,101 @@ mod tests {
                 fits,
                 "step {number}, uncertain {uncertain}"
             );
+        }
+    }
+
+    const ORGANISATION: &[(&str, Member)] = &[
+        ("id", Text("example-org")),
+        ("name", Text("Example Organisation")),
+    ];
+    const NOTICE: &[(&str, Member)] = &[("id", Text("llm-content")), ("version", Int(3))];
+    const ENTRY: &[(&str, Member)] = &[
+        (
+            "root",
+            Text(
+                "c716527a99265a149a1882ade6190e3437cb7986e84b8cfbc8dfef3a39c4596ff55ff35caae7cc1e2a312619f5ebc003",
+            ),
+        ),
+        ("organisation", Object(ORGANISATION)),
+        ("resource", Text("llm-main")),
+        ("destination", Text("https://llm.example.org/gateway")),
+        ("network", Text("public")),
+        ("notice", Object(NOTICE)),
+    ];
+
+    fn consent_required(detail: Member) -> Result<Refusal, Error> {
+        read(&[
+            ("code", Text("consent_required")),
+            ("document", Null),
+            ("signer", Null),
+            ("detail", detail),
+        ])
+    }
+
+    #[test]
+    fn the_detail_of_consent_required_is_the_entry_no_consent_covers() {
+        let refusal = consent_required(Object(ENTRY)).expect("a refusal with its entry");
+        let Some(Detail::Consent(entry)) = &refusal.detail else {
+            panic!("{refusal:?}");
+        };
+        assert_eq!(entry.resource, "llm-main");
+        assert_eq!(entry.notice.as_ref().map(|notice| notice.version), Some(3));
+        assert!(refusal.detail_fits());
+        let mut without_notice = ENTRY.to_vec();
+        without_notice[5] = ("notice", Null);
+        let members: &'static [(&'static str, Member)] = without_notice.leak();
+        assert!(consent_required(Object(members)).is_ok());
+    }
+
+    #[test]
+    fn a_detail_of_consent_required_off_the_entry_fails() {
+        let mut cases: Vec<(&str, Member)> = alloc::vec![
+            ("none", Null),
+            ("a word", Text("llm-main")),
+            (
+                "the object of state_io",
+                Object(&[("step", Int(6)), ("uncertain", Flag(false))]),
+            ),
+        ];
+        // Each member of the entry left out, the notice included: a null
+        // notice is written, never read from its absence.
+        for (position, (name, _)) in ENTRY.iter().enumerate() {
+            let mut fewer = ENTRY.to_vec();
+            fewer.remove(position);
+            cases.push((name, Object(fewer.leak())));
+        }
+        let mut added = ENTRY.to_vec();
+        added.push(("given_at", Text("2026-12-20T09:00:00Z")));
+        cases.push(("a member added", Object(added.leak())));
+        let mut mixed = ENTRY.to_vec();
+        mixed.push(("step", Int(6)));
+        cases.push(("a member of state_io beside", Object(mixed.leak())));
+        let mut organisation = ENTRY.to_vec();
+        organisation[1] = (
+            "organisation",
+            Object(&[
+                ("id", Text("example-org")),
+                ("name", Text("Example Organisation")),
+                ("domain", Text("example.org")),
+            ]),
+        );
+        cases.push(("an organisation member added", Object(organisation.leak())));
+        let mut network = ENTRY.to_vec();
+        network[4] = ("network", Text("intranet"));
+        cases.push(("a network unknown", Object(network.leak())));
+        for (case, detail) in cases {
+            let result = consent_required(detail);
+            assert!(result.is_err(), "{case}: {result:?}");
+        }
+        // An entry on a code of another shape fails.
+        for code in ["state_io", "state_conflict", "resource_unknown"] {
+            let result = read(&[
+                ("code", Text(code)),
+                ("document", Null),
+                ("signer", Null),
+                ("detail", Object(ENTRY)),
+            ]);
+            assert!(result.is_err(), "{code}: {result:?}");
         }
     }
 

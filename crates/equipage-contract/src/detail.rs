@@ -1,16 +1,20 @@
 //! The detail a refusal carries, in the shape its code names
 //! ([`crate::code::CodeEntry::detail`]): a word of the vocabulary the code
-//! names and of no other, or, for `state_io`, the object `{ step,
-//! uncertain }` of record 0006, section 7. A code that names no shape
-//! carries no detail.
+//! names and of no other; for `state_io`, the object `{ step, uncertain }`
+//! of record 0006, section 7; for `consent_required`, the consent entry
+//! the consents handed in do not cover (record 0003, rule 41, as the
+//! owner's answer on the plan of #51 amends it). A code that names no
+//! shape carries no detail.
 
 use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 
+use crate::id::CONSENT;
 use crate::vocab::{
     ConflictReason, EnvelopeRule, HeaderMember, HeaderRequiredMember, ProfileRule,
     SignerTableBound, Vocabulary,
 };
+use crate::wire::consent::ConsentEntry;
 
 /// The shape of the detail a code carries.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,15 +25,21 @@ pub enum DetailShape {
     /// section 7): `step` an integer of [`PUBLICATION_STEPS`], `uncertain`
     /// a boolean.
     Publication,
+    /// The consent entry `equipage.consent/1` of `consent_required`
+    /// (record 0003, rules 41 and 42), closed: the entry of the applied
+    /// record that no consent handed in covers.
+    Consent,
 }
 
 impl DetailShape {
-    /// The name of the shape in a message: its vocabulary's name, or
-    /// `publication` for the object of `state_io`.
+    /// The name of the shape in a message: its vocabulary's name,
+    /// `publication` for the object of `state_io`, or the identifier of
+    /// the consent entry, `equipage.consent/1`.
     pub const fn name(self) -> &'static str {
         match self {
             DetailShape::Word(vocabulary) => vocabulary.entry().name,
             DetailShape::Publication => "publication",
+            DetailShape::Consent => CONSENT,
         }
     }
 }
@@ -71,9 +81,21 @@ impl PublicationStep {
     }
 }
 
+/// The members of the consent entry, the object of [`DetailShape::Consent`]
+/// (record 0003, rule 42), in the order it is written.
+pub const CONSENT_MEMBERS: [&str; 6] = [
+    "root",
+    "organisation",
+    "resource",
+    "destination",
+    "network",
+    "notice",
+];
+
 /// One detail, tagged with its shape. A word is serialised as its word; a
-/// publication as `{ "step": <integer>, "uncertain": <boolean> }`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// publication as `{ "step": <integer>, "uncertain": <boolean> }`; a
+/// consent entry as the entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Detail {
     EnvelopeRule(EnvelopeRule),
     HeaderMember(HeaderMember),
@@ -88,6 +110,8 @@ pub enum Detail {
         step: PublicationStep,
         uncertain: bool,
     },
+    /// The entry no consent handed in covers.
+    Consent(ConsentEntry),
 }
 
 impl Detail {
@@ -117,12 +141,16 @@ impl Detail {
             | Vocabulary::ReportKind
             | Vocabulary::ValidityState
             | Vocabulary::VerdictCause
-            | Vocabulary::IdentityKind => None,
+            | Vocabulary::IdentityKind
+            | Vocabulary::BindAnswer
+            | Vocabulary::PublicationOutcome
+            | Vocabulary::ReadOutcome
+            | Vocabulary::ContinuityClass => None,
         }
     }
 
     /// The shape the detail has.
-    pub const fn shape(self) -> DetailShape {
+    pub const fn shape(&self) -> DetailShape {
         match self {
             Detail::EnvelopeRule(_) => DetailShape::Word(Vocabulary::EnvelopeRule),
             Detail::HeaderMember(_) => DetailShape::Word(Vocabulary::HeaderMember),
@@ -131,11 +159,12 @@ impl Detail {
             Detail::ProfileRule(_) => DetailShape::Word(Vocabulary::ProfileRule),
             Detail::ConflictReason(_) => DetailShape::Word(Vocabulary::ConflictReason),
             Detail::Publication { .. } => DetailShape::Publication,
+            Detail::Consent(_) => DetailShape::Consent,
         }
     }
 
-    /// The word of a detail that is a word; `None` for a publication.
-    pub const fn word(self) -> Option<&'static str> {
+    /// The word of a detail that is a word; `None` for an object.
+    pub const fn word(&self) -> Option<&'static str> {
         match self {
             Detail::EnvelopeRule(value) => Some(value.as_str()),
             Detail::HeaderMember(value) => Some(value.as_str()),
@@ -143,7 +172,7 @@ impl Detail {
             Detail::SignerTableBound(value) => Some(value.as_str()),
             Detail::ProfileRule(value) => Some(value.as_str()),
             Detail::ConflictReason(value) => Some(value.as_str()),
-            Detail::Publication { .. } => None,
+            Detail::Publication { .. } | Detail::Consent(_) => None,
         }
     }
 }
@@ -158,6 +187,7 @@ impl Serialize for Detail {
                 state.serialize_field(PUBLICATION_MEMBERS[1], uncertain)?;
                 state.end()
             }
+            (None, Detail::Consent(entry)) => entry.serialize(serializer),
             (None, other) => Err(serde::ser::Error::custom(format_args!(
                 "a detail of no word and no object: {other:?}"
             ))),

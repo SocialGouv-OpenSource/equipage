@@ -1,0 +1,12 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/continuity:input",
+  "$comment": "0006#6 The input of state/continuity, the class of org status: the organisation operand, a raw string the state layer judges (state_org_invalid), the tool's applied record or null, and the time. A reader creates nothing (0006#6.1). The three operations of org status share this input.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["organisation", "applied", "time"],
+  "properties": {
+    "organisation": { "$comment": "0006#2.4 The organisation operand, as written.", "type": "string" },
+    "applied": { "$comment": "0006#10 The tool's applied record, or null for a tool that applied nothing.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/applied" },
+    "time": { "$comment": "0002#6.1 The time of the read.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+  }
+}

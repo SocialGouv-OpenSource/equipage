@@ -593,6 +593,11 @@ impl Defined {
                     .iter()
                     .map(|word| Json::String((*word).to_string()))
                     .collect(),
+                // The consent entry is no list of values: its one pair
+                // names the shape by the identifier of its contract.
+                Some(DetailShape::Consent) => {
+                    vec![Json::String(DetailShape::Consent.name().to_string())]
+                }
                 Some(DetailShape::Publication) => PUBLICATION_STEPS
                     .iter()
                     .filter_map(|step| PublicationStep::new(u64::from(*step)))
@@ -753,12 +758,27 @@ fn vector_facts(vectors: &[ReadVector]) -> BTreeMap<String, VectorFacts> {
                 && let Some(code) = expect.get("code").and_then(Json::as_str)
             {
                 let detail = expect.get("detail").cloned().unwrap_or(Json::Null);
-                fact.pairs.insert((code.to_string(), compact(&detail)));
+                fact.pairs
+                    .insert((code.to_string(), compact(&pair_detail(code, detail))));
             }
         }
         facts.insert(id.to_string(), fact);
     }
     facts
+}
+
+/// The detail of the pair an expectation covers: its detail, or, for a
+/// code whose detail is a consent entry, the one detail of its pair, the
+/// identifier of that contract, whatever entry the expectation holds.
+fn pair_detail(code: &str, detail: Json) -> Json {
+    use equipage_contract::code::ErrorCode;
+    use equipage_contract::detail::DetailShape;
+    let consent = ErrorCode::parse(code)
+        .is_some_and(|code| code.entry().detail == Some(DetailShape::Consent));
+    match detail {
+        Json::Object(_) if consent => Json::String(DetailShape::Consent.name().to_string()),
+        other => other,
+    }
 }
 
 // The coverage.
@@ -2139,6 +2159,29 @@ pub fn reduction_findings(document: &Json, ground: &Ground<'_>) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The one pair of `consent_required` is covered by an expectation
+    /// whatever entry its detail holds; no other code's detail is renamed.
+    #[test]
+    fn an_entry_of_consent_required_covers_its_one_pair() {
+        let entry = json(vec![("resource", Json::String("llm-main".to_string()))]);
+        assert_eq!(
+            pair_detail("consent_required", entry.clone()),
+            Json::String("equipage.consent/1".to_string())
+        );
+        let defined = Defined::from_crate();
+        let pairs: Vec<&Json> = defined
+            .pairs
+            .iter()
+            .filter(|pair| pair.code == "consent_required")
+            .map(|pair| &pair.detail)
+            .collect();
+        assert_eq!(pairs, [&Json::String("equipage.consent/1".to_string())]);
+        assert_eq!(pair_detail("state_conflict", entry.clone()), entry);
+        assert_eq!(pair_detail("consent_required", Json::Null), Json::Null);
+        let step = json(vec![("step", Json::Integer(6))]);
+        assert_eq!(pair_detail("state_io", step.clone()), step);
+    }
 
     fn json(members: Vec<(&str, Json)>) -> Json {
         Json::Object(

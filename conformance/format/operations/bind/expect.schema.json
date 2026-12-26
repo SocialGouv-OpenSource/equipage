@@ -1,0 +1,16 @@
+{
+  "$id": "urn:equipage:conformance:operation:bind:expect",
+  "$comment": "0002#4 The projection of bind: the answer, which a runner validates against urn:equipage:contract:bind-answer:1 and compares member for member, or a refusal, identity_mismatch above all, which applies nothing (0002#4.2, 4.3).",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "binding"],
+      "properties": {
+        "outcome": { "$comment": "0002#4 bind answers for the identity given.", "const": "bound" },
+        "binding": { "$comment": "0002#4.5 verified with its anchor, or declared.", "$ref": "urn:equipage:contract:bind-answer:1" }
+      }
+    },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/refusal" }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "$id": "urn:equipage:conformance:host-operations:1",
+  "$comment": "0007#3.2 The definitions the operation schemas of bind, admit, consent.cover and the six state operations share (0007#3.3): the stated absence of an identity, the bundle and the applied record an input carries, the refusals, and the projections of a publication and of a read that state/tree reuses. Definitions only: no instance is judged against this document itself.",
+  "$defs": {
+    "stated_absence": {
+      "$comment": "0007#3.2 The identity of a vector of state/import, admit or state/apply: its stated absence alone (row Identity; C1, decision 10c of #42). A vector whose input holds an identity is a vector of bind.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "$comment": "0002#4.1 The stated absence of an identity.",
+          "const": "absent"
+        }
+      }
+    },
+    "bundle": {
+      "$comment": "0007#3.2 The bytes of a bundle, always assembled from a recipe of bundle/1: a signed container is never b64u, never a file.",
+      "$ref": "urn:equipage:conformance:vector:1#/$defs/assembled"
+    },
+    "applied": {
+      "$comment": "0007#3.2 The applied record a tool hands in, as the exact bytes it stored (0002#5.7): a byte input, file for an output of the core written under payloads/ and named in clear with urn:equipage:contract:applied-record:1, with fails_at for a record that schema refuses; or null, a tool that hands in none (0006#7, 0006#10).",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }
+      ]
+    },
+    "refusal": {
+      "$comment": "0007#3.2 A refusal, compared exactly: code, document, signer and detail (0002#7.5). The detail is a word of its code's vocabulary or null; lint rule 6 ties it to the code.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "code", "document", "signer", "detail"],
+      "properties": {
+        "outcome": { "$comment": "0007#3.2 A refusal.", "const": "refused" },
+        "code": { "$comment": "0002#11 The code of the refusal, one of the registry of the contract crate (lint rules 6 and 10).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "document": { "$comment": "0002#7.5 The document the refusal names, or null for none.", "oneOf": [{ "type": "null" }, { "enum": ["root", "delegation", "profile", "snapshot", "bundle"] }] },
+        "signer": { "$comment": "0002#2.4 The signer a counting refusal names, by identifier; null otherwise.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }] },
+        "detail": { "$comment": "0002#11 The detail of the code, a word of its vocabulary; null for a code without one.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z0-9#_-]+$" }] }
+      }
+    },
+    "state_refusal": {
+      "$comment": "0007#3.2 The refusal of a state operation that publishes nothing: a refusal, and the tree it leaves, its starting tree but for what 0006#7 lets a refused writer leave (0007#3.2 row expect and clause 4 of 0007#3.8, as the owner's answer on the plan of #51 amends them). Its detail is a word or null: only a publication answers state_io.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "code", "document", "signer", "detail", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0007#3.2 A refusal.", "const": "refused" },
+        "code": { "$comment": "0006#13 The code of the refusal, one of the registry of the contract crate (lint rules 6 and 10).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "document": { "$comment": "0002#7.5 The document the refusal names, or null for none.", "oneOf": [{ "type": "null" }, { "enum": ["root", "delegation", "profile", "snapshot", "bundle"] }] },
+        "signer": { "$comment": "0002#2.4 The signer a counting refusal names, by identifier; null otherwise.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }] },
+        "detail": { "$comment": "0006#13 The detail of the code, a word of its vocabulary (the reason of state_conflict); null for a code without one.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z0-9#_-]+$" }] },
+        "tree": { "$comment": "0007#3.2 The tree the refusal leaves, entries and modes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      }
+    },
+    "publication_refusal": {
+      "$comment": "0006#7 The refusal of a publication: a state refusal whose detail may also be the object of state_io, the one refusal that names the step of a publication that failed (0006#7, 0006#13). The registry ties the object to state_io alone (lint rule 6).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "code", "document", "signer", "detail", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0007#3.2 A refusal.", "const": "refused" },
+        "code": { "$comment": "0006#13 The code of the refusal, one of the registry of the contract crate (lint rules 6 and 10).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
+        "document": { "$comment": "0002#7.5 The document the refusal names, or null for none.", "oneOf": [{ "type": "null" }, { "enum": ["root", "delegation", "profile", "snapshot", "bundle"] }] },
+        "signer": { "$comment": "0002#2.4 The signer a counting refusal names, by identifier; null otherwise.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }] },
+        "detail": { "$comment": "0006#7 The detail of the code: a word of its vocabulary, the object { step, uncertain } of state_io, or null.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z0-9#_-]+$" }, { "$ref": "urn:equipage:contract:publication-answer:1#/$defs/state_io_detail" }] },
+        "tree": { "$comment": "0007#3.2 The tree the refusal leaves, entries and modes: what 0006#7 lets a refused writer leave, and nothing else.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      }
+    },
+    "publication": {
+      "$comment": "0006#7 The projection of a publication that is not refused: every member of urn:equipage:contract:publication-answer:1 this release writes, and the tree the publication leaves. A runner validates the actual answer against that schema first, then compares each member.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "generation", "validity", "first_import", "binding", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0002#5.4 published or unchanged.", "enum": ["published", "unchanged"] },
+        "generation": { "$comment": "0006#10 The generation the shared state holds.", "$ref": "urn:equipage:contract:resolved:1#/$defs/generation" },
+        "validity": { "$comment": "0002#6.1 Its candidate verdict, never superseded.", "$ref": "urn:equipage:contract:resolved:1#/$defs/verdict" },
+        "first_import": { "$comment": "0002#5.4 Whether the import is a first import.", "type": "boolean" },
+        "binding": { "$comment": "0002#4.5 The answer of bind.", "$ref": "urn:equipage:contract:bind-answer:1" },
+        "tree": { "$comment": "0007#3.2 The tree the publication leaves, entries and modes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "outcome": { "$comment": "0006#7 Published.", "const": "published" }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "outcome": { "$comment": "0006#7 Unchanged: nothing was written.", "const": "unchanged" },
+            "first_import": { "$comment": "0002#5.4 Unchanged is never a first import.", "const": false }
+          }
+        }
+      ]
+    },
+    "read": {
+      "$comment": "0006#6.2 The projection of a read: whether a generation is stored and which, as urn:equipage:contract:read-answer:1 writes them, and the tree the read leaves, which is its starting tree: a reader creates nothing (0006#6.1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "read", "generation", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0006#6 A read that answers.", "const": "read" },
+        "read": { "$comment": "0006#6.2 absent or present.", "enum": ["absent", "present"] },
+        "generation": { "$comment": "0006#10 The generation stored, or null.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:resolved:1#/$defs/generation" }] },
+        "tree": { "$comment": "0006#6.1 The tree the read leaves: its starting tree.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "read": { "$comment": "0006#6.2 Absent.", "const": "absent" },
+            "generation": { "$comment": "0006#10 None is stored.", "type": "null" }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "read": { "$comment": "0006#6.2 Present.", "const": "present" },
+            "generation": { "$comment": "0006#10 The generation stored.", "type": "object", "additionalProperties": {} }
+          }
+        }
+      ]
+    }
+  }
+}

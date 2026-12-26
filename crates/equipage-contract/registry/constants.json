@@ -55,7 +55,11 @@
     { "name": "report_kind", "words": ["resource", "model", "role", "alias"], "ordered": false, "rules": ["0003#34"], "status": "confirmed", "decision": null },
     { "name": "validity_state", "words": ["valid", "expired", "superseded", "revoked"], "ordered": false, "rules": ["0002#6.1", "0002#6.2"], "status": "confirmed", "decision": null },
     { "name": "verdict_cause", "words": ["root", "delegation", "profile", "snapshot"], "ordered": false, "rules": ["0002#6.1", "0002#6.2"], "status": "confirmed", "decision": null },
-    { "name": "identity_kind", "words": ["matrix_server", "email_domain", "absent"], "ordered": false, "rules": ["0002#4", "0002#4.1"], "status": "confirmed", "decision": null }
+    { "name": "identity_kind", "words": ["matrix_server", "email_domain", "absent"], "ordered": false, "rules": ["0002#4", "0002#4.1"], "status": "confirmed", "decision": null },
+    { "name": "bind_answer", "words": ["verified", "declared"], "ordered": false, "rules": ["0002#4", "0002#5.7"], "status": "confirmed", "decision": null },
+    { "name": "publication_outcome", "words": ["published", "unchanged"], "ordered": false, "rules": ["0002#5.4", "0006#7"], "status": "confirmed", "decision": null },
+    { "name": "read_outcome", "words": ["absent", "present"], "ordered": false, "rules": ["0006#10"], "status": "confirmed", "decision": null },
+    { "name": "continuity_class", "words": ["none", "available", "in-sync", "ahead"], "ordered": false, "rules": ["0006#10"], "status": "confirmed", "decision": null }
   ],
   "identifiers": [
     { "identifier": "equipage.cli/1", "kind": "contract", "rules": ["0001#1.1", "0001#3.2"] },

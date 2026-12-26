@@ -1,0 +1,8 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/read:expect",
+  "$comment": "0006#6.2 The projection of state/read: whether a generation is stored and which, the members read and generation of urn:equipage:contract:read-answer:1, which a runner validates the actual answer against; or a refusal; each with the tree it leaves, its starting tree.",
+  "oneOf": [
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/read" },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/state_refusal" }
+  ]
+}

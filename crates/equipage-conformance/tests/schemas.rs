@@ -1,6 +1,8 @@
 //! The schema fixtures of the signed and stored documents (#49): each
 //! fixture gets from its contract schema the verdict the table below
-//! states, a refused one at its declared place alone, and the schemas of
+//! states, a refused one at its declared places alone (one place, or two
+//! when a closed word is judged where it is defined and again by the form
+//! that names it), and the schemas of
 //! these documents define no member for a secret, a tool's key or its
 //! digest, a tier or a tool.
 //!
@@ -10,7 +12,9 @@
 //! documents (root, delegation, snapshot, profile, generation file) under
 //! `conformance/payloads/fixtures/<schema>/`, those of the wire documents a
 //! host reads or hands to the core (the resolved view, the consent entry,
-//! the identity input; record 0007, section 1, rule 11) under
+//! the identity input, the applied record, the answer of `bind`, the
+//! answers of a publication, a read and an admission, the consent record;
+//! record 0007, section 1, rule 11) under
 //! `conformance/wire/fixtures/<schema>/`; the directory names the
 //! schema, `crates/equipage-contract/schemas/<schema>.schema.json`. Each
 //! closed object has a fixture that adds an unknown member, refused by its
@@ -42,8 +46,8 @@ fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The contract schemas #49 writes.
-const SCHEMAS: [&str; 12] = [
+/// The contract schemas #49, #50 and #51 write.
+const SCHEMAS: [&str; 18] = [
     "scalars",
     "envelope",
     "protected-header",
@@ -56,6 +60,12 @@ const SCHEMAS: [&str; 12] = [
     "resolved",
     "consent",
     "identity",
+    "applied-record",
+    "bind-answer",
+    "publication-answer",
+    "read-answer",
+    "admission-answer",
+    "consent-record",
 ];
 
 /// The directory that holds the fixtures of the containers, the one that
@@ -68,581 +78,893 @@ const WIRE_FIXTURES: &str = "conformance/wire/fixtures";
 /// The schemas whose fixtures are containers, and those whose fixtures are
 /// wire documents; every other schema's lie under [`DOCUMENT_FIXTURES`].
 const CONTAINERS: [&str; 3] = ["envelope", "protected-header", "bundle"];
-const WIRES: [&str; 3] = ["resolved", "consent", "identity"];
+const WIRES: [&str; 9] = [
+    "resolved",
+    "consent",
+    "identity",
+    "applied-record",
+    "bind-answer",
+    "publication-answer",
+    "read-answer",
+    "admission-answer",
+    "consent-record",
+];
 
 /// The three fixture roots.
 const FIXTURE_ROOTS: [&str; 3] = [CONTAINER_FIXTURES, DOCUMENT_FIXTURES, WIRE_FIXTURES];
 
-/// Every fixture, by its path from the repository root: `None` when its schema
-/// accepts it, else the one place it fails at and the keyword that refuses
-/// it there.
-const FIXTURES: &[(&str, Option<(&str, &str)>)] = &[
+/// Every fixture, by its path from the repository root: empty when its
+/// schema accepts it, else each place it fails at with the keyword that
+/// refuses it there.
+const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     // The envelope (record 0002, rules 1.2, 1.3 and 1.5).
-    ("conformance/format/fixtures/envelope/accept.json", None),
+    ("conformance/format/fixtures/envelope/accept.json", &[]),
     (
         "conformance/format/fixtures/envelope/reject-member-added.json",
-        Some(("/header", "additionalProperties")),
+        &[("/header", "additionalProperties")],
     ),
     (
         "conformance/format/fixtures/envelope/reject-member-removed.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/format/fixtures/envelope/reject-signatures-empty.json",
-        Some(("/signatures", "minItems")),
+        &[("/signatures", "minItems")],
     ),
     (
         "conformance/format/fixtures/envelope/reject-entry-member-added.json",
-        Some(("/signatures/0/header", "additionalProperties")),
+        &[("/signatures/0/header", "additionalProperties")],
     ),
     (
         "conformance/format/fixtures/envelope/reject-entry-member-removed.json",
-        Some(("/signatures/0", "required")),
+        &[("/signatures/0", "required")],
     ),
     (
         "conformance/format/fixtures/envelope/reject-padding.json",
-        Some(("/signatures/0/signature", "pattern")),
+        &[("/signatures/0/signature", "pattern")],
     ),
     (
         "conformance/format/fixtures/envelope/reject-unused-bits.json",
-        Some(("/payload", "pattern")),
+        &[("/payload", "pattern")],
     ),
     // The protected header (rules 1.6 to 1.8, 2.3).
     (
         "conformance/format/fixtures/protected-header/accept.json",
-        None,
+        &[],
     ),
     (
         "conformance/format/fixtures/protected-header/accept-es384.json",
-        None,
+        &[],
     ),
     (
         "conformance/format/fixtures/protected-header/reject-member-added.json",
-        Some(("/crit", "additionalProperties")),
+        &[("/crit", "additionalProperties")],
     ),
     (
         "conformance/format/fixtures/protected-header/reject-member-removed.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/format/fixtures/protected-header/reject-alg.json",
-        Some(("/alg", "enum")),
+        &[("/alg", "enum")],
     ),
     (
         "conformance/format/fixtures/protected-header/reject-typ.json",
-        Some(("/typ", "enum")),
+        &[("/typ", "enum")],
     ),
     (
         "conformance/format/fixtures/protected-header/reject-kid.json",
-        Some(("/kid", "pattern")),
+        &[("/kid", "pattern")],
     ),
     // The bundle (rule 3.6).
-    ("conformance/format/fixtures/bundle/accept.json", None),
+    ("conformance/format/fixtures/bundle/accept.json", &[]),
     (
         "conformance/format/fixtures/bundle/reject-member-added.json",
-        Some(("/root_document", "additionalProperties")),
+        &[("/root_document", "additionalProperties")],
     ),
     (
         "conformance/format/fixtures/bundle/reject-member-removed.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/format/fixtures/bundle/reject-root.json",
-        Some(("/root", "pattern")),
+        &[("/root", "pattern")],
     ),
     (
         "conformance/format/fixtures/bundle/reject-kind.json",
-        Some(("/bundle", "const")),
+        &[("/bundle", "const")],
     ),
     (
         "conformance/format/fixtures/bundle/reject-envelope-member-added.json",
-        Some(("/profile/protected", "additionalProperties")),
+        &[("/profile/protected", "additionalProperties")],
     ),
     // The root (rules 2.1, 2.2, 3.1; the owner's answer R6).
-    ("conformance/payloads/fixtures/root/accept.json", None),
+    ("conformance/payloads/fixtures/root/accept.json", &[]),
     (
         "conformance/payloads/fixtures/root/reject-member-added.json",
-        Some(("/version", "additionalProperties")),
+        &[("/version", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-kind.json",
-        Some(("/kind", "enum")),
+        &[("/kind", "enum")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-roles-member-added.json",
-        Some(("/roles/admin", "additionalProperties")),
+        &[("/roles/admin", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-role-missing.json",
-        Some(("/roles", "required")),
+        &[("/roles", "required")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-table-member-added.json",
-        Some(("/roles/snapshot/kids", "additionalProperties")),
+        &[("/roles/snapshot/kids", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-signer-member-added.json",
-        Some(("/roles/root/signers/0/kid", "additionalProperties")),
+        &[("/roles/root/signers/0/kid", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-keys-missing.json",
-        Some(("/roles/root/signers/0", "required")),
+        &[("/roles/root/signers/0", "required")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-key-missing.json",
-        Some(("/roles/root/signers/0/keys", "required")),
+        &[("/roles/root/signers/0/keys", "required")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-keys-member-added.json",
-        Some(("/roles/root/signers/0/keys/ES256", "additionalProperties")),
+        &[("/roles/root/signers/0/keys/ES256", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/root/reject-es384-unused-bits.json",
-        Some(("/roles/root/signers/0/keys/ES384", "pattern")),
+        &[("/roles/root/signers/0/keys/ES384", "pattern")],
     ),
     // The delegation (rule 3.2; the owner's answer R3).
-    ("conformance/payloads/fixtures/delegation/accept.json", None),
+    ("conformance/payloads/fixtures/delegation/accept.json", &[]),
     (
         "conformance/payloads/fixtures/delegation/accept-name-128-code-points.json",
-        None,
+        &[],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-member-added.json",
-        Some(("/roles", "additionalProperties")),
+        &[("/roles", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-member-removed.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-hosts-empty.json",
-        Some(("/hosts", "minItems")),
+        &[("/hosts", "minItems")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-host-wildcard.json",
-        Some(("/hosts/0", "pattern")),
+        &[("/hosts/0", "pattern")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-matrix-host-254-port-1.json",
-        Some(("/matrix_servers/0", "oneOf")),
+        &[("/matrix_servers/0", "oneOf")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-matrix-host-254-port-10.json",
-        Some(("/matrix_servers/0", "oneOf")),
+        &[("/matrix_servers/0", "oneOf")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-matrix-host-254-port-100.json",
-        Some(("/matrix_servers/0", "oneOf")),
+        &[("/matrix_servers/0", "oneOf")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-matrix-host-254-port-1000.json",
-        Some(("/matrix_servers/0", "oneOf")),
+        &[("/matrix_servers/0", "oneOf")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-matrix-host-254-port-10000.json",
-        Some(("/matrix_servers/0", "oneOf")),
+        &[("/matrix_servers/0", "oneOf")],
     ),
     (
         "conformance/payloads/fixtures/delegation/reject-name-129-code-points.json",
-        Some(("/name", "maxLength")),
+        &[("/name", "maxLength")],
     ),
     // The snapshot (rule 3.4).
-    ("conformance/payloads/fixtures/snapshot/accept.json", None),
+    ("conformance/payloads/fixtures/snapshot/accept.json", &[]),
     (
         "conformance/payloads/fixtures/snapshot/reject-member-added.json",
-        Some(("/hosts", "additionalProperties")),
+        &[("/hosts", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/snapshot/reject-floor-member-added.json",
-        Some(("/floor/snapshot", "additionalProperties")),
+        &[("/floor/snapshot", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/snapshot/reject-floor-member-removed.json",
-        Some(("/floor", "required")),
+        &[("/floor", "required")],
     ),
     (
         "conformance/payloads/fixtures/snapshot/reject-version-zero.json",
-        Some(("/version", "minimum")),
+        &[("/version", "minimum")],
     ),
     (
         "conformance/payloads/fixtures/snapshot/reject-schema.json",
-        Some(("/schema", "const")),
+        &[("/schema", "const")],
     ),
     // The profile (record 0003, rules 1 to 4, 12, 15, 24 to 32; R3).
-    ("conformance/payloads/fixtures/profile/accept.json", None),
+    ("conformance/payloads/fixtures/profile/accept.json", &[]),
     (
         "conformance/payloads/fixtures/profile/accept-unknown-members.json",
-        None,
+        &[],
     ),
     (
         "conformance/payloads/fixtures/profile/accept-label-64-code-points.json",
-        None,
+        &[],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-label-65-code-points.json",
-        Some(("/resources/0/label", "maxLength")),
+        &[("/resources/0/label", "maxLength")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-schema.json",
-        Some(("/schema", "const")),
+        &[("/schema", "const")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-network.json",
-        Some(("/resources/0/network", "enum")),
+        &[("/resources/0/network", "enum")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-effort.json",
-        Some(("/models/0/efforts/1", "enum")),
+        &[("/models/0/efforts/1", "enum")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-member-missing.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-auth-empty.json",
-        Some(("/resources/0/auth", "minItems")),
+        &[("/resources/0/auth", "minItems")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-extension-key.json",
-        Some(("/extensions/notes", "propertyNames")),
+        &[("/extensions/notes", "propertyNames")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-role-name.json",
-        Some(("/roles/Fast", "propertyNames")),
+        &[("/roles/Fast", "propertyNames")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-model-member-missing.json",
-        Some(("/models/2", "required")),
+        &[("/models/2", "required")],
     ),
     (
         "conformance/payloads/fixtures/profile/reject-resource-id.json",
-        Some(("/resources/0/id", "pattern")),
+        &[("/resources/0/id", "pattern")],
     ),
     // The generation file (record 0006, section 3; record 0002, rule 5.3;
     // the owner's answer R6).
     (
         "conformance/payloads/fixtures/generation-file/accept.json",
-        None,
+        &[],
     ),
     (
         "conformance/payloads/fixtures/generation-file/reject-member-added.json",
-        Some(("/verdict", "additionalProperties")),
+        &[("/verdict", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/generation-file/reject-trust-member-added.json",
-        Some(("/trust/floor", "additionalProperties")),
+        &[("/trust/floor", "additionalProperties")],
     ),
     (
         "conformance/payloads/fixtures/generation-file/reject-trust-member-removed.json",
-        Some(("/trust", "required")),
+        &[("/trust", "required")],
     ),
     (
         "conformance/payloads/fixtures/generation-file/reject-member-removed.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/payloads/fixtures/generation-file/reject-state-format.json",
-        Some(("/state_format", "const")),
+        &[("/state_format", "const")],
     ),
     (
         "conformance/payloads/fixtures/generation-file/reject-bundle-unused-bits.json",
-        Some(("/bundle", "pattern")),
+        &[("/bundle", "pattern")],
     ),
     (
         "conformance/payloads/fixtures/generation-file/reject-writer-65.json",
-        Some(("/writer", "maxLength")),
+        &[("/writer", "maxLength")],
     ),
     // The resolved view (record 0003, rules 34 and 35 to 38, 42; the owner's answers B2, R4, R5 and on the consent entry; record 0002, rules 5.3 and 6.2; record 0006, section 10).
     (
         "conformance/wire/fixtures/resolved/accept-auth-mixed.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-auth-unknown-first.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-catalogue.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-endpoint-no-path.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-endpoint-port-and-path.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-forward-members.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-notice-null.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-validity-expired.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/resolved/accept-validity-revoked.json",
-        None,
+        &[],
     ),
-    ("conformance/wire/fixtures/resolved/accept.json", None),
+    ("conformance/wire/fixtures/resolved/accept.json", &[]),
     (
         "conformance/wire/fixtures/resolved/reject-aliases-missing.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-auth-empty.json",
-        Some(("/resources/0/auth", "minItems")),
+        &[("/resources/0/auth", "minItems")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-consent-member-added.json",
-        Some(("/consents_required/0/given_at", "additionalProperties")),
+        &[("/consents_required/0/given_at", "additionalProperties")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-consent-notice-absent.json",
-        Some(("/consents_required/0", "required")),
+        &[("/consents_required/0", "required")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-consent-notice-member-added.json",
-        Some(("/consents_required/0/notice", "oneOf")),
+        &[("/consents_required/0/notice", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-consent-organisation-member-added.json",
-        Some((
+        &[(
             "/consents_required/0/organisation/domain",
             "additionalProperties",
-        )),
+        )],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-consent-schema-member.json",
-        Some(("/consents_required/0/schema", "additionalProperties")),
+        &[("/consents_required/0/schema", "additionalProperties")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-digest-short.json",
-        Some(("/generation/bundle_sha384", "pattern")),
+        &[("/generation/bundle_sha384", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-endpoint-openai-v1-doubled.json",
-        Some(("/resources/0/endpoint/openai_v1", "pattern")),
+        &[("/resources/0/endpoint/openai_v1", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-endpoint-openai-v1-without-v1.json",
-        Some(("/resources/0/endpoint/openai_v1", "pattern")),
+        &[("/resources/0/endpoint/openai_v1", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-endpoint-origin-capital.json",
-        Some(("/resources/0/endpoint/origin", "pattern")),
+        &[("/resources/0/endpoint/origin", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-endpoint-origin-port-443.json",
-        Some(("/resources/0/endpoint/origin", "pattern")),
+        &[("/resources/0/endpoint/origin", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-endpoint-root-dot-segment.json",
-        Some(("/resources/0/endpoint/root", "pattern")),
+        &[("/resources/0/endpoint/root", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-endpoint-root-final-v1.json",
-        Some(("/resources/0/endpoint/root", "pattern")),
+        &[("/resources/0/endpoint/root", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-endpoint-root-trailing-slash.json",
-        Some(("/resources/0/endpoint/root", "pattern")),
+        &[("/resources/0/endpoint/root", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-member-missing.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-model-effort.json",
-        Some(("/models/0/efforts/0", "enum")),
+        &[("/models/0/efforts/0", "enum")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-network.json",
-        Some(("/resources/0/network", "enum")),
+        &[("/resources/0/network", "enum")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-report-code.json",
-        Some(("/reports/0/code", "pattern")),
+        &[("/reports/0/code", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-role-effort-null.json",
-        Some(("/roles/agent.classifier/effort", "enum")),
+        &[("/roles/agent.classifier/effort", "enum")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-role-limits-null.json",
-        Some(("/roles/digest.later/limits", "type")),
+        &[("/roles/digest.later/limits", "type")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-report-kind.json",
-        Some(("/reports/0/kind", "enum")),
+        &[("/reports/0/kind", "enum")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-resource-member-missing.json",
-        Some(("/resources/0", "required")),
+        &[("/resources/0", "required")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-resource-notice-absent.json",
-        Some(("/resources/0", "required")),
+        &[("/resources/0", "required")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-schema-major.json",
-        Some(("/schema", "const")),
+        &[("/schema", "const")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-slug-capital.json",
-        Some(("/resources/0/slug", "pattern")),
+        &[("/resources/0/slug", "pattern")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-validity-cause-absent.json",
-        Some(("/validity", "required")),
+        &[("/validity", "required")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-validity-cause-release.json",
-        Some(("/validity", "oneOf")),
+        &[("/validity", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-validity-expired-without-cause.json",
-        Some(("/validity", "oneOf")),
+        &[("/validity", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-validity-superseded.json",
-        Some(("/validity", "oneOf")),
+        &[("/validity", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-validity-superseded-with-cause.json",
-        Some(("/validity", "oneOf")),
+        &[("/validity", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/resolved/reject-validity-valid-with-cause.json",
-        Some(("/validity", "oneOf")),
+        &[("/validity", "oneOf")],
     ),
     // The consent entry (record 0003, rules 34 and 42; the owner's answers R4 and on the consent entry).
     (
         "conformance/wire/fixtures/consent/accept-notice-null.json",
-        None,
+        &[],
     ),
-    (
-        "conformance/wire/fixtures/consent/accept-private.json",
-        None,
-    ),
-    ("conformance/wire/fixtures/consent/accept.json", None),
+    ("conformance/wire/fixtures/consent/accept-private.json", &[]),
+    ("conformance/wire/fixtures/consent/accept.json", &[]),
     (
         "conformance/wire/fixtures/consent/reject-destination-final-v1.json",
-        Some(("/destination", "pattern")),
+        &[("/destination", "pattern")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-member-added.json",
-        Some(("/given_at", "additionalProperties")),
+        &[("/given_at", "additionalProperties")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-member-removed.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-network.json",
-        Some(("/network", "enum")),
+        &[("/network", "enum")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-notice-absent.json",
-        Some(("", "required")),
+        &[("", "required")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-notice-member-added.json",
-        Some(("/notice", "oneOf")),
+        &[("/notice", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-notice-version-absent.json",
-        Some(("/notice", "oneOf")),
+        &[("/notice", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-organisation-member-added.json",
-        Some(("/organisation/domain", "additionalProperties")),
+        &[("/organisation/domain", "additionalProperties")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-organisation-name-absent.json",
-        Some(("/organisation", "required")),
+        &[("/organisation", "required")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-root-short.json",
-        Some(("/root", "pattern")),
+        &[("/root", "pattern")],
     ),
     (
         "conformance/wire/fixtures/consent/reject-schema-member.json",
-        Some(("/schema", "additionalProperties")),
+        &[("/schema", "additionalProperties")],
     ),
     // The identity input (record 0002, section 4, rule 1; the owner's answers O2 and on the identity input).
-    (
-        "conformance/wire/fixtures/identity/accept-absent.json",
-        None,
-    ),
+    ("conformance/wire/fixtures/identity/accept-absent.json", &[]),
     (
         "conformance/wire/fixtures/identity/accept-email-domain.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/identity/accept-matrix-server-port.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/identity/accept-matrix-server.json",
-        None,
+        &[],
     ),
     (
         "conformance/wire/fixtures/identity/reject-absent-with-value.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-email-address.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-email-domain-port.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-empty-object.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-kind-case.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-kind-missing.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-kind-unknown.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-matrix-server-capital.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-member-added.json",
-        Some(("/label", "additionalProperties")),
+        &[("/label", "additionalProperties")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-schema-member.json",
-        Some(("/schema", "additionalProperties")),
+        &[("/schema", "additionalProperties")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-user-identifier.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-value-missing.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
     ),
     (
         "conformance/wire/fixtures/identity/reject-value-null.json",
-        Some(("", "oneOf")),
+        &[("", "oneOf")],
+    ),
+    // The applied record (record 0002, rules 4.5, 5.3 and 5.7; the owner's answers on the plan of #51).
+    ("conformance/wire/fixtures/applied-record/accept.json", &[]),
+    (
+        "conformance/wire/fixtures/applied-record/accept-declared.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/accept-email-domain.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-anchor-kind-absent.json",
+        &[("/binding", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-anchor-member-added.json",
+        &[("/binding", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-declared-with-anchor.json",
+        &[("/binding", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-format-2.json",
+        &[("/applied_format", "const")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-format-string.json",
+        &[("/applied_format", "const")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-member-added.json",
+        &[("/verdict", "additionalProperties")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-member-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-position-member-added.json",
+        &[("/position/floor", "additionalProperties")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-position-member-missing.json",
+        &[("/position", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-resource-member-added.json",
+        &[("/resources/0/given_at", "additionalProperties")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-resource-notice-absent.json",
+        &[("/resources/1", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-root-short.json",
+        &[("/root", "pattern")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-valid-until-not-time.json",
+        &[("/valid_until", "pattern")],
+    ),
+    (
+        "conformance/wire/fixtures/applied-record/reject-verified-without-anchor.json",
+        &[("/binding", "oneOf")],
+    ),
+    // The answer of bind (record 0002, section 4 and rule 4.5).
+    (
+        "conformance/wire/fixtures/bind-answer/accept-declared.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/accept-verified-email-domain.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/accept-verified-matrix-server.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-anchor-kind-absent.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-anchor-kind-unknown.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-anchor-member-added.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-anchor-user-identifier.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-answer-unknown.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-declared-with-anchor.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-member-added.json",
+        &[("/account", "additionalProperties")],
+    ),
+    (
+        "conformance/wire/fixtures/bind-answer/reject-verified-without-anchor.json",
+        &[("", "oneOf")],
+    ),
+    // The answer of a publication (record 0006, sections 7 and 10; record 0002, rules 5.4, 5.8 and 6.1).
+    (
+        "conformance/wire/fixtures/publication-answer/accept-first-import.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/accept-forward-members.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/accept-published.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/accept-published-revoked.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/accept-unchanged.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/reject-binding-member-added.json",
+        &[("/binding/account", "additionalProperties")],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/reject-first-import-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/reject-outcome-unknown.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/reject-unchanged-first-import.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/publication-answer/reject-validity-superseded.json",
+        &[("/validity", "oneOf")],
+    ),
+    // The answer of a read (record 0006, sections 6 and 10; record 0002, rule 6.1; the plan review of #51, F3).
+    (
+        "conformance/wire/fixtures/read-answer/accept-absent.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/accept-ahead-offer.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/accept-ahead-renewal.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/accept-available.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/accept-forward-members.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/accept-in-sync.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-absent-with-generation.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-ahead-generation-null.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-ahead-validity-null.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-applied-member-added.json",
+        &[("/applied", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-class-conflict.json",
+        &[("", "oneOf"), ("/continuity", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-class-unknown.json",
+        &[("", "oneOf"), ("/continuity", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-generation-absent.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-in-sync-generation-null.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-in-sync-validity-null.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-read-unknown.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-renewal-absent.json",
+        &[("/continuity", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-renewal-with-in-sync.json",
+        &[("/continuity", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-validity-superseded.json",
+        &[("/validity", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/read-answer/reject-verdict-without-applied.json",
+        &[("", "oneOf")],
+    ),
+    // The answer of an admission (record 0003, rule 41; record 0002, rules 5.7 and 6.3).
+    (
+        "conformance/wire/fixtures/admission-answer/accept.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/accept-forward-members.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/accept-no-verdict.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/accept-superseded.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/reject-applied-format-2.json",
+        &[("/applied", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/reject-destination-member-missing.json",
+        &[("/destination", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/reject-endpoint-root-final-v1.json",
+        &[("/destination/endpoint/root", "pattern")],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/reject-network.json",
+        &[("/destination/network", "enum")],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/reject-verdict-expired.json",
+        &[("/applied_verdict", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/admission-answer/reject-verdict-without-applied.json",
+        &[("", "oneOf")],
+    ),
+    // The consent record (record 0003, rule 42; the owner's answers on the plan of #51; the plan review of #51, F13).
+    ("conformance/wire/fixtures/consent-record/accept.json", &[]),
+    (
+        "conformance/wire/fixtures/consent-record/accept-entry-notice-null.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/consent-record/reject-data-class-duplicate.json",
+        &[("/data_classes", "uniqueItems")],
+    ),
+    (
+        "conformance/wire/fixtures/consent-record/reject-data-class-grammar.json",
+        &[("/data_classes/0", "pattern")],
+    ),
+    (
+        "conformance/wire/fixtures/consent-record/reject-data-classes-not-array.json",
+        &[("/data_classes", "type")],
+    ),
+    (
+        "conformance/wire/fixtures/consent-record/reject-entry-member-added.json",
+        &[("/entry/given_at", "additionalProperties")],
+    ),
+    (
+        "conformance/wire/fixtures/consent-record/reject-given-at-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/consent-record/reject-given-at-not-time.json",
+        &[("/given_at", "pattern")],
+    ),
+    (
+        "conformance/wire/fixtures/consent-record/reject-member-added.json",
+        &[("/account", "additionalProperties")],
     ),
 ];
 
@@ -738,13 +1060,16 @@ fn every_fixture_gets_the_verdict_its_table_states() {
                 Context::default(),
             )
             .unwrap_or_else(|error| panic!("{relative}: {error}"));
-        let found: Vec<(String, &str)> = failures
+        let mut found: Vec<(String, &str)> = failures
             .iter()
             .map(|failure| (failure.at.clone(), failure.keyword))
             .collect();
-        let wanted: Vec<(String, &str)> = expected
-            .map(|(at, keyword)| vec![(at.to_string(), keyword)])
-            .unwrap_or_default();
+        found.sort();
+        let mut wanted: Vec<(String, &str)> = expected
+            .iter()
+            .map(|(at, keyword)| (at.to_string(), *keyword))
+            .collect();
+        wanted.sort();
         if found != wanted {
             wrong.push(format!("{relative}: expected {wanted:?}, found {found:?}"));
         }
@@ -838,6 +1163,59 @@ fn the_member_names_of_the_schemas_are_the_pinned_inventory() {
     );
 }
 
+/// The members that carry a verdict where carrying it is the answer's
+/// point (record 0002, rule 6.1: the candidate verdict is the view's
+/// `validity`, the applied verdict travels beside the view and the record),
+/// each at its exact logical location: the place in its schema, the index
+/// of a `oneOf` or `anyOf` branch written `*`, since the member stands in
+/// every branch that judges it. Every other place of a NEVER word stays
+/// refused, the same name under another object of the same schema
+/// included. No stored or signed document, the applied record and the
+/// consent record included, holds one.
+const VERDICT_MEMBERS: [&str; 8] = [
+    "resolved/properties/validity",
+    "publication-answer/properties/validity",
+    "read-answer/properties/validity",
+    "read-answer/oneOf/*/properties/validity",
+    "read-answer/properties/applied_verdict",
+    "read-answer/oneOf/*/properties/applied_verdict",
+    "admission-answer/properties/applied_verdict",
+    "admission-answer/oneOf/*/properties/applied_verdict",
+];
+
+/// The logical location of a member: its place, every index that follows
+/// `oneOf` or `anyOf` written `*`, and nothing else changed.
+fn logical(at: &str) -> String {
+    let segments: Vec<&str> = at.split('/').collect();
+    segments
+        .iter()
+        .enumerate()
+        .map(|(position, segment)| {
+            let branch = position > 0
+                && matches!(segments[position - 1], "oneOf" | "anyOf")
+                && segment.parse::<usize>().is_ok();
+            if branch { "*" } else { segment }
+        })
+        .collect::<Vec<_>>()
+        .join("/")
+}
+
+#[test]
+fn a_logical_location_writes_only_a_branch_index_as_a_star() {
+    assert_eq!(
+        logical("read-answer/oneOf/2/properties/applied_verdict"),
+        "read-answer/oneOf/*/properties/applied_verdict"
+    );
+    assert_eq!(
+        logical("a/anyOf/10/properties/items/0/properties/validity"),
+        "a/anyOf/*/properties/items/0/properties/validity"
+    );
+    assert_eq!(
+        logical("a/properties/oneOf/properties/x"),
+        "a/properties/oneOf/properties/x"
+    );
+}
+
 #[test]
 fn no_schema_defines_a_member_for_a_secret_a_tool_key_a_tier_or_a_tool() {
     let names = all_member_names();
@@ -852,9 +1230,7 @@ fn no_schema_defines_a_member_for_a_secret_a_tool_key_a_tier_or_a_tool() {
             // The two public keys of a signer (record 0002, rule 2.1) are
             // the one member whose name holds `key`.
             name != "keys"
-                // The candidate verdict of the view (record 0002, rule 6.2;
-                // record 0003, rule 34) is the one member named `validity`.
-                && at != "resolved/properties/validity"
+                && !VERDICT_MEMBERS.contains(&logical(at).as_str())
                 && name
                     .to_ascii_lowercase()
                     .split(|c: char| !c.is_ascii_alphanumeric())
@@ -863,6 +1239,17 @@ fn no_schema_defines_a_member_for_a_secret_a_tool_key_a_tier_or_a_tool() {
         .map(|(name, at)| format!("{at}: `{name}`"))
         .collect();
     assert!(refused.is_empty(), "{}", refused.join("\n"));
+    // Every allowed place is a member the schemas define: a row that names
+    // nothing is a stale exception.
+    let places: BTreeSet<String> = names.iter().map(|(_, at)| logical(at)).collect();
+    let stale: Vec<&&str> = VERDICT_MEMBERS
+        .iter()
+        .filter(|place| !places.contains(**place))
+        .collect();
+    assert!(
+        stale.is_empty(),
+        "allowed places no schema defines: {stale:?}"
+    );
     let keys: Vec<&String> = names
         .iter()
         .filter(|(name, _)| name == "keys")
@@ -1125,4 +1512,780 @@ fn the_operations_on_the_endpoint_hold_their_shape() {
         "endpoint.equal:expect",
         r#"{ "outcome": "refused", "code": "endpoint_invalid", "input": "c" }"#
     ));
+}
+
+// The operations of #51: bind, admit, consent.cover and the six state
+// operations (record 0007, section 3, rule 3, as C1 gives them).
+
+/// The members of a valid input or expectation, as JSON text, with
+/// `replaced` put in place of the member of that name, or the member
+/// removed when its text is empty.
+fn object_of(members: &[(&str, &str)], replaced: &[(&str, &str)]) -> String {
+    let mut parts = Vec::new();
+    for (name, value) in members {
+        let value = replaced
+            .iter()
+            .find(|(other, _)| other == name)
+            .map_or(*value, |(_, text)| *text);
+        if !value.is_empty() {
+            parts.push(format!("\"{name}\": {value}"));
+        }
+    }
+    for (name, value) in replaced {
+        if !members.iter().any(|(other, _)| other == name) && !value.is_empty() {
+            parts.push(format!("\"{name}\": {value}"));
+        }
+    }
+    format!("{{ {} }}", parts.join(", "))
+}
+
+const TIME: &str = r#""2026-12-26T10:00:00Z""#;
+const ABSENT: &str = r#"{ "kind": "absent" }"#;
+const IDENTITY: &str = r#"{ "kind": "matrix_server", "value": "matrix.example.org" }"#;
+const BUNDLE: &str = r#"{ "assemble": "org-a/bundle", "sha384": "306b40d5f9eba06e46dbc3fc1bc3037744690de0c5c42119fdbe072d0eff50602f57a3d0a4f1d521314d0892741e7e67", "len": 51886 }"#;
+const APPLIED_FILE: &str = r#"{ "file": "payloads/applied/example-org.json" }"#;
+const POSITION: &str = r#"{ "delegation_version": 4, "profile_version": 12, "snapshot_version": 9, "delegation_sha384": "24ee8acf185308fbf21d2057fed602c7c65ce3b4f78a4f679090f2bc3a01b390b35dbe243d82021faa198f57f2e36d93", "profile_sha384": "071a5b10d12b77f319fe0fad6eff2d1514d4c3176453fed626b1890ce22382810550b739c5564c188e04a5d0727aa8a4", "snapshot_sha384": "126e77b1906108df2b057cf95730291e6ef3615d41cb4db36cb1118045e388e6545a8bf10851339bc6dc0a0270da7eb6" }"#;
+const TREE: &str = r#"[{ "path": "equipage", "type": "directory", "mode": "0700" }]"#;
+
+fn import_input() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("bundle", BUNDLE),
+        ("identity", ABSENT),
+        ("applied", "null"),
+        ("time", TIME),
+    ]
+}
+
+fn admit_input() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("applied", APPLIED_FILE),
+        ("resource", r#""llm-main""#),
+        ("identity", ABSENT),
+        ("time", TIME),
+    ]
+}
+
+fn apply_input() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("organisation", r#""example-org""#),
+        ("identity", ABSENT),
+        ("applied", "null"),
+        ("position", POSITION),
+        ("time", TIME),
+    ]
+}
+
+fn status_input() -> Vec<(&'static str, &'static str)> {
+    vec![
+        ("organisation", r#""example-org""#),
+        ("applied", "null"),
+        ("time", TIME),
+    ]
+}
+
+/// The JSON text of a wire fixture.
+fn fixture_text(name: &str) -> String {
+    fs::read_to_string(repository().join(format!("{WIRE_FIXTURES}/{name}.json")))
+        .unwrap_or_else(|error| panic!("{name}: {error}"))
+}
+
+#[test]
+fn import_admit_and_apply_hold_the_stated_absence_and_bind_holds_an_identity() {
+    for (operation, members) in [
+        ("state/import:input", import_input()),
+        ("admit:input", admit_input()),
+        ("state/apply:input", apply_input()),
+    ] {
+        assert!(
+            operation_accepts(operation, &object_of(&members, &[])),
+            "{operation}"
+        );
+        for identity in [
+            IDENTITY,
+            r#"{ "kind": "email_domain", "value": "example.org" }"#,
+            r#"{ "kind": "absent", "value": "example.org" }"#,
+        ] {
+            assert!(
+                !operation_accepts(operation, &object_of(&members, &[("identity", identity)])),
+                "{operation}: {identity}"
+            );
+        }
+        // An identity is a vector of bind, at each of the three entry points.
+        assert!(
+            operation_accepts(
+                "bind:input",
+                &object_of(&members, &[("identity", IDENTITY)])
+            ),
+            "bind through {operation}"
+        );
+    }
+}
+
+#[test]
+fn bind_holds_one_form_per_entry_point() {
+    let mut import: Vec<(&str, &str)> = import_input();
+    import[1].1 = IDENTITY;
+    assert!(operation_accepts("bind:input", &object_of(&import, &[])));
+    assert!(operation_accepts(
+        "bind:input",
+        &object_of(&import, &[("identity", ABSENT)])
+    ));
+    // The members of two entry points make no form.
+    assert!(!operation_accepts(
+        "bind:input",
+        &object_of(&import, &[("resource", r#""llm-main""#)])
+    ));
+    assert!(!operation_accepts(
+        "bind:input",
+        &object_of(&import, &[("time", "")])
+    ));
+    // Through the admission the record is required: no verdict reads its
+    // anchor.
+    let mut admit = admit_input();
+    admit[2].1 = IDENTITY;
+    assert!(operation_accepts("bind:input", &object_of(&admit, &[])));
+    assert!(!operation_accepts(
+        "bind:input",
+        &object_of(&admit, &[("applied", "null")])
+    ));
+    let mut apply = apply_input();
+    apply[1].1 = IDENTITY;
+    assert!(operation_accepts("bind:input", &object_of(&apply, &[])));
+    let bound = |binding: &str| format!(r#"{{ "outcome": "bound", "binding": {binding} }}"#);
+    assert!(operation_accepts(
+        "bind:expect",
+        &bound(&fixture_text("bind-answer/accept-verified-email-domain"))
+    ));
+    assert!(operation_accepts(
+        "bind:expect",
+        &bound(r#"{ "answer": "declared" }"#)
+    ));
+    assert!(!operation_accepts(
+        "bind:expect",
+        &bound(&fixture_text("bind-answer/reject-declared-with-anchor"))
+    ));
+    assert!(operation_accepts(
+        "bind:expect",
+        r#"{ "outcome": "refused", "code": "identity_mismatch", "document": null, "signer": null, "detail": null }"#
+    ));
+}
+
+#[test]
+fn every_state_input_holds_the_applied_record_or_null_and_admit_a_record() {
+    for (operation, members) in [
+        ("state/import:input", import_input()),
+        ("state/apply:input", apply_input()),
+        ("state/read:input", status_input()),
+        ("state/verdict:input", status_input()),
+        ("state/continuity:input", status_input()),
+        ("state/tree:input", import_input()),
+        ("state/tree:input", status_input()),
+    ] {
+        for applied in ["null", APPLIED_FILE, r#"{ "b64u": "e30" }"#] {
+            assert!(
+                operation_accepts(operation, &object_of(&members, &[("applied", applied)])),
+                "{operation}: {applied}"
+            );
+        }
+        for applied in [
+            "",
+            r#"{ "file": "vectors/state/a.json" }"#,
+            r#"{ "file": "payloads/a.json", "b64u": "e30" }"#,
+            r#"{ "applied_format": 1 }"#,
+        ] {
+            assert!(
+                !operation_accepts(operation, &object_of(&members, &[("applied", applied)])),
+                "{operation}: {applied}"
+            );
+        }
+    }
+    assert!(!operation_accepts(
+        "admit:input",
+        &object_of(&admit_input(), &[("applied", "null")])
+    ));
+}
+
+#[test]
+fn the_organisation_of_a_state_input_is_a_raw_string_the_state_layer_judges() {
+    for (operation, members) in [
+        ("state/apply:input", apply_input()),
+        ("state/read:input", status_input()),
+        ("state/verdict:input", status_input()),
+        ("state/continuity:input", status_input()),
+    ] {
+        for organisation in [r#""Example_Org""#, r#""""#, r#""../org""#] {
+            assert!(
+                operation_accepts(
+                    operation,
+                    &object_of(&members, &[("organisation", organisation)])
+                ),
+                "{operation}: {organisation}"
+            );
+        }
+        assert!(!operation_accepts(
+            operation,
+            &object_of(&members, &[("organisation", "7")])
+        ));
+    }
+}
+
+#[test]
+fn the_three_operations_of_org_status_share_one_input() {
+    let read = |operation: &str| {
+        read_file(
+            &repository().join(format!(
+                "conformance/format/operations/state/{operation}/input.schema.json"
+            )),
+            Role::Schema,
+        )
+        .expect("an input schema")
+    };
+    let shape = |document: &Json| {
+        ["type", "additionalProperties", "required", "properties"]
+            .iter()
+            .map(|member| document.get(member).cloned())
+            .collect::<Vec<_>>()
+    };
+    let first = shape(&read("read"));
+    assert!(first.iter().all(Option::is_some));
+    for operation in ["verdict", "continuity"] {
+        let other = shape(&read(operation));
+        assert!(
+            first
+                .iter()
+                .zip(&other)
+                .all(|(a, b)| a.as_ref().zip(b.as_ref()).is_some_and(|(a, b)| a.same(b))),
+            "state/{operation}"
+        );
+    }
+}
+
+/// A state expectation: a success, with the members given, or a refusal.
+fn refusal(code: &str, detail: &str, tree: bool) -> String {
+    let tree = if tree {
+        format!(r#", "tree": {TREE}"#)
+    } else {
+        String::new()
+    };
+    format!(
+        r#"{{ "outcome": "refused", "code": "{code}", "document": null, "signer": null, "detail": {detail}{tree} }}"#
+    )
+}
+
+fn successes() -> Vec<(&'static str, String)> {
+    let record = fixture_text("applied-record/accept");
+    let generation = r#"{ "bundle_sha384": "306b40d5f9eba06e46dbc3fc1bc3037744690de0c5c42119fdbe072d0eff50602f57a3d0a4f1d521314d0892741e7e67", "position": POSITION_TEXT }"#
+        .replace("POSITION_TEXT", POSITION);
+    let valid = r#"{ "state": "valid", "cause": null, "valid_until": "2027-01-21T10:00:00Z" }"#;
+    let publication = format!(
+        r#"{{ "outcome": "published", "generation": {generation}, "validity": {valid}, "first_import": true, "binding": {{ "answer": "declared" }} }}"#
+    );
+    let read = format!(r#"{{ "outcome": "read", "read": "present", "generation": {generation} }}"#);
+    vec![
+        (
+            "state/apply:expect",
+            format!(r#"{{ "outcome": "applied", "applied": {record} }}"#),
+        ),
+        ("state/import:expect", publication.clone()),
+        ("state/read:expect", read.clone()),
+        (
+            "state/verdict:expect",
+            format!(
+                r#"{{ "outcome": "judged", "validity": {valid}, "applied_verdict": {valid}, "applied": {record} }}"#
+            ),
+        ),
+        (
+            "state/continuity:expect",
+            r#"{ "outcome": "classed", "continuity": { "class": "ahead", "renewal": true } }"#
+                .to_string(),
+        ),
+        ("state/tree:expect", publication),
+        ("state/tree:expect", read),
+    ]
+}
+
+/// `text`, an object, with the tree added as its last member.
+fn with_tree(text: &str) -> String {
+    let body = text.trim_end().strip_suffix('}').expect("an object");
+    format!("{body}, \"tree\": {TREE} }}")
+}
+
+#[test]
+fn every_state_expectation_gives_the_tree_it_leaves_refusals_included() {
+    for (operation, success) in successes() {
+        assert!(
+            operation_accepts(operation, &with_tree(&success)),
+            "{operation}: {success}"
+        );
+        assert!(
+            !operation_accepts(operation, &success),
+            "{operation} without a tree: {success}"
+        );
+        assert!(
+            operation_accepts(operation, &refusal("state_locked", "null", true)),
+            "{operation}"
+        );
+        assert!(
+            !operation_accepts(operation, &refusal("state_locked", "null", false)),
+            "{operation}: a refusal without its tree"
+        );
+    }
+}
+
+#[test]
+fn the_object_of_state_io_is_the_refusal_of_a_publication_alone() {
+    let object =
+        |step: u8, uncertain: bool| format!(r#"{{ "step": {step}, "uncertain": {uncertain} }}"#);
+    for operation in ["state/import:expect", "state/tree:expect"] {
+        for step in [2, 3, 6, 7] {
+            assert!(operation_accepts(
+                operation,
+                &refusal("state_io", &object(step, false), true)
+            ));
+        }
+        assert!(operation_accepts(
+            operation,
+            &refusal("state_io", &object(8, true), true)
+        ));
+        for (step, uncertain) in [(4, false), (1, false), (8, false), (7, true)] {
+            assert!(
+                !operation_accepts(
+                    operation,
+                    &refusal("state_io", &object(step, uncertain), true)
+                ),
+                "{operation}: step {step}, uncertain {uncertain}"
+            );
+        }
+        assert!(operation_accepts(
+            operation,
+            &refusal("state_conflict", r#""diverged""#, true)
+        ));
+    }
+    for operation in [
+        "state/read:expect",
+        "state/verdict:expect",
+        "state/continuity:expect",
+        "state/apply:expect",
+    ] {
+        assert!(
+            !operation_accepts(operation, &refusal("state_io", &object(6, false), true)),
+            "{operation}"
+        );
+        assert!(operation_accepts(
+            operation,
+            &refusal("state_conflict", r#""missing""#, true)
+        ));
+    }
+}
+
+/// The detail of `state_io` the contract crate writes, for each step of
+/// the record, is what the schema's definition accepts, and no other step
+/// or flag is.
+#[test]
+fn the_state_io_detail_of_the_schema_is_the_one_the_refusal_type_writes() {
+    use equipage_conformance::reader::write_wire;
+    use equipage_contract::code::ErrorCode;
+    use equipage_contract::detail::{Detail, PUBLICATION_STEPS, PublicationStep};
+    use equipage_contract::refusal::Refusal;
+    let registry = format_registry();
+    let definition = "urn:equipage:contract:publication-answer:1#/$defs/state_io_detail";
+    let accepts = |value: &Json| {
+        registry
+            .validate(definition, value, Context::default())
+            .expect("the definition judges")
+            .is_empty()
+    };
+    for number in 0..=10u8 {
+        for uncertain in [false, true] {
+            let text = format!(r#"{{ "step": {number}, "uncertain": {uncertain} }}"#);
+            let value = equipage_conformance::reader::parse_bytes(text.as_bytes(), Role::Vector)
+                .expect("JSON");
+            let step = PublicationStep::new(u64::from(number));
+            let written = step.filter(|step| step.uncertain() == uncertain);
+            assert_eq!(accepts(&value), written.is_some(), "{text}");
+            if let Some(step) = written {
+                let refusal = Refusal {
+                    code: ErrorCode::StateIo,
+                    document: None,
+                    signer: None,
+                    detail: Some(Detail::Publication { step, uncertain }),
+                };
+                let json = write_wire(&refusal).expect("a refusal");
+                assert!(
+                    json.get("detail").is_some_and(|detail| detail.same(&value)),
+                    "{json:?}"
+                );
+            }
+        }
+    }
+    let steps: Vec<u8> = (0..=255u8)
+        .filter(|number| {
+            [false, true].iter().any(|uncertain| {
+                let text = format!(r#"{{ "step": {number}, "uncertain": {uncertain} }}"#);
+                accepts(
+                    &equipage_conformance::reader::parse_bytes(text.as_bytes(), Role::Vector)
+                        .expect("JSON"),
+                )
+            })
+        })
+        .collect();
+    assert_eq!(steps, PUBLICATION_STEPS);
+}
+
+#[test]
+fn consent_cover_refuses_with_consent_required_and_the_entry_alone() {
+    use equipage_conformance::reader::{read_wire, write_wire};
+    use equipage_contract::code::ErrorCode;
+    use equipage_contract::detail::Detail;
+    use equipage_contract::refusal::Refusal;
+    use equipage_contract::wire::consent::ConsentEntry;
+    let entry = fixture_text("consent/accept");
+    let record = fixture_text("consent-record/accept");
+    assert!(operation_accepts(
+        "consent.cover:input",
+        &format!(r#"{{ "entry": {entry}, "consents": [{record}] }}"#)
+    ));
+    assert!(operation_accepts(
+        "consent.cover:input",
+        &format!(r#"{{ "entry": {entry}, "consents": [] }}"#)
+    ));
+    assert!(!operation_accepts(
+        "consent.cover:input",
+        &format!(
+            r#"{{ "entry": {entry}, "consents": [{}] }}"#,
+            fixture_text("consent-record/reject-data-class-duplicate")
+        )
+    ));
+    assert!(operation_accepts(
+        "consent.cover:expect",
+        r#"{ "outcome": "covered" }"#
+    ));
+    let refused = |code: &str, detail: &str| {
+        format!(
+            r#"{{ "outcome": "refused", "code": "{code}", "document": null, "signer": null, "detail": {detail} }}"#
+        )
+    };
+    assert!(operation_accepts(
+        "consent.cover:expect",
+        &refused("consent_required", &entry)
+    ));
+    for (code, detail) in [
+        ("consent_required", "null".to_string()),
+        ("consent_required", r#""llm-main""#.to_string()),
+        (
+            "consent_required",
+            fixture_text("consent/reject-member-added"),
+        ),
+        ("resource_unknown", entry.clone()),
+        ("resource_unknown", "null".to_string()),
+    ] {
+        assert!(
+            !operation_accepts("consent.cover:expect", &refused(code, &detail)),
+            "{code}: {detail}"
+        );
+    }
+    // The refusal the contract crate writes is the one the expectation
+    // holds, entry for entry.
+    let typed: ConsentEntry = read_wire(entry.as_bytes()).expect("an entry");
+    let written = write_wire(&Refusal {
+        code: ErrorCode::ConsentRequired,
+        document: None,
+        signer: None,
+        detail: Some(Detail::Consent(typed)),
+    })
+    .expect("a refusal");
+    let detail = written.get("detail").expect("a detail");
+    let expected = equipage_conformance::reader::parse_bytes(entry.as_bytes(), Role::Vector)
+        .expect("the entry");
+    assert!(detail.same(&expected), "{written:?}");
+}
+
+#[test]
+fn state_tree_takes_the_input_of_an_import_or_of_a_read_and_answers_one_of_three() {
+    assert!(operation_accepts(
+        "state/tree:input",
+        &object_of(&import_input(), &[])
+    ));
+    assert!(operation_accepts(
+        "state/tree:input",
+        &object_of(&status_input(), &[])
+    ));
+    assert!(!operation_accepts(
+        "state/tree:input",
+        &object_of(&import_input(), &[("organisation", r#""example-org""#)])
+    ));
+    for (_, success) in successes()
+        .into_iter()
+        .filter(|(operation, _)| *operation == "state/tree:expect")
+    {
+        assert!(operation_accepts("state/tree:expect", &with_tree(&success)));
+    }
+    // A verdict or a class is no answer of state/tree.
+    assert!(!operation_accepts(
+        "state/tree:expect",
+        &with_tree(
+            r#"{ "outcome": "classed", "continuity": { "class": "none", "renewal": null } }"#
+        )
+    ));
+}
+
+#[test]
+fn the_expectations_of_admit_and_of_the_reads_hold_their_forms() {
+    let record = fixture_text("applied-record/accept");
+    let destination = r#"{ "organisation": { "id": "example-org", "name": "Example Organisation" }, "resource": "llm-main", "endpoint": { "origin": "https://llm.example.org", "root": "https://llm.example.org/gateway", "openai_v1": "https://llm.example.org/gateway/v1" }, "network": "public", "valid_until": "2027-01-21T10:00:00Z" }"#;
+    let admitted = |verdict: &str, applied: &str| {
+        format!(
+            r#"{{ "outcome": "admitted", "destination": {destination}, "applied_verdict": {verdict}, "applied": {applied} }}"#
+        )
+    };
+    let verdict = |state: &str, cause: &str| {
+        format!(
+            r#"{{ "state": "{state}", "cause": {cause}, "valid_until": "2027-01-21T10:00:00Z" }}"#
+        )
+    };
+    assert!(operation_accepts(
+        "admit:expect",
+        &admitted(&verdict("valid", "null"), &record)
+    ));
+    assert!(operation_accepts(
+        "admit:expect",
+        &admitted(&verdict("superseded", "null"), &record)
+    ));
+    assert!(operation_accepts("admit:expect", &admitted("null", "null")));
+    for (verdict, applied) in [
+        (verdict("expired", r#""snapshot""#), record.clone()),
+        (verdict("revoked", r#""delegation""#), record.clone()),
+        (verdict("valid", "null"), "null".to_string()),
+        ("null".to_string(), record.clone()),
+    ] {
+        assert!(
+            !operation_accepts("admit:expect", &admitted(&verdict, &applied)),
+            "{verdict} {applied}"
+        );
+    }
+    assert!(operation_accepts(
+        "admit:expect",
+        r#"{ "outcome": "refused", "code": "resource_unknown", "document": null, "signer": null, "detail": null }"#
+    ));
+    // A read, a verdict and a class keep the forms of the read answer.
+    let read = |state: &str, generation: &str| {
+        with_tree(&format!(
+            r#"{{ "outcome": "read", "read": "{state}", "generation": {generation} }}"#
+        ))
+    };
+    assert!(operation_accepts(
+        "state/read:expect",
+        &read("absent", "null")
+    ));
+    assert!(!operation_accepts(
+        "state/read:expect",
+        &read("present", "null")
+    ));
+    let classed = |class: &str, renewal: &str| {
+        with_tree(&format!(
+            r#"{{ "outcome": "classed", "continuity": {{ "class": "{class}", "renewal": {renewal} }} }}"#
+        ))
+    };
+    assert!(operation_accepts(
+        "state/continuity:expect",
+        &classed("in-sync", "null")
+    ));
+    for (class, renewal) in [
+        ("conflict", "null"),
+        ("in-sync", "true"),
+        ("ahead", "null"),
+        ("in_sync", "null"),
+    ] {
+        assert!(
+            !operation_accepts("state/continuity:expect", &classed(class, renewal)),
+            "{class} {renewal}"
+        );
+    }
+    let judged = |validity: &str, applied_verdict: &str, applied: &str| {
+        with_tree(&format!(
+            r#"{{ "outcome": "judged", "validity": {validity}, "applied_verdict": {applied_verdict}, "applied": {applied} }}"#
+        ))
+    };
+    assert!(operation_accepts(
+        "state/verdict:expect",
+        &judged(
+            &verdict("valid", "null"),
+            &verdict("superseded", "null"),
+            &record
+        )
+    ));
+    assert!(!operation_accepts(
+        "state/verdict:expect",
+        &judged(&verdict("superseded", "null"), "null", "null")
+    ));
+    assert!(!operation_accepts(
+        "state/verdict:expect",
+        &judged(&verdict("valid", "null"), &verdict("valid", "null"), "null")
+    ));
+}
+
+#[test]
+fn state_tree_pairs_each_form_of_its_input_with_the_answers_of_that_form() {
+    let pair =
+        |input: String, expect: &str| format!(r#"{{ "input": {input}, "expect": {expect} }}"#);
+    let import = object_of(&import_input(), &[]);
+    let read = object_of(&status_input(), &[]);
+    let answers = successes();
+    let publication = with_tree(&answers[1].1);
+    let reading = with_tree(&answers[2].1);
+    let state_io = refusal("state_io", r#"{ "step": 6, "uncertain": false }"#, true);
+    let conflict = refusal("state_conflict", r#""missing""#, true);
+    for (input, expect, valid) in [
+        (&import, &publication, true),
+        (&import, &state_io, true),
+        (&import, &conflict, true),
+        (&import, &reading, false),
+        (&read, &reading, true),
+        (&read, &conflict, true),
+        (&read, &publication, false),
+        (&read, &state_io, false),
+    ] {
+        assert_eq!(
+            operation_accepts("state/tree:pair", &pair(input.clone(), expect)),
+            valid,
+            "{input} {expect}"
+        );
+        // Each side alone is accepted by its own schema.
+        assert!(operation_accepts("state/tree:input", input));
+        assert!(operation_accepts("state/tree:expect", expect));
+    }
+}
+
+/// The definitions whose properties name `file` and that are no byte
+/// input, each reviewed: the clear file a vector names with its schema,
+/// the file a twin's change edits, the clear file that holds a derived
+/// literal, and a part of a derivation read from a file. Each is a member
+/// of the vector outside its input, its steps and its tree, and names a
+/// path, never the bytes a runner hands an operation.
+const NOT_BYTE_INPUTS: [&str; 4] = [
+    "urn:equipage:conformance:vector:1/$defs/change",
+    "urn:equipage:conformance:vector:1/$defs/clear_file",
+    "urn:equipage:conformance:vector:1/$defs/derived",
+    "urn:equipage:conformance:vector:1/$defs/part_reference/oneOf/1",
+];
+
+/// Every definition of the vector format, the shared definitions of the
+/// host operations and the operation schemas whose properties name `b64u`,
+/// `assemble` or `file`, whatever their constraints, is one of the
+/// definitions the lint marks (`lint::BYTES_DEFINITIONS`), so that every
+/// byte input reaches the one search of byte inputs; or one of the
+/// reviewed definitions of [`NOT_BYTE_INPUTS`], members of the vector
+/// outside its input, steps and tree that name a file of `conformance/` by
+/// its path. A definition written again with a byte form, under any
+/// pattern, is red here.
+#[test]
+fn every_definition_that_holds_a_byte_form_is_one_the_lint_marks() {
+    fn walk(value: &Json, at: &str, found: &mut Vec<String>) {
+        match value {
+            Json::Object(members) => {
+                if let Some(properties) = value.get("properties").and_then(Json::as_object) {
+                    let names: Vec<&str> =
+                        properties.iter().map(|(name, _)| name.as_str()).collect();
+                    if ["b64u", "assemble", "file"]
+                        .iter()
+                        .any(|form| names.contains(form))
+                    {
+                        found.push(at.to_string());
+                    }
+                }
+                for (name, member) in members {
+                    walk(member, &format!("{at}/{name}"), found);
+                }
+            }
+            Json::Array(items) => {
+                for (position, item) in items.iter().enumerate() {
+                    walk(item, &format!("{at}/{position}"), found);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut found = Vec::new();
+    let mut directories = vec![repository().join("conformance/format")];
+    let mut read = 0;
+    while let Some(dir) = directories.pop() {
+        for entry in fs::read_dir(&dir).expect("a directory of the format") {
+            let path = entry.expect("an entry").path();
+            let name = path.to_string_lossy().into_owned();
+            if path.is_dir() {
+                if !name.ends_with("/fixtures") && !name.ends_with("/templates") {
+                    directories.push(path);
+                }
+            } else if name.ends_with("vector.schema.json")
+                || name.ends_with("host-operations.schema.json")
+                || name.contains("/operations/") && name.ends_with(".schema.json")
+            {
+                read += 1;
+                let document = read_file(&path, Role::Schema).expect("a schema");
+                let id = document
+                    .get("$id")
+                    .and_then(Json::as_str)
+                    .expect("an id")
+                    .to_string();
+                walk(&document, &id, &mut found);
+            }
+        }
+    }
+    assert!(read > 30, "the schemas are read: {read}");
+    found.sort();
+    for place in NOT_BYTE_INPUTS {
+        assert!(found.iter().any(|at| at == place), "stale: {place}");
+    }
+    found.retain(|at| !NOT_BYTE_INPUTS.contains(&at.as_str()));
+    assert_eq!(
+        found,
+        [
+            "urn:equipage:conformance:vector:1/$defs/assembled",
+            "urn:equipage:conformance:vector:1/$defs/b64u",
+            "urn:equipage:conformance:vector:1/$defs/bytes/oneOf/2",
+        ],
+        "a definition holds a byte form outside the marked definitions"
+    );
+    // The definitions found are the marked ones, or a branch of one.
+    for place in &found {
+        let definition = place.split("/oneOf/").next().expect("a place");
+        let marked = definition.replacen("/$defs/", "#/$defs/", 1);
+        assert!(
+            equipage_conformance::lint::BYTES_DEFINITIONS.contains(&marked.as_str()),
+            "{place}"
+        );
+    }
+}
+
+/// Every contract schema of a document is one that judges an object at its
+/// root, the scalars' definitions alone judge none, and neither does a
+/// root keyword an object ignores, nor a `oneOf` with a branch that is no
+/// object (lint rule 9 on the schema of a carried file).
+#[test]
+fn the_contract_schemas_of_documents_judge_an_object_at_their_root() {
+    use equipage_conformance::lint::judges_at_its_root;
+    let registry = registry();
+    for name in SCHEMAS {
+        let document = registry
+            .document(&format!("urn:equipage:contract:{name}:1"))
+            .unwrap_or_else(|| panic!("{name} is loaded"));
+        assert_eq!(judges_at_its_root(document), name != "scalars", "{name}");
+    }
+    let parse = |text: &str| {
+        equipage_conformance::reader::parse_bytes(text.as_bytes(), Role::Schema).expect("JSON")
+    };
+    let object = r#"{ "type": "object", "additionalProperties": false, "properties": {} }"#;
+    assert!(judges_at_its_root(&parse(object)));
+    assert!(judges_at_its_root(&parse(&format!(
+        r#"{{ "oneOf": [{object}, {object}] }}"#
+    ))));
+    for text in [
+        r#"{ "$id": "urn:equipage:contract:noop:1", "minLength": 0 }"#.to_string(),
+        r#"{ "type": "object", "properties": {} }"#.to_string(),
+        r#"{ "type": "object", "additionalProperties": false }"#.to_string(),
+        format!(r#"{{ "oneOf": [{object}, {{ "type": "string" }}] }}"#),
+        r#"{ "oneOf": [] }"#.to_string(),
+    ] {
+        assert!(!judges_at_its_root(&parse(&text)), "{text}");
+    }
 }

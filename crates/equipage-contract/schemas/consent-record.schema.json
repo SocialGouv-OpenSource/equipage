@@ -1,0 +1,23 @@
+{
+  "$id": "urn:equipage:contract:consent-record:1",
+  "$comment": "0003#42 The consent record a tool keeps in its own store: the entry as the core computed it, the time of the user's gesture and the classes of data its own sending code declares. In process the tool hands it back to admit() whole; the core checks its shape and decides nothing on given_at and data_classes. A consent covers an entry when its entry and the entry are equal member for member, which is the core's comparison, or the adapter's through the binary (0003#41). Closed, as the entry is (0003#42, as the owner's answer on the plan of #51 amends it).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["entry", "given_at", "data_classes"],
+  "properties": {
+    "entry": {
+      "$comment": "0003#42 The consent entry, closed, by its own contract.",
+      "$ref": "urn:equipage:contract:consent:1"
+    },
+    "given_at": {
+      "$comment": "0003#42 The time of the user's gesture, in the notation of 0002#1.11.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "data_classes": {
+      "$comment": "0003#42 The classes of data the tool's sending code declares: unique strings of the identifier grammar (0003#15).",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/apply:expect",
+  "$comment": "0002#5.7 The projection of state/apply: the applied record the core returns, which a runner validates against urn:equipage:contract:applied-record:1 and compares, with the tree the apply leaves; or a refusal with the tree it leaves (0007#3.2 row expect). The apply writes nothing in the shared state.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "applied", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0002#5.7 The generation is applied.", "const": "applied" },
+        "applied": { "$comment": "0002#5.7 The applied record of the generation applied.", "$ref": "urn:equipage:contract:applied-record:1" },
+        "tree": { "$comment": "0007#3.2 The tree the apply leaves: its starting tree.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      }
+    },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/state_refusal" }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "destination": {
+    "organisation": {
+      "id": "example-org",
+      "name": "Example Organisation"
+    },
+    "resource": "llm-main",
+    "endpoint": {
+      "origin": "https://llm.example.org",
+      "root": "https://llm.example.org/gateway",
+      "openai_v1": "https://llm.example.org/gateway/v1"
+    },
+    "network": "public",
+    "valid_until": "2027-01-21T10:00:00Z"
+  },
+  "applied_verdict": null,
+  "applied": null
+}

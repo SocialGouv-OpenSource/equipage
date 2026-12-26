@@ -122,6 +122,12 @@ pub struct Context<'a> {
     /// schema being judged: a `oneOf` branch that matched through one did
     /// not discriminate.
     pub unset_skips: Option<&'a Cell<usize>>,
+    /// Definitions, each `<$id>#<fragment>`, and where to note each
+    /// instance location a `$ref` to one of them judges: the places a
+    /// schema gives those definitions, such as the byte inputs of a vector.
+    /// A place met only in a `oneOf` branch that did not match is not
+    /// noted.
+    pub marks: Option<(&'a [&'a str], &'a RefCell<Vec<String>>)>,
 }
 
 /// The value a contested member holds in a provisional vector.
@@ -304,6 +310,13 @@ impl Registry {
                 "$ref" => {
                     let reference = value.as_str().ok_or("`$ref` is not a string")?;
                     let (id, target) = self.resolve(base, reference)?;
+                    if let Some((marked, log)) = context.marks {
+                        let fragment = reference.split_once('#').map_or("", |(_, f)| f);
+                        let named = format!("{id}#{fragment}");
+                        if marked.contains(&named.as_str()) {
+                            log.borrow_mut().push(at.to_string());
+                        }
+                    }
                     self.walk(&id, target, instance, at, context, depth + 1, out)?;
                 }
                 "type" => {
@@ -537,8 +550,10 @@ impl Registry {
                     for branch in branches {
                         let mut inner = Vec::new();
                         let skips = Cell::new(0);
+                        let marked = RefCell::new(Vec::new());
                         let branch_context = Context {
                             unset_skips: Some(&skips),
+                            marks: context.marks.map(|(mark, _)| (mark, &marked)),
                             ..context
                         };
                         self.walk(
@@ -554,6 +569,9 @@ impl Registry {
                             outer.set(outer.get() + skips.get());
                         }
                         if inner.is_empty() {
+                            if let Some((_, log)) = context.marks {
+                                log.borrow_mut().extend(marked.into_inner());
+                            }
                             if skips.get() == 0 {
                                 matched += 1;
                             } else {
@@ -1646,6 +1664,39 @@ mod tests {
             .validate("urn:l", &json("1"), Context::default())
             .expect_err("a loop");
         assert!(error.contains("a loop"), "{error}");
+    }
+
+    const MARKED: &str = r##"{ "$id": "urn:m", "type": "object", "additionalProperties": false,
+        "properties": {
+            "a": { "$comment": "0007#1 a", "$ref": "#/$defs/bytes" },
+            "b": { "$comment": "0007#1 b", "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/bytes" }] },
+            "c": { "$comment": "0007#1 c", "oneOf": [{ "type": "string" }, { "type": "object", "additionalProperties": {}, "properties": { "d": { "$comment": "0007#1 d", "$ref": "#/$defs/bytes" } } }] }
+        },
+        "$defs": { "bytes": { "type": "object", "additionalProperties": false, "required": ["b64u"], "properties": { "b64u": { "$comment": "0007#1 b64u", "type": "string" } } } } }"##;
+
+    /// A `$ref` to the marked definition notes where it judges, but not
+    /// from a `oneOf` branch that did not match.
+    #[test]
+    fn a_mark_notes_the_places_a_definition_judges_through_the_branches_that_match() {
+        let registry = registry(&[MARKED]);
+        let marks = |text: &str| {
+            let log = RefCell::new(Vec::new());
+            let context = Context {
+                marks: Some((&["urn:m#/$defs/bytes"], &log)),
+                ..Context::default()
+            };
+            registry
+                .validate("urn:m", &json(text), context)
+                .expect("judged");
+            log.into_inner()
+        };
+        assert_eq!(
+            marks(r#"{ "a": { "b64u": "" }, "b": { "b64u": "" }, "c": { "d": { "b64u": "" } } }"#),
+            ["/a", "/b", "/c/d"]
+        );
+        assert_eq!(marks(r#"{ "b": null, "c": "x" }"#), Vec::<String>::new());
+        // The place a branch that failed would have given is not noted.
+        assert_eq!(marks(r#"{ "b": { "file": "x" } }"#), Vec::<String>::new());
     }
 
     const BRANCHES: &str = r##"{ "$id": "urn:b", "oneOf": [

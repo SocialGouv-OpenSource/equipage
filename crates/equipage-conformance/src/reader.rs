@@ -245,6 +245,39 @@ mod tests {
         }
     }
 
+    // The detail of `consent_required` read and written as the wire carries
+    // it: the entry, closed, and nothing else.
+    #[test]
+    fn a_refusal_of_consent_required_reads_and_writes_its_entry_as_json() {
+        use equipage_contract::detail::Detail;
+        use equipage_contract::refusal::Refusal;
+        let entry = r#"{"root":"c716527a99265a149a1882ade6190e3437cb7986e84b8cfbc8dfef3a39c4596ff55ff35caae7cc1e2a312619f5ebc003","organisation":{"id":"example-org","name":"Example Organisation"},"resource":"llm-main","destination":"https://llm.example.org/gateway","network":"public","notice":null}"#;
+        let text = format!(
+            r#"{{"code":"consent_required","document":null,"signer":null,"detail":{entry}}}"#
+        );
+        let refusal: Refusal = serde_json::from_str(&text).expect("a refusal");
+        assert!(
+            matches!(&refusal.detail, Some(Detail::Consent(found)) if found.resource == "llm-main")
+        );
+        assert_eq!(serde_json::to_string(&refusal).expect("JSON"), text);
+        for detail in [
+            entry.replace(r#","notice":null"#, ""),
+            entry.replace(
+                r#""notice":null"#,
+                r#""notice":null,"schema":"equipage.consent/1""#,
+            ),
+            entry.replace(r#""network":"public""#, r#""network":"Public""#),
+            "null".to_string(),
+            r#""llm-main""#.to_string(),
+        ] {
+            let text = format!(
+                r#"{{"code":"consent_required","document":null,"signer":null,"detail":{detail}}}"#
+            );
+            let result = serde_json::from_str::<Refusal>(&text);
+            assert!(result.is_err(), "{detail}: {result:?}");
+        }
+    }
+
     fn read(text: &[u8]) -> Result<Json, String> {
         parse_bytes(text, Role::Vector)
     }

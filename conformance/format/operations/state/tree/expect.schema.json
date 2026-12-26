@@ -1,0 +1,9 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/tree:expect",
+  "$comment": "0006#2 The projection of state/tree: a publication, a read or a refusal, each with the tree it leaves, entries and modes, which is what these vectors judge (0006#2, 0006#4, 0006#7). Told apart by outcome.",
+  "oneOf": [
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/publication" },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/read" },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/publication_refusal" }
+  ]
+}

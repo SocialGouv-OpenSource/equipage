@@ -1,0 +1,14 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/apply:input",
+  "$comment": "0006#6.5 The input of state/apply, org apply through the binary: the organisation operand, the stated absence of an identity (0007#3.2 row Identity), the tool's applied record or null for a first apply, the position the tool previewed, read again before its writes, and the time. The organisation is a raw string, which the state layer judges (state_org_invalid).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["organisation", "identity", "applied", "position", "time"],
+  "properties": {
+    "organisation": { "$comment": "0006#2.4 The organisation operand, as written.", "type": "string" },
+    "identity": { "$comment": "0007#3.2 The stated absence.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/stated_absence" },
+    "applied": { "$comment": "0006#10 The tool's applied record, or null.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/applied" },
+    "position": { "$comment": "0006#6.5 The position the tool previewed: a different one read again is state_position_changed.", "$ref": "urn:equipage:contract:applied-record:1#/$defs/position" },
+    "time": { "$comment": "0002#6.1 The time of the apply.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+  }
+}

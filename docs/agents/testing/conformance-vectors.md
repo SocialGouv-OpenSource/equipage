@@ -87,7 +87,10 @@ owner per contract").
   `len`, a string by its UTF-8 length; `at` names a whole byte input, never
   its `b64u` text. A constant in characters measures a string by its
   Unicode scalar values (record 0003, rule 10), never UTF-8 bytes or UTF-16
-  units, and is red on a byte input.
+  units, and is red on a byte input. A `file` input carries no length the
+  lint measures: a bound on it is red.
+- **A refusal's detail, a byte input `file`, the wire fixtures and the
+  NEVER words**: [wire documents](wire-documents.md).
 - **Host tables** `conformance/hosts/<host>/efforts.json` follow
   `format/efforts.schema.json`, which names no effort: lint rule 6 holds
   each effort of the vocabulary to exactly one row.
@@ -96,15 +99,11 @@ owner per contract").
 - **Schema fixtures** under `format/fixtures/<schema>/`,
   `payloads/fixtures/<schema>/` and `wire/fixtures/<schema>/` are judged by
   `tests/schemas.rs`, not by the lint: a new fixture enters its table
-  there, with the one place a refused one fails at; a member added to a
+  there, with each place a refused one fails at (one, or two when a
+  closed word is judged where it is defined and again by the form that
+  names it); a member added to a
   schema enters `tests/schema-members.txt`, the inventory a reviewer
   reads. A bound in characters counts Unicode scalar values (R3).
-- **Wire fixtures** under `wire/fixtures/<schema>/` (`resolved`,
-  `consent`, `identity`) are also read by the wire types of the contract
-  crate in `tests/wire.rs`: a known accept fixture round-trips to an equal
-  value, a forward one adds members and loses exactly those, and a reject
-  fixture says whether the type refuses it too or the schema alone does.
-  Each fixture enters one of its three tables.
 
 ## Coverage, the lock, the state of a contract
 

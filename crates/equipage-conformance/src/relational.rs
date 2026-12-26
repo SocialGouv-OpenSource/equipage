@@ -551,7 +551,7 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     };
     // Recipe share: a vector that assembles two signature entries or more
     // has its sibling in the other order (record 0007, section 3, rule 2).
-    let assembled = crate::recipes::assembled_inputs(&read.vector);
+    let assembled = crate::recipes::assembled_inputs(inputs.registry, &read.vector);
     let held = |name: &String| {
         crate::recipes::entry_count(inputs.library, inputs.dir, std::slice::from_ref(name))
     };
@@ -611,9 +611,10 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     }
     // Recipe share: at each place, the sibling assembles the same recipe or
     // its sibling, and one place at least holds the other order.
-    let theirs: BTreeMap<String, String> = crate::recipes::assembled_inputs(&sibling.vector)
-        .into_iter()
-        .collect();
+    let theirs: BTreeMap<String, String> =
+        crate::recipes::assembled_inputs(inputs.registry, &sibling.vector)
+            .into_iter()
+            .collect();
     let mine: BTreeMap<String, String> = assembled.into_iter().collect();
     if mine.keys().ne(theirs.keys()) {
         add(format!(
@@ -1307,7 +1308,7 @@ fn compare_twin(
     let change_at = change.get("at").and_then(Json::as_str).unwrap_or("");
     let change_file = change.get("file").and_then(Json::as_str);
     let follows = strings(twin, "follows");
-    let assembled: Vec<String> = crate::recipes::assembled_inputs(vector)
+    let assembled: Vec<String> = crate::recipes::assembled_inputs(inputs.registry, vector)
         .into_iter()
         .map(|(_, name)| name)
         .collect();

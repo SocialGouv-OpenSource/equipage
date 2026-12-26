@@ -1,0 +1,8 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/import:expect",
+  "$comment": "0006#7 The projection of state/import: the publication, whose answer a runner validates against urn:equipage:contract:publication-answer:1, or its refusal, the object of state_io included; each with the tree it leaves (0007#3.2 row expect).",
+  "oneOf": [
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/publication" },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/publication_refusal" }
+  ]
+}

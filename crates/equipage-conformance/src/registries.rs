@@ -106,8 +106,8 @@ pub fn check(root: &Path, found: &[Found], schemas: &Registry, out: &mut Outcome
             let Ok(vector) = reader::read_file(&dir.join(&file.path), Role::Vector) else {
                 continue;
             };
-            vector_codes(&shown, &vector, out);
-            if bound(&shown, &vector, out) {
+            vector_codes(&shown, &vector, schemas, out);
+            if bound(&shown, &vector, schemas, out) {
                 judged.bounds_measured += 1;
             }
         } else if file.path.starts_with("hosts/") && file.path.ends_with("/efforts.json") {
@@ -280,13 +280,15 @@ fn render_code(entry: CodeEntry) -> Json {
     ])
 }
 
-/// A detail shape as `errors.json` writes it: the name of its vocabulary,
-/// or, for the object of `state_io`, each member with its type: the closed
-/// list of steps, and `boolean`.
+/// A detail shape as `errors.json` writes it: the name of its vocabulary;
+/// for the object of `state_io`, each member with its type: the closed
+/// list of steps, and `boolean`; for the consent entry of
+/// `consent_required`, the identifier of its contract.
 fn render_detail(shape: Option<DetailShape>) -> Json {
     match shape {
         None => Json::Null,
         Some(DetailShape::Word(vocabulary)) => string(vocabulary.entry().name),
+        Some(DetailShape::Consent) => string(DetailShape::Consent.name()),
         Some(DetailShape::Publication) => object(vec![
             (
                 PUBLICATION_MEMBERS[0],
@@ -609,10 +611,10 @@ fn operation_findings(contracts: &[Contract]) -> Vec<String> {
 // The codes of the vectors.
 
 /// Every `code`, `detail` and `document` of a vector's expectations.
-fn vector_codes(path: &str, vector: &Json, out: &mut Outcome) {
+fn vector_codes(path: &str, vector: &Json, schemas: &Registry, out: &mut Outcome) {
     let provisional = vector.get("provisional").and_then(Json::as_str).is_some();
     if let Some(expect) = vector.get("expect") {
-        expect_codes(path, "/expect", expect, provisional, out);
+        expect_codes(path, "/expect", expect, provisional, schemas, out);
     }
     for (position, step) in vector
         .get("steps")
@@ -627,13 +629,24 @@ fn vector_codes(path: &str, vector: &Json, out: &mut Outcome) {
                 &format!("/steps/{position}/expect"),
                 expect,
                 provisional,
+                schemas,
                 out,
             );
         }
     }
 }
 
-fn expect_codes(path: &str, at: &str, value: &Json, provisional: bool, out: &mut Outcome) {
+/// The schema of the consent entry, the detail of `consent_required`.
+pub const CONSENT_SCHEMA: &str = "urn:equipage:contract:consent:1";
+
+fn expect_codes(
+    path: &str,
+    at: &str,
+    value: &Json,
+    provisional: bool,
+    schemas: &Registry,
+    out: &mut Outcome,
+) {
     let mut add = |detail: String| {
         out.violations
             .push(Violation::new(path, RULE_REGISTRY, detail))
@@ -669,6 +682,28 @@ fn expect_codes(path: &str, at: &str, value: &Json, provisional: bool, out: &mut
                                 compact(found),
                                 code.as_str()
                             ));
+                        }
+                    }
+                    (Some(DetailShape::Consent), Some(found)) => {
+                        match schemas.validate(CONSENT_SCHEMA, found, Context::default()) {
+                            Ok(failures) if failures.is_empty() => {}
+                            Ok(failures) => add(format!(
+                                "{at}/detail: {} is no consent entry, the detail of the code `{}`: {}",
+                                compact(found),
+                                code.as_str(),
+                                failures
+                                    .iter()
+                                    .map(|failure| format!(
+                                        "{} at `{}`",
+                                        failure.keyword, failure.at
+                                    ))
+                                    .collect::<Vec<_>>()
+                                    .join(", ")
+                            )),
+                            Err(error) => add(format!(
+                                "{at}/detail: the detail of the code `{}` cannot be judged against `{CONSENT_SCHEMA}`: {error}",
+                                code.as_str()
+                            )),
                         }
                     }
                     (Some(DetailShape::Word(vocabulary)), Some(found)) => {
@@ -707,6 +742,7 @@ fn expect_codes(path: &str, at: &str, value: &Json, provisional: bool, out: &mut
                         &crate::value::child(at, name),
                         member,
                         provisional,
+                        schemas,
                         out,
                     );
                 }
@@ -719,6 +755,7 @@ fn expect_codes(path: &str, at: &str, value: &Json, provisional: bool, out: &mut
                     &crate::value::index(at, position),
                     item,
                     provisional,
+                    schemas,
                     out,
                 );
             }
@@ -888,16 +925,13 @@ fn host_table_findings(table: &Json) -> Vec<String> {
 
 // The bounds.
 
-/// The pointer of the byte input, a `b64u` or an `assemble` object, that
-/// strictly contains the place `at`, when one does.
-fn inside_byte_input(vector: &Json, at: &str) -> Option<String> {
+/// The byte input among `places` that strictly contains the place `at`,
+/// when one does.
+fn inside_byte_input(places: &[String], at: &str) -> Option<String> {
     let mut ancestor = at;
     while let Some(cut) = ancestor.rfind('/') {
         ancestor = &ancestor[..cut];
-        if let Some(Json::Object(_)) = vector
-            .pointer(ancestor)
-            .filter(|value| value.get("b64u").is_some() || value.get("assemble").is_some())
-        {
+        if places.iter().any(|place| place == ancestor) {
             return Some(ancestor.to_string());
         }
     }
@@ -906,7 +940,7 @@ fn inside_byte_input(vector: &Json, at: &str) -> Option<String> {
 
 /// Lint rule 12 over one vector: whether it declares a bound that was
 /// measured.
-fn bound(path: &str, vector: &Json, out: &mut Outcome) -> bool {
+fn bound(path: &str, vector: &Json, schemas: &Registry, out: &mut Outcome) -> bool {
     let Some(declared) = vector.get("bound") else {
         return false;
     };
@@ -926,7 +960,10 @@ fn bound(path: &str, vector: &Json, out: &mut Outcome) -> bool {
         out.violations
             .push(Violation::new(path, RULE_BOUND, detail))
     };
-    if let Some(input) = inside_byte_input(vector, at) {
+    // The byte inputs are the places the schemas give them (lint rule 1).
+    let places = crate::lint::byte_inputs(schemas, vector);
+    let byte_input = places.iter().any(|place| place == at);
+    if let Some(input) = inside_byte_input(&places, at) {
         add(format!(
             "/bound/at: `{at}` lies inside the byte input `{input}`: a bound names a whole input, never a place inside one"
         ));
@@ -962,7 +999,7 @@ fn bound(path: &str, vector: &Json, out: &mut Outcome) -> bool {
         // UTF-16 units; a deliberate bypass is caught by review.
         match place {
             Json::String(text) => text.chars().count() as i128,
-            Json::Object(_) if place.get("b64u").is_some() || place.get("assemble").is_some() => {
+            Json::Object(_) if byte_input => {
                 add(format!(
                     "/bound/at: `{at}` is a byte input, and `{name}` counts characters: bytes have no characters"
                 ));
@@ -978,7 +1015,7 @@ fn bound(path: &str, vector: &Json, out: &mut Outcome) -> bool {
     } else {
         let bytes = match place {
             Json::String(text) => Some(text.len() as i128),
-            Json::Object(_) => match (place.get("b64u"), place.get("len")) {
+            Json::Object(_) if byte_input => match (place.get("b64u"), place.get("len")) {
                 (Some(Json::String(text)), _) => base64::engine::general_purpose::URL_SAFE_NO_PAD
                     .decode(text)
                     .ok()
@@ -1106,7 +1143,12 @@ mod tests {
             ("input", object(vec![("count", Json::Integer(3))])),
         ]);
         let mut out = Outcome::default();
-        assert!(!bound("v.json", &vector, &mut out));
+        assert!(!bound(
+            "v.json",
+            &vector,
+            &Registry::load(Vec::new()).0,
+            &mut out
+        ));
         let findings: Vec<String> = out.violations.iter().map(ToString::to_string).collect();
         assert_eq!(
             findings,
@@ -1130,7 +1172,12 @@ mod tests {
             ("input", object(vec![("count", Json::Integer(3))])),
         ]);
         let mut out = Outcome::default();
-        assert!(!bound("v.json", &vector, &mut out));
+        assert!(!bound(
+            "v.json",
+            &vector,
+            &Registry::load(Vec::new()).0,
+            &mut out
+        ));
         let findings: Vec<String> = out.violations.iter().map(ToString::to_string).collect();
         assert_eq!(
             findings,

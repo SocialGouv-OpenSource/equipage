@@ -60,7 +60,10 @@ const INPUT_SCHEMA: &str = r#"{
     "endpoint": { "$comment": "0003#19 The endpoint as written.", "type": "string" },
     "time": { "$comment": "0007#3.2 A time.", "type": "string" },
     "label": { "$comment": "0003#2 A display string.", "type": "string" },
-    "key": { "$comment": "0007#3.2 Bytes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }
+    "key": { "$comment": "0007#3.2 Bytes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" },
+    "applied": { "$comment": "0002#5.7 An applied record, bytes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" },
+    "table": { "$comment": "0002#2.2 Any object, taken whole.", "type": "object", "additionalProperties": {} },
+    "bundle": { "$comment": "0002#3.6 A signed container, assembled.", "$ref": "urn:equipage:conformance:vector:1#/$defs/assembled" }
   }
 }
 "#;
@@ -442,7 +445,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[14],
-        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 185 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 336 annex line(s) in 69 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 189 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 336 annex line(s) in 69 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -624,6 +627,326 @@ fn a_byte_input_that_is_not_canonical_base64url_is_red() {
     );
 }
 
+/// The contract schema of an output of the core in the miniature, which a
+/// byte input `file` names in `clear`.
+const OUTPUT_SCHEMA: &str = r#"{
+  "$id": "urn:equipage:contract:endpoint-output:1",
+  "$comment": "0003#19 An output of the core in the miniature.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["endpoint"],
+  "properties": {
+    "endpoint": { "$comment": "0003#19 The endpoint.", "type": "string", "pattern": "^[a-z]+\\.example$" }
+  }
+}
+"#;
+
+/// Gives the provisional vector of the miniature, which has no twin, the
+/// input member `member` holding `value`, and one clear file with its
+/// schema; writes the contract schema of an output of the core.
+fn with_member(mini: &Mini, member: &str, value: &str, file: &str, schema: &str) {
+    mini.write(
+        "crates/equipage-contract/schemas/endpoint-output.schema.json",
+        OUTPUT_SCHEMA,
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "\"input\": { \"endpoint\": \"https://b.example\" }",
+        &format!(
+            "\"input\": {{ \"endpoint\": \"https://b.example\", \"{member}\": {value} }},\n  \"clear\": [{{ \"file\": \"{file}\", \"schema\": \"{schema}\" }}]"
+        ),
+    );
+}
+
+/// The applied record of the repository's applied-record fixture, written
+/// under `payloads/` of the miniature with the schemas it reaches.
+fn with_applied_schemas(mini: &Mini) {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for schema in ["applied-record", "consent", "bind-answer"] {
+        let file = format!("crates/equipage-contract/schemas/{schema}.schema.json");
+        mini.write(
+            &file,
+            &fs::read_to_string(repository.join(&file)).expect("a contract schema"),
+        );
+    }
+    for (fixture, payload) in [
+        ("accept", "applied"),
+        ("reject-root-short", "applied-root-short"),
+    ] {
+        mini.write(
+            &format!("conformance/payloads/{payload}.json"),
+            &fs::read_to_string(repository.join(format!(
+                "conformance/wire/fixtures/applied-record/{fixture}.json"
+            )))
+            .expect("an applied-record fixture"),
+        );
+    }
+}
+
+/// The byte input `applied`, the one role pinned in `CARRIER_SCHEMAS`, and
+/// the clear file `payloads/applied.json` named with the applied-record
+/// schema.
+fn with_applied(mini: &Mini, applied: &str) {
+    with_applied_schemas(mini);
+    with_member(
+        mini,
+        "applied",
+        applied,
+        "payloads/applied.json",
+        "urn:equipage:contract:applied-record:1",
+    );
+}
+
+const UNPINNED: &str = "a role with no pinned schema in `CARRIER_SCHEMAS`: a carried file is accepted only where the contract schema of its document is pinned";
+
+#[test]
+fn a_file_byte_input_in_a_role_with_no_pinned_schema_is_red() {
+    // An input member other than `applied`, whatever schema `clear` names:
+    // a contract schema of an object, the scalars, a root an object
+    // ignores, or the reviewer's object that accepts anything.
+    for (name, schema) in [
+        ("unpinned-output", "urn:equipage:contract:endpoint-output:1"),
+        ("unpinned-scalars", "urn:equipage:contract:scalars:1"),
+        ("unpinned-noop", "urn:equipage:contract:noop:1"),
+        ("unpinned-open", "urn:equipage:contract:open:1"),
+    ] {
+        let mini = Mini::new(name);
+        mini.write(
+            "crates/equipage-contract/schemas/noop.schema.json",
+            "{ \"$id\": \"urn:equipage:contract:noop:1\", \"$comment\": \"0007#3.2 A root keyword an object ignores.\", \"minLength\": 0 }\n",
+        );
+        mini.write(
+            "crates/equipage-contract/schemas/open.schema.json",
+            "{ \"$id\": \"urn:equipage:contract:open:1\", \"$comment\": \"0007#3.2 Any object.\", \"type\": \"object\", \"properties\": {}, \"additionalProperties\": {} }\n",
+        );
+        with_member(
+            &mini,
+            "key",
+            r#"{ "file": "payloads/endpoint-good.json" }"#,
+            "payloads/endpoint-good.json",
+            schema,
+        );
+        let lines = red(&mini.check());
+        assert!(
+            lines.contains(&format!("conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/key/file: `payloads/endpoint-good.json` stands at `key`, {UNPINNED}")),
+            "{name}: {lines:#?}"
+        );
+    }
+    // The content of an entry of the starting tree.
+    let mini = Mini::new("unpinned-tree");
+    with_member(
+        &mini,
+        "label",
+        r#""a""#,
+        "payloads/endpoint-good.json",
+        "urn:equipage:contract:endpoint-output:1",
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "\"input\": {",
+        "\"tree\": [{ \"path\": \"state.json\", \"type\": \"file\", \"mode\": \"0600\", \"content\": { \"file\": \"payloads/endpoint-good.json\" } }],\n  \"input\": {",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /tree/0/content/file: `payloads/endpoint-good.json` stands at `content`, {UNPINNED}")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_pinned_schema_that_judges_no_object_is_red() {
+    // The pinned schema of `applied` rewritten into a root of definitions
+    // only: the second check refuses what it would let through.
+    let mini = Mini::new("pinned-noop");
+    with_applied(&mini, r#"{ "file": "payloads/applied.json" }"#);
+    mini.write(
+        "crates/equipage-contract/schemas/applied-record.schema.json",
+        "{ \"$id\": \"urn:equipage:contract:applied-record:1\", \"$comment\": \"0007#3.2 Definitions only.\", \"$defs\": {} }\n",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/applied/file: `urn:equipage:contract:applied-record:1`, the pinned schema of `applied`, judges no object at its root: a carried file is judged by a schema that does".to_string()),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_bundle_input_is_a_byte_input_whose_recipe_digest_and_length_are_checked() {
+    let mini = Mini::new("bundle-no-recipe");
+    let zeros = "0".repeat(96);
+    with_member(
+        &mini,
+        "bundle",
+        &format!(r#"{{ "assemble": "no-such-recipe", "sha384": "{zeros}", "len": 60 }}"#),
+        "payloads/endpoint-good.json",
+        "urn:mini:contract:endpoint",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/provisional.json: lint-8: /input/bundle/assemble: `no-such-recipe` is no recipe".to_string()),
+        "{lines:#?}"
+    );
+    let mini = Mini::new("bundle-wrong-digest");
+    let real = recipe_of(&mini, "carrier", 60, false);
+    let digest = real
+        .split("\"sha384\": \"")
+        .nth(1)
+        .and_then(|rest| rest.get(..96))
+        .expect("a digest")
+        .to_string();
+    with_member(
+        &mini,
+        "bundle",
+        &real.replace(&digest, &zeros),
+        "payloads/endpoint-good.json",
+        "urn:mini:contract:endpoint",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("conformance/vectors/endpoint.canonical/basic/provisional.json: lint-8: /input/bundle/sha384: `carrier` assembles bytes of SHA-384 `{digest}`")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn an_applied_record_judged_by_another_contract_schema_is_red() {
+    let mini = Mini::new("file-input-applied-schema");
+    with_applied_schemas(&mini);
+    with_member(
+        &mini,
+        "applied",
+        r#"{ "file": "payloads/endpoint-good.json" }"#,
+        "payloads/endpoint-good.json",
+        "urn:equipage:contract:endpoint-output:1",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/applied/file: `payloads/endpoint-good.json` is the `applied` a tool hands back, which `clear` names with `urn:equipage:contract:endpoint-output:1`: it is judged by `urn:equipage:contract:applied-record:1`"
+    );
+}
+
+#[test]
+fn the_file_a_byte_input_carries_is_judged_on_the_bytes_layer_too() {
+    let mini = Mini::new("file-input-bytes-layer");
+    with_applied_schemas(&mini);
+    with_member(
+        &mini,
+        "applied",
+        r#"{ "file": "payloads/applied-root-short.json" }"#,
+        "payloads/applied-root-short.json",
+        "urn:equipage:contract:applied-record:1",
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "\"layer\": \"semantic\"",
+        "\"layer\": \"bytes\"",
+    );
+    let line = one(&mini.check());
+    assert!(
+        line.starts_with("conformance/vectors/endpoint.canonical/basic/provisional.json: lint-3: /clear/0: `payloads/applied-root-short.json` fails `urn:equipage:contract:applied-record:1`"),
+        "{line}"
+    );
+}
+
+#[test]
+fn an_object_that_is_no_byte_input_is_never_judged_as_one() {
+    // A member its schema takes whole, as verify/table takes a signer
+    // table, may hold the names of the three forms: it is no byte input.
+    let mini = Mini::new("not-a-byte-input");
+    with_member(
+        &mini,
+        "table",
+        r#"{ "file": "bad", "b64u": "QR", "assemble": "no-such-recipe" }"#,
+        "payloads/endpoint-good.json",
+        "urn:mini:contract:endpoint",
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn the_pair_schema_of_an_operation_judges_its_input_and_expectation_together() {
+    let mini = Mini::new("pair-schema");
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/pair.schema.json",
+        r#"{
+  "$id": "urn:mini:operation:endpoint.canonical:pair",
+  "$comment": "0007#3.1 An input of b.example is accepted, in the miniature.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["input", "expect"],
+  "properties": {
+    "input": { "$comment": "0007#3.2 The input.", "type": "object", "additionalProperties": {}, "properties": { "endpoint": { "$comment": "0003#19 The endpoint.", "type": "string" } } },
+    "expect": { "$comment": "0007#3.2 The expectation.", "type": "object", "additionalProperties": {}, "properties": { "outcome": { "$comment": "0007#3.2 Accepted.", "const": "accepted" } } }
+  }
+}
+"#,
+    );
+    let lines = red(&mini.check());
+    assert_eq!(lines.len(), 2, "{lines:#?}");
+    for vector in ["bad-scheme", "semantic"] {
+        assert!(
+            lines.iter().any(|line| line.starts_with(&format!(
+                "conformance/vectors/endpoint.canonical/basic/{vector}.json: lint-1: /expect/outcome"
+            ))),
+            "{lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_file_byte_input_named_in_clear_passes() {
+    let mini = Mini::new("file-input");
+    with_applied(&mini, r#"{ "file": "payloads/applied.json" }"#);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_file_byte_input_beside_another_form_is_red() {
+    let mini = Mini::new("file-input-twice");
+    with_applied(
+        &mini,
+        r#"{ "file": "payloads/applied.json", "b64u": "QQ" }"#,
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/provisional.json: lint-1: /input/applied: a byte input holds exactly one of `b64u`, `assemble` or `file`".to_string()),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_file_byte_input_not_named_in_clear_is_red() {
+    let mini = Mini::new("file-input-unnamed");
+    with_applied(&mini, r#"{ "file": "payloads/endpoint-bad.json" }"#);
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/applied/file: `payloads/endpoint-bad.json` is named in no entry of `clear`, with the schema that judges it"
+    );
+}
+
+#[test]
+fn a_file_byte_input_the_index_does_not_hold_is_red() {
+    let mini = Mini::new("file-input-missing");
+    with_applied(&mini, r#"{ "file": "payloads/endpoint-gone.json" }"#);
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/applied/file: `payloads/endpoint-gone.json` is no file the index holds"
+    );
+}
+
+#[test]
+fn a_file_byte_input_outside_payloads_is_red() {
+    let mini = Mini::new("file-input-outside");
+    with_applied(&mini, r#"{ "file": "scalars/port.json" }"#);
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/applied/file: `scalars/port.json` is no output of the core under payloads/".to_string()),
+        "{lines:#?}"
+    );
+}
+
 #[test]
 fn two_vectors_of_one_identifier_are_red() {
     // The provisional vector, which no twin, sibling or mutation entry
@@ -796,8 +1119,8 @@ fn a_reference_that_resolves_to_nothing_is_red() {
     let mini = Mini::new("reference");
     mini.edit(
         "conformance/format/operations/endpoint.canonical/input.schema.json",
-        "vector:1#/$defs/bytes",
-        "vector:1#/$defs/byte",
+        "Bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/bytes",
+        "Bytes.\", \"$ref\": \"urn:equipage:conformance:vector:1#/$defs/byte",
     );
     let lines = red(&mini.check());
     assert!(
@@ -1519,12 +1842,42 @@ fn the_repository_tree_passes() {
         .current_dir(&root)
         .output()
         .expect("the binary runs");
-    assert_eq!(
-        output.status.code(),
-        Some(0),
-        "{}{}",
-        String::from_utf8_lossy(&output.stdout),
-        String::from_utf8_lossy(&output.stderr)
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "{stdout}{stderr}");
+    // The computed state of each contract, pinned: ten frozen of thirteen
+    // since #51 wrote the schemas of the host operations; `state_format 1`
+    // waits for R1 and R7 alone, the two contracts of the binary for #52.
+    let prefix = "note: crates/equipage-contract/registry/contracts.json: ";
+    let states: Vec<&str> = stderr
+        .lines()
+        .filter_map(|line| line.strip_prefix(prefix))
+        .collect();
+    let frozen = [
+        "typ v1",
+        "equipage.bundle/1",
+        "equipage.root/1",
+        "equipage.delegation/1",
+        "equipage.profile/1",
+        "equipage.snapshot/1",
+        "equipage.resolved/1",
+        "equipage.consent/1",
+        "equipage.identity/1",
+        "applied_format 1",
+    ];
+    let mut expected: Vec<String> = frozen
+        .iter()
+        .map(|contract| format!("`{contract}` is frozen"))
+        .collect();
+    expected.extend([
+        "`state_format 1` is open: `generation-file.schema.json` /properties/state_format carries `x-provisional` R7; `generation-file.schema.json` /properties/org carries `x-provisional` R1".to_string(),
+        "`equipage.cli/1` is open: the schema `cli.schema.json` does not exist".to_string(),
+        "`equipage.cli-test/1` is open: the schema `cli-test.schema.json` does not exist; the operation `cli.surface` has no input and expect schemas".to_string(),
+    ]);
+    assert_eq!(states, expected, "{stderr}");
+    assert!(
+        stderr.contains("13 contract(s) of which 10 frozen"),
+        "{stderr}"
     );
 }
 
@@ -1732,7 +2085,7 @@ const READ_EXPECT: &str = r#"{
     "code": { "$comment": "0001#1.3 A code.", "type": "string" },
     "document": { "$comment": "0002#7.5 The kind of the document.", "oneOf": [{ "type": "null" }, { "type": "string" }] },
     "signer": { "$comment": "0002#7.5 The signer.", "oneOf": [{ "type": "null" }, { "type": "string" }] },
-    "detail": { "$comment": "0002#7.5 The detail.", "oneOf": [{ "type": "null" }, { "type": "string" }, { "type": "object", "additionalProperties": false, "required": ["step", "uncertain"], "properties": { "step": { "$comment": "0006#7 The step that failed.", "type": "integer" }, "uncertain": { "$comment": "0006#7 Whether the publication is uncertain.", "type": "boolean" } } }] }
+    "detail": { "$comment": "0002#7.5 The detail.", "oneOf": [{ "type": "null" }, { "type": "string" }, { "type": "object", "additionalProperties": false, "required": ["step", "uncertain"], "properties": { "step": { "$comment": "0006#7 The step that failed.", "type": "integer" }, "uncertain": { "$comment": "0006#7 Whether the publication is uncertain.", "type": "boolean" } } }, { "type": "object", "additionalProperties": {}, "required": ["root"], "properties": { "root": { "$comment": "0003#42 The root of a consent entry.", "type": "string" } } }] }
   }
 }
 "#;
@@ -1776,6 +2129,58 @@ fn a_code_with_a_word_of_its_detail_passes() {
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     let run = with_refusal("code-plain", "\"state_locked\"", "null", "null").check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+/// The consent entry of the repository's consent fixture, compact.
+const CONSENT_ENTRY: &str = r#"{ "root": "c716527a99265a149a1882ade6190e3437cb7986e84b8cfbc8dfef3a39c4596ff55ff35caae7cc1e2a312619f5ebc003", "organisation": { "id": "example-org", "name": "Example Organisation" }, "resource": "llm-main", "destination": "https://llm.example.org/gateway", "network": "public", "notice": null }"#;
+
+/// A miniature with one refusal of `consent_required` whose detail is
+/// `detail`, and the schema of the consent entry, which judges it.
+fn with_consent_detail(name: &str, detail: &str) -> Mini {
+    let mini = with_refusal(name, "\"consent_required\"", "null", detail);
+    let file = "crates/equipage-contract/schemas/consent.schema.json";
+    mini.write(
+        file,
+        &fs::read_to_string(
+            Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("../..")
+                .join(file),
+        )
+        .expect("the schema of the consent entry"),
+    );
+    mini
+}
+
+#[test]
+fn the_detail_of_consent_required_is_a_consent_entry() {
+    let run = with_consent_detail("consent-entry", CONSENT_ENTRY).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    let added = CONSENT_ENTRY.replace(
+        "\"notice\": null }",
+        "\"notice\": null, \"given_at\": \"2026-12-20T09:00:00Z\" }",
+    );
+    let line = one(&with_consent_detail("consent-entry-added", &added).check());
+    assert!(
+        line.starts_with("conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: {")
+            && line.ends_with("is no consent entry, the detail of the code `consent_required`: additionalProperties at `/given_at`"),
+        "{line}"
+    );
+    assert_eq!(
+        one(&with_consent_detail("consent-entry-word", "\"llm-main\"").check()),
+        "conformance/vectors/state/read/basic/conflict.json: lint-6: /expect/detail: \"llm-main\" is no consent entry, the detail of the code `consent_required`: type at ``"
+    );
+    // An entry on a code that carries no detail is red as any detail is.
+    let mini = with_refusal(
+        "consent-entry-other-code",
+        "\"resource_unknown\"",
+        "null",
+        CONSENT_ENTRY,
+    );
+    let line = one(&mini.check());
+    assert!(
+        line.contains("lint-6: /expect/detail: the code `resource_unknown` carries no detail"),
+        "{line}"
+    );
 }
 
 #[test]

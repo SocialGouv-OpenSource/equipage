@@ -1,0 +1,7 @@
+{
+  "answer": "verified",
+  "anchor": {
+    "kind": "phone_domain",
+    "value": "example.org"
+  }
+}

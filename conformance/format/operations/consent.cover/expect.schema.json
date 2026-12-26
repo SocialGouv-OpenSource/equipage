@@ -1,0 +1,26 @@
+{
+  "$id": "urn:equipage:conformance:operation:consent.cover:expect",
+  "$comment": "0003#41 The projection of consent.cover: covered, a consent's entry equal to the entry member for member, or consent_required with the entry not covered in its detail (0003#41, as the owner's answer on the plan of #51 amends it).",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome"],
+      "properties": {
+        "outcome": { "$comment": "0003#42 A consent handed in covers the entry.", "const": "covered" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "code", "document", "signer", "detail"],
+      "properties": {
+        "outcome": { "$comment": "0007#3.2 A refusal.", "const": "refused" },
+        "code": { "$comment": "0003#41 No consent covers the entry.", "const": "consent_required" },
+        "document": { "$comment": "0002#7.5 No document is named.", "type": "null" },
+        "signer": { "$comment": "0002#2.4 No signer is named.", "type": "null" },
+        "detail": { "$comment": "0003#41 The entry not covered, closed.", "$ref": "urn:equipage:contract:consent:1" }
+      }
+    }
+  ]
+}

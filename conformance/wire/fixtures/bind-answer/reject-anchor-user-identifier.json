@@ -1,0 +1,7 @@
+{
+  "answer": "verified",
+  "anchor": {
+    "kind": "matrix_server",
+    "value": "@alice:example.org"
+  }
+}

@@ -13,21 +13,37 @@
 //! - [`identity`]: the identity input `equipage.identity/1` (record 0002,
 //!   rule 4.1), closed, with no `schema` member.
 //! - [`position`], [`verdict`]: the position (record 0002, rule 5.3) and the
-//!   verdict (rule 6.2) the view carries.
+//!   verdict (rule 6.2) the view carries; the closed position of an applied
+//!   record.
+//! - [`applied`]: the applied record of `applied_format 1` (record 0002,
+//!   rule 5.7), closed at every depth, with its format read as the integer
+//!   1 alone.
+//! - [`binding`]: the answer of `bind` (record 0002, rule 4.5), closed.
+//! - [`publication`], [`read`], [`admission`]: the answers of a
+//!   publication, of a read and of an admission (record 0006, sections 7
+//!   and 10; record 0003, rule 41), open as the view is; the documents they
+//!   carry keep their own closedness.
+//! - [`consent`] also holds the consent record (rule 42), closed.
 //!
 //! A member that is required and may be null is read by [`present`]: serde
 //! fills a missing `Option` field with `None`, which would read a forgotten
 //! member as the stated null.
 //!
-//! The wire endpoint [`view::WireEndpoint`] is three strings. The runtime
+//! The wire endpoint [`view::WireEndpoint`] is three strings, and the wire
+//! destination [`admission::WireDestination`] a plain record. The runtime
 //! endpoint, with its one constructor, and the destination `admit()` yields
 //! are the core's (record 0003, rules 19 and 41).
 
 use serde::{Deserialize, Deserializer};
 
+pub mod admission;
+pub mod applied;
+pub mod binding;
 pub mod consent;
 pub mod identity;
 pub mod position;
+pub mod publication;
+pub mod read;
 pub mod verdict;
 pub mod view;
 

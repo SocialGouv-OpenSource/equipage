@@ -1,0 +1,35 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/verdict:expect",
+  "$comment": "0002#6.1 The projection of state/verdict: the candidate verdict of the generation stored, and the applied verdict with the refreshed record when the tool handed one in, the members validity, applied_verdict and applied of urn:equipage:contract:read-answer:1, which a runner validates the actual answer against; or a refusal, the code of the cause when there is no verdict (0002#6.2); each with the tree it leaves.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "validity", "applied_verdict", "applied", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0002#6.1 The verdicts are computed.", "const": "judged" },
+        "validity": { "$comment": "0002#6.1 The candidate verdict, never superseded, or null when no generation is stored.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:resolved:1#/$defs/verdict" }] },
+        "applied_verdict": { "$comment": "0002#6.1 The applied verdict, or null when the tool handed in no record.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1#/$defs/applied_verdict" }] },
+        "applied": { "$comment": "0002#5.7 The refreshed record, or null when the tool handed in none.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1" }] },
+        "tree": { "$comment": "0006#6.1 The tree the read leaves: its starting tree.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "applied_verdict": { "$comment": "0002#6.1 An applied verdict.", "type": "object", "additionalProperties": {} },
+            "applied": { "$comment": "0002#5.7 With its refreshed record.", "type": "object", "additionalProperties": {} }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "applied_verdict": { "$comment": "0002#6.1 The tool applied nothing.", "type": "null" },
+            "applied": { "$comment": "0002#5.7 No record.", "type": "null" }
+          }
+        }
+      ]
+    },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/state_refusal" }
+  ]
+}

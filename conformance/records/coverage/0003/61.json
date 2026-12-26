@@ -7,7 +7,7 @@
   "pairs": [
     {"code": "resource_unknown", "detail": null, "disposition": {"planned": "#61"}},
     {"code": "destination_mismatch", "detail": null, "disposition": {"planned": "#61"}},
-    {"code": "consent_required", "detail": null, "disposition": {"planned": "#61"}}
+    {"code": "consent_required", "detail": "equipage.consent/1", "disposition": {"planned": "#61"}}
   ],
   "rules": []
 }

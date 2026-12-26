@@ -4,7 +4,9 @@
 //! schema").
 //!
 //! The fixtures lie under `conformance/wire/fixtures/<schema>/`, the
-//! directory naming the schema (`resolved`, `consent`, `identity`), and
+//! directory naming the schema (`resolved`, `consent`, `identity`,
+//! `applied-record`, `bind-answer`, `publication-answer`, `read-answer`,
+//! `admission-answer`, `consent-record`), and
 //! `tests/schemas.rs` gives each its verdict from the schema. Here each is
 //! read by the type as well:
 //!
@@ -29,10 +31,17 @@ use equipage_conformance::schema::{Context, Registry};
 use equipage_conformance::value::Json;
 use equipage_contract::code::{Class, ErrorCode};
 use equipage_contract::vocab::{
-    IdentityKind, Network, ReportKind, ValidityState, VerdictCause, Vocabulary,
+    BindAnswer, ContinuityClass, IdentityKind, Network, PublicationOutcome, ReadOutcome,
+    ReportKind, ValidityState, VerdictCause, Vocabulary,
 };
-use equipage_contract::wire::consent::ConsentEntry;
+use equipage_contract::wire::admission::AdmissionAnswer;
+use equipage_contract::wire::applied::AppliedRecord;
+use equipage_contract::wire::binding::{Anchor, Binding};
+use equipage_contract::wire::consent::{ConsentEntry, ConsentRecord};
 use equipage_contract::wire::identity::Identity;
+use equipage_contract::wire::position::{ClosedPosition, Position};
+use equipage_contract::wire::publication::PublicationAnswer;
+use equipage_contract::wire::read::ReadAnswer;
 use equipage_contract::wire::verdict::Verdict;
 use equipage_contract::wire::view::Resolved;
 use serde::Serialize;
@@ -80,6 +89,12 @@ fn through_type(schema: &str, bytes: &[u8]) -> Result<Json, String> {
         "resolved" => round::<Resolved>(bytes),
         "consent" => round::<ConsentEntry>(bytes),
         "identity" => round::<Identity>(bytes),
+        "applied-record" => round::<AppliedRecord>(bytes),
+        "bind-answer" => round::<Binding>(bytes),
+        "publication-answer" => round::<PublicationAnswer>(bytes),
+        "read-answer" => round::<ReadAnswer>(bytes),
+        "admission-answer" => round::<AdmissionAnswer>(bytes),
+        "consent-record" => round::<ConsentRecord>(bytes),
         other => panic!("`{other}` has no wire type"),
     }
 }
@@ -132,30 +147,81 @@ const KNOWN: &[&str] = &[
     "identity/accept-email-domain",
     "identity/accept-matrix-server",
     "identity/accept-matrix-server-port",
+    "applied-record/accept",
+    "applied-record/accept-declared",
+    "applied-record/accept-email-domain",
+    "bind-answer/accept-declared",
+    "bind-answer/accept-verified-email-domain",
+    "bind-answer/accept-verified-matrix-server",
+    "publication-answer/accept-first-import",
+    "publication-answer/accept-published",
+    "publication-answer/accept-published-revoked",
+    "publication-answer/accept-unchanged",
+    "read-answer/accept-absent",
+    "read-answer/accept-ahead-offer",
+    "read-answer/accept-ahead-renewal",
+    "read-answer/accept-available",
+    "read-answer/accept-in-sync",
+    "admission-answer/accept",
+    "admission-answer/accept-no-verdict",
+    "admission-answer/accept-superseded",
+    "consent-record/accept",
+    "consent-record/accept-entry-notice-null",
 ];
 
 /// The accept fixtures that add members: each with the JSON pointers of
 /// the members a later release adds, which the type drops.
-const FORWARD: &[(&str, &[&str])] = &[(
-    "resolved/accept-forward-members",
-    &[
-        "/future_member",
-        "/organisation/display",
-        "/profile/issued_by",
-        "/validity/note",
-        "/generation/hint",
-        "/generation/position/floor",
-        "/resources/0/tier",
-        "/resources/0/capability/features",
-        "/resources/0/endpoint/websocket",
-        "/resources/0/auth/0/label",
-        "/models/0/price",
-        "/roles/digest.fast/temperature",
-        "/aliases/0/since",
-        "/notices/0/audience",
-        "/reports/0/detail",
-    ],
-)];
+const FORWARD: &[(&str, &[&str])] = &[
+    (
+        "publication-answer/accept-forward-members",
+        &[
+            "/future_member",
+            "/generation/hint",
+            "/generation/position/floor",
+            "/validity/note",
+        ],
+    ),
+    (
+        "read-answer/accept-forward-members",
+        &[
+            "/future_member",
+            "/generation/hint",
+            "/validity/note",
+            "/continuity/since",
+            "/applied_verdict/note",
+        ],
+    ),
+    (
+        "admission-answer/accept-forward-members",
+        &[
+            "/entry",
+            "/destination/label",
+            "/destination/organisation/display",
+            "/destination/endpoint/websocket",
+            "/applied_verdict/note",
+        ],
+    ),
+    (
+        "resolved/accept-forward-members",
+        &[
+            "/future_member",
+            "/organisation/display",
+            "/profile/issued_by",
+            "/validity/note",
+            "/generation/hint",
+            "/generation/position/floor",
+            "/resources/0/tier",
+            "/resources/0/capability/features",
+            "/resources/0/endpoint/websocket",
+            "/resources/0/auth/0/label",
+            "/models/0/price",
+            "/roles/digest.fast/temperature",
+            "/aliases/0/since",
+            "/notices/0/audience",
+            "/reports/0/detail",
+        ],
+    ),
+];
 
 /// Each reject fixture, with whether the type accepts it. `false`: the
 /// type refuses what the schema refuses. `true`: the refusal is the
@@ -218,6 +284,60 @@ const REJECTS: &[(&str, bool)] = &[
     ("identity/reject-user-identifier", true),
     ("identity/reject-value-missing", false),
     ("identity/reject-value-null", false),
+    ("applied-record/reject-anchor-kind-absent", false),
+    ("applied-record/reject-anchor-member-added", false),
+    ("applied-record/reject-declared-with-anchor", false),
+    ("applied-record/reject-format-2", false),
+    ("applied-record/reject-format-string", false),
+    ("applied-record/reject-member-added", false),
+    ("applied-record/reject-member-missing", false),
+    ("applied-record/reject-position-member-added", false),
+    ("applied-record/reject-position-member-missing", false),
+    ("applied-record/reject-resource-member-added", false),
+    ("applied-record/reject-resource-notice-absent", false),
+    ("applied-record/reject-root-short", true),
+    ("applied-record/reject-valid-until-not-time", true),
+    ("applied-record/reject-verified-without-anchor", false),
+    ("bind-answer/reject-anchor-kind-absent", false),
+    ("bind-answer/reject-anchor-kind-unknown", false),
+    ("bind-answer/reject-anchor-member-added", false),
+    ("bind-answer/reject-anchor-user-identifier", true),
+    ("bind-answer/reject-answer-unknown", false),
+    ("bind-answer/reject-declared-with-anchor", false),
+    ("bind-answer/reject-member-added", false),
+    ("bind-answer/reject-verified-without-anchor", false),
+    ("publication-answer/reject-binding-member-added", false),
+    ("publication-answer/reject-first-import-missing", false),
+    ("publication-answer/reject-outcome-unknown", false),
+    ("publication-answer/reject-unchanged-first-import", true),
+    ("publication-answer/reject-validity-superseded", true),
+    ("read-answer/reject-absent-with-generation", true),
+    ("read-answer/reject-ahead-generation-null", true),
+    ("read-answer/reject-ahead-validity-null", true),
+    ("read-answer/reject-applied-member-added", false),
+    ("read-answer/reject-class-conflict", false),
+    ("read-answer/reject-class-unknown", false),
+    ("read-answer/reject-generation-absent", false),
+    ("read-answer/reject-in-sync-generation-null", true),
+    ("read-answer/reject-in-sync-validity-null", true),
+    ("read-answer/reject-read-unknown", false),
+    ("read-answer/reject-renewal-absent", false),
+    ("read-answer/reject-renewal-with-in-sync", true),
+    ("read-answer/reject-validity-superseded", true),
+    ("read-answer/reject-verdict-without-applied", true),
+    ("admission-answer/reject-applied-format-2", false),
+    ("admission-answer/reject-destination-member-missing", false),
+    ("admission-answer/reject-endpoint-root-final-v1", true),
+    ("admission-answer/reject-network", false),
+    ("admission-answer/reject-verdict-expired", true),
+    ("admission-answer/reject-verdict-without-applied", true),
+    ("consent-record/reject-data-class-duplicate", true),
+    ("consent-record/reject-data-class-grammar", true),
+    ("consent-record/reject-data-classes-not-array", false),
+    ("consent-record/reject-entry-member-added", false),
+    ("consent-record/reject-given-at-missing", false),
+    ("consent-record/reject-given-at-not-time", true),
+    ("consent-record/reject-member-added", false),
 ];
 
 fn path(name: &str) -> String {
@@ -236,7 +356,17 @@ fn the_tables_name_every_fixture_on_disk_once() {
     let unique: BTreeSet<&String> = listed.iter().collect();
     assert_eq!(unique.len(), listed.len(), "a fixture listed twice");
     let mut found = Vec::new();
-    for schema in ["resolved", "consent", "identity"] {
+    for schema in [
+        "resolved",
+        "consent",
+        "identity",
+        "applied-record",
+        "bind-answer",
+        "publication-answer",
+        "read-answer",
+        "admission-answer",
+        "consent-record",
+    ] {
         found.extend(fixtures_of(schema));
     }
     let found: BTreeSet<&String> = found.iter().collect();
@@ -558,4 +688,396 @@ fn the_schema_enumerations_are_the_words_of_the_vocabularies() {
         }
     }
     assert!(Vocabulary::parse("validity_state").is_some());
+}
+
+// The applied record, the answer of bind, the answers of a publication, a
+// read and an admission, and the consent record (#51).
+
+/// The applied record, the answer of bind and the consent record are
+/// closed at every depth; the answers that carry them are open, and their
+/// forward fixtures keep every known member.
+#[test]
+fn an_unknown_member_is_refused_at_every_closed_depth_of_the_documents_of_51() {
+    for (name, member) in [
+        ("applied-record/reject-member-added", "verdict"),
+        ("applied-record/reject-position-member-added", "floor"),
+        ("applied-record/reject-resource-member-added", "given_at"),
+        ("applied-record/reject-anchor-member-added", "label"),
+        ("applied-record/reject-declared-with-anchor", "anchor"),
+        ("bind-answer/reject-member-added", "account"),
+        ("bind-answer/reject-anchor-member-added", "label"),
+        ("bind-answer/reject-declared-with-anchor", "anchor"),
+        ("publication-answer/reject-binding-member-added", "account"),
+        ("read-answer/reject-applied-member-added", "account"),
+        ("consent-record/reject-member-added", "account"),
+        ("consent-record/reject-entry-member-added", "given_at"),
+    ] {
+        let refusal = refusal_of(name);
+        assert!(
+            refusal.contains(&format!("unknown field `{member}`")),
+            "{name}: {refusal}"
+        );
+    }
+}
+
+/// The applied record reads its own format and no other spelling of a
+/// number: a later or earlier format, a string, a fraction, a boolean and
+/// null are refused, and the refusal of an integer names it.
+#[test]
+fn the_applied_record_accepts_its_own_format_only() {
+    let text = String::from_utf8(bytes_of(&path("applied-record/accept"))).expect("UTF-8");
+    assert!(text.contains("\"applied_format\": 1,"));
+    assert!(through_type("applied-record", text.as_bytes()).is_ok());
+    for (format, named) in [
+        ("2", Some("applied_format 2")),
+        ("0", Some("applied_format 0")),
+        ("-1", Some("applied_format -1")),
+        ("\"1\"", None),
+        ("1.0", None),
+        ("true", None),
+        ("null", None),
+    ] {
+        let other = text.replace(
+            "\"applied_format\": 1,",
+            &format!("\"applied_format\": {format},"),
+        );
+        let refusal = through_type("applied-record", other.as_bytes())
+            .expect_err(&format!("the format {format} is read"));
+        if let Some(named) = named {
+            assert!(refusal.contains(named), "{format}: {refusal}");
+        }
+    }
+    // What the type writes is the integer 1.
+    let written = through_type("applied-record", text.as_bytes()).expect("the record");
+    assert_eq!(written.get("applied_format"), Some(&Json::Integer(1)));
+}
+
+/// Each required member that may be null is read present in the answers of
+/// #51: left out, it is refused, never read as the null.
+#[test]
+fn a_required_nullable_member_of_an_answer_is_never_read_from_its_absence() {
+    let absent = String::from_utf8(bytes_of(&path("read-answer/accept-absent"))).expect("UTF-8");
+    let admitted =
+        String::from_utf8(bytes_of(&path("admission-answer/accept-no-verdict"))).expect("UTF-8");
+    for (schema, text, from, member) in [
+        (
+            "read-answer",
+            &absent,
+            "  \"generation\": null,\n",
+            "generation",
+        ),
+        (
+            "read-answer",
+            &absent,
+            "  \"validity\": null,\n",
+            "validity",
+        ),
+        (
+            "read-answer",
+            &absent,
+            "  \"applied_verdict\": null,\n",
+            "applied_verdict",
+        ),
+        ("read-answer", &absent, ",\n  \"applied\": null", "applied"),
+        (
+            "read-answer",
+            &absent,
+            ",\n    \"renewal\": null",
+            "renewal",
+        ),
+        (
+            "admission-answer",
+            &admitted,
+            "  \"applied_verdict\": null,\n",
+            "applied_verdict",
+        ),
+        (
+            "admission-answer",
+            &admitted,
+            ",\n  \"applied\": null",
+            "applied",
+        ),
+    ] {
+        assert_eq!(text.matches(from).count(), 1, "{schema}: `{from}`");
+        assert!(through_type(schema, text.as_bytes()).is_ok(), "{schema}");
+        let refusal = through_type(schema, text.replacen(from, "", 1).as_bytes())
+            .expect_err(&format!("{schema}: `{member}` read from its absence"));
+        assert!(
+            refusal.contains(&format!("missing field `{member}`")),
+            "{schema}: {refusal}"
+        );
+    }
+    for (name, member) in [
+        ("applied-record/reject-resource-notice-absent", "notice"),
+        ("read-answer/reject-generation-absent", "generation"),
+        ("read-answer/reject-renewal-absent", "renewal"),
+    ] {
+        let refusal = refusal_of(name);
+        assert!(
+            refusal.contains(&format!("missing field `{member}`")),
+            "{name}: {refusal}"
+        );
+    }
+}
+
+/// The closed sets of the answers refuse a word they do not hold: a
+/// conflict is never a class, an outcome or a read of another word fails.
+#[test]
+fn the_closed_sets_of_the_answers_refuse_an_unknown_word() {
+    for name in [
+        "publication-answer/reject-outcome-unknown",
+        "read-answer/reject-read-unknown",
+        "read-answer/reject-class-conflict",
+        "read-answer/reject-class-unknown",
+        "bind-answer/reject-answer-unknown",
+        "bind-answer/reject-anchor-kind-unknown",
+        "bind-answer/reject-anchor-kind-absent",
+    ] {
+        let refusal = refusal_of(name);
+        assert!(refusal.contains("unknown variant"), "{name}: {refusal}");
+    }
+}
+
+#[test]
+fn the_forms_of_the_answer_of_bind_are_the_words_of_the_vocabularies() {
+    let mut answers = BTreeSet::new();
+    let mut kinds = BTreeSet::new();
+    for form in KNOWN.iter().filter(|name| name.starts_with("bind-answer/")) {
+        let value = read(&path(form));
+        answers.insert(
+            value
+                .get("answer")
+                .and_then(Json::as_str)
+                .expect("an answer")
+                .to_string(),
+        );
+        if let Some(kind) = value.pointer("/anchor/kind").and_then(Json::as_str) {
+            kinds.insert(kind.to_string());
+        }
+    }
+    let words =
+        |words: &[&str]| -> BTreeSet<String> { words.iter().map(|w| w.to_string()).collect() };
+    assert_eq!(answers, words(BindAnswer::WORDS), "a form of every answer");
+    let anchors: BTreeSet<String> = IdentityKind::WORDS
+        .iter()
+        .filter(|word| **word != "absent")
+        .map(|word| word.to_string())
+        .collect();
+    assert_eq!(kinds, anchors, "an anchor of every kind but absent");
+    // The type writes the words of the vocabularies.
+    for binding in [
+        Binding::Verified {
+            anchor: Anchor::MatrixServer {
+                value: "matrix.example.org".into(),
+            },
+        },
+        Binding::Verified {
+            anchor: Anchor::EmailDomain {
+                value: "example.org".into(),
+            },
+        },
+        Binding::Declared {},
+    ] {
+        let written = write_wire(&binding).expect("a binding");
+        let answer = written
+            .get("answer")
+            .and_then(Json::as_str)
+            .expect("an answer");
+        assert!(BindAnswer::parse(answer).is_some(), "{answer}");
+        if let Some(kind) = written.pointer("/anchor/kind").and_then(Json::as_str) {
+            assert!(anchors.contains(kind), "{kind}");
+        }
+    }
+}
+
+/// The words the schemas of #51 hold are the vocabularies' words.
+#[test]
+fn the_schema_words_of_the_answers_are_the_words_of_the_vocabularies() {
+    fn schema(name: &str) -> Json {
+        read(&format!(
+            "crates/equipage-contract/schemas/{name}.schema.json"
+        ))
+    }
+    /// Every word a `const` or an `enum` holds under `member` of the
+    /// branches at `pointer`.
+    fn branch_words(document: &Json, pointer: &str, member: &str) -> BTreeSet<String> {
+        let mut found = BTreeSet::new();
+        for branch in document
+            .pointer(pointer)
+            .and_then(Json::as_array)
+            .unwrap_or_else(|| panic!("{pointer}"))
+        {
+            let Some(property) = branch.pointer(&format!("/properties/{member}")) else {
+                continue;
+            };
+            if let Some(word) = property.get("const").and_then(Json::as_str) {
+                found.insert(word.to_string());
+            }
+            for word in property
+                .get("enum")
+                .and_then(Json::as_array)
+                .into_iter()
+                .flatten()
+            {
+                found.insert(word.as_str().expect("a word").to_string());
+            }
+        }
+        found
+    }
+    let words =
+        |words: &[&str]| -> BTreeSet<String> { words.iter().map(|w| w.to_string()).collect() };
+    assert_eq!(
+        branch_words(&schema("publication-answer"), "/oneOf", "outcome"),
+        words(PublicationOutcome::WORDS)
+    );
+    assert_eq!(
+        branch_words(&schema("read-answer"), "/oneOf", "read"),
+        words(ReadOutcome::WORDS)
+    );
+    assert_eq!(
+        branch_words(&schema("read-answer"), "/$defs/continuity/oneOf", "class"),
+        words(ContinuityClass::WORDS)
+    );
+    assert_eq!(
+        branch_words(&schema("bind-answer"), "/oneOf", "answer"),
+        words(BindAnswer::WORDS)
+    );
+    let anchors: BTreeSet<String> = IdentityKind::WORDS
+        .iter()
+        .filter(|word| **word != "absent")
+        .map(|word| word.to_string())
+        .collect();
+    assert_eq!(
+        branch_words(&schema("bind-answer"), "/$defs/anchor/oneOf", "kind"),
+        anchors
+    );
+    // The applied verdict holds every state, superseded included; the one
+    // an admission answers allows a send, valid or superseded.
+    assert_eq!(
+        branch_words(
+            &schema("applied-record"),
+            "/$defs/applied_verdict/oneOf",
+            "state"
+        ),
+        words(ValidityState::WORDS)
+    );
+    assert_eq!(
+        branch_words(
+            &schema("applied-record"),
+            "/$defs/applied_verdict/oneOf",
+            "cause"
+        ),
+        words(VerdictCause::WORDS)
+    );
+    let sendable: BTreeSet<String> = schema("admission-answer")
+        .pointer("/$defs/sendable_verdict/properties/state/enum")
+        .and_then(Json::as_array)
+        .expect("an enum")
+        .iter()
+        .map(|word| word.as_str().expect("a word").to_string())
+        .collect();
+    assert_eq!(sendable, words(&["valid", "superseded"]));
+    let network: Vec<String> = schema("admission-answer")
+        .pointer("/$defs/destination/properties/network/enum")
+        .and_then(Json::as_array)
+        .expect("an enum")
+        .iter()
+        .map(|word| word.as_str().expect("a word").to_string())
+        .collect();
+    assert_eq!(
+        network,
+        Network::WORDS
+            .iter()
+            .map(|word| word.to_string())
+            .collect::<Vec<_>>()
+    );
+    // A conflict is never a class.
+    for word in ["conflict", "missing", "behind", "diverged"] {
+        assert!(ContinuityClass::parse(word).is_none(), "{word}");
+    }
+}
+
+/// The closed position of the applied record holds the six members of the
+/// view's position and of the generation file's, with the same grammars
+/// (the Verification row "Applied record" of record 0002), and so do the
+/// two wire types.
+#[test]
+fn the_three_positions_hold_the_same_six_members_with_the_same_grammars() {
+    fn position(schema: &str, pointer: &str) -> Json {
+        read(&format!(
+            "crates/equipage-contract/schemas/{schema}.schema.json"
+        ))
+        .pointer(pointer)
+        .unwrap_or_else(|| panic!("{schema}{pointer}"))
+        .clone()
+    }
+    let view = position("resolved", "/$defs/generation/properties/position");
+    let file = position("generation-file", "/$defs/position");
+    let record = position("applied-record", "/$defs/position");
+    let shape = |position: &Json| -> Vec<(String, String)> {
+        position
+            .get("properties")
+            .and_then(Json::as_object)
+            .expect("properties")
+            .iter()
+            .map(|(name, property)| {
+                (
+                    name.clone(),
+                    property
+                        .get("$ref")
+                        .and_then(Json::as_str)
+                        .expect("a grammar")
+                        .to_string(),
+                )
+            })
+            .collect()
+    };
+    let required = |position: &Json| position.get("required").cloned().expect("required");
+    assert_eq!(shape(&view).len(), 6);
+    assert_eq!(shape(&view), shape(&file));
+    assert_eq!(shape(&view), shape(&record));
+    assert!(required(&view).same(&required(&record)));
+    assert!(required(&file).same(&required(&record)));
+    // Closed in the record and in the generation file, open in the view.
+    assert_eq!(record.get("additionalProperties"), Some(&Json::Bool(false)));
+    assert_eq!(file.get("additionalProperties"), Some(&Json::Bool(false)));
+    assert_eq!(
+        view.get("additionalProperties"),
+        Some(&Json::Object(Vec::new()))
+    );
+    // The two wire types write the same six names, in the schema's order.
+    let digest = "0".repeat(96);
+    let names = |written: Json| -> Vec<String> {
+        written
+            .as_object()
+            .expect("an object")
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect()
+    };
+    let open = names(
+        write_wire(&Position {
+            delegation_version: 1,
+            profile_version: 1,
+            snapshot_version: 1,
+            delegation_sha384: digest.clone(),
+            profile_sha384: digest.clone(),
+            snapshot_sha384: digest.clone(),
+        })
+        .expect("a position"),
+    );
+    let closed = names(
+        write_wire(&ClosedPosition {
+            delegation_version: 1,
+            profile_version: 1,
+            snapshot_version: 1,
+            delegation_sha384: digest.clone(),
+            profile_sha384: digest.clone(),
+            snapshot_sha384: digest,
+        })
+        .expect("a position"),
+    );
+    let schema_names: Vec<String> = shape(&record).into_iter().map(|(name, _)| name).collect();
+    assert_eq!(open, schema_names);
+    assert_eq!(closed, schema_names);
 }

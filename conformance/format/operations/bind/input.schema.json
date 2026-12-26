@@ -1,0 +1,40 @@
+{
+  "$id": "urn:equipage:conformance:operation:bind:input",
+  "$comment": "0002#4 The input of bind, in one form per entry point a harness drives it through (0007#3.2 row Identity): the import, against the bundle's delegation; the admission, against the current delegation or, with no verdict, the anchor of the record's binding (0003#41, check 4); the apply, against the delegation of the generation applied. Each form holds an identity, any form of equipage.identity/1, and the time. The forms are told apart by their members.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "bundle", "applied", "time"],
+      "properties": {
+        "identity": { "$comment": "0002#4.1 The identity given, or its stated absence.", "$ref": "urn:equipage:contract:identity:1" },
+        "bundle": { "$comment": "0002#5.4 The bundle imported, whose delegation bind answers against.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/bundle" },
+        "applied": { "$comment": "0006#7 The applied record of the caller, or null.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/applied" },
+        "time": { "$comment": "0002#5.4 The time, read once for the import.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "applied", "resource", "time"],
+      "properties": {
+        "identity": { "$comment": "0002#4.1 The identity given, or its stated absence.", "$ref": "urn:equipage:contract:identity:1" },
+        "applied": { "$comment": "0003#41 The tool's applied record, whose binding answers with no verdict.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" },
+        "resource": { "$comment": "0003#41 The resource identifier the admission is for.", "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" },
+        "time": { "$comment": "0005#5 The time of the admission.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "organisation", "position", "applied", "time"],
+      "properties": {
+        "identity": { "$comment": "0002#4.1 The identity given, or its stated absence.", "$ref": "urn:equipage:contract:identity:1" },
+        "organisation": { "$comment": "0006#2.4 The organisation operand of the apply, a raw string the state layer judges.", "type": "string" },
+        "position": { "$comment": "0006#6.5 The position the tool previewed.", "$ref": "urn:equipage:contract:applied-record:1#/$defs/position" },
+        "applied": { "$comment": "0006#10 The tool's applied record, or null for a first apply.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/applied" },
+        "time": { "$comment": "0002#6.1 The time of the apply.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+      }
+    }
+  ]
+}

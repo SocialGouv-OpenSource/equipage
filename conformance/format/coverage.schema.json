@@ -109,7 +109,7 @@
           "pattern": "^[a-z][a-z0-9_]*$"
         },
         "detail": {
-          "$comment": "0002#7.5 null, a word of the vocabulary the code names, or the object of state_io.",
+          "$comment": "0002#7.5 null, a word of the vocabulary the code names, the object of state_io, or for consent_required the identifier equipage.consent/1, the one pair of a detail that is a consent entry (0003#41).",
           "oneOf": [
             { "type": "null" },
             { "type": "string", "minLength": 1 },

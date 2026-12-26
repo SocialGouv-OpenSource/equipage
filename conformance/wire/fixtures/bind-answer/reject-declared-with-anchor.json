@@ -1,0 +1,7 @@
+{
+  "answer": "declared",
+  "anchor": {
+    "kind": "email_domain",
+    "value": "example.org"
+  }
+}

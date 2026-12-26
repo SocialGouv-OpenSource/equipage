@@ -350,7 +350,7 @@ pub const CONTRACTS: &[Contract] = &[
     Contract {
         contract: CONSENT,
         record: "0003",
-        schemas: &["consent.schema.json"],
+        schemas: &["consent.schema.json", "consent-record.schema.json"],
         operations: &["consent.cover", "admit"],
         codes: &[C::ConsentRequired],
         pending: &[],
@@ -366,7 +366,11 @@ pub const CONTRACTS: &[Contract] = &[
     Contract {
         contract: APPLIED_FORMAT,
         record: "0002",
-        schemas: &["applied-record.schema.json"],
+        schemas: &[
+            "applied-record.schema.json",
+            "bind-answer.schema.json",
+            "admission-answer.schema.json",
+        ],
         operations: &["admit", "state/apply", "bind"],
         codes: &[
             C::AppliedRecordInvalid,
@@ -385,7 +389,11 @@ pub const CONTRACTS: &[Contract] = &[
     Contract {
         contract: STATE_FORMAT,
         record: "0006",
-        schemas: &["generation-file.schema.json"],
+        schemas: &[
+            "generation-file.schema.json",
+            "publication-answer.schema.json",
+            "read-answer.schema.json",
+        ],
         operations: &[
             "state/import",
             "state/read",

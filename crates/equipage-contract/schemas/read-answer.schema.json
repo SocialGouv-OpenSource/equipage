@@ -1,0 +1,204 @@
+{
+  "$id": "urn:equipage:contract:read-answer:1",
+  "$comment": "0006#10 The answer of a read of the shared state for a tool (0006#6.2, 0006#10; 0002#6.1): absent, no generation is stored and the tool applied nothing; available, a generation is stored and the tool applied nothing; applied, a generation is stored and the tool's applied record is in-sync with it or behind it. A conflict, an unreadable generation and a read with no verdict are refusals, never an answer. Open, as the view is (0006#10, as the owner's answer on the plan of #51 amends it); the applied record it carries keeps its closedness. Every member is required and none is read from its absence.",
+  "type": "object",
+  "additionalProperties": {},
+  "required": ["read", "generation", "validity", "continuity", "applied_verdict", "applied"],
+  "properties": {
+    "read": {
+      "$comment": "0006#6.2 absent or present, the words of read_outcome, judged with the other members below, so that a word that is neither has one refusal.",
+      "type": "string"
+    },
+    "generation": {
+      "$comment": "0006#10 The generation stored, or null when none is.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "urn:equipage:contract:resolved:1#/$defs/generation" }
+      ]
+    },
+    "validity": {
+      "$comment": "0002#6.1 The candidate verdict of the generation stored, never superseded, or null when none is.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "urn:equipage:contract:resolved:1#/$defs/verdict" }
+      ]
+    },
+    "continuity": {
+      "$comment": "0006#10 The class between the generation stored and the tool's applied record.",
+      "$ref": "#/$defs/continuity"
+    },
+    "applied_verdict": {
+      "$comment": "0002#6.1 The applied verdict of the record the tool handed in, beside the refreshed record; null when it handed in none.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "urn:equipage:contract:applied-record:1#/$defs/applied_verdict" }
+      ]
+    },
+    "applied": {
+      "$comment": "0002#5.7 The applied record the core returns with the applied verdict, refreshed; null when the tool handed in none.",
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "urn:equipage:contract:applied-record:1" }
+      ]
+    }
+  },
+  "oneOf": [
+    {
+      "additionalProperties": {},
+      "properties": {
+        "read": {
+          "$comment": "0006#6.2 No generation is stored.",
+          "const": "absent"
+        },
+        "generation": {
+          "$comment": "0006#10 None is stored.",
+          "type": "null"
+        },
+        "validity": {
+          "$comment": "0002#6.1 No generation, no candidate verdict.",
+          "type": "null"
+        },
+        "continuity": {
+          "$comment": "0006#10 Absent and no applied record: the class none.",
+          "additionalProperties": {},
+          "properties": {
+            "class": {
+              "$comment": "0006#10 Nothing is imported: an import is a first import.",
+              "const": "none"
+            }
+          }
+        },
+        "applied_verdict": {
+          "$comment": "0002#6.1 The tool applied nothing.",
+          "type": "null"
+        },
+        "applied": {
+          "$comment": "0002#5.7 The tool handed in no record.",
+          "type": "null"
+        }
+      }
+    },
+    {
+      "additionalProperties": {},
+      "properties": {
+        "read": {
+          "$comment": "0006#6.2 A generation is stored.",
+          "const": "present"
+        },
+        "generation": {
+          "$comment": "0006#10 The generation stored.",
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "validity": {
+          "$comment": "0002#6.1 Its candidate verdict, which a tool obtains before it applies the generation.",
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "continuity": {
+          "$comment": "0006#10 Present and no applied record: the class available.",
+          "additionalProperties": {},
+          "properties": {
+            "class": {
+              "$comment": "0006#10 The tool may apply it, with its own preview and consent.",
+              "const": "available"
+            }
+          }
+        },
+        "applied_verdict": {
+          "$comment": "0002#6.1 The tool applied nothing.",
+          "type": "null"
+        },
+        "applied": {
+          "$comment": "0002#5.7 The tool handed in no record.",
+          "type": "null"
+        }
+      }
+    },
+    {
+      "additionalProperties": {},
+      "properties": {
+        "read": {
+          "$comment": "0006#6.2 A generation is stored.",
+          "const": "present"
+        },
+        "generation": {
+          "$comment": "0006#10 The generation stored.",
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "validity": {
+          "$comment": "0002#6.1 Its candidate verdict.",
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "continuity": {
+          "$comment": "0006#10 Present and an applied record at the same position or before it: in-sync or ahead.",
+          "additionalProperties": {},
+          "properties": {
+            "class": {
+              "$comment": "0006#10 in-sync, or ahead: something newer than what the tool applied is there.",
+              "enum": ["in-sync", "ahead"]
+            }
+          }
+        },
+        "applied_verdict": {
+          "$comment": "0002#6.1 The applied verdict of the record handed in.",
+          "type": "object",
+          "additionalProperties": {}
+        },
+        "applied": {
+          "$comment": "0002#5.7 The record, refreshed.",
+          "type": "object",
+          "additionalProperties": {}
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "continuity": {
+      "$comment": "0006#10 The class of continuity, and for ahead whether it is a renewal: the pair is the record's, and the tool takes the refreshed record with no preview and no consent. A conflict is never a class: it is the refusal state_conflict with its reason. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["class", "renewal"],
+      "properties": {
+        "class": {
+          "$comment": "0006#10 none, available, in-sync or ahead, the words of continuity_class, judged with renewal below.",
+          "type": "string"
+        },
+        "renewal": {
+          "$comment": "0002#5.6 For ahead, whether the generation is a renewal of the one applied; null for every other class. Present in both cases; judged with the class below.",
+          "type": ["boolean", "null"]
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "class": {
+              "$comment": "0006#10 Something newer than what the tool applied.",
+              "const": "ahead"
+            },
+            "renewal": {
+              "$comment": "0002#5.6 true when only the snapshot changed, false for an offer to apply.",
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "class": {
+              "$comment": "0006#10 none, available or in-sync: no renewal to tell.",
+              "enum": ["none", "available", "in-sync"]
+            },
+            "renewal": {
+              "$comment": "0002#5.6 No renewal: null.",
+              "type": "null"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

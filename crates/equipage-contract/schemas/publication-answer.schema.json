@@ -1,0 +1,99 @@
+{
+  "$id": "urn:equipage:contract:publication-answer:1",
+  "$comment": "0006#7 The answer of a publication that is not refused (0006#7, 0002#5.4): published, the bundle became the trust state, or unchanged, its position is the stored one and nothing was written. Open, as the view is (0006#10, as the owner's answer on the plan of #51 amends it): a reader ignores a member it does not know, while the answer of bind it carries keeps its own closedness. It carries the member generation of 0006#10, the candidate verdict of that generation (0002#6.1; revoked is the statement of 0002#5.8), whether the import is a first import, and the answer of bind. The detail of state_io, the refusal of a publication whose step failed, is defined here.",
+  "type": "object",
+  "additionalProperties": {},
+  "required": ["outcome", "generation", "validity", "first_import", "binding"],
+  "properties": {
+    "outcome": {
+      "$comment": "0002#5.4 published or unchanged, the words of publication_outcome, judged with first_import below, so that a word that is neither has one refusal.",
+      "type": "string"
+    },
+    "generation": {
+      "$comment": "0006#10 The generation the shared state now holds: the hint of the light read and the position.",
+      "$ref": "urn:equipage:contract:resolved:1#/$defs/generation"
+    },
+    "validity": {
+      "$comment": "0002#6.1 The candidate verdict of that generation, never superseded; revoked when a revocation import published it (0002#5.8).",
+      "$ref": "urn:equipage:contract:resolved:1#/$defs/verdict"
+    },
+    "first_import": {
+      "$comment": "0002#5.4 Whether the import is a first import, with neither trust state nor applied record, shown as one (0006#10).",
+      "type": "boolean"
+    },
+    "binding": {
+      "$comment": "0002#4.5 The answer of bind for the identity given, closed, by its own schema.",
+      "$ref": "urn:equipage:contract:bind-answer:1"
+    }
+  },
+  "oneOf": [
+    {
+      "additionalProperties": {},
+      "properties": {
+        "outcome": {
+          "$comment": "0006#7 The bundle was published.",
+          "const": "published"
+        }
+      }
+    },
+    {
+      "additionalProperties": {},
+      "properties": {
+        "outcome": {
+          "$comment": "0006#7 The position is the stored one: nothing was written.",
+          "const": "unchanged"
+        },
+        "first_import": {
+          "$comment": "0002#5.4 A stored trust state was there: unchanged is never a first import.",
+          "const": false
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "state_io_detail": {
+      "$comment": "0006#7 The detail of state_io, the object { step, uncertain } (0006#7, as the owner's answer B2 amends it): step, the publication step that failed, one of 2, 3, 6, 7 and 8; uncertain, true exactly when step is 8, the flush that follows the rename of step 7. Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step", "uncertain"],
+      "properties": {
+        "step": {
+          "$comment": "0006#7 The number of the step that failed, an integer judged with uncertain below: one of 2, 3, 6, 7 and 8.",
+          "type": "integer"
+        },
+        "uncertain": {
+          "$comment": "0006#7 Whether the publication is uncertain; judged with the step below.",
+          "type": "boolean"
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "step": {
+              "$comment": "0006#7 A step before the rename succeeded.",
+              "enum": [2, 3, 6, 7]
+            },
+            "uncertain": {
+              "$comment": "0006#7 Nothing was renamed: certain.",
+              "const": false
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "step": {
+              "$comment": "0006#7 The flush of the directory, after the rename succeeded.",
+              "const": 8
+            },
+            "uncertain": {
+              "$comment": "0006#7 The rename succeeded and its flush failed: uncertain.",
+              "const": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

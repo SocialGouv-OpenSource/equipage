@@ -9,8 +9,12 @@
 //!   and length ([`crate::index`]); every clear file the lint reads is read
 //!   by [`crate::reader`], which refuses duplicate names; every vector
 //!   validates against `vector.schema.json` and its operation's input and
-//!   expect schemas, and holds each byte input as exactly one of `b64u`,
-//!   canonical base64url, or `assemble`; vector identifiers are unique;
+//!   expect schemas, and, where an operation pairs them, its
+//!   `pair.schema.json` over `{ input, expect }`; it holds each byte input
+//!   as exactly one of `b64u`, canonical base64url, `assemble` or `file`,
+//!   a byte input being a place the schemas give the definition of one
+//!   ([`byte_inputs`]), never an object that merely holds those names;
+//!   vector identifiers are unique;
 //!   every scalar table validates against `scalar-table.schema.json` and
 //!   is named after its grammar; `bindings.json`, `reductions.json` and
 //!   `index.json` validate against their schemas.
@@ -29,7 +33,15 @@
 //! - **lint-9** Consistency: a vector holds `input` and `expect`, or
 //!   `steps`; a time in an input forces `requires: ["time"]` and the
 //!   reverse; `build` names an entry of `build.json`; `bound` names a place
-//!   of the vector's input or steps; every operation it runs has at least
+//!   of the vector's input or steps; a byte input `file` names a file under
+//!   `payloads/` the index holds, in a role pinned in [`CARRIER_SCHEMAS`]
+//!   (today `applied`), which `clear` names with that role's schema
+//!   (`urn:equipage:contract:applied-record:1`), itself judging an object
+//!   at its root;
+//!   lint rule 3 then judges that file whatever the layer, `bytes`
+//!   included: a positive's validates, a negative's fails at its
+//!   `fails_at`;
+//!   every operation it runs has at least
 //!   one `must-run` cell in `bindings.json`. The matrix is judged whatever
 //!   the vectors: every cell holds the cell, the `by` and the `source` that
 //!   [`MATRIX`], the matrix answers C1 and A6 fix, gives it.
@@ -305,7 +317,7 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
     for read in &read_vectors {
         let id = read.vector.get("id").and_then(Json::as_str).unwrap_or("");
         let kind = read.vector.get("kind").and_then(Json::as_str).unwrap_or("");
-        let names = crate::recipes::assembled_inputs(&read.vector)
+        let names = crate::recipes::assembled_inputs(&registry, &read.vector)
             .into_iter()
             .map(|(_, name)| name)
             .collect();
@@ -331,8 +343,14 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
         digester,
         &mut out,
     )?;
-    out.summary.assemblies =
-        crate::recipes::vector_assemblies(&library, &dir, &assembling, digester, &mut out)?;
+    out.summary.assemblies = crate::recipes::vector_assemblies(
+        &library,
+        &registry,
+        &dir,
+        &assembling,
+        digester,
+        &mut out,
+    )?;
 
     // The scalar tables.
     for file in &found {
@@ -645,37 +663,17 @@ impl Judged<'_> {
         if !format_clean {
             return false;
         }
-        byte_forms(vector, "", path, out);
+        let places = byte_inputs(self.registry, vector);
+        byte_forms(vector, &places, path, out);
         let provisional = vector.get("provisional").and_then(Json::as_str);
         let contested = RefCell::new(Vec::new());
         let context = Context {
             provisional,
             contested: Some(&contested),
             unset_skips: None,
+            marks: None,
         };
-        let mut parts: Vec<(String, &str, &Json, &Json)> = Vec::new();
-        if let (Some(operation), Some(input), Some(expect)) = (
-            vector.get("operation").and_then(Json::as_str),
-            vector.get("input"),
-            vector.get("expect"),
-        ) {
-            parts.push((String::new(), operation, input, expect));
-        }
-        for (position, step) in vector
-            .get("steps")
-            .and_then(Json::as_array)
-            .unwrap_or(&[])
-            .iter()
-            .enumerate()
-        {
-            if let (Some(operation), Some(input), Some(expect)) = (
-                step.get("operation").and_then(Json::as_str),
-                step.get("input"),
-                step.get("expect"),
-            ) {
-                parts.push((format!("/steps/{position}"), operation, input, expect));
-            }
-        }
+        let parts = parts(vector);
         let mut schemas_found = true;
         for (prefix, operation, input, expect) in &parts {
             for (part, value, part_context) in [
@@ -707,8 +705,31 @@ impl Judged<'_> {
                 }
             }
         }
-        self.oracle(path, vector, out);
-        self.consistency(path, vector, out);
+        // An operation whose answer depends on the form of its input pairs
+        // them in `pair.schema.json`, judged over `{ input, expect }`.
+        for (prefix, operation, input, expect) in &parts {
+            if let Some(id) = self.registry.id_at(&operation_schema(operation, "pair")) {
+                let pair = Json::Object(vec![
+                    ("input".to_string(), (*input).clone()),
+                    ("expect".to_string(), (*expect).clone()),
+                ]);
+                validate_into(
+                    self.registry,
+                    id,
+                    &pair,
+                    Context {
+                        provisional,
+                        ..Context::default()
+                    },
+                    path,
+                    RULE_FORMAT,
+                    prefix,
+                    out,
+                );
+            }
+        }
+        self.oracle(path, vector, &places, out);
+        self.consistency(path, vector, &places, out);
         if schemas_found {
             provisional_rule(path, vector, &contested.into_inner(), out);
         }
@@ -716,7 +737,7 @@ impl Judged<'_> {
     }
 
     /// Lint rule 3 over one vector.
-    fn oracle(&self, path: &str, vector: &Json, out: &mut Outcome) {
+    fn oracle(&self, path: &str, vector: &Json, places: &[String], out: &mut Outcome) {
         let layer = vector.get("layer").and_then(Json::as_str).unwrap_or("");
         let kind = vector.get("kind").and_then(Json::as_str).unwrap_or("");
         let fixture = vector.get("fixture").and_then(Json::as_str);
@@ -726,18 +747,19 @@ impl Judged<'_> {
                     out.violations.push(Violation::new(path, RULE_ORACLE, format!("/fixture: `{fixture}` is no file under format/fixtures/ the index holds")));
                 } else {
                     // Its class: the fixture of the recipe it assembles.
-                    let classes: Vec<String> = crate::recipes::assembled_inputs(vector)
-                        .into_iter()
-                        .filter_map(|(_, name)| self.library.recipes.get(&name))
-                        .filter_map(|recipe| match recipe.fixture() {
-                            Some(reject) => Some(reject.to_string()),
-                            None => self
-                                .library
-                                .templates
-                                .get(recipe.template())
-                                .map(|template| template.fixture.clone()),
-                        })
-                        .collect();
+                    let classes: Vec<String> =
+                        crate::recipes::assembled_inputs(self.registry, vector)
+                            .into_iter()
+                            .filter_map(|(_, name)| self.library.recipes.get(&name))
+                            .filter_map(|recipe| match recipe.fixture() {
+                                Some(reject) => Some(reject.to_string()),
+                                None => self
+                                    .library
+                                    .templates
+                                    .get(recipe.template())
+                                    .map(|template| template.fixture.clone()),
+                            })
+                            .collect();
                     if classes.iter().any(|class| class == fixture) {
                         out.summary.fixtures_classed += 1;
                     } else {
@@ -761,9 +783,17 @@ impl Judged<'_> {
             )),
             (_, None) => {}
         }
-        if layer == "bytes" {
+        // A clear file a byte input `file` carries is judged whatever the
+        // layer, the `bytes` layer included: a positive's validates, a
+        // negative's fails at its declared place alone.
+        let carried: BTreeSet<String> = file_inputs(vector, places)
+            .into_iter()
+            .map(|(_, file)| file)
+            .collect();
+        if layer == "bytes" && carried.is_empty() {
             return;
         }
+        let negative = matches!(kind, "negative" | "order");
         let clear = vector.get("clear").and_then(Json::as_array).unwrap_or(&[]);
         let schema_negative = layer == "schema" && matches!(kind, "negative" | "order");
         if layer == "schema" && matches!(kind, "positive" | "limit") && clear.is_empty() {
@@ -795,12 +825,25 @@ impl Judged<'_> {
             ) else {
                 continue;
             };
+            let by_carrier = carried.contains(file);
+            if layer == "bytes" && !by_carrier {
+                continue;
+            }
+            let may_fail = if by_carrier {
+                negative
+            } else {
+                schema_negative
+            };
             let fails_at = entry.get("fails_at").and_then(Json::as_str);
-            if fails_at.is_some() && !schema_negative {
+            if fails_at.is_some() && !may_fail {
                 out.violations.push(Violation::new(
                     path,
                     RULE_ORACLE,
-                    format!("{at}: `fails_at` is declared by a schema negative only"),
+                    if by_carrier {
+                        format!("{at}: `fails_at` is declared, for a file a byte input carries, by a negative only")
+                    } else {
+                        format!("{at}: `fails_at` is declared by a schema negative only")
+                    },
                 ));
             }
             if !self.in_roots.contains(file) {
@@ -833,7 +876,7 @@ impl Judged<'_> {
                 }
             };
             match fails_at {
-                Some(place) if schema_negative => {
+                Some(place) if may_fail => {
                     if failures.is_empty() {
                         out.violations.push(Violation::new(path, RULE_ORACLE, format!("{at}: `{file}` validates against `{schema}`: a schema negative fails at its declared place `{place}`")));
                     }
@@ -859,7 +902,7 @@ impl Judged<'_> {
     }
 
     /// Lint rule 9 over one vector.
-    fn consistency(&self, path: &str, vector: &Json, out: &mut Outcome) {
+    fn consistency(&self, path: &str, vector: &Json, places: &[String], out: &mut Outcome) {
         let mut add = |detail: String| {
             out.violations
                 .push(Violation::new(path, RULE_CONSISTENCY, detail))
@@ -921,6 +964,69 @@ impl Judged<'_> {
                 ));
             }
         }
+        let clear: Vec<(&str, &str)> = vector
+            .get("clear")
+            .and_then(Json::as_array)
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|entry| {
+                Some((
+                    entry.get("file").and_then(Json::as_str)?,
+                    entry.get("schema").and_then(Json::as_str)?,
+                ))
+            })
+            .collect();
+        for (at, file) in file_inputs(vector, places) {
+            let schemas: Vec<&str> = clear
+                .iter()
+                .filter(|(named, _)| *named == file)
+                .map(|(_, schema)| *schema)
+                .collect();
+            if !file.starts_with("payloads/") {
+                add(format!(
+                    "{at}/file: `{file}` is no output of the core under payloads/"
+                ));
+            } else if !self.in_roots.contains(&file) {
+                add(format!("{at}/file: `{file}` is no file the index holds"));
+            } else if schemas.is_empty() {
+                add(format!(
+                    "{at}/file: `{file}` is named in no entry of `clear`, with the schema that judges it"
+                ));
+            }
+            // A carried file is accepted only in a role pinned to its exact
+            // contract schema: the role names the document, and the document
+            // its schema. A role with no pinned schema is refused until the
+            // ticket that writes its vectors pins one. The pinned schema
+            // must itself judge an object at its root, so that a pinned
+            // schema rewritten into one of definitions only is refused too.
+            let role = at.rsplit('/').next().unwrap_or("");
+            let Some(pinned) = CARRIER_SCHEMAS
+                .iter()
+                .find(|(member, _)| *member == role)
+                .map(|(_, schema)| *schema)
+            else {
+                add(format!(
+                    "{at}/file: `{file}` stands at `{role}`, a role with no pinned schema in `CARRIER_SCHEMAS`: a carried file is accepted only where the contract schema of its document is pinned"
+                ));
+                continue;
+            };
+            for schema in schemas {
+                if schema != pinned {
+                    add(format!(
+                        "{at}/file: `{file}` is the `{role}` a tool hands back, which `clear` names with `{schema}`: it is judged by `{pinned}`"
+                    ));
+                }
+            }
+            if !self
+                .registry
+                .document(pinned)
+                .is_some_and(judges_at_its_root)
+            {
+                add(format!(
+                    "{at}/file: `{pinned}`, the pinned schema of `{role}`, judges no object at its root: a carried file is judged by a schema that does"
+                ));
+            }
+        }
         let mut operations: Vec<&str> = vector
             .get("operation")
             .and_then(Json::as_str)
@@ -948,6 +1054,123 @@ impl Judged<'_> {
             }
         }
     }
+}
+
+/// The definitions of a byte input in the vector format: any of the three
+/// forms; the `b64u` form alone, which a primitive's key takes; and the
+/// assembled form alone, which a signed container takes. Every definition
+/// of the format that holds a byte form is one of these or refers to one
+/// (`tests/schemas.rs` holds it).
+pub const BYTES_DEFINITIONS: [&str; 3] = [
+    "urn:equipage:conformance:vector:1#/$defs/bytes",
+    "urn:equipage:conformance:vector:1#/$defs/b64u",
+    "urn:equipage:conformance:vector:1#/$defs/assembled",
+];
+/// The schema of the applied record a byte input `applied` carries.
+pub const APPLIED_RECORD_SCHEMA: &str = "urn:equipage:contract:applied-record:1";
+/// The roles where a byte input `file` is accepted, by the member that
+/// holds it, each with the exact contract schema of the document it
+/// carries: an applied record is judged by its own schema alone. A file
+/// at any other place is refused (lint rule 9); the ticket that writes the
+/// vectors of another output of the core adds its role here.
+pub const CARRIER_SCHEMAS: [(&str, &str); 1] = [("applied", APPLIED_RECORD_SCHEMA)];
+
+/// Whether a schema document judges a carried document, an object, at
+/// its root: a root `type: object` that states its `properties` and its
+/// `additionalProperties`, or a root `oneOf` each branch of which is such
+/// an object, the form of every contract schema of an output of the core.
+/// A root of definitions alone, or of a keyword an object ignores
+/// (`minLength`), judges nothing.
+pub fn judges_at_its_root(document: &Json) -> bool {
+    fn object(schema: &Json) -> bool {
+        schema.get("type").and_then(Json::as_str) == Some("object")
+            && schema.get("properties").is_some()
+            && schema.get("additionalProperties").is_some()
+    }
+    object(document)
+        || document
+            .get("oneOf")
+            .and_then(Json::as_array)
+            .is_some_and(|branches| !branches.is_empty() && branches.iter().all(object))
+}
+
+/// The operations a vector runs: where (empty, or `/steps/<n>`), the
+/// operation, its input and its expectation.
+pub fn parts(vector: &Json) -> Vec<(String, &str, &Json, &Json)> {
+    let mut parts = Vec::new();
+    if let (Some(operation), Some(input), Some(expect)) = (
+        vector.get("operation").and_then(Json::as_str),
+        vector.get("input"),
+        vector.get("expect"),
+    ) {
+        parts.push((String::new(), operation, input, expect));
+    }
+    for (position, step) in vector
+        .get("steps")
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .enumerate()
+    {
+        if let (Some(operation), Some(input), Some(expect)) = (
+            step.get("operation").and_then(Json::as_str),
+            step.get("input"),
+            step.get("expect"),
+        ) {
+            parts.push((format!("/steps/{position}"), operation, input, expect));
+        }
+    }
+    parts
+}
+
+/// Every byte input of a vector, by its pointer, sorted: the places the
+/// schemas give the definition of a byte input, the vector format for the
+/// entries of the starting tree and each operation's input and expect
+/// schemas for theirs, through the branches of `oneOf` that match. The one
+/// place byte inputs are found: an object that merely holds `b64u`,
+/// `assemble` or `file` elsewhere, such as a signer table `verify/table`
+/// takes whole, is none.
+pub fn byte_inputs(registry: &Registry, vector: &Json) -> Vec<String> {
+    let provisional = vector.get("provisional").and_then(Json::as_str);
+    let marked = |id: &str, value: &Json, prefix: &str, places: &mut Vec<String>| {
+        let log = RefCell::new(Vec::new());
+        let context = Context {
+            provisional,
+            marks: Some((&BYTES_DEFINITIONS, &log)),
+            ..Context::default()
+        };
+        if registry.validate(id, value, context).is_ok() {
+            places.extend(
+                log.into_inner()
+                    .into_iter()
+                    .map(|at| format!("{prefix}{at}")),
+            );
+        }
+    };
+    let mut places = Vec::new();
+    marked(VECTOR_SCHEMA, vector, "", &mut places);
+    for (prefix, operation, input, expect) in parts(vector) {
+        for (part, value) in [("input", input), ("expect", expect)] {
+            if let Some(id) = registry.id_at(&operation_schema(operation, part)) {
+                marked(id, value, &format!("{prefix}/{part}"), &mut places);
+            }
+        }
+    }
+    places.sort();
+    places.dedup();
+    places
+}
+
+/// Every byte input `file` of a vector, among its byte inputs `places`:
+/// where, and the file it names.
+pub fn file_inputs(vector: &Json, places: &[String]) -> Vec<(String, String)> {
+    places
+        .iter()
+        .filter_map(|at| {
+            let file = vector.pointer(at)?.get("file")?.as_str()?;
+            Some((at.clone(), file.to_string()))
+        })
+        .collect()
 }
 
 /// The two operations of the class `primitive` (record 0007, section 3,
@@ -1126,41 +1349,40 @@ fn matrix_rules(document: &Json, out: &mut Outcome) {
     }
 }
 
-/// Lint rule 1 on byte inputs: an object that holds `b64u` or `assemble`
-/// holds exactly one of them, and a `b64u` is canonical base64url without
-/// padding.
-fn byte_forms(value: &Json, at: &str, path: &str, out: &mut Outcome) {
-    match value {
-        Json::Object(members) => {
-            let b64u = value.get("b64u");
-            if b64u.is_some() && value.get("assemble").is_some() {
-                out.violations.push(Violation::new(
-                    path,
-                    RULE_FORMAT,
-                    format!("{at}: a byte input holds exactly one of `b64u` or `assemble`"),
-                ));
-            }
-            if let Some(text) = b64u.and_then(Json::as_str)
-                && base64::engine::general_purpose::URL_SAFE_NO_PAD
-                    .decode(text)
-                    .is_err()
-            {
-                out.violations.push(Violation::new(
-                    path,
-                    RULE_FORMAT,
-                    format!("{at}/b64u: not canonical base64url without padding"),
-                ));
-            }
-            for (key, member) in members {
-                byte_forms(member, &crate::value::child(at, key), path, out);
-            }
+/// The three forms of a byte input (record 0007, section 3, rule 2, row
+/// "Bytes", as the owner's answer on the plan of #51 amends it).
+pub const BYTE_FORMS: [&str; 3] = ["b64u", "assemble", "file"];
+
+/// Lint rule 1 on byte inputs, the places [`byte_inputs`] finds: each
+/// holds exactly one of the three forms, and a `b64u` is canonical
+/// base64url without padding.
+fn byte_forms(vector: &Json, places: &[String], path: &str, out: &mut Outcome) {
+    for at in places {
+        let Some(value) = vector.pointer(at) else {
+            continue;
+        };
+        let forms = BYTE_FORMS
+            .iter()
+            .filter(|form| value.get(form).is_some())
+            .count();
+        if forms > 1 {
+            out.violations.push(Violation::new(
+                path,
+                RULE_FORMAT,
+                format!("{at}: a byte input holds exactly one of `b64u`, `assemble` or `file`"),
+            ));
         }
-        Json::Array(items) => {
-            for (position, item) in items.iter().enumerate() {
-                byte_forms(item, &crate::value::index(at, position), path, out);
-            }
+        if let Some(text) = value.get("b64u").and_then(Json::as_str)
+            && base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(text)
+                .is_err()
+        {
+            out.violations.push(Violation::new(
+                path,
+                RULE_FORMAT,
+                format!("{at}/b64u: not canonical base64url without padding"),
+            ));
         }
-        _ => {}
     }
 }
 

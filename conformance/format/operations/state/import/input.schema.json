@@ -1,0 +1,13 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/import:input",
+  "$comment": "0006#7 The input of a publication, org import - through the binary: the bytes of a bundle, the stated absence of an identity (0007#3.2 row Identity), the caller's applied record or null, and the time, read once for the import (0002#5.4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bundle", "identity", "applied", "time"],
+  "properties": {
+    "bundle": { "$comment": "0006#7 The bundle published.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/bundle" },
+    "identity": { "$comment": "0007#3.2 The stated absence.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/stated_absence" },
+    "applied": { "$comment": "0006#7 The applied record of a caller that already applied something, or null.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/applied" },
+    "time": { "$comment": "0002#5.4 The time, read once for the import.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+  }
+}

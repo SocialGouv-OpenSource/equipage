@@ -1,0 +1,132 @@
+{
+  "$id": "urn:equipage:contract:applied-record:1",
+  "$comment": "0002#5.7 The applied record of applied_format 1: what a tool keeps of the generation it applied (0006#10). The core produces it whole; a tool stores it as it is and hands it back byte for byte as the core wrote it, compact UTF-8 with no escaping beyond JSON's own, and never computes or edits one. Closed at every depth: a member added or changed is a new applied_format, and a record of a later format, or one that is not this object, is refused with applied_record_invalid, never read as no record. No member names an account or a person; it carries no verdict, no consent and no key. Its worst case is about 173 000 bytes, compact raw UTF-8 (a profile at its 32 768-byte bound with about 216 resources, each entry repeating an organisation name of 128 characters), under the bound of 262 144 bytes of the descriptor that hands it to the binary (0002#5.7 and 0006, as the owner's answer on the plan of #51 amends them); a record re-encoded with every character escaped can exceed it and is refused.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["applied_format", "root", "org", "position", "delegation_expires_at", "profile_expires_at", "resources", "binding", "valid_until", "bundle_sha384"],
+  "properties": {
+    "applied_format": {
+      "$comment": "0002#5.7 The format of the record: the integer 1. A core reads every applied_format up to its own.",
+      "const": 1
+    },
+    "root": {
+      "$comment": "0002#5.7 The root fingerprint, a digest (0002#3.1), compared with the compiled root before any other member is used.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+    },
+    "org": {
+      "$comment": "0002#5.7 The organisation identifier (0003#15).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+    },
+    "position": {
+      "$comment": "0002#5.3 The position of the generation applied: its six members, closed, with the names and grammars of the position of the view and of the generation file.",
+      "$ref": "#/$defs/position"
+    },
+    "delegation_expires_at": {
+      "$comment": "0002#5.7 The expires_at of the delegation at that position, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "profile_expires_at": {
+      "$comment": "0002#5.7 The expires_at of the profile at that position, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "resources": {
+      "$comment": "0002#5.7 For each resource of that generation's view, its consent entry (0003#42), as it was when the tool applied it; closed, by its own contract.",
+      "type": "array",
+      "items": { "$ref": "urn:equipage:contract:consent:1" }
+    },
+    "binding": {
+      "$comment": "0002#4.5 The answer of bind, closed, by its own schema.",
+      "$ref": "urn:equipage:contract:bind-answer:1"
+    },
+    "valid_until": {
+      "$comment": "0002#6.1 The valid_until of the last applied verdict, a time.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    },
+    "bundle_sha384": {
+      "$comment": "0006#6.6 The digest of the bundle bytes last seen at that position: the hint of the light read, never an identity.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+    }
+  },
+  "$defs": {
+    "position": {
+      "$comment": "0002#5.3 The position of an applied record: three versions and the digests of the three payloads. Closed, as the record is; its six names and grammars are those of the view's position and of the generation file's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["delegation_version", "profile_version", "snapshot_version", "delegation_sha384", "profile_sha384", "snapshot_sha384"],
+      "properties": {
+        "delegation_version": {
+          "$comment": "0002#5.3 The version of the delegation, an integer.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        },
+        "profile_version": {
+          "$comment": "0002#5.3 The version of the profile, an integer.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        },
+        "snapshot_version": {
+          "$comment": "0002#5.3 The version of the snapshot, an integer.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+        },
+        "delegation_sha384": {
+          "$comment": "0002#5.3 The digest of the delegation payload.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+        },
+        "profile_sha384": {
+          "$comment": "0002#5.3 The digest of the profile payload.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+        },
+        "snapshot_sha384": {
+          "$comment": "0002#5.3 The digest of the snapshot payload.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+        }
+      }
+    },
+    "applied_verdict": {
+      "$comment": "0002#6.1 The applied verdict: it judges the position of the applied record a tool hands in, and travels beside the view and beside the record, never in either. state, cause and valid_until, as 0002#6.2 writes a verdict; unlike the candidate verdict it may be superseded. Open, as the answers that carry it are.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["state", "cause", "valid_until"],
+      "properties": {
+        "state": {
+          "$comment": "0002#6.1 The state: valid, expired, superseded or revoked, judged with the cause below.",
+          "type": "string"
+        },
+        "cause": {
+          "$comment": "0002#6.2 The kind of the document that made it expired or revoked, else null; present in both cases.",
+          "type": ["string", "null"]
+        },
+        "valid_until": {
+          "$comment": "0002#6.1 The earliest expires_at among the root, the current snapshot and the delegation and profile of the applied position, a time.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "state": {
+              "$comment": "0002#6.1 Valid, or superseded: the current pair is greater than the applied one. No document made either.",
+              "enum": ["valid", "superseded"]
+            },
+            "cause": {
+              "$comment": "0002#6.2 Neither has a cause.",
+              "type": "null"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "state": {
+              "$comment": "0002#6.1 Expired or revoked: a document made it so.",
+              "enum": ["expired", "revoked"]
+            },
+            "cause": {
+              "$comment": "0002#6.2 The kind of the document, one of the four whose dates and pair the verdict judges.",
+              "enum": ["root", "delegation", "profile", "snapshot"]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "$id": "urn:equipage:conformance:operation:admit:input",
+  "$comment": "0003#41 The input of admit: the tool's applied record, a resource identifier, the stated absence of an identity (0007#3.2 row Identity) and the time. The current generation is the vector's starting tree. No consent is an input: the in-process cell hands in a covering one, and consent.cover holds the vectors of the last check (0007#3.3).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["applied", "resource", "identity", "time"],
+  "properties": {
+    "applied": { "$comment": "0003#41 The tool's applied record, the bytes it stored.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" },
+    "resource": { "$comment": "0003#41 The resource identifier the admission is for.", "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" },
+    "identity": { "$comment": "0007#3.2 The stated absence.", "$ref": "urn:equipage:conformance:host-operations:1#/$defs/stated_absence" },
+    "time": { "$comment": "0005#5 The time of the admission.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+  }
+}
