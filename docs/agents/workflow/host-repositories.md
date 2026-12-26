@@ -108,9 +108,12 @@ worth is in [their status](../philosophy.md#the-candidate-pillars):
 - **Candidate: a new host is a new adapter**, written against the contract.
   The difference between two hosts belongs in the contract or in the
   adapter, rather than in a branch on the host's name inside the core.
-- **Candidate: a host stays usable without Equipage.** Nothing done for
-  Equipage removes a host's manual configuration or makes the host fail when
-  no profile is present.
+- **Candidate: a host stays usable without Equipage, the others without
+  Alpaga.** Nothing
+  done for Equipage removes a host's manual configuration or makes the host
+  fail when no profile is present; nothing done for Alpaga as the front door
+  of the suite makes another host fail when Alpaga is absent
+  ([decision record 0008](../../adr/0008-alpaga-the-front-door.md), rule 1.5).
 
 ## A defect found in a host
 

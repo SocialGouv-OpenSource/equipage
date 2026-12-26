@@ -88,7 +88,7 @@ rule.
 3. **Refuse rather than guess**: an explicit error, never a silent fallback.
 4. **The contract is the seam**: a new host is a new adapter, never an
    `if host ==`.
-5. **Hosts stay usable without Equipage.**
+5. **Hosts stay usable without Equipage, the others without Alpaga.**
 6. **Public by construction**: what belongs to one organisation is data,
    kept outside this repository.
 

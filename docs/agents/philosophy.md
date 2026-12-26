@@ -39,9 +39,11 @@ request.
 4. **The contract is the seam.** A new host is a new adapter, never an
    `if host ==`
    ([the adapter](workflow/host-repositories.md#what-equipage-may-do-to-a-host)).
-5. **Hosts stay usable without Equipage**: a host that never imports a
-   profile works as it did
-   ([the adapter](workflow/host-repositories.md#what-equipage-may-do-to-a-host)).
+5. **Hosts stay usable without Equipage, the others without Alpaga**: a
+   host that never imports a profile works as it did, and no host but Alpaga
+   needs Alpaga, the front door of the suite, to work
+   ([the adapter](workflow/host-repositories.md#what-equipage-may-do-to-a-host);
+   [decision record 0008](../adr/0008-alpaga-the-front-door.md), rule 1.5).
 6. **Public by construction.** What belongs to one organisation is data,
    kept outside this repository
    ([the rule](workflow/public-repository.md)).
