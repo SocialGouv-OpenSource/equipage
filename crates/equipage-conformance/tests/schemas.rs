@@ -3096,6 +3096,8 @@ fn the_input_and_expectation_of_cli_surface_hold_their_shape() {
         r#"{ "arguments": ["org", "status", ""], "time": "2026-11-15T00:00:00Z" }"#,
         r#"{ "arguments": ["org", "import", "-"], "stdin": { "b64u": "bm90IGpzb24" } }"#,
         r#"{ "arguments": ["x"], "descriptors": [{ "fd": 3, "applied": { "file": "payloads/applied/foreign-root.json" } }, { "fd": 4, "closed": true }] }"#,
+        r#"{ "arguments": ["a b"] }"#,
+        r#"{ "arguments": ["~"] }"#,
     ] {
         assert!(input(accepted), "{accepted}");
     }
@@ -3110,6 +3112,16 @@ fn the_input_and_expectation_of_cli_surface_hold_their_shape() {
         r#"{ "arguments": ["x"], "descriptors": [{ "fd": 3, "closed": true, "applied": { "b64u": "" } }] }"#,
         r#"{ "arguments": ["x"], "time": "2026-11-15" }"#,
         r#"{ "arguments": ["x"], "environment": {} }"#,
+        r#"{ "arguments": "version" }"#,
+        r#"{ "arguments": [3] }"#,
+        r#"{ "arguments": ["x"], "stdin": "x" }"#,
+        r#"{ "arguments": ["x"], "descriptors": {} }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 2, "applied": { "b64u": "" } }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": "3", "applied": { "b64u": "" } }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "applied": { "b64u": "" } }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "closed": true }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": "3", "closed": true }] }"#,
+        r#"{ "arguments": ["x"], "descriptors": [{ "fd": 3, "applied": "x" }] }"#,
     ] {
         assert!(!input(refused), "{refused}");
     }
@@ -3118,8 +3130,13 @@ fn the_input_and_expectation_of_cli_surface_hold_their_shape() {
     for accepted in [
         r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null }"#.to_string(),
         r#"{ "outcome": "refused", "code": "document_invalid", "document": "root", "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "header_member_forbidden", "document": "profile", "signer": null, "detail": "x5t#S256" }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "signature_invalid", "document": "delegation", "signer": "org-a-signer-2", "detail": null }"#.to_string(),
         r#"{ "outcome": "status" }"#.to_string(),
         r#"{ "outcome": "resolved" }"#.to_string(),
+        r#"{ "outcome": "published" }"#.to_string(),
+        r#"{ "outcome": "checked" }"#.to_string(),
+        r#"{ "outcome": "applied" }"#.to_string(),
         format!(r#"{{ "outcome": "version", "root": "test", "root_fingerprint": "{digest}", "snapshot_not_before": "2026-11-01T00:00:00Z" }}"#),
     ] {
         assert!(expect(&accepted), "{accepted}");
@@ -3128,12 +3145,22 @@ fn the_input_and_expectation_of_cli_surface_hold_their_shape() {
         r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "signer": null }"#
             .to_string(),
         r#"{ "outcome": "refused", "code": "document_invalid", "document": "release", "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "usage_invalid", "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "document": null, "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "Usage-Invalid", "document": null, "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "signature_invalid", "document": "delegation", "signer": "Org Signer", "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "header_member_forbidden", "document": "profile", "signer": null, "detail": "x5t S256" }"#.to_string(),
+        r#"{ "outcome": "rejected", "code": "usage_invalid", "document": null, "signer": null, "detail": null }"#.to_string(),
         r#"{ "outcome": "version" }"#.to_string(),
         r#"{ "outcome": "status", "read": "absent" }"#.to_string(),
         format!(
             r#"{{ "outcome": "version", "root": "pilot", "root_fingerprint": "{digest}", "snapshot_not_before": "2026-11-01T00:00:00Z" }}"#
         ),
         format!(r#"{{ "outcome": "version", "root": "test", "root_fingerprint": "{digest}" }}"#),
+        r#"{ "outcome": "version", "root": "test", "snapshot_not_before": "2026-11-01T00:00:00Z" }"#.to_string(),
+        format!(r#"{{ "outcome": "version", "root": "test", "root_fingerprint": "{}", "snapshot_not_before": "2026-11-01T00:00:00Z" }}"#, &digest[1..]),
+        format!(r#"{{ "outcome": "version", "root": "test", "root_fingerprint": "{digest}", "snapshot_not_before": "2026-11-01" }}"#),
     ] {
         assert!(!expect(&refused), "{refused}");
     }

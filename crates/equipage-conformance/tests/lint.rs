@@ -11254,3 +11254,158 @@ fn a_version_expectation_off_the_floor_of_its_build_is_red() {
         )
     );
 }
+
+const CLI_STEPS: &str = "conformance/vectors/cli.surface/version/steps.json";
+
+/// Writes beside the vector of a `cli_mini` a vector of steps.
+fn cli_steps(mini: &Mini, steps: &str) {
+    mini.write(
+        CLI_STEPS,
+        &format!(
+            "{{\n  \"vector_format\": 1, \"id\": \"cli.surface/version/steps\", \"kind\": \"positive\",\n  \"operation\": \"cli.surface\", \"layer\": \"semantic\",\n  \"rules\": [\"0001#3.2\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"seen_red\": null, \"mutations\": [],\n  \"steps\": {steps}\n}}\n"
+        ),
+    );
+}
+
+#[test]
+fn a_step_of_cli_surface_that_announces_its_build_passes() {
+    let mini = cli_mini("cli-steps-clean", CLI_VERSION, CLI_INPUT);
+    cli_steps(
+        &mini,
+        &format!(
+            r#"[{{ "operation": "cli.surface", "input": {CLI_INPUT}, "expect": {CLI_VERSION} }}]"#
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_version_expectation_of_a_step_off_the_fingerprint_of_its_build_is_red() {
+    let mini = cli_mini("step-version-fingerprint", CLI_VERSION, CLI_INPUT);
+    let other = CLI_VERSION.replace("72a5db4f", "82a5db4f");
+    cli_steps(
+        &mini,
+        &format!(r#"[{{ "operation": "cli.surface", "input": {CLI_INPUT}, "expect": {other} }}]"#),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{CLI_STEPS}: lint-9: /steps/0/expect/root_fingerprint: `82a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615`, where the entry `test-root-1` of build.json pins `72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615`: the test binary of a build announces that build's"
+        )
+    );
+}
+
+#[test]
+fn an_argument_list_in_a_step_of_another_operation_is_red() {
+    let mini = cli_mini("arguments-in-a-step", CLI_VERSION, CLI_INPUT);
+    // The input schema of the other operation admits the member, so that
+    // rule 9 alone stands between the step and acceptance; the vector's
+    // own operation is cli.surface, so that only the step's names the
+    // operation that receives the list.
+    mini.edit(
+        "conformance/format/operations/endpoint.canonical/input.schema.json",
+        "\"label\": {",
+        "\"arguments\": { \"$comment\": \"0007#3.2 A command line.\", \"type\": \"array\" },\n    \"label\": {",
+    );
+    cli_steps(
+        &mini,
+        &format!(
+            r#"[{{ "operation": "cli.surface", "input": {CLI_INPUT}, "expect": {CLI_VERSION} }}, {{ "operation": "endpoint.canonical", "input": {{ "endpoint": "https://a.example", "arguments": ["version"] }}, "expect": {{ "outcome": "refused" }} }}]"#
+        ),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{CLI_STEPS}: lint-9: /steps/1/input/arguments: an argument list in a vector of `endpoint.canonical`: only `cli.surface` holds arguments"
+        )
+    );
+}
+
+#[test]
+fn an_empty_argument_list_in_a_vector_of_another_operation_is_red() {
+    let mini = Mini::new("empty-arguments-elsewhere");
+    mini.edit(
+        "conformance/format/operations/endpoint.canonical/input.schema.json",
+        "\"label\": {",
+        "\"arguments\": { \"$comment\": \"0007#3.2 A command line.\", \"type\": \"array\" },\n    \"label\": {",
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "\"endpoint\": \"https://b.example\" }",
+        "\"endpoint\": \"https://b.example\", \"arguments\": [] }",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /input/arguments: an argument list in a vector of `endpoint.canonical`: only `cli.surface` holds arguments"
+    );
+}
+
+#[test]
+fn a_descriptor_number_written_again_after_another_is_red() {
+    let mini = cli_mini(
+        "descriptor-again",
+        CLI_VERSION,
+        r#"{ "arguments": ["version", "--json"], "descriptors": [{ "fd": 3, "closed": true }, { "fd": 4, "closed": true }, { "fd": 3, "closed": true }] }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{CLI_VECTOR}: lint-9: /input/descriptors/2/fd: the descriptor 3 is written twice: a number names one descriptor"
+        )
+    );
+}
+
+#[test]
+fn a_record_carried_as_b64u_that_no_clear_file_holds_is_red() {
+    // `eyJhIjoxfQ` is `{"a":1}`: one JSON object at `applied`, a record
+    // no schema would judge.
+    let mini = cli_mini(
+        "record-as-b64u",
+        CLI_VERSION,
+        r#"{ "arguments": ["version", "--json"], "descriptors": [{ "fd": 3, "applied": { "b64u": "eyJhIjoxfQ" } }] }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/b64u: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them: a record stands at `applied` as the exact bytes of a file its schema judges"
+        )
+    );
+}
+
+#[test]
+fn bytes_at_applied_that_are_no_json_object_need_no_clear_file() {
+    // `bm90IGpzb24` is `not json`, and `WzFd` is `[1]`: no record.
+    for bytes in ["bm90IGpzb24", "WzFd", ""] {
+        let mini = cli_mini(
+            "no-record-as-b64u",
+            CLI_VERSION,
+            &format!(
+                r#"{{ "arguments": ["version", "--json"], "descriptors": [{{ "fd": 3, "applied": {{ "b64u": "{bytes}" }} }}] }}"#
+            ),
+        );
+        let run = mini.check();
+        assert_eq!(run.code, Some(0), "{bytes}: {}{}", run.stdout, run.stderr);
+    }
+}
+
+#[test]
+fn a_descriptor_file_named_with_another_schema_is_red() {
+    let mini = cli_mini(
+        "descriptor-file-schema",
+        CLI_VERSION,
+        r#"{ "arguments": ["version", "--json"], "descriptors": [{ "fd": 3, "applied": { "file": "payloads/endpoint-good.json" } }] }"#,
+    );
+    mini.edit(
+        CLI_VECTOR,
+        "\"input\": ",
+        "\"clear\": [{ \"file\": \"payloads/endpoint-good.json\", \"schema\": \"urn:mini:contract:endpoint\" }],\n  \"input\": ",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!(
+            "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/file: `payloads/endpoint-good.json` is the `applied` a tool hands back, which `clear` names with `urn:mini:contract:endpoint`: it is judged by `urn:equipage:contract:applied-record:1`"
+        )),
+        "{lines:#?}"
+    );
+}

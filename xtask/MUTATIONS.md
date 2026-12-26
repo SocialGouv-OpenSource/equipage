@@ -2835,3 +2835,37 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | wire | `reader.rs`: `raw_member` ends a scalar at a delimiter alone, not at whitespace | `the_span_of_a_member_is_exact_whatever_its_spelling` |
 | wire | `reader.rs`: `raw_member` compares a member name as written, its escapes unread | `the_span_of_a_member_is_exact_whatever_its_spelling` |
 | wire | `reader.rs`: `raw_member` reads a document it never parsed as a clear payload | `the_span_of_a_member_is_exact_whatever_its_spelling` |
+| lint-9 | `lint.rs`: the checks of the command surface run on the vector's own operation alone, its steps unread (equivalent of the reviewer's LM2 on the code driven by `parts`) | `an_argument_list_in_a_step_of_another_operation_is_red` (+1 more) |
+| lint-9 | `lint.rs`: the operation of a step taken from the vector's (equivalent of LM3) | `an_argument_list_in_a_step_of_another_operation_is_red` |
+| lint-9 | `lint.rs`: an empty argument list tolerated in another operation (LM12) | `an_empty_argument_list_in_a_vector_of_another_operation_is_red` |
+| lint-9 | `lint.rs`: a descriptor written twice flagged at position 1 alone (LM15) | `a_descriptor_number_written_again_after_another_is_red` |
+| lint-9 | `lint.rs`: the version check on the vector's own expectation alone, a step's unread | `a_version_expectation_of_a_step_off_the_fingerprint_of_its_build_is_red` |
+| lint-9 | `lint.rs`: a record carried as `b64u` at `applied` accepted with no file of `clear` holding it | `a_record_carried_as_b64u_that_no_clear_file_holds_is_red` |
+| lint-9 | `lint.rs`: any JSON value at `applied` taken for a record, not one object alone | `bytes_at_applied_that_are_no_json_object_need_no_clear_file` |
+| lint-9 | `descriptor/record-bytes.json` and `order/root-with-record-bytes.json`: the `bundle_sha384` of the record in their `b64u` changed alike, the index written again | `the_repository_tree_passes` |
+| schema | `cli.surface/input.schema.json`: `arguments` of any type (I2) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: an argument of any type (I3) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: the space refused in an argument (I4) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: the tilde refused in an argument (I5) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: `stdin` of any shape, its byte form dropped (I7) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: `descriptors` of any type (I8) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: a descriptor holding bytes accepted from number 2 (I9) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: the number of a descriptor holding bytes of any type (I10) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: the number of a descriptor holding bytes optional (I11) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: the number of a closed descriptor optional (I12) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: the number of a closed descriptor of any type (I13) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/input.schema.json`: the byte form of `applied` dropped (I14) | `a_descriptor_file_named_with_another_schema_is_red` (+2 more) |
+| schema | `cli.surface/expect.schema.json`: `signer` of a refusal optional (E2) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: `document` of a refusal optional (E3) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: `code` of a refusal optional (E4) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: the code of a refusal any string (E5) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: `root` dropped from the documents of a refusal (E6) | `the_document_of_a_refusal_of_the_surface_is_every_kind_but_release` (+1 more) |
+| schema | `cli.surface/expect.schema.json`: the signer of a refusal any string (E7) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: the detail word of a refusal any string (E8) | `every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies` (+1 more) |
+| schema | `cli.surface/expect.schema.json`: `published` dropped from the answers (E9) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: `checked` dropped from the answers (E10) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: `applied` dropped from the answers (E11) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: `root_fingerprint` of the version expectation optional (E13) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: the fingerprint of the version expectation any string (E14) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: the floor of the version expectation any string (E15) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| schema | `cli.surface/expect.schema.json`: the outcome of a refusal any string (E16) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |

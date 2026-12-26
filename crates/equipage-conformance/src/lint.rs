@@ -41,11 +41,15 @@
 //!   at its root;
 //!   lint rule 3 then judges that file whatever the layer, `bytes`
 //!   included: a positive's validates, a negative's fails at its
-//!   `fails_at`;
-//!   an `input` holds `arguments` in a vector of `cli.surface` alone, a
+//!   `fails_at`; a `b64u` at such a role whose bytes are one JSON object
+//!   is a record, and is the exact bytes of a file `clear` names with
+//!   the role's schema, so that the schema judges it;
+//!   on each operation a vector runs, its own and each step's
+//!   ([`parts`]): an `input` holds `arguments` in `cli.surface` alone, a
 //!   descriptor number of a `cli.surface` input is written once, and the
-//!   version document a `cli.surface` vector expects holds the root
-//!   fingerprint and the floor of the entry of `build.json` it names;
+//!   version document a `cli.surface` expectation holds is the root
+//!   fingerprint and the floor of the entry of `build.json` the vector
+//!   names;
 //!   every operation it runs has at least
 //!   one `must-run` cell in `bindings.json`. The matrix is judged whatever
 //!   the vectors: every cell holds the cell, the `by` and the `source` that
@@ -1062,34 +1066,61 @@ impl Judged<'_> {
                 ));
             }
         }
-        // An argument list is a vector of cli.surface alone: no other
-        // operation receives a command line (record 0007, section 3, rule
-        // 2, row `build`, `input.time`).
-        let mut inputs: Vec<(String, Option<&str>, &Json)> = Vec::new();
-        if let Some(input) = vector.get("input") {
-            inputs.push((
-                "/input".to_string(),
-                vector.get("operation").and_then(Json::as_str),
-                input,
-            ));
-        }
-        for (position, step) in steps.iter().enumerate() {
-            if let Some(input) = step.get("input") {
-                inputs.push((
-                    format!("/steps/{position}/input"),
-                    step.get("operation").and_then(Json::as_str),
-                    input,
-                ));
+        // A record a carrier role holds as `b64u` is judged by no schema
+        // unless it is the exact bytes of a file `clear` names with the
+        // role's pinned schema: bytes that are one JSON object at such a
+        // role are a record, and stand there only so; any other bytes are
+        // no record and need no schema.
+        for at in places {
+            let role = at.rsplit('/').next().unwrap_or("");
+            let Some(pinned) = CARRIER_SCHEMAS
+                .iter()
+                .find(|(member, _)| *member == role)
+                .map(|(_, schema)| *schema)
+            else {
+                continue;
+            };
+            let Some(bytes) = vector
+                .pointer(at)
+                .and_then(|value| value.get("b64u"))
+                .and_then(Json::as_str)
+                .and_then(|text| {
+                    base64::engine::general_purpose::URL_SAFE_NO_PAD
+                        .decode(text)
+                        .ok()
+                })
+            else {
+                continue;
+            };
+            if !matches!(
+                reader::parse_bytes(&bytes, Role::Payload),
+                Ok(Json::Object(_))
+            ) {
+                continue;
             }
-        }
-        for (at, operation, input) in &inputs {
-            if *operation != Some(CLI_SURFACE) && input.get(ARGUMENTS).is_some() {
+            let named = clear.iter().any(|(file, schema)| {
+                *schema == pinned
+                    && self.in_roots.contains(*file)
+                    && std::fs::read(self.dir.join(file)).is_ok_and(|held| held == bytes)
+            });
+            if !named {
                 add(format!(
-                    "{at}/{ARGUMENTS}: an argument list in a vector of `{}`: only `{CLI_SURFACE}` holds arguments",
-                    operation.unwrap_or("no operation")
+                    "{at}/b64u: the bytes are one JSON object, a record at `{role}`, and no file `clear` names with `{pinned}` holds them: a record stands at `{role}` as the exact bytes of a file its schema judges"
                 ));
             }
-            if *operation != Some(CLI_SURFACE) {
+        }
+        // The checks of the command surface, on each operation the vector
+        // runs, the vector's own and each step's.
+        for (where_, operation, input, expect) in parts(vector) {
+            // An argument list is a vector of cli.surface alone: no other
+            // operation receives a command line (record 0007, section 3,
+            // rule 2, row `build`, `input.time`).
+            if operation != CLI_SURFACE {
+                if input.get(ARGUMENTS).is_some() {
+                    add(format!(
+                        "{where_}/input/{ARGUMENTS}: an argument list in a vector of `{operation}`: only `{CLI_SURFACE}` holds arguments"
+                    ));
+                }
                 continue;
             }
             // Each descriptor the binary inherits is written once.
@@ -1105,29 +1136,28 @@ impl Judged<'_> {
                     && !numbers.insert(fd)
                 {
                     add(format!(
-                        "{at}/descriptors/{position}/fd: the descriptor {fd} is written twice: a number names one descriptor"
+                        "{where_}/input/descriptors/{position}/fd: the descriptor {fd} is written twice: a number names one descriptor"
                     ));
                 }
             }
-        }
-        // A version document of the test binary announces the root and the
-        // floor of the vector's build (answer C2): its expectation holds
-        // exactly those of the entry of build.json the vector names.
-        if vector.get("operation").and_then(Json::as_str) == Some(CLI_SURFACE)
-            && let Some(expect) = vector.get("expect")
-            && expect.get("outcome").and_then(Json::as_str) == Some("version")
-            && let Some(build) = vector.get("build").and_then(Json::as_str)
-            && let Some(entry) = self.builds.and_then(|entries| entries.get(build))
-        {
-            for (member, pinned) in [
-                ("root_fingerprint", &entry.fingerprint),
-                ("snapshot_not_before", &entry.snapshot_not_before),
-            ] {
-                let held = expect.get(member).and_then(Json::as_str).unwrap_or("");
-                if held != pinned {
-                    add(format!(
-                        "/expect/{member}: `{held}`, where the entry `{build}` of build.json pins `{pinned}`: the test binary of a build announces that build's"
-                    ));
+            // A version document of the test binary announces the root and
+            // the floor of the vector's build (answer C2): its expectation
+            // holds exactly those of the entry of build.json the vector
+            // names.
+            if expect.get("outcome").and_then(Json::as_str) == Some("version")
+                && let Some(build) = vector.get("build").and_then(Json::as_str)
+                && let Some(entry) = self.builds.and_then(|entries| entries.get(build))
+            {
+                for (member, pinned) in [
+                    ("root_fingerprint", &entry.fingerprint),
+                    ("snapshot_not_before", &entry.snapshot_not_before),
+                ] {
+                    let held = expect.get(member).and_then(Json::as_str).unwrap_or("");
+                    if held != pinned {
+                        add(format!(
+                            "{where_}/expect/{member}: `{held}`, where the entry `{build}` of build.json pins `{pinned}`: the test binary of a build announces that build's"
+                        ));
+                    }
                 }
             }
         }

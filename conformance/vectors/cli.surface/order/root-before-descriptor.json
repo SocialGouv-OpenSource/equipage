@@ -12,6 +12,7 @@
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
   "input": {"arguments": ["org", "status", "example-org", "--applied-record-fd", "3", "--root", "root.json"], "descriptors": [{"fd": 3, "applied": {"b64u": ""}}]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "clear": [{"file": "payloads/applied/foreign-root.json", "schema": "urn:equipage:contract:applied-record:1"}],
   "twin": [{"of": "cli.surface/order/root-with-record-bytes", "change": {"op": "member-set", "at": "/input/descriptors/0/applied/b64u", "value": ""}, "follows": []}, {"of": "cli.surface/descriptor/empty", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "example-org", "--applied-record-fd", "3", "--root", "root.json"]}, "follows": []}],
   "mutations": ["M-cli-usage-after-descriptor"],
   "seen_red": null
