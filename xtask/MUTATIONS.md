@@ -2788,3 +2788,5 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | schema | `cli.surface/input.schema.json`: a closed descriptor accepted from number 2 | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
 | schema | `cli.surface/input.schema.json`: `closed` accepted false | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
 | schema | `cli.surface/expect.schema.json`: the root of a version expectation any string | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| lint-9 | `vectors/cli.surface/version/test-root-2.json`: the floor of the expectation one day later, the index written again | `the_repository_tree_passes` |
+| lint-5 | `mutations/cli.surface/surface.json`: the entry of `refused/key` reddening nothing, the index written again | `the_repository_tree_passes` |

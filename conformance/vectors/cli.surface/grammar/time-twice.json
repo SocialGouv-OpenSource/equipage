@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/grammar/time-twice",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0001#3.4"],
+  "coverage": ["0001-V05"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["--test-time", "2026-11-15T00:00:00Z", "version", "--json"], "time": "2026-11-15T00:00:00Z"},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/version/at-test-time", "change": {"op": "member-set", "at": "/input/arguments", "value": ["--test-time", "2026-11-15T00:00:00Z", "version", "--json"]}, "follows": []},
+  "mutations": ["M-cli-time-twice-accepted"],
+  "seen_red": null
+}

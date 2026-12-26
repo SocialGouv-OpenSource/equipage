@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/grammar/org-alone",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0001#3.4"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org"]},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org"]}, "follows": []},
+  "mutations": ["M-cli-org-alone-accepted"],
+  "seen_red": null
+}

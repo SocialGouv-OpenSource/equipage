@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/accepted/org-import-applied-record",
+  "kind": "positive",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0002#5.7"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "import", "-", "--applied-record-fd", "3"], "stdin": {"b64u": "bm90IGpzb24"}, "descriptors": [{"fd": 3, "applied": {"file": "payloads/applied/test-root-1.json"}}]},
+  "expect": {"outcome": "refused", "code": "json_invalid", "document": "bundle", "signer": null, "detail": null},
+  "clear": [{"file": "payloads/applied/test-root-1.json", "schema": "urn:equipage:contract:applied-record:1"}],
+  "mutations": ["M-cli-org-import-descriptor-refused"],
+  "seen_red": null
+}

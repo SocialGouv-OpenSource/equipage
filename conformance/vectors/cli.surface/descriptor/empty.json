@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/descriptor/empty",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0002#5.7", "0001#3.2"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "status", "example-org", "--applied-record-fd", "3"], "descriptors": [{"fd": 3, "applied": {"b64u": ""}}]},
+  "expect": {"outcome": "refused", "code": "applied_record_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/descriptor/record-bytes", "change": {"op": "member-set", "at": "/input/descriptors/0/applied/b64u", "value": ""}, "follows": []},
+  "mutations": ["M-cli-descriptor-empty-as-none"],
+  "seen_red": null
+}

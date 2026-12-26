@@ -1,0 +1,17 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/version/at-test-time",
+  "kind": "positive",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0007#3.5"],
+  "coverage": ["0001-V05"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["version", "--json"], "time": "2026-11-15T00:00:00Z"},
+  "expect": {"outcome": "version", "root": "test", "root_fingerprint": "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615", "snapshot_not_before": "2026-11-01T00:00:00Z"},
+  "mutations": ["M-cli-time-option-refused"],
+  "seen_red": null
+}

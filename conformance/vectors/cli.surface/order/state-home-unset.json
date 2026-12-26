@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/order/state-home-unset",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0006#2.2"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "unset", "HOME": "unset"},
+  "input": {"arguments": ["org", "status", "example-org"]},
+  "expect": {"outcome": "refused", "code": "state_dir_unavailable", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/environment/XDG_STATE_HOME", "value": "unset"}, "follows": []},
+  "mutations": ["M-cli-state-home-guessed"],
+  "seen_red": null
+}

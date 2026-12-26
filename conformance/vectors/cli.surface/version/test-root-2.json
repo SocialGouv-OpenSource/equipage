@@ -1,0 +1,17 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/version/test-root-2",
+  "kind": "positive",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0007#3.5"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-2",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["version", "--json"]},
+  "expect": {"outcome": "version", "root": "test", "root_fingerprint": "a686284e24e805bc4b522d8ac2f47ec2c1ed9b073ec2f9e52ffb871153494394efb9f46c954f0a71d1688f659806b955", "snapshot_not_before": "2026-11-01T00:00:00Z"},
+  "mutations": ["M-cli-root-compiled-once"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/refused/import-from-path",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.4", "0002#7.2", "0005#5"],
+  "coverage": ["0002-V24"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "import", "bundle.json"], "stdin": {"b64u": "bm90IGpzb24"}},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-import", "change": {"op": "member-set", "at": "/input/arguments/2", "value": "bundle.json"}, "follows": []},
+  "mutations": ["M-cli-refused-import-from-path-accepted"],
+  "seen_red": null
+}

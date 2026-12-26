@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/grammar/time-after-verb",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0001#3.4"],
+  "coverage": ["0001-V05"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["version", "--json", "--test-time", "2026-11-15T00:00:00Z"]},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/version/test-root-1", "change": {"op": "member-set", "at": "/input/arguments", "value": ["version", "--json", "--test-time", "2026-11-15T00:00:00Z"]}, "follows": []},
+  "mutations": ["M-cli-time-after-verb-accepted"],
+  "seen_red": null
+}

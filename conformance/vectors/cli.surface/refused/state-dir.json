@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/refused/state-dir",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.4", "0002#7.2", "0005#5"],
+  "coverage": ["0002-V24", "0005-V13"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "status", "example-org", "--state-dir", "state"]},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "example-org", "--state-dir", "state"]}, "follows": []},
+  "mutations": ["M-cli-refused-state-dir-accepted"],
+  "seen_red": null
+}

@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/grammar/position-snapshot-version-missing",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0001#3.4", "0006#6.5"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "apply", "example-org", "--delegation-version", "4", "--profile-version", "12", "--delegation-sha384", "24ee8acf185308fbf21d2057fed602c7c65ce3b4f78a4f679090f2bc3a01b390b35dbe243d82021faa198f57f2e36d93", "--profile-sha384", "071a5b10d12b77f319fe0fad6eff2d1514d4c3176453fed626b1890ce22382810550b739c5564c188e04a5d0727aa8a4", "--snapshot-sha384", "126e77b1906108df2b057cf95730291e6ef3615d41cb4db36cb1118045e388e6545a8bf10851339bc6dc0a0270da7eb6", "--applied-record-fd", "3"], "descriptors": [{"fd": 3, "applied": {"file": "payloads/applied/foreign-root.json"}}]},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "clear": [{"file": "payloads/applied/foreign-root.json", "schema": "urn:equipage:contract:applied-record:1"}],
+  "twin": {"of": "cli.surface/accepted/org-apply-applied-record", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "apply", "example-org", "--delegation-version", "4", "--profile-version", "12", "--delegation-sha384", "24ee8acf185308fbf21d2057fed602c7c65ce3b4f78a4f679090f2bc3a01b390b35dbe243d82021faa198f57f2e36d93", "--profile-sha384", "071a5b10d12b77f319fe0fad6eff2d1514d4c3176453fed626b1890ce22382810550b739c5564c188e04a5d0727aa8a4", "--snapshot-sha384", "126e77b1906108df2b057cf95730291e6ef3615d41cb4db36cb1118045e388e6545a8bf10851339bc6dc0a0270da7eb6", "--applied-record-fd", "3"]}, "follows": []},
+  "mutations": ["M-cli-position-snapshot-version-missing-accepted"],
+  "seen_red": null
+}

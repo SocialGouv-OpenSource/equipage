@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/order/organisation-invalid",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0006#2.4"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "status", "Example-Org"]},
+  "expect": {"outcome": "refused", "code": "state_org_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/input/arguments/2", "value": "Example-Org"}, "follows": []},
+  "mutations": ["M-cli-organisation-not-judged"],
+  "seen_red": null
+}

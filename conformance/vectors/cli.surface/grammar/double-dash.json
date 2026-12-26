@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/grammar/double-dash",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0001#3.4"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "status", "--", "example-org"]},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "--", "example-org"]}, "follows": []},
+  "mutations": ["M-cli-double-dash-accepted"],
+  "seen_red": null
+}

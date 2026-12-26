@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/environment/test-time-scratch",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.4", "0005#5"],
+  "coverage": ["0001-V04", "0005-V13"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset", "EQUIPAGE_TEST_TIME": "scratch"},
+  "input": {"arguments": ["org", "status", "example-org"]},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-added", "at": "/environment/EQUIPAGE_TEST_TIME", "value": "scratch"}, "follows": []},
+  "mutations": ["M-cli-prefix-not-reserved"],
+  "seen_red": null
+}
