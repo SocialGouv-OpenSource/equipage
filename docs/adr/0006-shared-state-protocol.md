@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -368,8 +368,8 @@ the binary and for one made in process.
 5. A tool that reads in order to apply records the position it read, and
    hands it to the apply entry point (`org apply` through the binary),
    which reads again immediately before the tool's own writes: when the
-   position has changed the apply is refused, and the tool starts its
-   preview again instead of applying what it showed.
+   position has changed the apply is refused with `state_position_changed`,
+   and the tool starts its preview again instead of applying what it showed.
    This closes the window between the preview and the second read, and no
    other. A publication that lands after the second read is not seen: the
    tool applies the generation it previewed, which was current at that
@@ -378,6 +378,10 @@ the binary and for one made in process.
 
    *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
    page of #42.*
+
+   *Amended on 2026-12-26 by the owner's answer on #51, recorded in
+   decision record 0007:* the refusal is `state_position_changed`
+   (section 13).
 6. **The light read.** A host may read `generation.json` by its own code,
    without starting the binary, for one purpose: to compare `bundle_sha384`
    with the hint of its applied record. The only answers are "the same
@@ -538,6 +542,15 @@ generation: the six members of decision record 0002, rule 5.3.
 `profile.sha384` of the resolved view, which is the digest of one document
 inside the bundle.
 
+The answer of a publication and the answer of a read are open, as the
+resolved view is (decision record 0003, rule 38): a reader ignores a member
+it does not know, while the documents they carry keep the
+closedness their own rules give, the applied record (decision record 0002,
+rule 5.7) and the answer of `bind` (rule 4.5 there) closed.
+
+*Amended on 2026-12-26 by the owner's answer on the plan of #51, recorded
+in decision record 0007:* the answers are open.
+
 A tool that applied a generation keeps the **applied record** the core
 returned for it, whose members decision record 0002 fixes once (rule 5.7):
 the position, the two `expires_at` of what it applied, the destinations,
@@ -636,12 +649,18 @@ final spelling is fixed:
 | `state_io` | A step failed; the answer names the step and says when a publication is uncertain |
 | `state_org_invalid` | Section 2, point 4: the organisation identifier is outside the grammar; no path is built |
 | `document_too_large` | Section 3: the generation file is longer than 262 144 bytes |
+| `state_position_changed` | Section 6, point 5: the position read again before an apply is not the one the tool previewed |
 
 *Amended on 2026-12-24 by the owner's answer B1, recorded in
 [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
 "What stays open":* The rows `state_org_invalid` and `document_too_large`
 are added; `document_too_large` is the code of decision record 0002, rule
 1.11, reused.
+
+*Amended on 2026-12-26 by the owner's answer on #51, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* The row `state_position_changed` is added, the code of
+section 6 point 5.
 
 ### 14. What this protocol does not protect against
 
@@ -710,7 +729,6 @@ every format (section 3, point 6).
 | Question | Who answers | Until then |
 | --- | --- | --- |
 | What a tool in `state_conflict`, or shut out by an unsupported or corrupt state, does with the configuration it already applied | The owner, at acceptance of the "No verdict" row of decision record 0002, rule 6.3 | That row: it applies nothing new, erases nothing, sends only until the `valid_until` of its applied record, and reports the refusal wherever it reports the organisation's status |
-| The value of the bound of the inherited descriptor that hands an applied record to the binary (a proposal of 262 144 bytes). The transport itself, that descriptor, and the identity input, which the binary always states absent, are answered by the owner on #42 (decisions 10c and 13); neither selects anything, each only adds refusals | The ticket that writes the schema of the applied record, which computes the worst case; a worst case above the bound reopens decision 13 | No host stores a record it computed itself |
 | Whether Alpaga keeps its applied record outside the account store that its sign-out removes (section 10). The record names an organisation and no account | Alpaga's core team, with its personal-data page | If refused: after a sign-out Alpaga holds no applied record, a state that disappeared is a first import there, and Alpaga says so |
 | Whether the directories above the base are judged too: whoever can write one of them can replace the base itself | Lot 2, in review, with the decision on the effective user below | Not judged: section 4, point 4 |
 | The repair of an unreadable generation: which verb, on which surface, and what it records | The owner | Removal by hand, documented as such |
@@ -721,6 +739,17 @@ every format (section 3, point 6).
 | Phones: the store, and a device backup restored later | The record of that platform, with Alpaga's core team | Not built |
 | A home directory on a network file system | Lot 3a, by a run on one, or "not re-proven" | `state_lock_unsupported` when the lock is refused; otherwise unproven |
 | What a power loss leaves at each step of section 8 | Evidence on each platform and file system: lot 3a for Linux, or "not re-proven"; the record of each other platform | Nothing is claimed: section 8 is about the death of a process |
+
+*Amended on 2026-12-26 by the owner's answer on #51, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* The bound of the inherited descriptor that hands an
+applied record to the binary is 262 144 bytes, and that question leaves
+the table. The record crosses byte for byte as the core wrote it, compact
+UTF-8 with no escaping beyond JSON's own (decision record 0002, rule 5.7):
+its worst case, a profile at its 32 768-byte bound with about 216 resources
+each repeating an organisation name of 128 characters, is about 173 000
+bytes. A record re-encoded with every character escaped can exceed the
+bound and is refused; a host hands back the bytes it received.
 
 ## Verification
 
