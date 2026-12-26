@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -382,6 +382,14 @@ the binary and for one made in process.
    *Amended on 2026-12-26 by the owner's answer on #51, recorded in
    decision record 0007:* the refusal is `state_position_changed`
    (section 13).
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #52,
+   recorded in decision record 0007:* through the binary the position
+   travels as six options of `org apply`, one per member, in the order of
+   the position (decision record 0001, section 3, rule 2). A position that
+   is missing, doubled, out of order or outside its grammar is
+   `usage_invalid` before any read, so the second read judges only a
+   well-formed position.
 6. **The light read.** A host may read `generation.json` by its own code,
    without starting the binary, for one purpose: to compare `bundle_sha384`
    with the hint of its applied record. The only answers are "the same
