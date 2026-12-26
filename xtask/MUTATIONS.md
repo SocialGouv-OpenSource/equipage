@@ -2742,3 +2742,23 @@ The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one
 | generator | `generate.py`: the offset of an input variant read with `isinstance(..., int)` | the same, for `input-byte-flipped`: refused by name ("a `target`, payload or protected, and an `offset`") with the check as it is; accepted with `isinstance` |
 
 The two generator rows ran in the harness of the table of the variants (`runvariants.py`, a scratch plan, a fresh copy under the sandbox): the generator has no test of its own in the tree. Not mutated, so unguarded as far as this table says: the message of the finding of an entry removed whose count differs, which the test names by its fixture alone.
+
+### The fixes of the fifth review round (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one fresh copy of the workspace per row with every source of the copy touched (the driver `target/lot1-run/126/mutate2.py`, the mutants `mutants12.json`); each mutant was read before it ran. The comparison of two clear documents for a declared change is one function, `clear_change` (`relational.rs`): whether the change is real for its word, the array rule, a member set above several places, the value rule, and the places that differ outside the scope of the change. The clear share keeps its derived and dependent places, a clear payload of a recipe allows none; `without`, which the recipe branch used and which copied the decoding of pointer tokens, is gone, the decoding being that of `Json::pointer` and `child`. A vector names a clear file once. The entry maps of a sibling pair are built from `remaining_entries`. O2 survived the first run: a clear file changed with another difference in it had no test; it has one. O2b is the same place for the vector's own input. The row that only the last changed pair is judged is the row O4: with a file named once, only one pair of a vector is the changed one. The `~` and `/` of a token are read by `unescape_token`, whose two branches are the rows O6a and O6b.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `recipes.rs`: clear payload of a recipe: the places outside the change no longer a second difference | `the_clear_payload_of_a_recipe_holds_no_other_difference_than_the_change` |
+| lint-4 | `relational.rs`: clear file of a vector: the places outside the change no longer carried to the dependents | `a_clear_file_changed_holds_no_other_difference_than_the_change` |
+| lint-4 | `relational.rs`: vector input: the places outside the change no longer carried to the dependents | `a_dependent_neither_recomputable_nor_declared_is_red` (+2 more) |
+| lint-4 | `relational.rs`: clear change: the value declared no longer compared with the value at the place | `a_declared_value_the_vector_does_not_hold_is_red` (+2 more) |
+| lint-4 | `relational.rs`: clear change: a value declared with an item removed accepted | `an_item_removed_that_declares_a_value_is_red` (+1 more) |
+| lint-4 | `relational.rs`: clear files of a vector: one file named twice accepted | `a_clear_file_is_named_once_by_a_vector` |
+| lint-4 | `relational.rs`: clear change: a member set of an array on both sides accepted | `an_array_changes_by_its_items_and_never_by_a_member_set_of_the_whole_array` (+1 more) |
+| lint-4 | `relational.rs`: clear change: a member set above several places accepted | `a_member_set_above_two_changed_members_is_red` |
+| lint-4 | `value.rs`: pointer token: `~1` no longer decoded as `/` | `the_members_of_a_clear_payload_are_named_by_their_pointer_tokens_decoded` |
+| lint-4 | `value.rs`: pointer token: `~0` no longer decoded as `~` | `the_members_of_a_clear_payload_are_named_by_their_pointer_tokens_decoded` |
+| lint-7 | `recipes.rs`: sibling: the entries of both recipes taken from all the entries, the removed ones too | `siblings_that_share_a_recipe_whose_signatures_are_removed_hold_the_entries_that_remain` |
+
+The two other uses of the entries of a `Built` in the sibling code are right as they are: `reindexed` counts the entries of each envelope BEFORE the operations, because the pointer of an operation names the entry of the structure the operation acts on (removing the entries first would move the index it names); and `outside`, the slots beside the entries of the two recipes, takes the envelopes of all the entries, so that the slots of a removed array of entries, which stay in `Built`, are no slot outside the entries (the two recipes of a pair hold them in their own order).

@@ -10749,6 +10749,13 @@ fn a_signer_added_at_the_start_of_a_delegation_table_establishes_no_organisation
 /// `golden/neg` over the payload `negative`, the signature kept and declared
 /// `fails`; `change` is `semantic`'s change, in the clear file of `neg`.
 fn payload_items(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
+    let document =
+        |array: &str| format!("{{\"schema\":\"equipage.profile/1\",\"must_understand\":{array}}}");
+    payload_documents(name, &document(twin), &document(negative), change)
+}
+
+/// As [`payload_items`], the two documents given whole.
+fn payload_documents(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
     let mini = with_recipes(name);
     let header = golden_header(&mini, "equipage-profile-v1+json");
     let valid = one_entry(&mini, "one", &header, GOLDEN_SIGNATURE, "\"verifies\"", "");
@@ -10759,7 +10766,7 @@ fn payload_items(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
         ("one", twin, "twin-items", &valid),
         ("neg", negative, "neg-items", &broken),
     ] {
-        let document = format!("{{\"schema\":\"equipage.profile/1\",\"must_understand\":{text}}}");
+        let document = text.to_string();
         mini.write(
             &format!("conformance/payloads/golden/{file}.json"),
             &document,
@@ -10915,5 +10922,205 @@ fn the_vector_that_assembles_a_recipe_counts_the_entries_that_remain() {
         [format!(
             "{ACCEPTED_FILE}: lint-7: an assembled input holds 8 signature entries and it names no `permutation_of`: every fixture of two entries or more has its sibling in the other order"
         )]
+    );
+}
+
+const PROFILE_DOCUMENT: &str =
+    r#"{"schema":"equipage.profile/1","version":1,"must_understand":[]}"#;
+
+#[test]
+fn the_clear_payload_of_a_recipe_holds_no_other_difference_than_the_change() {
+    let change = |op: &str, at: &str, value: &str| {
+        format!(
+            r#"{{ "op": "{op}", "file": "payloads/golden/neg-items.json", "at": "{at}"{value} }}"#
+        )
+    };
+    let neg = |version: u32, array: &str| {
+        format!(
+            r#"{{"schema":"equipage.profile/1","version":{version},"must_understand":{array}}}"#
+        )
+    };
+    // An item added that also changes the version.
+    let run = payload_documents(
+        "payload-also-version",
+        PROFILE_DOCUMENT,
+        &neg(2, r#"["urn:example:feature"]"#),
+        &change("item-added", "/must_understand/0", ""),
+    )
+    .check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: the clear payloads `payloads/golden/neg-items.json` and `payloads/golden/twin-items.json` differ at `/version`, outside the declared `item-added` at `/must_understand/0`: a second difference")),
+        "{}",
+        run.stdout
+    );
+    // The same item added, nothing else: accepted, with its value.
+    let run = payload_documents(
+        "payload-only-item",
+        PROFILE_DOCUMENT,
+        &neg(1, r#"["urn:example:feature"]"#),
+        &change(
+            "item-added",
+            "/must_understand/0",
+            r#", "value": "urn:example:feature""#,
+        ),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    // The value declared is the value the negative holds.
+    let run = payload_documents(
+        "payload-item-value",
+        PROFILE_DOCUMENT,
+        &neg(1, r#"["urn:example:feature"]"#),
+        &change(
+            "item-added",
+            "/must_understand/0",
+            r#", "value": "urn:example:other""#,
+        ),
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/value: the vector holds another value at `/must_understand/0`"
+        )]
+    );
+    let run = payload_documents(
+        "payload-set-value",
+        PROFILE_DOCUMENT,
+        &neg(2, "[]"),
+        &change("member-set", "/version", ", \"value\": 3"),
+    )
+    .check();
+    assert!(
+        twin_findings(&run).contains(&format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/value: the vector holds another value at `/version`"
+        )),
+        "{}",
+        run.stdout
+    );
+    let run = payload_documents(
+        "payload-removed-value",
+        &neg(1, r#"["urn:example:feature"]"#),
+        &neg(1, "[]"),
+        &change(
+            "item-removed",
+            "/must_understand/0",
+            ", \"value\": \"urn:example:feature\"",
+        ),
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/value: an item removed has no value"
+        )]
+    );
+}
+
+#[test]
+fn a_clear_file_is_named_once_by_a_vector() {
+    let mini = Mini::new("clear-twice");
+    let good =
+        r#"{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }"#;
+    for file in [ACCEPTED_FILE, SEMANTIC_FILE] {
+        mini.edit(file, good, &format!("{good}, {good}"));
+    }
+    let run = mini.check();
+    assert!(
+        rule4_of(&run, SEMANTIC_FILE).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: `clear` of `vector` names `payloads/endpoint-good.json` twice: a clear file is named once")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn the_members_of_a_clear_payload_are_named_by_their_pointer_tokens_decoded() {
+    let change = |at: &str| {
+        format!(
+            r#"{{ "op": "member-added", "file": "payloads/golden/neg-items.json", "at": "{at}" }}"#
+        )
+    };
+    // `~1` is a `/` and `~0` a `~`, in the last token as in the others.
+    let twin = r#"{"schema":"equipage.profile/1","policy":{"enforced":{}}}"#;
+    let run = payload_documents(
+        "pointer-slash",
+        twin,
+        r#"{"schema":"equipage.profile/1","policy":{"enforced":{"x/y":1}}}"#,
+        &change("/policy/enforced/x~1y"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    let run = payload_documents(
+        "pointer-tilde",
+        twin,
+        r#"{"schema":"equipage.profile/1","policy":{"enforced":{}},"a~b":1}"#,
+        &change("/a~0b"),
+    )
+    .check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn siblings_that_share_a_recipe_whose_signatures_are_removed_hold_the_entries_that_remain() {
+    let mini = with_recipes("shared-removed");
+    // An envelope of two distinct entries whose `signatures` the recipe takes away.
+    halves(
+        &mini,
+        "gone",
+        &["ml-dsa-87:verifies", "es384:verifies"],
+        &free(
+            r#"{ "op": "member-removed", "at": "/signatures" }"#,
+            "envelope/reject-member-removed.json",
+        ),
+    );
+    for (name, suffix) in [("x", ""), ("x-reversed", "-reversed")] {
+        let text = mini
+            .read(&format!("conformance/recipes/org-a/bundle{suffix}.json"))
+            .replace(
+                &format!("\"recipe\": \"org-a/profile{suffix}\""),
+                "\"recipe\": \"golden/gone\"",
+            )
+            .replace("org-a/bundle-reversed", "golden/x-reversed")
+            .replace("\"org-a/bundle\"", "\"golden/x\"");
+        mini.write(&format!("conformance/recipes/golden/{name}.json"), &text);
+    }
+    let run = mini.check();
+    for name in ["x", "x-reversed"] {
+        let file = format!("conformance/recipes/golden/{name}.json");
+        assert_eq!(
+            rule7_of(&run, &file),
+            Vec::<String>::new(),
+            "{}",
+            run.stdout
+        );
+    }
+}
+
+#[test]
+fn a_clear_file_changed_holds_no_other_difference_than_the_change() {
+    let change =
+        r#"{ "op": "item-added", "file": "payloads/list-negative.json", "at": "/items/1" }"#;
+    let mini = list_twins("list-also-version", r#"["a"]"#, r#"["a", "b"]"#, change);
+    mini.edit(
+        "crates/equipage-contract/schemas/list.schema.json",
+        "\"additionalProperties\": false,",
+        "\"additionalProperties\": true,",
+    );
+    mini.write(
+        "conformance/payloads/list-twin.json",
+        "{ \"items\": [\"a\"], \"version\": 1 }\n",
+    );
+    mini.write(
+        "conformance/payloads/list-negative.json",
+        "{ \"items\": [\"a\", \"b\"], \"version\": 2 }\n",
+    );
+    let run = mini.check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: `payloads/list-negative.json` /version: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents"
+        )],
+        "{}",
+        run.stdout
     );
 }

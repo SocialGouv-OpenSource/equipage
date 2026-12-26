@@ -1600,13 +1600,39 @@ fn compare_twin(
         ));
         return findings;
     }
-    // The differences, each with the file it lies in ("" for the vector).
+    // One clear file is named once on each side: two entries of one file would
+    // hide the second pair behind the first.
+    for (side, entries) in [("vector", &mine), (of, &theirs)] {
+        for (position, (file, _)) in entries.iter().enumerate() {
+            if entries[..position].iter().any(|(held, _)| held == file) {
+                findings.push(format!(
+                    "`clear` of `{side}` names `{file}` twice: a clear file is named once"
+                ));
+                return findings;
+            }
+        }
+    }
+    // The differences, each with the file it lies in ("" for the vector); those
+    // of the document the change is at are the change's, judged by the one
+    // comparison of two clear documents.
     let (subject_mine, subject_theirs) = (subject(vector), subject(&other.vector));
+    let declared = change.get("value");
     let mut differences: Vec<(String, String)> = Vec::new();
-    let mut found = Vec::new();
-    diff(Some(&subject_mine), Some(&subject_theirs), "", &mut found);
-    differences.extend(found.into_iter().map(|(place, _)| (String::new(), place)));
-    let mut changed: Option<(Json, Json)> = None;
+    let mut judged: Option<ClearChange> = None;
+    if change_file.is_none() {
+        let result = clear_change(&subject_mine, &subject_theirs, op, change_at, declared);
+        differences.extend(
+            result
+                .outside
+                .iter()
+                .map(|place| (String::new(), place.clone())),
+        );
+        judged = Some(result);
+    } else {
+        let mut found = Vec::new();
+        diff(Some(&subject_mine), Some(&subject_theirs), "", &mut found);
+        differences.extend(found.into_iter().map(|(place, _)| (String::new(), place)));
+    }
     for (position, ((file, schema), (twin_file, twin_schema))) in
         mine.iter().zip(&theirs).enumerate()
     {
@@ -1639,101 +1665,42 @@ fn compare_twin(
         ) else {
             continue;
         };
-        let mut found = Vec::new();
-        diff(Some(&document), Some(&twin_document), "", &mut found);
-        if found.is_empty() && !same_bytes {
-            findings.push(format!("/clear/{position}: `{file}` and `{twin_file}` of `{of}` hold the same members in other bytes: a second difference"));
-        }
-        differences.extend(found.into_iter().map(|(place, _)| (file.clone(), place)));
         if is_changed {
-            changed = Some((document, twin_document));
+            let result = clear_change(&document, &twin_document, op, change_at, declared);
+            if result.places.is_empty() && !same_bytes {
+                findings.push(format!("/clear/{position}: `{file}` and `{twin_file}` of `{of}` hold the same members in other bytes: a second difference"));
+            }
+            differences.extend(
+                result
+                    .outside
+                    .iter()
+                    .map(|place| (file.clone(), place.clone())),
+            );
+            judged = Some(result);
+        } else {
+            let mut found = Vec::new();
+            diff(Some(&document), Some(&twin_document), "", &mut found);
+            if found.is_empty() && !same_bytes {
+                findings.push(format!("/clear/{position}: `{file}` and `{twin_file}` of `{of}` hold the same members in other bytes: a second difference"));
+            }
+            differences.extend(found.into_iter().map(|(place, _)| (file.clone(), place)));
         }
     }
-    // The change itself, read on the two sides.
-    let (side_mine, side_theirs) = match (&changed, change_file) {
-        (Some((document, twin_document)), Some(_)) => (document, twin_document),
-        (None, Some(_)) => return findings,
-        _ => (&subject_mine, &subject_theirs),
+    let Some(judged) = judged else {
+        return findings;
     };
-    let (value, twin_value) = (side_mine.pointer(change_at), side_theirs.pointer(change_at));
-    let parent_is_object = |document: &Json| {
-        change_at
-            .rsplit_once('/')
-            .and_then(|(parent, _)| document.pointer(parent))
-            .is_some_and(|parent| matches!(parent, Json::Object(_)))
-    };
-    let real = match op {
-        "member-set" => matches!((value, twin_value), (Some(a), Some(b)) if !a.same(b)),
-        "member-added" => value.is_some() && twin_value.is_none() && parent_is_object(side_theirs),
-        "member-removed" => value.is_none() && twin_value.is_some() && parent_is_object(side_mine),
-        "item-added" => items_differ_by_one(side_mine, side_theirs, change_at),
-        "item-removed" => items_differ_by_one(side_theirs, side_mine, change_at),
-        _ => false,
-    };
-    // The change of an item is at the item; the arrays that hold it differ
-    // as a whole, and that difference is the change's.
-    let item_op = matches!(op, "item-added" | "item-removed");
-    let change_scope = if item_op {
-        change_at
-            .rsplit_once('/')
-            .map(|(parent, _)| parent)
-            .unwrap_or("")
-    } else {
-        change_at
-    };
-    // An array changes by its items, never by a member set of the whole array
-    // (record 0007, section 3, rule 2, row `twin`).
-    if op == "member-set"
-        && matches!(
-            (value, twin_value),
-            (Some(Json::Array(_)), Some(Json::Array(_)))
-        )
-    {
-        findings.push(format!(
-            "/change/at: `{change_at}` is an array on both sides: an array changes by its items, `item-added`, `item-removed`, or a `member-set` of one item"
-        ));
-    }
-    // A member set names the one place that differs: a pointer above two
-    // differing places would let a twin differ twice under one change.
-    let changed_places: Vec<&str> = differences
-        .iter()
-        .filter(|(file, place)| file == change_file.unwrap_or("") && under(place, change_at))
-        .map(|(_, place)| place.as_str())
-        .collect();
-    if real && op == "member-set" && changed_places != [change_at] {
-        findings.push(format!(
-            "/change/at: `{change_at}` covers {} differing places ({}): a twin differs by one field, and the change names that one member",
-            changed_places.len(),
-            changed_places.join(", ")
-        ));
-    }
-    if !real {
+    findings.extend(judged.findings);
+    if !judged.real {
         findings.push(format!(
             "the declared change `{op}` at `{change_at}`{} is not what tells the vector from `{of}` there",
             change_file.map(|file| format!(" of `{file}`")).unwrap_or_default()
         ));
     }
-    if let Some(declared) = change.get("value") {
-        if op == "member-removed" {
-            findings.push("/change/value: a member removed has no value".to_string());
-        } else if op == "item-removed" {
-            findings.push("/change/value: an item removed has no value".to_string());
-        } else if !value.is_some_and(|held| held.same(declared)) {
-            findings.push(format!(
-                "/change/value: the vector holds another value at `{change_at}`"
-            ));
-        }
-    }
     // Every other difference is a dependent, declared and recomputed.
-    let in_change =
-        |file: &str, place: &str| file == change_file.unwrap_or("") && under(place, change_scope);
     let derived_mine = derived_places(vector);
     let derived_theirs = derived_places(&other.vector);
     let mut kinds_seen = BTreeSet::new();
-    for (file, place) in differences
-        .iter()
-        .filter(|(file, place)| !in_change(file, place))
-    {
+    for (file, place) in &differences {
         let shown_place = if file.is_empty() {
             place.clone()
         } else {
@@ -1782,6 +1749,100 @@ fn compare_twin(
         ));
     }
     findings
+}
+
+/// What the one comparison of two clear documents finds of a declared change.
+pub(crate) struct ClearChange {
+    /// The change is what its word says tells the two documents apart there.
+    pub real: bool,
+    /// Findings of the rules of the change: an array set whole, a member set
+    /// above several places, the value declared.
+    pub findings: Vec<String>,
+    /// Every place where the two documents differ.
+    pub places: Vec<String>,
+    /// The places of those outside the scope of the change (for an item
+    /// word, the array; for the others, the member): each caller decides what
+    /// such a place may be.
+    pub outside: Vec<String>,
+}
+
+/// The one comparison of the documents `mine` (the negative's) and `theirs`
+/// (its twin's) for the declared change `op` at `at`, with its `declared`
+/// value when it has one.
+pub(crate) fn clear_change(
+    mine: &Json,
+    theirs: &Json,
+    op: &str,
+    at: &str,
+    declared: Option<&Json>,
+) -> ClearChange {
+    let mut findings = Vec::new();
+    let (value, twin_value) = (mine.pointer(at), theirs.pointer(at));
+    let parent_is_object = |document: &Json| {
+        at.rsplit_once('/')
+            .and_then(|(parent, _)| document.pointer(parent))
+            .is_some_and(|parent| matches!(parent, Json::Object(_)))
+    };
+    let real = match op {
+        "member-set" => matches!((value, twin_value), (Some(a), Some(b)) if !a.same(b)),
+        "member-added" => value.is_some() && twin_value.is_none() && parent_is_object(theirs),
+        "member-removed" => value.is_none() && twin_value.is_some() && parent_is_object(mine),
+        "item-added" => items_differ_by_one(mine, theirs, at),
+        "item-removed" => items_differ_by_one(theirs, mine, at),
+        _ => false,
+    };
+    // The change of an item is at the item; the arrays that hold it differ as
+    // a whole, and that difference is the change's.
+    let scope = if matches!(op, "item-added" | "item-removed") {
+        at.rsplit_once('/').map(|(parent, _)| parent).unwrap_or("")
+    } else {
+        at
+    };
+    // An array changes by its items, never by a member set of the whole array
+    // (record 0007, section 3, rule 2, row `twin`).
+    if op == "member-set"
+        && matches!(
+            (value, twin_value),
+            (Some(Json::Array(_)), Some(Json::Array(_)))
+        )
+    {
+        findings.push(format!(
+            "/change/at: `{at}` is an array on both sides: an array changes by its items, `item-added`, `item-removed`, or a `member-set` of one item"
+        ));
+    }
+    let mut found = Vec::new();
+    diff(Some(mine), Some(theirs), "", &mut found);
+    let places: Vec<String> = found.into_iter().map(|(place, _)| place).collect();
+    let (inside, outside): (Vec<String>, Vec<String>) = places
+        .iter()
+        .cloned()
+        .partition(|place| under(place, scope));
+    // A member set names the one place that differs: a pointer above two
+    // differing places would let a twin differ twice under one change.
+    if real && op == "member-set" && inside != [at] {
+        findings.push(format!(
+            "/change/at: `{at}` covers {} differing places ({}): a twin differs by one field, and the change names that one member",
+            inside.len(),
+            inside.join(", ")
+        ));
+    }
+    if let Some(declared) = declared {
+        if op == "member-removed" {
+            findings.push("/change/value: a member removed has no value".to_string());
+        } else if op == "item-removed" {
+            findings.push("/change/value: an item removed has no value".to_string());
+        } else if !value.is_some_and(|held| held.same(declared)) {
+            findings.push(format!(
+                "/change/value: the vector holds another value at `{at}`"
+            ));
+        }
+    }
+    ClearChange {
+        real,
+        findings,
+        places,
+        outside,
+    }
 }
 
 /// The recipe share of lint rule 4, on the vector's side: the two vectors

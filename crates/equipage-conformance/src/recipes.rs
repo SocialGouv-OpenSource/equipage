@@ -43,7 +43,7 @@ use crate::lint::{Outcome, shown, validate_into};
 use crate::reader::{self, Role};
 use crate::report::Violation;
 use crate::schema::{Context, Registry};
-use crate::value::{Json, child, index, items_differ_by_one};
+use crate::value::{Json, child, index};
 
 pub const RULE_ASSEMBLY: &str = "lint-8";
 pub const RULE_ORDER: &str = "lint-7";
@@ -2084,7 +2084,7 @@ fn sibling_rules(
     }
     let entries = |built: &Built| {
         let mut by_envelope: BTreeMap<String, Vec<SiblingEntry>> = BTreeMap::new();
-        for entry in &built.entries {
+        for entry in remaining_entries(built) {
             by_envelope
                 .entry(entry.envelope.clone())
                 .or_default()
@@ -2267,27 +2267,6 @@ fn entry_key(entry: &Entry) -> EntryKey {
         entry.protected.clone(),
         entry.header.clone(),
     )
-}
-
-fn without(document: &Json, at: &str) -> Option<Json> {
-    let (parent, last) = at.rsplit_once('/')?;
-    let mut copy = document.clone();
-    let mut node = &mut copy;
-    for raw in parent.split('/').skip(1) {
-        node = match node {
-            Json::Object(members) => &mut members.iter_mut().find(|(name, _)| name == raw)?.1,
-            Json::Array(items) => items.get_mut(raw.parse::<usize>().ok()?)?,
-            _ => return None,
-        };
-    }
-    match node {
-        Json::Object(members) => {
-            let position = members.iter().position(|(name, _)| name == last)?;
-            members.remove(position);
-        }
-        _ => return None,
-    }
-    Some(copy)
 }
 
 /// The recipe share of lint rule 4: the recipes `mine` (the negative's)
@@ -2762,26 +2741,25 @@ fn twin_findings(
             };
             match (read(file), read(twin_file)) {
                 (Some(left), Some(right)) => {
-                    let fits = match op {
-                        "item-added" => items_differ_by_one(&left, &right, at),
-                        "item-removed" => items_differ_by_one(&right, &left, at),
-                        "member-set" => {
-                            if matches!((left.pointer(at), right.pointer(at)), (Some(Json::Array(_)), Some(Json::Array(_)))) {
-                                findings.push(format!(
-                                    "/change/at: `{at}` is an array on both sides: an array changes by its items, `item-added`, `item-removed`, or a `member-set` of one item"
-                                ));
-                            }
-                            left.pointer(at).zip(right.pointer(at)).is_some_and(|(l, r)| !l.same(r))
-                                && without(&left, at).zip(without(&right, at)).is_some_and(|(l, r)| l.same(&r))
-                        }
-                        "member-added" => {
-                            right.pointer(at).is_none() && without(&left, at).is_some_and(|l| l.same(&right))
-                        }
-                        _ => left.pointer(at).is_none() && without(&right, at).is_some_and(|r| r.same(&left)),
-                    };
-                    if !fits {
+                    // The one comparison of two clear documents, as the clear share
+                    // judges a change; a clear payload of a recipe allows no other
+                    // difference than the change: its dependents are the slots.
+                    let result = crate::relational::clear_change(
+                        &left,
+                        &right,
+                        op,
+                        at,
+                        change.get("value"),
+                    );
+                    findings.extend(result.findings);
+                    if !result.real {
                         findings.push(format!(
                             "the clear payloads `{file}` and `{twin_file}` do not differ by the declared `{op}` at `{at}` alone"
+                        ));
+                    }
+                    for place in &result.outside {
+                        findings.push(format!(
+                            "the clear payloads `{file}` and `{twin_file}` differ at `{place}`, outside the declared `{op}` at `{at}`: a second difference"
                         ));
                     }
                 }
