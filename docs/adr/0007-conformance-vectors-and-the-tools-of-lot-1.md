@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record. Answered on 2026-12-26: the plan of #126, by the owner on #126, which amends section 2 rules 2 and 6, section 3 rule 2 (the rows `twin` and `permutation_of`), section 4 rule 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -369,6 +369,16 @@ the rule are therefore fixed here:
    structural operation from a closed list: a member added, removed or
    repeated, bytes appended, a slot of another form. It names the reject
    fixture of the same operation, a clear file the schema refuses.
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #126,
+   recorded under "What stays open":* the closed list of operations gains
+   one: a literal of the skeleton replaced. It names the member holding the
+   literal, a pointer into the fill, and the JSON text of the new value, and
+   applies only to a member the template fixes as a literal (the `bundle`
+   member of `bundle/1`); naming a slot, a nested container or an absent
+   member is red. A recipe that holds it names the reject fixture of that
+   operation like any other. Its twin change is `literal-replaced` (section
+   3, rule 2, row `twin`).
 3. **Two stated exceptions, and no other.** The fixtures of
    `format/fixtures/` are whole containers, committed, and the lint opens
    them as JSON: they are authored as schema fixtures, one per template or
@@ -394,6 +404,20 @@ the rule are therefore fixed here:
    citing its rule. A part is a reference: the key segment of a manifest
    entry, a payload file, the two identifiers of the vector's own input. A
    wrong key file, a dropped separator or a swapped part is red.
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #126,
+   recorded under "What stays open":* a root slot of a free-shape recipe may
+   hold a **form**, one of `uppercase`, `one-short` or `non-hex`, in the
+   fill beside `literal`, `derivation` and `parts`. The form is a closed
+   transformation of the root fingerprint of rule 6: `uppercase` writes its
+   96 characters in capitals, `one-short` drops its last character,
+   `non-hex` replaces its last character by `g`. The lint recomputes the
+   fingerprint of the referenced root payload, applies the form and compares
+   the result with `literal`: a free literal never stands for a root. A form
+   is legal only where a `slot-form` operation (rule 2) names the root slot,
+   and `slot-form` at a root slot requires one. `parts` and `derivation` are
+   the same on both sides of the twin; only `form` and the literal it
+   computes differ.
 7. **Outputs of the core** (applied records, generation files, resolved
    views used as inputs or expectations) are hand-written literals under
    `payloads/`, validated by their schema. Their digests are recomputed;
@@ -501,6 +525,68 @@ the rule are therefore fixed here:
 
    *Amended on 2026-12-26 by the owner's answer on #132, recorded under
    "What stays open": the rows "Bytes" and `bound`.*
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #126,
+   recorded under "What stays open":* the closed list of changes of a twin
+   gains six operations, each one field.
+   - `entry-removed` and `entry-repeated`, at one signature entry of one
+     envelope of the twin's recipe (`at` is the entry's place in the twin's
+     recipe, `file` the negative's recipe): the negative's entries of that
+     envelope are the twin's with that entry removed, or with that entry
+     followed by an exact copy of itself, the others in their order, and
+     every other slot and declaration is equal. One entry, not a signer, is
+     the field: a signer's two halves are two entries.
+   - `item-added` and `item-removed`, at one item of an array of a clear
+     file or of a vector's input (a signer of a table array, for instance;
+     `at` is the item's place in the document that holds it): the two arrays
+     differ by that one item and are otherwise equal in order. A change of a
+     table's `signers` is one of these, never a `member-set` of the whole
+     array.
+   - `slot-form`, at one slot of a free-shape recipe: the negative holds at
+     that slot a segment of another form and names the `slot-form` operation
+     (rule 2 of section 2) at that slot.
+   - `literal-replaced`, at one literal of the skeleton: the negative names
+     the `literal-replaced` operation there, and holds the value it gives.
+   `follows` for an entry change is the updates that occur, as for
+   `signer-removed`: none that makes a signature again.
+   **The twin of a free-shape recipe is defined by its operation.** Let the
+   operations of a recipe be those of every recipe it reaches, each with the
+   place of its recipe. A negative's operations and its twin's are compared:
+   when they are equal, the change is one of the other operations of the
+   list; when the negative holds exactly one more, that operation is the
+   change, its `op`, its place (for a member added, the place of the member
+   itself) and its value are the change's, `follows` holds the updates that
+   occur and none that makes a signature again, and every slot and entry of
+   the two recipes is equal in bytes and declaration, but at the slot a
+   `slot-form` names. Any other difference, a second operation included, in
+   a nested recipe too, is a second difference and red. An order vector's
+   two twins are judged by these same comparisons, each against the vector.
+   **A signature kept over a changed input is a declared dependent.** A
+   signature entry whose signing input holds the slot the change replaces
+   and whose signature segment is byte-equal to the twin's may be declared
+   `fails` where the twin declares `verifies`, and no other member of its
+   declaration differs; a signature entry in that position MUST be declared
+   `fails`; `signatures-remade` is not declared for it. The oracle (section
+   4, rule 3) judges it; the lint never does. A signature replaced by
+   another of the same length is a change at its own slot: its declaration
+   is equal to the twin's but `expect`, which goes from `verifies` to
+   `fails`, and a signature of another length is a case of `not-judged`,
+   never of this change.
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #126,
+   recorded under "What stays open":* the sibling of a free-shape recipe is
+   the recipe with each nested recipe replaced by its sibling and the same
+   template and fixture; its operations are the same, with the pointer of
+   each into an array of signature entries naming the **same entry** in its
+   new place (an entry of position `i` among `n` is `n-1-i` in the sibling):
+   the order is read after the operation. The lint compares the complete
+   graph of operations, nested recipes and their places included, with the
+   pointers so mapped; an operation at the same position in the other order,
+   or another fixture, is red. A recipe whose signature entries are, in each
+   envelope, byte-equal in their segments and declarations (the entry of
+   `entry-repeated` made of one entry, repeated) has the same bytes in every
+   order: it has no sibling, `permutation_of` is absent and lint rule 7 asks
+   none; two entries that differ in anything do.
 
 3. **Operations, closed.** Fifteen host operations: `verify/bundle`,
    `resolve`, `endpoint.canonical`, `endpoint.equal`, `id.slug`, `bind`,
@@ -766,6 +852,29 @@ it, and no ticket that uses OpenSSL starts before #41 lands.
    half of rule 2.6 and break the issuer's half by design: each uses keys of
    its own, marked in the manifest as held for that vector alone, so that no
    key of a positive vector is ever used against rule 2.6.
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #126,
+   recorded under "What stays open":* (a) a signature kept over an input its
+   twin changes (section 3, rule 2, row `twin`), declared `fails`, is no
+   signature by that key over that input. It is exempted from the duty of
+   this rule for **one violation only**: the member of its protected header
+   that the twin's change alters (`alg`, `kid` or `typ`). The lint compares
+   the entry's header literal with the twin's and exempts that member alone;
+   every other check of the header against the key's signer, algorithm,
+   `kid` and the document kinds of its role stays red. The exemption serves
+   that negative and its sibling in the other order alone, as a held key
+   does: another vector that assembles the recipe, a positive and another
+   negative included, is red. An entry not declared `fails`, or whose twin
+   does not change the input it signs, is not exempted, and the exemption
+   never rests on `expect: fails` alone.
+   (b) Each key string of a signer table (`signers/*/keys/*`) in the input
+   of a vector or in a clear payload it names is the raw key, from the
+   manifest, of the table's own signer: the signer identifier, the algorithm
+   and the role (a table of the root document for the role it is checked
+   for, the table of a delegation for its organisation's signers) are those
+   of the manifest entry. The place the twin's change names, and it alone,
+   may hold another string. The lint compares clear data with the manifest
+   and decides nothing.
 10. **Why keys public for good are safe.** No release build trusts a root
     of kind `test`, and that is already a rule: test variants live in a
     distinct binary whose `version --json` announces `root: "test"`, and
@@ -877,6 +986,21 @@ stays open": the rows of rules 9 and 10.*
 
 *Amended on 2026-12-26 by the owner's answer on #132, recorded under "What
 stays open": the rows of rules 1 and 12.*
+
+*Amended on 2026-12-26 by the owner's answer on the plan of #126, recorded
+under "What stays open":* the rows of the lint rules change with section 3,
+rule 2. Rule 4: the twin of a free-shape recipe, the six operations added
+to the closed list, the kept signature as a declared dependent and the table
+key check of section 4, rule 9 (b) are judged by the lint, whose recipe
+share compares the two recipes by slots, entries and operations. Rule 7: the
+sibling of a free-shape recipe is judged on the graph of operations
+re-indexed as section 3, rule 2, row `permutation_of`, says, and a recipe
+whose entries are identical in every order has none. Rule 8: the key of the
+manifest signs for its one signer and role unless it is held for one
+negative, or is exempted for one violation as section 4, rule 9 (a), says,
+and a root slot's form is recomputed as section 2, rule 6, says. A mutation
+of any of these runs under `sandbox:run` when it builds a recipe or reads a
+segment (rule 7 of this section).
 
    `conformance:crypto` applies section 4 to every declared triple, and
    from #54 on to the triples recipes declare.
@@ -1272,6 +1396,26 @@ from its parts (section 3 rule 2, the rows "Bytes" and `bound`, and clause
 `conformance/` and over bounds left to lot 2: the budget of section 6 rule
 9 stays 8 000 000 bytes, and a bound of 262 144 bytes costs a vector a few
 hundred.
+
+**The plan of #126 is answered.** The owner answered on 2026-12-26, on #126,
+each point on its recommended option, after the plan review of the ticket
+found that the first `verify` vectors cannot be written with the format as
+it stands. The closed list of twin changes gains `entry-removed`,
+`entry-repeated`, `item-added`, `item-removed` and `slot-form`, and the twin
+of a free-shape recipe is defined by its operation; a signature kept over a
+changed input is a declared dependent of the changed slot; the sibling of a
+free-shape recipe maps the whole graph of operations, nested recipes
+included, and a recipe whose entries are identical in every order has none
+(section 3, rule 2, rows `twin` and `permutation_of`; lint rules 4 and 7). A
+malformed root of a bundle has three forms, `uppercase`, `one-short` and
+`non-hex`, which the lint computes from the fingerprint of the referenced
+root (section 2, rule 6). A kept signature declared `fails` is exempted from
+the held-key duty for the one violation at the member its twin changes, and
+for that negative and its sibling alone; a key of a table is the raw key of
+its own signer, but at the place the twin changes (section 4, rule 9). A new
+operation, `literal-replaced`, gives the negative that changes the literal
+`bundle` its one-change twin (section 2, rule 2). Section 6 follows in the
+rows of lint rules 4, 7 and 8.
 
 *These block a freeze or the close of the lot.*
 
