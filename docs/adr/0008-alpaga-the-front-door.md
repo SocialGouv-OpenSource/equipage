@@ -1,8 +1,8 @@
 # 0008 — Alpaga, the front door of the suite
 
-Status: Proposed on 2026-12-25, issue #93. The owner's three answers of
-2026-12-25, quoted in the context, are its premises; the record awaits the
-owner's acceptance.
+Status: Accepted by the owner on 2026-12-26, as written, on #103. Proposed on
+2026-12-25, issue #93; the owner's three answers of 2026-12-25, quoted in
+the context, are its premises.
 
 This record fixes how a user reaches the tools of the suite: through Alpaga,
 which becomes the front door, while Equipage stays the registrar of
