@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -596,6 +596,19 @@ one on another server: the next admission is refused".
 
    *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
    page of #42.*
+
+   *Amended on 2026-12-26 by the owner's answer on the identity input,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The identity input is a contract of its own,
+   `equipage.identity/1`, closed and without a `schema` member. Its three
+   forms: `{ "kind": "matrix_server", "value": <server name> }`, `{ "kind":
+   "email_domain", "value": <domain> }`, the two kinds of the table above,
+   whose names are those of the anchor of the answer of `bind`; and
+   `{ "kind": "absent" }`, the stated absence. No member is optional and
+   none has a default: an input left out, or a member left out of it, is
+   never read as the absence. A kind added or a member changed is a new
+   major.
 2. A host that has an identity MUST pass it, and MUST NOT offer a way past
    `identity_mismatch`. An adapter of such a host that states the absence
    is a defect, and that adapter's own witness is what catches it
