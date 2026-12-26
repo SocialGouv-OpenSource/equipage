@@ -8,7 +8,7 @@
   ],
   "pairs": [],
   "rules": [
-    {"rule": "0003#34", "disposition": {"planned": "#50"}},
-    {"rule": "0003#42", "disposition": {"planned": "#50"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"}
+    {"rule": "0003#34", "disposition": {"guard": ["lint-2", "lint-3", "test"]}, "note": "resolved.schema.json, open at every depth, with the example of the rule as a fixture and the fixtures of notice and cause present and null, of an authentication kind the core does not know, of each state of the verdict and of a member a later release adds (tests/schemas.rs, tests/wire.rs); the three endpoint grammars with their tables under conformance/scalars/ (lint rule 3); the operation schemas of resolve and endpoint.canonical (tests/schemas.rs); the vectors are #58's"},
+    {"rule": "0003#42", "disposition": {"guard": ["lint-2", "test"]}, "note": "consent.schema.json, closed at every depth and with no schema member, and the closed wire type, each refusing a member added to the entry, to its organisation or to its notice, alone and inside the view (tests/schemas.rs, tests/wire.rs); comparing an entry with a consent is consent.cover, #51's"}
   ]
 }

@@ -92,12 +92,18 @@ owner per contract").
   each effort of the vocabulary to exactly one row.
 - The test `tests/annex.rs` holds the 88 code entries of the
   traceability annex to the registry both ways.
-- **Schema fixtures** under `format/fixtures/<schema>/` and
-  `payloads/fixtures/<schema>/` are judged by `tests/schemas.rs`, not by
-  the lint: a new fixture enters its table there, with the one place a
-  refused one fails at; a member added to a schema enters
-  `tests/schema-members.txt`, the inventory a reviewer reads. A bound in
-  characters counts Unicode scalar values (R3).
+- **Schema fixtures** under `format/fixtures/<schema>/`,
+  `payloads/fixtures/<schema>/` and `wire/fixtures/<schema>/` are judged by
+  `tests/schemas.rs`, not by the lint: a new fixture enters its table
+  there, with the one place a refused one fails at; a member added to a
+  schema enters `tests/schema-members.txt`, the inventory a reviewer
+  reads. A bound in characters counts Unicode scalar values (R3).
+- **Wire fixtures** under `wire/fixtures/<schema>/` (`resolved`,
+  `consent`, `identity`) are also read by the wire types of the contract
+  crate in `tests/wire.rs`: a known accept fixture round-trips to an equal
+  value, a forward one adds members and loses exactly those, and a reject
+  fixture says whether the type refuses it too or the schema alone does.
+  Each fixture enters one of its three tables.
 
 ## Coverage, the lock, the state of a contract
 

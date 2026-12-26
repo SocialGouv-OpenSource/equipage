@@ -1,0 +1,13 @@
+{
+  "$id": "urn:equipage:conformance:operation:endpoint.canonical:input",
+  "$comment": "0003#20 The input of endpoint.canonical: the text handed to the constructor. Its bound of 1 024 bytes is the constructor's, so the input schema bounds nothing: a text beyond it is a vector that earns endpoint_invalid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["input"],
+  "properties": {
+    "input": {
+      "$comment": "0003#20 The text the constructor judges.",
+      "type": "string"
+    }
+  }
+}

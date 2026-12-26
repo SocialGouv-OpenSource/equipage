@@ -1,0 +1,24 @@
+{
+  "$id": "urn:equipage:conformance:operation:endpoint.canonical:expect",
+  "$comment": "0003#21 The projection of endpoint.canonical: the canonical wire endpoint the constructor builds, or its one refusal, endpoint_invalid. endpoint_not_canonical is the profile-level check of 0003#22, witnessed through resolve, never an answer of the constructor. An input ending in a second v1 segment is refused with endpoint_invalid (0003#21, as the owner's answer R2 amends it).",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "canonical"],
+      "properties": {
+        "outcome": { "$comment": "0003#19 The constructor built an endpoint.", "const": "canonical" },
+        "canonical": { "$comment": "0003#19 The three members of the endpoint, in canonical form.", "$ref": "urn:equipage:contract:resolved:1#/$defs/endpoint" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "code"],
+      "properties": {
+        "outcome": { "$comment": "0003#20 The constructor refused the input.", "const": "refused" },
+        "code": { "$comment": "0003#20 The one refusal of the constructor.", "const": "endpoint_invalid" }
+      }
+    }
+  ]
+}

@@ -52,13 +52,17 @@
     { "name": "profile_rule", "words": ["member-missing", "member-type", "integer-range", "control-character", "org-id-grammar", "resource-id-grammar", "notice-id-grammar", "model-id-grammar", "role-name-grammar", "capability-id-grammar", "feature-token-grammar", "extension-key-grammar", "resource-id-duplicate", "label-length", "hosts-not-endpoint-host", "network-unknown", "effort-unknown", "auth-empty", "notice-unknown", "model-resource-unknown", "model-id-duplicate", "efforts-without-reasoning", "efforts-duplicate", "role-model-unknown", "role-effort-not-offered", "alias-to-unknown", "alias-from-listed", "alias-chain", "alias-duplicate", "notice-default-missing", "notice-text-length", "notice-language-grammar", "notice-id-duplicate", "dates-order"], "ordered": false, "rules": ["0003#9", "0003#40"], "status": "confirmed", "decision": null },
     { "name": "signer_table_bound", "words": ["threshold-range", "root-role-shape", "signer-id-duplicate", "kid-duplicate", "keys-shape"], "ordered": false, "rules": ["0002#2.2", "0002#11"], "status": "confirmed", "decision": null },
     { "name": "document_kind", "words": ["root", "delegation", "profile", "snapshot", "release", "bundle"], "ordered": false, "rules": ["0002#7.5"], "status": "confirmed", "decision": null },
-    { "name": "report_kind", "words": ["resource", "model", "role", "alias"], "ordered": false, "rules": ["0003#34"], "status": "confirmed", "decision": null }
+    { "name": "report_kind", "words": ["resource", "model", "role", "alias"], "ordered": false, "rules": ["0003#34"], "status": "confirmed", "decision": null },
+    { "name": "validity_state", "words": ["valid", "expired", "superseded", "revoked"], "ordered": false, "rules": ["0002#6.1", "0002#6.2"], "status": "confirmed", "decision": null },
+    { "name": "verdict_cause", "words": ["root", "delegation", "profile", "snapshot"], "ordered": false, "rules": ["0002#6.1", "0002#6.2"], "status": "confirmed", "decision": null },
+    { "name": "identity_kind", "words": ["matrix_server", "email_domain", "absent"], "ordered": false, "rules": ["0002#4", "0002#4.1"], "status": "confirmed", "decision": null }
   ],
   "identifiers": [
     { "identifier": "equipage.cli/1", "kind": "contract", "rules": ["0001#1.1", "0001#3.2"] },
     { "identifier": "equipage.cli-test/1", "kind": "contract", "rules": ["0007#3.5"] },
     { "identifier": "equipage.resolved/1", "kind": "contract", "rules": ["0001#1.1", "0003#34"] },
     { "identifier": "equipage.consent/1", "kind": "contract", "rules": ["0001#1.1", "0003#42"] },
+    { "identifier": "equipage.identity/1", "kind": "contract", "rules": ["0001#1.5", "0002#4.1"] },
     { "identifier": "equipage.bundle/1", "kind": "contract", "rules": ["0001#6", "0002#3.6"] },
     { "identifier": "equipage.root/1", "kind": "contract", "rules": ["0001#6", "0002#1.1", "0002#3.1"] },
     { "identifier": "equipage.delegation/1", "kind": "contract", "rules": ["0001#6", "0002#1.1", "0002#3.2"] },

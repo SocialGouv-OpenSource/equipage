@@ -114,11 +114,11 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
         (("row", "not-data"), 41),
         (("pair", "planned"), 107),
         (("pair", "waiver"), 12),
-        (("rule", "guard"), 14),
-        (("rule", "planned"), 71),
+        (("rule", "guard"), 20),
+        (("rule", "planned"), 68),
         (("rule", "waiver"), 7),
         (("row", "share"), 6),
-        (("rule", "share"), 3),
+        (("rule", "share"), 1),
     ]
     .into_iter()
     .map(|((family, kind), number)| ((family, kind.to_string()), number))
@@ -133,7 +133,7 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
     };
     assert_eq!(total("row"), 117);
     assert_eq!(total("pair"), 119);
-    assert_eq!(total("rule"), 92);
+    assert_eq!(total("rule"), 95);
 }
 
 #[test]

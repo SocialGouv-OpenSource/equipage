@@ -424,14 +424,14 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert_eq!(run.stdout, "");
     let lines: Vec<&str> = run.stderr.lines().collect();
-    assert_eq!(lines.len(), 14, "{}", run.stderr);
+    assert_eq!(lines.len(), 15, "{}", run.stderr);
     assert_eq!(
         lines[0],
         "note: conformance/vectors/endpoint.canonical/basic/provisional.json: `endpoint/basic/provisional` is blocked: it waits for B1"
     );
     // One state per row of the published contracts, none frozen: the
     // miniature holds none of their schemas.
-    for line in &lines[1..13] {
+    for line in &lines[1..14] {
         assert!(
             line.starts_with("note: crates/equipage-contract/registry/contracts.json: `")
                 && line.contains("` is open: "),
@@ -439,8 +439,8 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
         );
     }
     assert_eq!(
-        lines[13],
-        "conformance: ok (31 indexed file(s), 20 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 179 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 335 annex line(s) in 69 shard(s), 117 row(s), 119 (code, detail) pair(s) and 92 cited rule(s) with one disposition each, 0 of them by vectors; 12 contract(s) of which 0 frozen, 0 reduction(s))"
+        lines[14],
+        "conformance: ok (31 indexed file(s), 20 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 184 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 335 annex line(s) in 69 shard(s), 117 row(s), 119 (code, detail) pair(s) and 95 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -3920,14 +3920,32 @@ fn a_rule_in_two_shards_is_red() {
     );
 }
 
-/// The shard of `ticket` with the rule `rule` of record `record` left
-/// open on `point`.
+/// The shard of `ticket` with the entry of the rule `rule` of record
+/// `record` rewritten as left open on `point`, whatever disposition the
+/// shard holds for it: the entry is found by its rule, so the tests rest on
+/// no disposition a ticket may change.
 fn with_rule_open_on(mini: &Mini, record: &str, ticket: &str, rule: &str, point: &str) {
-    mini.edit(
-        &format!("{SHARDS}/{record}/{ticket}.json"),
-        &format!(r##"{{"rule": "{rule}", "disposition": {{"planned": "#{ticket}"}}}}"##),
-        &format!(r##"{{"rule": "{rule}", "disposition": {{"open": "{point}"}}}}"##),
-    );
+    let shard = format!("{SHARDS}/{record}/{ticket}.json");
+    let marker = format!("\"rule\": \"{rule}\"");
+    let text = mini.read(&shard);
+    let mut found = 0;
+    let lines: Vec<String> = text
+        .lines()
+        .map(|line| {
+            if !line.contains(&marker) {
+                return line.to_string();
+            }
+            found += 1;
+            let comma = if line.trim_end().ends_with(',') {
+                ","
+            } else {
+                ""
+            };
+            format!(r##"    {{{marker}, "disposition": {{"open": "{point}"}}}}{comma}"##)
+        })
+        .collect();
+    assert_eq!(found, 1, "{shard}: the entry of `{rule}`");
+    mini.write(&shard, &(lines.join("\n") + "\n"));
 }
 
 /// Moves record 0007 out of the miniature and locks what is left.
@@ -4280,7 +4298,7 @@ fn a_contract_whose_schema_exists_and_waits_for_nothing_is_computed_frozen() {
     assert_eq!(state_of(&run, "equipage.cli/1"), "frozen");
     assert!(
         run.stderr
-            .contains("; 12 contract(s) of which 1 frozen, 0 reduction(s))"),
+            .contains("; 13 contract(s) of which 1 frozen, 0 reduction(s))"),
         "{}",
         run.stderr
     );

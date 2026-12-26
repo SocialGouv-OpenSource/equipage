@@ -211,6 +211,40 @@ vocab! {
     ReportKind { Resource = "resource", Model = "model", Role = "role", Alias = "alias" }
 }
 
+vocab! {
+    /// The `state` of a verdict (record 0002, rules 6.1 and 6.2), in the
+    /// order of its table of states.
+    ValidityState {
+        Valid = "valid",
+        Expired = "expired",
+        Superseded = "superseded",
+        Revoked = "revoked",
+    }
+}
+
+vocab! {
+    /// The `cause` of a verdict that is not null: the kind of the document
+    /// that made it `expired` or `revoked`, one of the four documents whose
+    /// dates and pair the verdict judges (record 0002, rules 6.1 and 6.2).
+    VerdictCause {
+        Root = "root",
+        Delegation = "delegation",
+        Profile = "profile",
+        Snapshot = "snapshot",
+    }
+}
+
+vocab! {
+    /// The `kind` of the identity input a host hands the core: the two
+    /// anchors of `bind` and the stated absence (record 0002, section 4,
+    /// rule 1).
+    IdentityKind {
+        MatrixServer = "matrix_server",
+        EmailDomain = "email_domain",
+        Absent = "absent",
+    }
+}
+
 /// Every vocabulary of the registry, once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Vocabulary {
@@ -230,6 +264,9 @@ pub enum Vocabulary {
     SignerTableBound,
     DocumentKind,
     ReportKind,
+    ValidityState,
+    VerdictCause,
+    IdentityKind,
 }
 
 /// One vocabulary as the registry publishes it.
@@ -265,6 +302,9 @@ impl Vocabulary {
         Vocabulary::SignerTableBound,
         Vocabulary::DocumentKind,
         Vocabulary::ReportKind,
+        Vocabulary::ValidityState,
+        Vocabulary::VerdictCause,
+        Vocabulary::IdentityKind,
     ];
 
     /// The vocabulary's entry of the registry.
@@ -383,6 +423,27 @@ impl Vocabulary {
                     &["0003#34"],
                     Status::Confirmed,
                 ),
+                Vocabulary::ValidityState => (
+                    "validity_state",
+                    ValidityState::WORDS,
+                    false,
+                    &["0002#6.1", "0002#6.2"],
+                    Status::Confirmed,
+                ),
+                Vocabulary::VerdictCause => (
+                    "verdict_cause",
+                    VerdictCause::WORDS,
+                    false,
+                    &["0002#6.1", "0002#6.2"],
+                    Status::Confirmed,
+                ),
+                Vocabulary::IdentityKind => (
+                    "identity_kind",
+                    IdentityKind::WORDS,
+                    false,
+                    &["0002#4", "0002#4.1"],
+                    Status::Confirmed,
+                ),
             };
         VocabularyEntry {
             vocabulary: self,
@@ -458,6 +519,22 @@ mod tests {
             ]
         );
         assert_eq!(ReportKind::WORDS, ["resource", "model", "role", "alias"]);
+        assert_eq!(
+            ValidityState::WORDS,
+            ["valid", "expired", "superseded", "revoked"]
+        );
+        assert_eq!(
+            VerdictCause::WORDS,
+            ["root", "delegation", "profile", "snapshot"]
+        );
+        assert_eq!(
+            IdentityKind::WORDS,
+            ["matrix_server", "email_domain", "absent"]
+        );
+        // A cause is a kind of document the verdict judges.
+        for word in VerdictCause::WORDS {
+            assert!(DocumentKind::parse(word).is_some(), "{word}");
+        }
         assert_eq!(HeaderRequiredMember::WORDS, ["alg", "kid", "typ"]);
         assert_eq!(ProfileRule::WORDS.len(), 34);
         assert_eq!(ProfileRule::WORDS.first(), Some(&"member-missing"));

@@ -82,6 +82,22 @@ pub fn parse_bytes(bytes: &[u8], role: Role) -> Result<Json, String> {
     Ok(parsed.0)
 }
 
+/// Reads the bytes of a clear payload into a wire type of the contract
+/// crate. The bytes are read as a clear payload first, so that a member
+/// written twice or a number with a fraction is refused as it is anywhere
+/// else; the type then reads them as a host's `serde_json` would.
+pub fn read_wire<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> Result<T, String> {
+    parse_bytes(bytes, Role::Payload)?;
+    serde_json::from_slice(bytes).map_err(|error| error.to_string())
+}
+
+/// Writes a wire type as the clear value it stands for, members in the
+/// order the type writes them.
+pub fn write_wire<T: serde::Serialize>(value: &T) -> Result<Json, String> {
+    let bytes = serde_json::to_vec(value).map_err(|error| error.to_string())?;
+    parse_bytes(&bytes, Role::Payload)
+}
+
 /// The first number outside a string that holds `.`, `e` or `E`, with its
 /// line. Anything else the grammar refuses is left to `serde_json`.
 fn number_with_fraction_or_exponent(text: &str) -> Option<(usize, String)> {

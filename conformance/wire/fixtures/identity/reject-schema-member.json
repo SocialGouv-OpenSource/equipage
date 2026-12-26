@@ -1,0 +1,5 @@
+{
+  "kind": "matrix_server",
+  "value": "example.org",
+  "schema": "equipage.identity/1"
+}

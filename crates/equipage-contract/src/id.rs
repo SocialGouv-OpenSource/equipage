@@ -61,6 +61,7 @@ pub const CLI: &str = "equipage.cli/1";
 pub const CLI_TEST: &str = "equipage.cli-test/1";
 pub const RESOLVED: &str = "equipage.resolved/1";
 pub const CONSENT: &str = "equipage.consent/1";
+pub const IDENTITY: &str = "equipage.identity/1";
 pub const BUNDLE: &str = "equipage.bundle/1";
 pub const ROOT: &str = "equipage.root/1";
 pub const DELEGATION: &str = "equipage.delegation/1";
@@ -77,6 +78,7 @@ pub const IDENTIFIERS: &[Identifier] = &[
     contract(CLI_TEST, &["0007#3.5"]),
     contract(RESOLVED, &["0001#1.1", "0003#34"]),
     contract(CONSENT, &["0001#1.1", "0003#42"]),
+    contract(IDENTITY, &["0001#1.5", "0002#4.1"]),
     contract(BUNDLE, &["0001#6", "0002#3.6"]),
     contract(ROOT, &["0001#6", "0002#1.1", "0002#3.1"]),
     contract(DELEGATION, &["0001#6", "0002#1.1", "0002#3.2"]),
@@ -351,6 +353,14 @@ pub const CONTRACTS: &[Contract] = &[
         schemas: &["consent.schema.json"],
         operations: &["consent.cover", "admit"],
         codes: &[C::ConsentRequired],
+        pending: &[],
+    },
+    Contract {
+        contract: IDENTITY,
+        record: "0002",
+        schemas: &["identity.schema.json"],
+        operations: &["bind", "admit", "state/apply", "state/import"],
+        codes: &[C::IdentityMismatch],
         pending: &[],
     },
     Contract {

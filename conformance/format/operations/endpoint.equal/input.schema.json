@@ -1,0 +1,11 @@
+{
+  "$id": "urn:equipage:conformance:operation:endpoint.equal:input",
+  "$comment": "0003#22 The input of endpoint.equal: two texts, each built by the constructor before the comparison.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["a", "b"],
+  "properties": {
+    "a": { "$comment": "0003#22 The first text.", "type": "string" },
+    "b": { "$comment": "0003#22 The second text.", "type": "string" }
+  }
+}

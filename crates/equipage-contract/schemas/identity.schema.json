@@ -1,0 +1,55 @@
+{
+  "$id": "urn:equipage:contract:identity:1",
+  "$comment": "0002#4.1 The identity input equipage.identity/1, what a host hands the core as the identity of the account it has, or its stated absence. Closed, with no schema member: it crosses in process only (0001#1.5). Three forms and no other, each requiring its members: { kind: matrix_server, value }, { kind: email_domain, value } and { kind: absent }. No member is optional and none has a default: an input left out, or a member left out of it, is never read as the absence. A kind added or a member changed is a new major.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "kind": {
+      "$comment": "0002#4.1 The kind of the identity: matrix_server, email_domain or absent, the words of the anchor of the answer of bind. The form that matches is judged below, so that a kind that is not one of the three has one refusal."
+    },
+    "value": {
+      "$comment": "0002#4.1 The server name of the account's user identifier, or the domain of its e-mail address; absent from the form of the stated absence. The grammar is that of the form's kind, judged below."
+    }
+  },
+  "oneOf": [
+    {
+      "additionalProperties": {},
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": {
+          "$comment": "0002#4 A signed-in Matrix account: the server name of its user identifier alone, never the identifier (0002#4, as the owner's answer O2 amends it).",
+          "const": "matrix_server"
+        },
+        "value": {
+          "$comment": "0002#4 The server name, compared byte for byte with the entries of matrix_servers of the delegation (0002#3.2).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/matrix_server"
+        }
+      }
+    },
+    {
+      "additionalProperties": {},
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": {
+          "$comment": "0002#4 An authenticated e-mail address: its domain, which a host never derives from a local part (0002#4.4).",
+          "const": "email_domain"
+        },
+        "value": {
+          "$comment": "0002#4 The domain, in the host grammar (0002#3.2), compared byte for byte with the entries of email_domains of the delegation.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/host"
+        }
+      }
+    },
+    {
+      "additionalProperties": {},
+      "required": ["kind"],
+      "maxProperties": 1,
+      "properties": {
+        "kind": {
+          "$comment": "0002#4 No identity: the stated absence, which the binary always states and which answers declared.",
+          "const": "absent"
+        }
+      }
+    }
+  ]
+}

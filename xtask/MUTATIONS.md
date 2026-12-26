@@ -2162,3 +2162,58 @@ test: write the test, then run the row again.
 | lint-7 | `recipes.rs`: the sibling of a free-shape recipe compared by its entries before the operation | `a_sibling_pair_of_free_shape_recipes_is_refused_until_56` |
 | generator | `generate.py`: a `$signer` that is no string no longer refused | the generator over a plan whose delegation of `org-b` lists `{"$signer": []}`: refused by name, and with the check removed dead on a `TypeError` |
 | generator | `generate.py`: a payload path that climbs out of the output directory no longer refused | the generator over a plan that writes `payloads/../../gen-escaped.json`: refused by name, and with the check removed the file written outside the output directory |
+
+### The wire types, the schemas of the view, the consent entry and the identity input, the endpoint grammars and the operation schemas (#50), edited by hand
+
+Each mutation is an edit of a type attribute, a vocabulary word, a schema or a registry file, restored byte for byte after its run: none starts a program, touches a path or reads a home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). Tests are `tests/wire.rs`, `tests/schemas.rs` and `tests/lint.rs` of the conformance crate, and the unit tests of the contract crate.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| wire | `view.rs`: `present` removed from `Resource.notice` | `a_required_nullable_member_is_never_read_from_its_absence` (+1 more) |
+| wire | `verdict.rs`: `present` removed from `Verdict.cause` | `a_required_nullable_member_is_never_read_from_its_absence` (+1 more) |
+| wire | `consent.rs`: `present` removed from `ConsentEntry.notice` | `a_required_nullable_member_is_never_read_from_its_absence` (+1 more) |
+| wire | `consent.rs`: `deny_unknown_fields` removed from `ConsentEntry` | `an_unknown_member_is_ignored_by_the_view_and_refused_in_a_consent_entry` (+1 more) |
+| wire | `consent.rs`: `deny_unknown_fields` removed from `ConsentOrganisation` | `an_unknown_member_is_ignored_by_the_view_and_refused_in_a_consent_entry` (+1 more) |
+| wire | `consent.rs`: `deny_unknown_fields` removed from `NoticeRef` | `an_unknown_member_is_ignored_by_the_view_and_refused_in_a_consent_entry` (+1 more) |
+| wire | `identity.rs`: `deny_unknown_fields` removed from `Identity` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `identity.rs`: the variant `email_domain` renamed `email` | `the_identity_forms_are_the_words_of_the_vocabulary` (+2 more) |
+| wire | `view.rs`: the `schema` tag turned into a `String`, the comparison with its own major removed | `the_view_accepts_its_own_major_only` (+1 more) |
+| wire | `view.rs`: the member `slug` removed from `Resource` | `a_known_accept_fixture_validates_and_round_trips_to_an_equal_value` (+2 more) |
+| wire | `view.rs`: `skip_serializing_if` removed from `Role.effort` | `an_optional_member_absent_stays_absent` (+2 more) |
+| wire | `view.rs`: `deny_unknown_fields` added to `Resolved` | `a_forward_fixture_is_accepted_and_every_known_member_survives` |
+| wire | `view.rs`: `deny_unknown_fields` added to `Resource` | `a_forward_fixture_is_accepted_and_every_known_member_survives` |
+| wire | `vocab.rs`: the word `expired` of `ValidityState` spelt `lapsed` | `a_verdict_of_each_state_round_trips` (+3 more) |
+| wire | `vocab.rs`: the word `expired` of `ValidityState` spelt `lapsed`, in the contract crate | `the_names_of_answer_b2_are_confirmed_and_an_unknown_word_fails` |
+| wire | `vocab.rs`: the word `absent` of `IdentityKind` spelt `none` | `the_identity_forms_are_the_words_of_the_vocabulary` |
+| schema | `resolved.schema.json`: the grammar of a report's code widened to capitals and dashes | `every_fixture_gets_the_verdict_its_table_states` |
+| data | `resolved/accept-catalogue.json`: a report written with `chain_mismatch`, a code of another class | `the_schema_enumerations_are_the_words_of_the_vocabularies` |
+| schema | `profile.schema.json`: `null` added to the efforts, which the view's roles reach by `$ref` | `every_fixture_gets_the_verdict_its_table_states` |
+| schema | `profile.schema.json`: a role's `limits` no longer typed as an object | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `scalars.schema.json`: the last segment of a root allowed to be `v1` | `every_fixture_gets_the_verdict_its_table_states` |
+| lint-3 | `scalars.schema.json`: the last segment of a root allowed to be `v1` | `endpoint-root.json`: two rows red |
+| fixture | `scalars.schema.json`: the port 443 allowed in an origin | `every_fixture_gets_the_verdict_its_table_states` |
+| lint-3 | `scalars.schema.json`: the port 443 allowed in an origin | `endpoint-origin.json`: one row red |
+| lint-3 | `scalars.schema.json`: the bound of a root raised from 1 024 to 1 025 characters | `endpoint-root.json`: one row red |
+| fixture | `consent.schema.json`: the notice object opened | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `consent.schema.json`: the organisation object opened | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `consent.schema.json`: the entry opened at the top | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `resolved.schema.json`: `superseded` accepted with a cause | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `resolved.schema.json`: `superseded` accepted with no cause | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `resolved.schema.json`: `release` accepted as a cause | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `resolved.schema.json`: `cause` no longer required of a verdict | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `resolved.schema.json`: `notice` no longer required of a resource | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `resolved.schema.json`: the `const` of `schema` removed | `every_fixture_gets_the_verdict_its_table_states` |
+| fixture | `resolved.schema.json`: the view closed | `every_fixture_gets_the_verdict_its_table_states` |
+| members | `resolved.schema.json`: the property `slug` removed | `the_member_names_of_the_schemas_are_the_pinned_inventory` (+1 more) |
+| fixture | `identity.schema.json`: the stated absence allowed to carry a value | `every_fixture_gets_the_verdict_its_table_states` |
+| lint-6 | `constants.json`: `superseded` dropped from the vocabulary `validity_state` | `the_repository_tree_passes` |
+| lint-6 | `contracts.json`: the schema name of the identity row altered | `the_repository_tree_passes` |
+| lint-1 | `index.rs`: `wire` removed from the index roots | `the_repository_tree_passes` |
+| schema | `resolve/expect.schema.json`: the view of a vector no longer closed, so `core_version` may be pinned | `the_input_and_expectation_of_resolve_hold_their_shape` |
+| schema | `resolve/input.schema.json`: the input left open, so a bundle may be handed in | `the_input_and_expectation_of_resolve_hold_their_shape` |
+| schema | `endpoint.canonical/expect.schema.json`: `endpoint_not_canonical` accepted as its refusal | `the_operations_on_the_endpoint_hold_their_shape` |
+| schema | `endpoint.canonical/expect.schema.json`: the canonical endpoint no longer judged by the wire endpoint | `the_operations_on_the_endpoint_hold_their_shape` |
+| schema | `endpoint.equal/expect.schema.json`: a third input named in a refusal | `the_operations_on_the_endpoint_hold_their_shape` |
+| lint-10 | `lint.rs`: the point of the miniature spelt `Z8` while two tests name `Z9` | `an_open_entry_passes_on_a_row_written_without_spaces_or_with_more` (+1 more) |
+| lint-10 | `lint.rs`: the helper `with_rule_open_on` writing a planned entry in place of an open one | `an_open_entry_on_a_point_record_0007_no_longer_lists_is_red` |
+| lint-10 | `coverage.rs`: the check of an `open` entry inverted, a listed point refused | `an_open_entry_on_a_point_record_0007_still_lists_passes` (+3 more) |

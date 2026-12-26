@@ -1,0 +1,25 @@
+{
+  "$id": "urn:equipage:conformance:operation:endpoint.equal:expect",
+  "$comment": "0003#22 The projection of endpoint.equal: whether the two endpoints are the same, origin and root byte-equal, or the refusal of the first input the constructor refuses.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "equal"],
+      "properties": {
+        "outcome": { "$comment": "0003#22 Both inputs built.", "const": "compared" },
+        "equal": { "$comment": "0003#22 Whether origin and root are byte-equal.", "type": "boolean" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "code", "input"],
+      "properties": {
+        "outcome": { "$comment": "0003#20 The constructor refused an input.", "const": "refused" },
+        "code": { "$comment": "0003#20 The one refusal of the constructor.", "const": "endpoint_invalid" },
+        "input": { "$comment": "0003#22 The first input the constructor refused: a or b.", "enum": ["a", "b"] }
+      }
+    }
+  ]
+}

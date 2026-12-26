@@ -1,0 +1,13 @@
+{
+  "root": "c716527a99265a149a1882ade6190e3437cb7986e84b8cfbc8dfef3a39c4596ff55ff35caae7cc1e2a312619f5ebc003",
+  "organisation": {
+    "id": "example-org",
+    "name": "Example Organisation"
+  },
+  "resource": "llm-main",
+  "network": "public",
+  "notice": {
+    "id": "llm-content",
+    "version": 3
+  }
+}

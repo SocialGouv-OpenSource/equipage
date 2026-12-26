@@ -6,5 +6,8 @@
     {"line": "0002-D33", "ticket": "#50"}
   ],
   "pairs": [],
-  "rules": []
+  "rules": [
+    {"rule": "0002#4.1", "disposition": {"guard": ["lint-2", "test"]}, "note": "identity.schema.json, closed, three forms and no optional member: a member left out, a kind unknown, a value on the absence or a schema member are refused by fixtures, and the wire type refuses what a type can (tests/schemas.rs, tests/wire.rs)"},
+    {"rule": "0002#6.2", "disposition": {"guard": ["lint-2", "test"]}, "note": "The verdict of the view: state, cause present and null for valid, a document kind for expired or revoked, valid_until; superseded never the candidate verdict; fixtures of each state (tests/schemas.rs, tests/wire.rs)"}
+  ]
 }

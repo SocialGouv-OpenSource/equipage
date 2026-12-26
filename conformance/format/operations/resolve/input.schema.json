@@ -1,0 +1,17 @@
+{
+  "$id": "urn:equipage:conformance:operation:resolve:input",
+  "$comment": "0001#3.2 The input of resolve: the organisation identifier, the operand of resolve <org-id>, and the time of the run. The generation the view is built from is the vector's starting tree or a prior state/import step, never a member of this input; the compiled root comes from the vector's build.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["organisation", "time"],
+  "properties": {
+    "organisation": {
+      "$comment": "0001#3.2 The organisation identifier of the operand (0003#15).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+    },
+    "time": {
+      "$comment": "0003#35 The time of the run: the view is a function of the generation, the compiled root, the time and the release.",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/time"
+    }
+  }
+}

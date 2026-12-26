@@ -31,7 +31,7 @@ use crate::value::Json;
 /// The index, from `conformance/`.
 pub const INDEX: &str = "index.json";
 /// The directories of the index roots.
-pub const ROOT_DIRS: [&str; 10] = [
+pub const ROOT_DIRS: [&str; 11] = [
     "format",
     "vectors",
     "scalars",
@@ -42,6 +42,7 @@ pub const ROOT_DIRS: [&str; 10] = [
     "corpora",
     "hosts",
     "mutations",
+    "wire",
 ];
 /// The files of the index roots.
 pub const ROOT_FILES: [&str; 2] = ["build.json", "reductions.json"];

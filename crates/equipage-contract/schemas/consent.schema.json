@@ -1,0 +1,62 @@
+{
+  "$id": "urn:equipage:contract:consent:1",
+  "$comment": "0003#42 The consent entry equipage.consent/1: the key of a consent, one per resource a tool must not apply or send to before the user agreed. It stands in consents_required of the resolved view and in the resources of an applied record, and carries no schema member: a document that holds it names its own contract (0003-D19). Closed, wherever it stands and at every depth (0003#42, as the owner's answer on the consent entry amends it): a reader refuses a member it does not know, and a member added or changed is a new major of this contract and of every document that carries it. A consent covers an entry when the two are equal member for member (0003#42); that comparison is the core's, never a schema's.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["root", "organisation", "resource", "destination", "network", "notice"],
+  "properties": {
+    "root": {
+      "$comment": "0003#42 The root fingerprint, a digest (0002#3.1).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
+    },
+    "organisation": {
+      "$comment": "0003#42 The organisation as the delegation attests it: id and name, and no other member.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": {
+          "$comment": "0003#42 The organisation identifier (0003#15).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "name": {
+          "$comment": "0003#42 The organisation's name as the delegation attests it (0002#3.2).",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/name"
+        }
+      }
+    },
+    "resource": {
+      "$comment": "0003#42 The resource identifier (0003#15).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+    },
+    "destination": {
+      "$comment": "0003#42 The root of the resource's endpoint, in canonical form (0003#19).",
+      "$ref": "urn:equipage:contract:scalars:1#/$defs/endpoint_root"
+    },
+    "network": {
+      "$comment": "0003#42 Where the endpoint answers, public or private (0003#3).",
+      "enum": ["public", "private"]
+    },
+    "notice": {
+      "$comment": "0003#42 The id and the version of the resource's notice, or null: present in both cases (0003#34, as the owner's answer R4 amends it).",
+      "oneOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "version"],
+          "properties": {
+            "id": {
+              "$comment": "0003#42 The notice identifier (0003#15).",
+              "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+            },
+            "version": {
+              "$comment": "0003#42 The version of the notice, an integer (0003#32).",
+              "$ref": "urn:equipage:contract:scalars:1#/$defs/integer"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

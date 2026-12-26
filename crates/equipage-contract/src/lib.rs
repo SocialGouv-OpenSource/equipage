@@ -18,6 +18,8 @@
 //!   row per contract.
 //! - [`limits`]: the constants of format version 1.
 //! - [`evolution`]: the rules of evolution of each contract.
+//! - [`wire`]: the wire types of the documents that cross the typed host
+//!   boundary.
 
 #![no_std]
 
@@ -30,6 +32,7 @@ pub mod id;
 pub mod limits;
 pub mod refusal;
 pub mod vocab;
+pub mod wire;
 
 /// Whether a name of the registry is confirmed, or waits for an owner's
 /// decision of record 0007, "What stays open", which it names.

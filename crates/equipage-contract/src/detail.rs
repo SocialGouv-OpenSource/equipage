@@ -114,7 +114,10 @@ impl Detail {
             | Vocabulary::EnforcedKey
             | Vocabulary::LimitKey
             | Vocabulary::DocumentKind
-            | Vocabulary::ReportKind => None,
+            | Vocabulary::ReportKind
+            | Vocabulary::ValidityState
+            | Vocabulary::VerdictCause
+            | Vocabulary::IdentityKind => None,
         }
     }
 

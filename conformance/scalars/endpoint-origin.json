@@ -1,0 +1,31 @@
+{
+  "scalar_format": 1, "grammar": "endpoint-origin",
+  "definition": {"schema": "urn:equipage:contract:scalars:1", "pointer": "/$defs/endpoint_origin"},
+  "rules": ["0003#19", "0003#20"],
+  "rows": [
+    {"value": "https://llm.example.org", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://llm.example.org:8443", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://llm.example.org:1", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://llm.example.org:65535", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://llm.example.org:444", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://llm.example.org:442", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://llm.example.org:4430", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://a-b.example.org", "verdict": "accept", "kind": "pattern"},
+    {"value": "https://1.example.org", "verdict": "accept", "kind": "pattern"},
+    {"value": "http://llm.example.org", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org:443", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org:0", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org:65536", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org:08443", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org:", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org/", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://Llm.example.org", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org.", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://u@llm.example.org", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://192.0.2.1", "verdict": "reject", "kind": "pattern"},
+    {"value": "HTTPS://llm.example.org", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org:8443/gateway", "verdict": "reject", "kind": "pattern"},
+    {"value": "", "verdict": "reject", "kind": "pattern"},
+    {"value": "https://llm.example.org?x=1", "verdict": "reject", "kind": "pattern"}
+  ]
+}

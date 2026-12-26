@@ -20,6 +20,7 @@ vector.
 | `scalars/<grammar>.json` | One scalar table each |
 | `mutations/<operation>/<group>.json` | One shard of the mutation list each: entries that vectors cite, each with every vector it reddens |
 | `payloads/fixtures/<schema>/` | The accept and reject fixtures of the document schemas (root, delegation, snapshot, profile, generation file); `tests/schemas.rs` of the conformance crate judges every fixture against its schema, in the place its table states |
+| `wire/fixtures/<schema>/` | The accept and reject fixtures of the wire documents a host reads or hands to the core (the resolved view, the consent entry, the identity input); `tests/schemas.rs` judges each against its schema and `tests/wire.rs` reads each through its wire type |
 | `keys/test/` | The test signing keys: the manifest, the private halves, each key's control, the declared triples, the bytes of the golden envelope; judged by `task conformance:crypto` ([the page](../docs/agents/testing/test-keys.md)) |
 | `recipes/<id>.json`, `segments/<id>/` | The recipes, each a template and its segments, or that and one structural operation, with its sibling in the other order; the segments they name. Written by `task conformance:generate` from `gen/plan.json` ([the page](../docs/agents/testing/recipes.md)) |
 | `payloads/`, `corpora/`, `hosts/` | The clear twins of the recipes' payloads and the other roots, each written by its ticket |

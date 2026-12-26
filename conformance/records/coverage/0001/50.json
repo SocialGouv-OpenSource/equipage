@@ -8,6 +8,7 @@
   ],
   "pairs": [],
   "rules": [
-    {"rule": "0001#1.1", "disposition": {"planned": "#50"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"}
+    {"rule": "0001#1.1", "disposition": {"guard": ["lint-2", "lint-6", "test"]}, "note": "The schemas of equipage.resolved/1, equipage.consent/1 and equipage.identity/1 exist, each property citing its rule (lint rule 2), their registry rows are held to the crate both ways (lint rule 6), and each wire type is tied to its schema in both directions by tests/wire.rs; the operation schemas of the contracts are Part D of this ticket and the vectors are #58's"},
+    {"rule": "0001#1.5", "disposition": {"guard": ["lint-6", "test"]}, "note": "equipage.identity/1: its identifier and registry row held to the crate both ways (lint rule 6), its schema closed with no schema member, and its three forms with their refusals as fixtures under conformance/wire/fixtures/identity/ (tests/schemas.rs, tests/wire.rs)"}
   ]
 }
