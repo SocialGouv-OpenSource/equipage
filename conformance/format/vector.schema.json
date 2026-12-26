@@ -73,7 +73,7 @@
       "$ref": "#/$defs/tree"
     },
     "environment": {
-      "$comment": "0007#3.2 The environment a runner sets, each value unset, empty, relative or scratch.",
+      "$comment": "0007#3.2 The environment a runner sets, each value unset, empty, relative or scratch. A scratch value is a fresh directory the runner creates for the vector, mode 0700, owned by the effective user that runs the binary, whatever the runner's umask.",
       "$ref": "#/$defs/environment"
     },
     "bound": {

@@ -142,8 +142,13 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
   bytes when it is absent; opens each entry of `input.descriptors` as
   its number: `applied` a pipe holding those bytes, `closed: true` a
   number it makes sure is closed; sets the vector's environment (each
-  value `unset`, `empty`, `relative` or `scratch`, a scratch value a
-  directory under its own temporary directory) and builds its tree there.
+  value `unset`, `empty`, `relative` or `scratch`) and builds its tree
+  there. A `scratch` value is a fresh directory the runner creates for the
+  vector under its own temporary directory, mode 0700, owned by the
+  effective user that runs the binary, whatever the runner's umask: a
+  base the group or others may write is `state_dir_untrusted` (record
+  0006, section 4, point 4), and an expectation never depends on the
+  machine that runs it.
   It validates the whole output as above, then compares with `expect`
   the members `expect` names, nothing else: a refusal's code, document,
   signer and detail, the `outcome` of an answer (`resolved` for the view
@@ -163,7 +168,10 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    the shape of `format/vector.schema.json`: synthetic names only
    (record 0007, section 3, rule 9), each byte input as exactly one of
    `b64u`, `assemble`, `file` or `repeat`, a time only in `input.time` with
-   `requires: ["time"]`, an argument list only in `cli.surface`. `file` gives the exact bytes of a hand-written
+   `requires: ["time"]`, an argument list only in `cli.surface`. A
+   record at `applied` written as `b64u` is the exact bytes of a file
+   `clear` names with its schema, so that the schema judges it; any other
+   bytes there are no record (lint rule 9). `file` gives the exact bytes of a hand-written
    output of the core under `payloads/`, an applied record a tool hands
    back for instance: name that file under `clear` with its contract
    schema (`urn:equipage:contract:applied-record:1` for an applied
