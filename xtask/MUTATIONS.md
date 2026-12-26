@@ -2652,3 +2652,27 @@ The rows of the root literal and of the form of a segment, which this change tou
 | lint-8 | `recipes.rs`: a slot-form operation on a segment of the slot's own form accepted | `a_malformed_root_is_red_when_the_form_the_operation_and_the_literal_do_not_agree` |
 
 Not mutated, so unguarded as far as this table says: a `form` on a slot that is no root, which the schema of the recipe refuses (the test sees the refusal, no code of the lint is in the way), and the push of the root preimage for a slot a `slot-form` names without a form (its finding is the missing form's).
+
+### The invalid half and the variants of the generator (#126), run inside the sandbox
+
+The lint rows ran on the code as it stands, each inside `task -x sandbox:run`, on one fresh copy of the workspace per row (the driver `target/lot1-run/126/mutate2.py`, the mutants `mutants7.json`); each mutant was read before it ran. The invalid half needs no new twin operation: it is the `segment-replaced` at a signature slot of the earlier tables, whose guards the rows C7 to C10 are, with the row of the segment the twin holds. The new tests are `an_invalid_half_is_the_signature_replaced_by_another_of_its_length_and_nothing_else` (the declaration of another algorithm, `fails` over the bytes of the twin's signature) and the ones of the table of the kept signature.
+
+The generator has no test harness in the tree: it is proved by its output. Each generator row ran on one fresh copy, the mutant written into the copy from outside before any command ran in it, inside `task -x sandbox:run` (`target/lot1-run/126/runvariants.py`, `variants.sh`, `rungm.py`): the generator over a scratch plan of seven variants of `org-b/profile` (the three kinds, both algorithms, two offsets of an input and of a signature), its output copied over the copy's `conformance/`, then `conformance:index`, `conformance:check` and `conformance:crypto` on that copy, and `check_variants.py`, which reads the tree the run left and refuses a variant that is not what its kind says (a signature of another length; a flipped signature that does not differ from the valid one at its offset alone; an input variant that holds the valid signature, or the same signature at two offsets; a recipe that does not declare its one entry `fails`). Unmutated, the run writes 117 files, `conformance:check` and `conformance:crypto` exit 0 (seven triples failed exactly), and the checker is satisfied; with `variants` empty, as shipped, the output equals the tree byte for byte. No row writes outside its copy: the generator writes under the scratch only.
+
+| rule | mutation applied | what went red |
+| --- | --- | --- |
+| lint-4 | `recipes.rs`: the declaration of the replaced signature slot no longer compared | `a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_nothing_else` (+1 more) |
+| lint-4 | `recipes.rs`: a replaced signature of another length accepted for `fails` | `a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_nothing_else` |
+| lint-4 | `recipes.rs`: any string expectation accepted at a replaced signature slot | `a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_nothing_else` |
+| lint-4 | `recipes.rs`: `not-judged` accepted whatever the twin declares | `a_replaced_signature_is_a_not_judged_case_only_of_a_twin_that_verifies` |
+| lint-4 | `recipes.rs`: a signature slot named whose segment is the twin's accepted | `an_invalid_half_is_the_signature_replaced_by_another_of_its_length_and_nothing_else` |
+| generator | `generate.py`: a variant signed over the unchanged input (the byte not flipped) | `conformance:crypto` exit 1: three entries declared `fails` verify; `check_variants.py`: the valid signature |
+| generator | `generate.py`: the byte offset of a signature variant ignored | `check_variants.py`: three flipped signatures differ at byte 0, not at their offset |
+| generator | `generate.py`: the byte offset of an input variant ignored | `check_variants.py`: two offsets, one signature |
+| generator | `generate.py`: the length refusal of `sign_variant` dropped, a variant one byte short | `conformance:crypto` exit 1, and `check_variants.py`: another length |
+| generator | `generate.py`: a variant one byte short, the refusal in place | the generator exits 1: "variant `ml-dsa-flipped`: a ML-DSA-87 signature of 4626 bytes: a signature of another length is no invalid half" |
+| generator | `generate.py`: the context of a `context-string` variant kept empty | `conformance:crypto` exit 1, and `check_variants.py`: the valid signature |
+| generator | `generate.py`: the length check of `sign` removed and the ES384 signature left in DER | `conformance:crypto` exit 1 (the rows of the generator in the table of #54, run again on the refactored `sign`) |
+| generator | `generate.py`: ML-DSA-87 signed under the context `equipage` by `sign` | `conformance:check` and `conformance:crypto` exit 1 (as the same row of that table) |
+
+Not mutated, so unguarded as far as this table says: the checks of the shape of `variants` in `check_plan` (a name, an envelope of the plan, one of its signers, the members of a kind), which no row sends a plan to, and the refusal of a context for ES384. The offsets are seen by `check_variants.py`, a harness of the rows and not a file of the tree.

@@ -1,5 +1,6 @@
 {
   "plan_format": 1,
+  "variants": [],
   "builds": {
     "test-root-1": { "root": "payloads/roots/test-root-1.json", "snapshot_not_before": "2026-11-01T00:00:00Z" },
     "test-root-2": { "root": "payloads/roots/test-root-2.json", "snapshot_not_before": "2026-11-01T00:00:00Z" }

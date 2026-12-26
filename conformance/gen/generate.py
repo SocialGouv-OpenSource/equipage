@@ -13,7 +13,15 @@ a fresh output directory, never into the tree it reads:
   ML-DSA-87 in pure mode with the empty context, ES384 written as R then
   S in 96 bytes (rule 1.10), both deterministic;
 - the recipe of each envelope and of each bundle, with its sibling in the
-  other order (lint rule 7), and `build.json`.
+  other order (lint rule 7), and `build.json`;
+- for each planned variant, an invalid half of an envelope: its entry signed
+  over the signing input with one byte of the payload or of the protected
+  segment flipped (`input-byte-flipped`), its signature with one byte
+  flipped (`signature-byte-flipped`), or ML-DSA-87 signed under a non-empty
+  context (`context-string`), written as a segment of its own and as a copy
+  of the envelope's recipe, with its sibling, that declares the entry
+  `fails`. A variant of another length than the algorithm's is refused: it
+  is a case of `not-judged`.
 
 It shares no code with Equipage's signer: it is a script, and only the
 `openssl` command line signs and hashes. It never verifies and never
@@ -34,6 +42,7 @@ import argparse
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -55,6 +64,11 @@ TYP_OF_SCHEMA = {
 
 class Failure(Exception):
     pass
+
+
+def reverse_entries(fill):
+    """The sibling of an envelope's fill: its entries in the other order."""
+    return dict(fill, signatures=list(reversed(fill["signatures"])))
 
 
 def b64u(data):
@@ -107,28 +121,49 @@ class OpenSsl:
             raise Failure("openssl dgst gave no SHA-384 for " + path)
         return digest
 
-    def sign(self, alg, key_path, data):
-        """The signature of `data` under the private key at `key_path`, in
-        the form of record 0002, rule 1.10."""
+    def signature_of(self, alg, key_path, data, context=None):
+        """The signature of `data` under the private key at `key_path`, as
+        the tool writes it, R then S for ES384; the length is judged by the
+        caller. The context of ML-DSA is empty unless `context` is given."""
         source = os.path.join(self.scratch, "input")
         target = os.path.join(self.scratch, "signature")
         with open(source, "wb") as handle:
             handle.write(data)
         if alg == "ML-DSA-87":
-            # Pure mode, the empty context: no context-string option.
+            # Pure mode, the empty context unless a variant gives one.
+            options = ["-pkeyopt", "deterministic:1"]
+            if context is not None:
+                options += ["-pkeyopt", "context-string:" + context]
             self.run(["pkeyutl", "-sign", "-rawin", "-inkey", key_path, "-keyform", "DER",
-                      "-in", source, "-out", target, "-pkeyopt", "deterministic:1"])
+                      "-in", source, "-out", target] + options)
             with open(target, "rb") as handle:
                 signature = handle.read()
         else:
+            if context is not None:
+                raise Failure("a context string for an %s signature: only ML-DSA-87 has one" % alg)
             self.run(["pkeyutl", "-sign", "-rawin", "-digest", "sha384", "-inkey", key_path,
                       "-keyform", "DER", "-in", source, "-out", target, "-pkeyopt", "nonce-type:1"])
             with open(target, "rb") as handle:
                 signature = r_and_s(handle.read())
         os.remove(source)
         os.remove(target)
+        return signature
+
+    def sign(self, alg, key_path, data):
+        """The signature of `data` under the private key at `key_path`, in
+        the form of record 0002, rule 1.10."""
+        signature = self.signature_of(alg, key_path, data)
         if len(signature) != SIGNATURE_LEN[alg]:
             raise Failure("a %s signature of %d bytes" % (alg, len(signature)))
+        return signature
+
+    def sign_variant(self, alg, key_path, data, context, name):
+        """The signature of a variant: over `data`, under `context` for
+        ML-DSA-87 when it is given. A variant of another length is another
+        witness, a case of `not-judged`, and is refused."""
+        signature = self.signature_of(alg, key_path, data, context)
+        if len(signature) != SIGNATURE_LEN[alg]:
+            raise Failure("variant `%s`: a %s signature of %d bytes: a signature of another length is no invalid half" % (name, alg, len(signature)))
         return signature
 
 
@@ -190,6 +225,38 @@ def check_plan(plan):
     for name, spec in plan["builds"].items():
         need(isinstance(spec, dict) and set(spec) == {"root", "snapshot_not_before"}
              and strings(spec.values()), "build `%s`: `root` and `snapshot_not_before`" % name)
+    need(isinstance(plan.get("variants"), list), "`variants` is no list")
+    seen = set()
+    for spec in plan["variants"]:
+        need(isinstance(spec, dict) and {"name", "envelope", "signer", "alg", "kind"} <= set(spec)
+             and strings([spec["name"], spec["envelope"], spec["signer"], spec["alg"], spec["kind"]]),
+             "a variant: `name`, `envelope`, `signer`, `alg` and `kind`")
+        name = spec["name"]
+        need(re.fullmatch(r"[a-z0-9][a-z0-9-]*", name) is not None and name not in seen,
+             "variant `%s`: a name of lowercase words, once" % name)
+        seen.add(name)
+        need(spec["envelope"] in plan["envelopes"]
+             and spec["signer"] in plan["envelopes"][spec["envelope"]]["signers"]
+             and spec["alg"] in ALGS,
+             "variant `%s`: an envelope of the plan, one of its signers, an algorithm" % name)
+        kind = spec["kind"]
+        fields = {"name", "envelope", "signer", "alg", "kind"}
+        if kind == "signature-byte-flipped":
+            fields |= {"offset"}
+            need(isinstance(spec.get("offset"), int) and 0 <= spec["offset"] < SIGNATURE_LEN[spec["alg"]],
+                 "variant `%s`: an `offset` inside the signature" % name)
+        elif kind == "input-byte-flipped":
+            fields |= {"offset", "target"}
+            need(spec.get("target") in ("payload", "protected") and isinstance(spec.get("offset"), int)
+                 and spec["offset"] >= 0,
+                 "variant `%s`: a `target`, payload or protected, and an `offset`" % name)
+        elif kind == "context-string":
+            fields |= {"context"}
+            need(spec["alg"] == "ML-DSA-87" and isinstance(spec.get("context"), str) and spec["context"],
+                 "variant `%s`: a non-empty `context` for ML-DSA-87" % name)
+        else:
+            need(False, "variant `%s`: `kind` is signature-byte-flipped, input-byte-flipped or context-string" % name)
+        need(set(spec) == fields, "variant `%s`: only the members of its kind" % name)
 
 
 class Generator:
@@ -198,6 +265,7 @@ class Generator:
         self.out = out
         self.openssl = openssl
         self.written = []
+        self.envelopes = {}
         with open(os.path.join(root, "keys/test/manifest.json"), "rb") as handle:
             manifest = json.loads(handle.read())
         self.signers = {signer["id"]: signer for signer in manifest["signers"]}
@@ -267,6 +335,8 @@ class Generator:
         base = "segments/%s/" % name
         self.write(base + "payload.b64u", payload_segment)
         entries = []
+        info = {"payload": payload_segment, "entries": {}}
+        self.envelopes[name] = info
         for signer_name in spec["signers"]:
             signer = self.signer(signer_name)
             for alg in ALGS:
@@ -275,6 +345,8 @@ class Generator:
                 protected = b64u(header.encode("ascii"))
                 signing_input = protected + b"." + payload_segment
                 signature = self.openssl.sign(alg, os.path.join(self.root, key["private"]), signing_input)
+                info["entries"][(signer_name, alg)] = {
+                    "protected": protected, "private": os.path.join(self.root, key["private"])}
                 stem = "%s.%s.b64u" % (signer_name, WORD[alg])
                 self.write(base + "protected." + stem, protected)
                 self.write(base + "signature." + stem, b64u(signature))
@@ -286,8 +358,47 @@ class Generator:
                 })
         fill = {"payload": {"segment": base + "payload.b64u", "clear": spec["payload"]},
                 "signatures": entries}
-        self.recipes(name, "envelope/1", fill, spec.get("pinned"),
-                     lambda fill: dict(fill, signatures=list(reversed(fill["signatures"]))))
+        info["fill"] = fill
+        self.recipes(name, "envelope/1", fill, spec.get("pinned"), reverse_entries)
+
+    def variant(self, spec):
+        """One invalid half of an envelope: the entry of the signer and the
+        algorithm signed over one input or one context other than its own, or
+        its signature with one byte flipped, declared `fails` in a copy of the
+        envelope's recipe, with its sibling."""
+        name, kind, alg = spec["name"], spec["kind"], spec["alg"]
+        info = self.envelopes[spec["envelope"]]
+        entry = info["entries"][(spec["signer"], alg)]
+        protected, payload = entry["protected"], info["payload"]
+        signing_input = protected + b"." + payload
+        context = None
+        if kind == "input-byte-flipped":
+            segment = payload if spec["target"] == "payload" else protected
+            if spec["offset"] >= len(segment):
+                raise Failure("variant `%s`: an `offset` beyond the %s segment" % (name, spec["target"]))
+            flipped = bytearray(segment)
+            flipped[spec["offset"]] ^= 0x01
+            if spec["target"] == "payload":
+                signing_input = protected + b"." + bytes(flipped)
+            else:
+                signing_input = bytes(flipped) + b"." + payload
+        elif kind == "context-string":
+            context = spec["context"]
+        signature = self.openssl.sign_variant(alg, entry["private"], signing_input, context, name)
+        if kind == "signature-byte-flipped":
+            changed = bytearray(signature)
+            changed[spec["offset"]] ^= 0x01
+            signature = bytes(changed)
+        base = "segments/%s/" % spec["envelope"]
+        segment_path = "%ssignature.%s.%s.%s.b64u" % (base, spec["signer"], WORD[alg], name)
+        self.write(segment_path, b64u(signature))
+        fill = json.loads(json.dumps(info["fill"]))
+        for item in fill["signatures"]:
+            held = item["signature"]
+            if held["key"]["signer"] == spec["signer"] and held["alg"] == alg:
+                held["segment"] = segment_path
+                held["expect"] = "fails"
+        self.recipes("%s-%s" % (spec["envelope"], name), "envelope/1", fill, None, reverse_entries)
 
     def bundle(self, name, spec):
         root_path = os.path.join(self.out, spec["root"])
@@ -360,6 +471,8 @@ def main():
                 generator.envelope(name, spec)
             for name, spec in plan["bundles"].items():
                 generator.bundle(name, spec)
+            for spec in plan["variants"]:
+                generator.variant(spec)
             generator.builds(plan["builds"])
     except Failure as failure:
         print("generate: " + str(failure), file=sys.stderr)

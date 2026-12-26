@@ -122,6 +122,18 @@ recipe entry's input or the key's control.
 4. A negative is a recipe beside its twin's: copy the twin's, change one
    thing, re-sign by hand what `follows` says is made again, and declare
    the expectation of each entry.
+5. An invalid half is `variants` in `gen/plan.json` (an empty list ships): each
+   names a `name`, an `envelope`, a `signer`, an `alg` and one `kind`.
+   `signature-byte-flipped` flips the byte at `offset` of a valid signature;
+   `input-byte-flipped` signs the signing input with the byte at `offset` of
+   its `target`, `payload` or `protected`, flipped; `context-string` signs
+   ML-DSA-87 under a non-empty `context`. The generator writes the signature
+   segment `signature.<signer>.<alg>.<name>.b64u` and a copy of the
+   envelope's recipe, with its sibling, that declares the entry `fails`, and
+   refuses a signature of another length (a `not-judged` case). The twin of
+   that recipe is `segment-replaced` at the signature slot, `follows: []`,
+   the declaration the twin's but `expect`, which goes from `verifies` to
+   `fails`; the oracle proves `fails`.
 
 ## Traps
 

@@ -9861,3 +9861,31 @@ fn a_malformed_root_without_its_form_has_no_twin_that_differs_by_it() {
         run.stdout
     );
 }
+
+#[test]
+fn an_invalid_half_is_the_signature_replaced_by_another_of_its_length_and_nothing_else() {
+    let replaced = |edit: &dyn Fn(&Mini)| {
+        let mini = segment_twins("invalid-half", false);
+        edit(&mini);
+        rule4_of(&mini.check(), SEMANTIC_FILE)
+    };
+    let slot = "conformance/recipes/golden/one-negative.json";
+    // As the generator makes it: the same declaration, `fails`, a signature of the same length.
+    assert_eq!(replaced(&|_| {}), Vec::<String>::new());
+    // Another algorithm declared for the replaced slot.
+    let lines = replaced(&|mini| mini.edit(slot, "\"alg\": \"ML-DSA-87\"", "\"alg\": \"ES384\""));
+    assert_eq!(
+        lines,
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: the declaration of the signature slot `/signatures/0/signature` differs from the twin's beyond `expect`"
+        )]
+    );
+    // `fails` over the bytes of the twin's signature: nothing is replaced.
+    let lines = replaced(&|mini| {
+        mini.edit(slot, "segments/golden/flipped.b64u", GOLDEN_SIGNATURE);
+    });
+    assert!(
+        lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /change/at: `/signatures/0/signature` is no slot whose segment tells `golden/one-negative` from `golden/one`")),
+        "{lines:#?}"
+    );
+}
