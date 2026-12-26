@@ -2975,77 +2975,60 @@ fn a_sibling_that_is_no_vector_is_red() {
     );
 }
 
-// Lint rule 8: derivations, on the four vectors of record 0003, rule 17.
-// They land in the tree with `build.json` (#54); until then they live here.
+// Lint rule 8: derivations, on the four vectors of record 0003, rule 17,
+// which the miniature takes from the tree with their mutation shard.
 
 const SLUG_DIR: &str = "conformance/vectors/id.slug/slug";
 const SLUG_SHARD: &str = "conformance/mutations/id.slug/slug.json";
 const DERIVATIONS: &str = "conformance/format/derivations.json";
 
-/// One vector of `id.slug`.
+/// The file names of the four vectors of record 0003, rule 17.
+const SLUG_FILES: [&str; 4] = [
+    "stated-constant",
+    "two-63-character-identifiers",
+    "zero-byte-pair-ab-c",
+    "zero-byte-pair-a-bc",
+];
+
+/// A vector of `id.slug` of another name, rules, identifiers and slug,
+/// made from the tree's `stated-constant`, so that its form is the tree's.
 fn slug_vector(name: &str, rules: &str, organisation: &str, resource: &str, slug: &str) -> String {
-    format!(
-        r#"{{
-  "vector_format": 1, "id": "id.slug/slug/{name}", "kind": "positive",
-  "operation": "id.slug", "layer": "semantic",
-  "rules": [{rules}], "coverage": ["0003-D05", "0003-V14"], "provisional": null, "requires": [],
-  "build": "test-root-1",
-  "input": {{ "organisation": "{organisation}", "resource": "{resource}" }},
-  "expect": {{ "slug": "{slug}" }},
-  "derived": [{{ "derivation": "slug", "at": "/expect/slug", "parts": [{{ "input": "/organisation" }}, {{ "input": "/resource" }}] }}],
-  "mutations": ["M-0003-V14-zero-byte-removed"], "seen_red": null
-}}
-"#
-    )
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut text = fs::read_to_string(root.join(format!("{SLUG_DIR}/stated-constant.json")))
+        .expect("the id.slug vector stated-constant of the tree");
+    for (from, to) in [
+        (
+            "\"id.slug/slug/stated-constant\"".to_string(),
+            format!("\"id.slug/slug/{name}\""),
+        ),
+        (
+            "\"rules\": [\"0003#17\"]".to_string(),
+            format!("\"rules\": [{rules}]"),
+        ),
+        (
+            "{ \"organisation\": \"example-org\", \"resource\": \"llm-main\" }".to_string(),
+            format!("{{ \"organisation\": \"{organisation}\", \"resource\": \"{resource}\" }}"),
+        ),
+        (
+            "\"slug\": \"ba9be02f3aa28973c573\"".to_string(),
+            format!("\"slug\": \"{slug}\""),
+        ),
+    ] {
+        assert_eq!(
+            text.matches(&from).count(),
+            1,
+            "`{from}` once in stated-constant"
+        );
+        text = text.replace(&from, &to);
+    }
+    text
 }
-
-/// The four vectors: their file name, rules, identifiers and slug, each
-/// slug the first 20 characters of `openssl dgst -sha384` over the
-/// organisation, one zero byte and the resource.
-fn slug_vectors() -> Vec<(&'static str, &'static str, String, String, &'static str)> {
-    vec![
-        (
-            "stated-constant",
-            "\"0003#17\"",
-            "example-org".to_string(),
-            "llm-main".to_string(),
-            "ba9be02f3aa28973c573",
-        ),
-        (
-            "two-63-character-identifiers",
-            "\"0003#15\", \"0003#17\"",
-            format!("example-org-{}", "a".repeat(51)),
-            format!("llm-main-{}", "b".repeat(54)),
-            "c9ba514500302e000533",
-        ),
-        (
-            "zero-byte-pair-ab-c",
-            "\"0003#17\", \"0003#18\"",
-            "ab".to_string(),
-            "c".to_string(),
-            "17c62fcfc8ddb828bc92",
-        ),
-        (
-            "zero-byte-pair-a-bc",
-            "\"0003#17\", \"0003#18\"",
-            "a".to_string(),
-            "bc".to_string(),
-            "ce465e9e2360e040acf3",
-        ),
-    ]
-}
-
-const SLUG_MUTATIONS: &str = r#"{ "mutations_format": 1, "entries": [
-  { "id": "M-0003-V14-zero-byte-removed", "record_mutation": "0003-V14",
-    "forbidden": "the zero byte between the two identifiers removed: (ab, c) and (a, bc) give one slug",
-    "reddens": ["id.slug/slug/stated-constant", "id.slug/slug/two-63-character-identifiers", "id.slug/slug/zero-byte-pair-ab-c", "id.slug/slug/zero-byte-pair-a-bc"] }
-] }
-"#;
 
 impl Mini {
     /// The miniature with the schemas of `id.slug` of the repository, the
     /// shared scalar definitions their identifiers refer to, and the four
-    /// vectors of record 0003, rule 17.
+    /// vectors of record 0003, rule 17, with their mutation shard, as the
+    /// tree holds them.
     fn with_slug(name: &str) -> Self {
         let mini = Mini::new(name);
         let scalars = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -3064,13 +3047,15 @@ impl Mini {
                 &text,
             );
         }
-        for (file, rules, organisation, resource, slug) in slug_vectors() {
-            mini.write(
-                &format!("{SLUG_DIR}/{file}.json"),
-                &slug_vector(file, rules, &organisation, &resource, slug),
-            );
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for file in SLUG_FILES {
+            let path = format!("{SLUG_DIR}/{file}.json");
+            let text = fs::read_to_string(root.join(&path)).expect("an id.slug vector of the tree");
+            mini.write(&path, &text);
         }
-        mini.write(SLUG_SHARD, SLUG_MUTATIONS);
+        let shard = fs::read_to_string(root.join(SLUG_SHARD))
+            .expect("the id.slug mutation shard of the tree");
+        mini.write(SLUG_SHARD, &shard);
         mini
     }
 }
