@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -621,7 +621,12 @@ one on another server: the next admission is refused".
    derived from a local part: a guess is not an anchor.
 5. The answer travels in the tool's applied record (rule 5.7), with its
    anchor and without the identifier of an account, and is shown with the
-   organisation: `verified` with its anchor, or `declared`.
+   organisation: `verified` with its anchor, or `declared`. The answer is
+   closed, in the record and beside it: a member added or changed is a new
+   `applied_format`.
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #51,
+   recorded in decision record 0007:* the answer is closed.
 6. Every text that names the organisation comes from the delegation, never
    from the profile.
 7. `bind` does not prove that a person belongs to an organisation when two
@@ -713,7 +718,15 @@ one on another server: the next admission is refused".
    names an account or a person. A core reads every `applied_format` up to
    its own; a record of a later format, or one that is not this object, is
    refused with `applied_record_invalid` and is never treated as no record.
-   Any change to its members is a new `applied_format`.
+   Any change to its members is a new `applied_format`. A tool hands the
+   record back byte for byte as the core wrote it, compact UTF-8 with no
+   escaping beyond JSON's own; through the binary, the descriptor that
+   carries it is bounded at 262 144 bytes, above its worst case of about
+   173 000.
+
+   *Amended on 2026-12-26 by the owner's answer on the plan of #51,
+   recorded in decision record 0007:* the bytes a tool hands back and the
+   bound of their descriptor.
 
    **Root equality comes first.** Wherever a record is handed in (an
    import, an apply, an applied verdict, an admission), its `root` is
@@ -1136,12 +1149,18 @@ algorithm, later, as a clean second version.
 | Rule 5.8, the revocation import: proposed, not decided | The owner, at acceptance; witnessed before the first revocation drill |
 | Whether each consumer records the root fingerprint in its own repository and compares it at build time | The owner, with each host (0005) |
 | How an organisation proves a domain or a Matrix server before the root issues its delegation; whether two delegations may share an anchor | The owner, before a second organisation |
-| The value of the bound of the applied record's transport to the binary (a proposal of 262 144 bytes): the transport itself, an inherited descriptor, and the identity, always stated absent, are answered by the owner on #42 (decisions 10c and 13) | The ticket that writes the schema of the applied record, which computes the worst case |
 | Whether the signer raises `floor` to the new pair at every profile change, so that every superseded pair is revoked within one snapshot lifetime (rule 6.8). It trades the state `superseded` for a shorter bound | The owner, at acceptance |
 | Whether the snapshot's version gets an epoch, as the profile's has. Today one key of role `snapshot` can sign the highest version for an organisation; where that snapshot was imported no later one is accepted, and the organisation stops there at its expiry until the root changes (0005, R13) | The owner, at acceptance |
 | The bounds of rule 1.11 marked as proposed | The owner, at acceptance |
 | Whether the guidance of the national cybersecurity agency that applies to an organisation accepts this pairing for a hybrid signature: its text was not read | The owner |
 | Custody, hardware and the list of custodians of the production root | The owner, at the production ceremony |
+
+*Amended on 2026-12-26 by the owner's answer on the plan of #51, recorded
+in decision record 0007:* the bound of the applied record's transport to
+the binary is 262 144 bytes, and that question leaves the table. The
+record crosses byte for byte as the core wrote it, compact UTF-8 with no
+escaping beyond JSON's own; its worst case is about 173 000 bytes (decision
+record 0006, its open items).
 
 ## Verification
 
@@ -1169,7 +1188,7 @@ ten times before it is believed.
 | Order (5.4) | A later bundle replaces the current one; a renewal changes no value and asks no consent; the same documents with re-made signatures and added white space answer `unchanged` | An older pair; a later pair with an older snapshot; the same version under another digest; the state removed while a tool holds an applied record (0006): an older bundle is `rollback`, the applied one, re-signed, is published. Mutation: `unchanged` judged on the bundle's bytes |
 | A stored generation is read whatever its dates (3.9) | The stored snapshot has expired; a renewal is imported and published, on the same installation | The stored bundle with one signature byte changed: the load refuses. Mutation: the time checks of rule 5.4 run on the stored generation, and the renewal can no longer be published |
 | Validity (6.1 to 6.3) | A valid bundle configures and sends | An expired profile; an expired snapshot; an expired delegation; a raised floor; a clock set back; a tool that applied an earlier generation and is offered a current one that has expired: the apply is refused. One test per cell of the table, the fake gateway receiving nothing where "Refused" is written, and something on the same install where "Allowed" is |
-| Applied record (5.7) | The record a tool stored is handed back and gives the applied verdict | A record of a later `applied_format`, then a truncated one: `applied_record_invalid`, never a first import. Mutation: an unreadable record treated as none |
+| Applied record (5.7) | The record a tool stored is handed back and gives the applied verdict; its closed position holds the six members of rule 5.3, with the same names and grammars as the position of the view and of the generation file | A record of a later `applied_format`, then a truncated one: `applied_record_invalid`, never a first import. Mutation: an unreadable record treated as none; a member of the record's position renamed, red on the comparison with the two other positions |
 | Compiled floor (6.6) | A current snapshot passes | A snapshot issued before the floor, with the clock set back inside its dates: `below_root_floor`. Mutation: the floor compared with the clock instead of the constant |
 | The stated limit of the clock (6.6) | — | A snapshot issued after the floor and expired since, imported on a device with no state whose clock is set back inside its dates: **accepted**. The limit is written as a test, so that a later claim of a real-time bound cannot drift past it |
 | Revocation import (5.8, proposed) | A device holds a generation that a tool applied and sends from. A bundle of the same pair, with a newer snapshot whose floor is above every pair issued, is imported: `published`, the stored snapshot is the newer one, the candidate and the applied verdicts are `revoked`, the tool's own files hold no new value and the fake gateway, which received before on that installation, receives nothing more | The same bundle on a device with no stored generation: `revoked`, the whole tree unchanged; the same bundle with a snapshot version that is not greater: `rollback`. A device that imports nothing keeps sending until its snapshot's `expires_at` and is refused after it: the bound, written as a test. Mutations: the path removed, so that the pair under its floor is refused before the lock; the path taken with no stored generation |
