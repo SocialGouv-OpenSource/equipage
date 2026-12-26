@@ -307,7 +307,9 @@ impl Mini {
                 );
                 mini.write(
                     &name,
-                    &fs::read_to_string(shard.path()).expect("a shard of the repository"),
+                    &miniature_shard(
+                        &fs::read_to_string(shard.path()).expect("a shard of the repository"),
+                    ),
                 );
             }
         }
@@ -381,6 +383,41 @@ impl Mini {
         self.index();
         self.check_unindexed()
     }
+}
+
+/// A shard of the repository as the miniature holds it, whose vectors it
+/// does not hold: a `vectors` disposition becomes the `planned` entry of
+/// the shard's own ticket, and a share item of vectors a guard item of
+/// `conformance:check` by the same ticket; the text stays as written
+/// elsewhere, so that "0 of them by vectors" holds in the miniature and an
+/// edit of a test still finds its line.
+fn miniature_shard(text: &str) -> String {
+    let ticket = text
+        .split("\"ticket\": \"")
+        .nth(1)
+        .and_then(|rest| rest.split('"').next())
+        .expect("the ticket of the shard")
+        .to_string();
+    let mut out = String::new();
+    let mut rest = text;
+    while let Some(start) = rest.find("{\"vectors\": [") {
+        out.push_str(&rest[..start]);
+        let after = &rest[start..];
+        let close = after.find(']').expect("the list of vectors closes");
+        let tail = &after[close + 1..];
+        if let Some(by) = tail.strip_prefix(", \"by\"") {
+            out.push_str("{\"guard\": [\"conformance:check\"], \"by\"");
+            rest = by;
+        } else {
+            let tail = tail
+                .strip_prefix('}')
+                .expect("a disposition of vectors closes");
+            out.push_str(&format!("{{\"planned\": \"{ticket}\"}}"));
+            rest = tail;
+        }
+    }
+    out.push_str(rest);
+    out
 }
 
 /// `bindings.json` as the repository holds it, the matrix record 0007,
@@ -5478,8 +5515,7 @@ fn a_misnamed_record_is_red_and_cannot_be_locked() {
     );
 }
 
-const ROW_0001_V05_IN_52: &str =
-    r##"{"line": "0001-V05", "ticket": "#45, #52", "disposition": {"planned": "#52"}"##;
+const ROW_0001_V05_IN_52: &str = r##"{"line": "0001-V05", "ticket": "#45, #52", "disposition": {"not-data": "lots 4 and 5", "reason": "The guard on each host adapter that calls the core with no time of its own"}"##;
 
 #[test]
 fn a_share_beside_a_guard_that_claims_the_whole_row_is_red() {
@@ -5502,8 +5538,8 @@ fn a_share_that_names_no_guard_of_the_gate_is_red() {
     let shard = "conformance/records/coverage/0001/52.json";
     mini.edit(
         shard,
-        r##""share": [{"guard": ["lint-9"], "by": "#45"}]"##,
-        r##""share": [{"guard": ["lint-99"], "by": "#45"}]"##,
+        r##"{"guard": ["lint-9"], "by": "#45"}"##,
+        r##"{"guard": ["lint-99"], "by": "#45"}"##,
     );
     assert_eq!(
         one(&mini.check()),

@@ -3085,7 +3085,14 @@ mod tests {
             &mut judged,
             &mut out,
         );
-        let findings: Vec<String> = out.violations.iter().map(ToString::to_string).collect();
+        // The vectors are not read here: what the shards claim of them is
+        // judged by the lint over the tree, not by this test.
+        let findings: Vec<String> = out
+            .violations
+            .iter()
+            .map(ToString::to_string)
+            .filter(|finding| !finding.ends_with("` is no vector"))
+            .collect();
         assert_eq!(
             findings,
             [

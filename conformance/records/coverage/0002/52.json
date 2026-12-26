@@ -2,7 +2,7 @@
   "coverage_format": 1, "record": "0002", "ticket": "#52",
   "lines": [
     {"line": "0002-D38", "ticket": "#52"},
-    {"line": "0002-V24", "ticket": "#52", "disposition": {"planned": "#52"}}
+    {"line": "0002-V24", "ticket": "#52", "disposition": {"vectors": ["cli.surface/refused/root", "cli.surface/refused/time", "cli.surface/refused/threshold", "cli.surface/refused/algorithm", "cli.surface/refused/accept-anyway", "cli.surface/refused/tier", "cli.surface/refused/identity", "cli.surface/refused/state-dir", "cli.surface/refused/key", "cli.surface/refused/program", "cli.surface/refused/consent", "cli.surface/refused/import-from-path"]}, "note": "The twelve inputs a release build refuses, each a usage refusal of the test binary's surface, whose grammar lists no such option (tests/schemas.rs reads it)"}
   ],
   "pairs": [],
   "rules": []

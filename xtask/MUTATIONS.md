@@ -2790,3 +2790,7 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | schema | `cli.surface/expect.schema.json`: the root of a version expectation any string | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
 | lint-9 | `vectors/cli.surface/version/test-root-2.json`: the floor of the expectation one day later, the index written again | `the_repository_tree_passes` |
 | lint-5 | `mutations/cli.surface/surface.json`: the entry of `refused/key` reddening nothing, the index written again | `the_repository_tree_passes` |
+| lint-10 | `0002/61.json`: the share of `0002-V18` naming `refused/root` in place of `descriptor/empty`, the index written again | `the_repository_tree_passes` |
+| lint-10 | `0001/52.json`: the share of `0001-V04` removed, its `not-data` left alone, the index written again | `the_repository_tree_passes` |
+| lint-10 | `0001/52.json`: `descriptor/empty` added to the vectors of (`usage_invalid`, null), the index written again | `the_repository_tree_passes` |
+| lint-10 | `tests/lint.rs`: the miniature copies the shards unchanged, their vectors with them | `the_miniature_as_built_passes_and_names_what_it_judged` |

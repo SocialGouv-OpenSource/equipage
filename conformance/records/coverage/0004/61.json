@@ -2,7 +2,7 @@
   "coverage_format": 1, "record": "0004", "ticket": "#61",
   "lines": [
     {"line": "0004-D08", "ticket": "#61"},
-    {"line": "0004-V03", "ticket": "#61, #52", "disposition": {"planned": "#61"}}
+    {"line": "0004-V03", "ticket": "#61, #52", "disposition": {"planned": "#61"}, "share": [{"vectors": ["cli.surface/refused/consent"], "by": "#52"}], "note": "Landed: the consent given as an option of org admit is a usage refusal of the binary (#52); owed: the rest of the row (#61)"}
   ],
   "pairs": [],
   "rules": []
