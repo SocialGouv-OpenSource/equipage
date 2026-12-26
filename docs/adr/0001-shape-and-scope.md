@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: section 3 rules 2 and 4, by the owner's answers on the plan of #52, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: section 3 rules 2 and 4, by the owner's answers on the plan of #52, recorded in decision record 0007. Amended on 2026-12-26: section 1 rules 1 and 2, and section 2 rule 3, by the owner's answer on #130.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -99,6 +99,34 @@ values still live in three places and break together at the next move.
    and `Destination` (decision record 0003, rules 19 and 41), lives with
    that function in the core; every identifier, wire member and error code
    it uses stays defined by `equipage-contract`.
+
+   *Amended on 2026-12-26 by the owner's answer on #130:* In these records,
+   *contract* alone means a contract of Equipage, and the rules of this
+   section govern those. A tool of the table below owns the formats of its
+   own interface, its **tool contracts**: their identifiers, schemas, error
+   codes, rules of evolution and vectors. Rule 1 does not cover them, also
+   when a client of the tool runs inside a host.
+
+   | Tool | Its tool contracts | The interface |
+   | --- | --- | --- |
+   | Agora, the encrypted exchange component proposed for iterion ([its design](https://github.com/iterion-cloud/iterion/issues/4721)) | `agora.*` | What its clients exchange with each other, with its relay and with a harness, and the signed decisions anyone can verify |
+
+   - A tool enters the table by an amendment of this rule. Its interface is
+     one it publishes for any peer, and one that works with Equipage absent.
+     An exchange the suite designs between two of its hosts stays a contract
+     of Equipage, such as the handoff of decision record 0008, section 2,
+     rule 1.
+   - A tool contract reuses no contract, schema or `typ` identifier that
+     `equipage-contract` defines, and no name that starts with `equipage`.
+     Its error codes are read under its own identifier, so one may be
+     spelled like a code of Equipage.
+   - It signs with keys of its own: decision record 0002, section 2, rule 6,
+     keeps the keys of Equipage inside Equipage.
+   - A value of such a tool that enters the profile, such as the address of
+     its service, takes a form that Equipage owns, with its own record.
+
+   This repository holds no tool contract and no registry row for one, and
+   Equipage is on none of their data paths (section 5).
 3. The registry of error codes is closed. A host MUST NOT match it with a
    catch-all that maps an unknown code to success or to a default.
 4. Every host passes the same conformance vectors, those of every
@@ -160,6 +188,14 @@ values still live in three places and break together at the next move.
    the only crate that names a cryptographic library. A host MUST NOT verify
    an Equipage document by any other code, and MUST NOT act on a document
    the core did not verify.
+
+   *Amended on 2026-12-26 by the owner's answer on #130:* This rule governs
+   the documents of Equipage and the crates of this workspace. "What it
+   forbids", the Verification row "One verifier" and the row of that name in
+   decision record 0007 are read the same way. A host acts on
+   a document of a tool of section 1, rule 2, once that tool's own code has
+   verified it. That code brings the cryptographic library it needs, and
+   never verifies an Equipage document.
 4. The core holds no branch on a host's name. What differs between two hosts
    lives in the contract or in that host's adapter.
 
