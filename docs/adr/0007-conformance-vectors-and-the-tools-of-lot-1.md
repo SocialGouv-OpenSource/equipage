@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`) and the row of lint rule 12 in section 6 of this record.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -626,7 +626,7 @@ the rule are therefore fixed here:
       and stop the run on a mismatch (C2);
    3. MUST run, through the real binding, every vector of every operation
       the matrix assigns to that binding whose `build` is the entry of the
-      run;
+      run, each `repeat` byte input expanded before the operation runs;
    4. MUST, for each, validate the actual output against the contract
       schema of the operation's answer, then compare the projection; a view
       without `core_version` fails here; and, after each state operation and
@@ -654,6 +654,9 @@ the rule are therefore fixed here:
 
    *Amended on 2026-12-26 by the owner's answer on #52, recorded under
    "What stays open": clauses 2, 3 and 7.*
+
+   *Amended on 2026-12-26 by the owner's answer on #132, recorded under
+   "What stays open": clause 3.*
 
    No runner that drives a core exists in lot 1: the clauses are first run
    in lot 2.
@@ -853,7 +856,7 @@ it, and no ticket that uses OpenSSL starts before #41 lands.
 
    | # | Lint rule | Owner | Its inputs exist with |
    | --- | --- | --- | --- |
-   | 1 | Format: every vector validates; duplicate names refused; `index.json` matches its roots both ways, digest and length | #45 | #45 |
+   | 1 | Format: every vector validates; duplicate names refused; `index.json` matches its roots both ways, digest and length; each byte input in exactly one form, a `repeat` with canonical parts, at the place a `bound` measures and at most 1 048 576 bytes expanded | #45 | #45 |
    | 2 | Schema profile: a keyword or a pattern construct outside the restricted subset is red; every property cites its rule; the one annotation is `x-provisional`, which holds a decision identifier | #45 | #45 |
    | 3 | Schema as oracle, on clear files only: a positive validates; a `schema` negative fails at its declared place; a `semantic`, `crypto` or `state` negative still validates; a `container` vector names a fixture of its class; `bytes` is exempt; a row of a scalar table judged by `pattern` or `value` gets the verdict it states from the definition its table names | #45 | #45 |
    | 4 | Twins. A negative names one valid twin; an order vector names two, each a negative of one of its faults whose own twin is valid (A7). Clear-file share: the declared change, its recomputable dependents, every other clear file equal. Recipe share: every other segment of the two recipes byte-equal, each signature made again sent to the oracle | #46; #54 | #45; the recipe schema (#54) and the oracle (#53) |
@@ -873,7 +876,7 @@ stays open": the row of rule 7.*
 stays open": the rows of rules 9 and 10.*
 
 *Amended on 2026-12-26 by the owner's answer on #132, recorded under "What
-stays open": the row of rule 12.*
+stays open": the rows of rules 1 and 12.*
 
    `conformance:crypto` applies section 4 to every declared triple, and
    from #54 on to the triples recipes declare.
@@ -1263,8 +1266,8 @@ names the subject (the coverage format).
 optional `tail`, each base64url, which a runner expands before the
 operation runs. The form stands only at the place the vector's `bound`
 measures, expands to at most 1 048 576 bytes, and lint rule 12 measures it
-from its parts (section 3 rule 2, the rows "Bytes" and `bound`; section 6,
-the row of rule 12). The owner chose it over a larger budget of
+from its parts (section 3 rule 2, the rows "Bytes" and `bound`, and clause
+3 of rule 8; section 6, the rows of rules 1 and 12). The owner chose it over a larger budget of
 `conformance/` and over bounds left to lot 2: the budget of section 6 rule
 9 stays 8 000 000 bytes, and a bound of 262 144 bytes costs a vector a few
 hundred.
