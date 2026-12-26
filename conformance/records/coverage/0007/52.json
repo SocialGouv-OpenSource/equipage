@@ -3,6 +3,6 @@
   "lines": [],
   "pairs": [],
   "rules": [
-    {"rule": "0007#3.5", "disposition": {"planned": "#52"}, "share": {"guard": ["lint-6"], "by": "#47"}, "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"}
+    {"rule": "0007#3.5", "disposition": {"planned": "#52"}, "share": [{"guard": ["lint-6"], "by": "#47"}], "note": "Landed: the registry entry that cites it, held to the crate both ways (#47); owed: the schema or surface the rule defines"}
   ]
 }

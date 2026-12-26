@@ -133,8 +133,11 @@ counts a double. A runner:
    expectation (lint rule 10). A blocked vector is no coverage, and a
    row your vectors cover only in part keeps a `planned` entry for the
    ticket that owes the rest; when the annex gives that rest to a later
-   lot, the row reads `not-data` with that lot and its reason, and a
-   `share` names what has landed.
+   lot, the row reads `not-data` with that lot and its reason. Either
+   way its `share` lists what has landed, one item per part:
+   `{"vectors": [...], "by": "#<ticket>"}` for your vectors, judged as a
+   vector disposition is, or `{"guard": [...], "by": "#<ticket>"}`. An
+   item of another ticket stays; yours is added beside it.
 7. Run `devbox run -- task conformance:index`, then
    `devbox run -- task conformance:check`, unpiped, and read the exit
    code.

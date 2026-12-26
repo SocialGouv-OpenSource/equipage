@@ -118,10 +118,13 @@ owner per contract").
   ticket it names: that ticket rewrites its own file, and no other. A
   row the annex gives to a later lot is `not-data` with that lot; a
   waived code's pairs are its waiver. A `guard` or `vectors` disposition
-  claims the whole entry: a guard that holds part of a row is its
-  `share` (guards, and the ticket that landed them), beside the
-  `planned` ticket that owes the rest, or `not-data` when only a later
-  lot does. Every `.md` under `docs/adr` but `README.md` is a record
+  claims the whole entry: what holds part of a row is its `share`, a
+  list with one item per landed part, `{ guard, by }` or
+  `{ vectors, by }` (the guards or the vectors, and the ticket that
+  landed them), beside the `planned` ticket that owes the rest, or
+  `not-data` when only a later lot does. Several tickets may each hold
+  a part of one row. A vector item is judged as a vector disposition
+  is: the vector exists, is not blocked and names the entry. Every `.md` under `docs/adr` but `README.md` is a record
   name, or red. The pairs and the cited rules come
   from the crate's Rust lists, the states from the published files.
 - **The state of each contract** is printed, one note per row of

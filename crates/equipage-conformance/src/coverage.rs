@@ -1332,6 +1332,38 @@ struct Judge<'a> {
 }
 
 impl Judge<'_> {
+    /// The vectors a disposition or a share names hold their subject: each
+    /// exists, none is blocked, and each names the subject as a vector
+    /// disposition must. `whose` prefixes the vector in a finding, so that
+    /// a share's vector reads apart from the disposition's.
+    fn vectors_hold(
+        &self,
+        label: &str,
+        whose: &str,
+        subject: &Subject<'_>,
+        ids: &[Json],
+        push: &mut impl FnMut(String),
+    ) {
+        for id in ids.iter().filter_map(Json::as_str) {
+            match self.vectors.get(id) {
+                None => push(format!("{label}: {whose}`{id}` is no vector")),
+                Some(facts) => {
+                    if let Some(decision) = &facts.blocked {
+                        push(format!(
+                            "{label}: {whose}`{id}` is blocked, it waits for {decision}: a blocked vector counts as no coverage"
+                        ));
+                    }
+                    if !subject.covered_by(facts) {
+                        push(format!(
+                            "{label}: {whose}`{id}` does not name it {}",
+                            subject.what()
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
     /// The rules every disposition keeps, whatever it covers.
     fn disposition(
         &self,
@@ -1357,40 +1389,28 @@ impl Judge<'_> {
                     "{label}: a `share` names what has landed of an entry still owed: its disposition names what owes the rest, never a guard or vectors, which claim the whole"
                 ));
             }
-            for guard in share
-                .get("guard")
-                .and_then(Json::as_array)
-                .unwrap_or(&[])
-                .iter()
-                .filter_map(Json::as_str)
-            {
-                if !GUARDS.contains(&guard) {
-                    push(format!(
-                        "{label}: the share's `{guard}` is no member of the gate and no rule of the lint"
-                    ));
+            for item in share.as_array().unwrap_or(&[]) {
+                for guard in item
+                    .get("guard")
+                    .and_then(Json::as_array)
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter_map(Json::as_str)
+                {
+                    if !GUARDS.contains(&guard) {
+                        push(format!(
+                            "{label}: the share's `{guard}` is no member of the gate and no rule of the lint"
+                        ));
+                    }
+                }
+                if let Some(ids) = item.get("vectors").and_then(Json::as_array) {
+                    self.vectors_hold(&label, "the share's ", subject, ids, &mut push);
                 }
             }
         }
         if let Some(ids) = disposition.get("vectors").and_then(Json::as_array) {
             judged.by_vectors += 1;
-            for id in ids.iter().filter_map(Json::as_str) {
-                match self.vectors.get(id) {
-                    None => push(format!("{label}: `{id}` is no vector")),
-                    Some(facts) => {
-                        if let Some(decision) = &facts.blocked {
-                            push(format!(
-                                "{label}: `{id}` is blocked, it waits for {decision}: a blocked vector counts as no coverage"
-                            ));
-                        }
-                        if !subject.covered_by(facts) {
-                            push(format!(
-                                "{label}: `{id}` does not name it {}",
-                                subject.what()
-                            ));
-                        }
-                    }
-                }
-            }
+            self.vectors_hold(&label, "", subject, ids, &mut push);
         }
         for guard in disposition
             .get("guard")

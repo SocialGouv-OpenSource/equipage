@@ -2415,3 +2415,13 @@ Each mutation is an edit of the contract crate's `code.rs`, of the published reg
 | lint-6 | `errors.json`: `binary` removed from the emitters of `document_too_large` | `the_repository_tree_passes` |
 | lint-6 | `errors.json`: `binary` removed from the emitters of `applied_record_invalid` | `the_repository_tree_passes` |
 | lint-6 | `errors.json`: `0002#5.7` removed from the rules of `document_too_large` | `the_repository_tree_passes` |
+| lint-10 | `coverage.rs`: the vectors of a share item left unjudged | `a_share_whose_vector_is_gone_is_red` (+2 more) |
+| lint-10 | `coverage.rs`: no item of a share judged | `a_share_that_names_no_guard_of_the_gate_is_red` (+3 more) |
+| lint-10 | `coverage.rs`: a blocked vector accepted by the check a disposition and a share item share | `a_share_whose_vector_is_blocked_is_red` (+1 more) |
+| lint-10 | `coverage.rs`: a vector that does not name its subject accepted by the shared check | `a_share_whose_vector_does_not_name_the_row_is_red` (+1 more) |
+| lint-10 | `coverage.rs`: a share's vector reported as the disposition's | `a_share_whose_vector_is_gone_is_red` (+2 more) |
+| lint-10 | `coverage.rs`: a vector item of a share counted as coverage by vectors | `a_share_of_two_parts_one_of_vectors_that_name_the_row_passes_and_claims_no_whole` |
+| lint-10 | `coverage.schema.json`: `minItems` dropped from `share` | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `type` dropped from `share` | `a_share_of_no_part_or_in_the_single_form_is_red` |
+| lint-10 | `coverage.schema.json`: `by` no longer required in a vector item | `a_share_of_vectors_that_names_no_ticket_is_red` |
+| lint-10 | `0001/45.json`: the share of `0001-V03` left in the single form | `the_repository_tree_passes` |
