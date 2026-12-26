@@ -32,15 +32,15 @@ fn count(lines: &[AnnexLine], kind: char, test: impl Fn(&AnnexLine) -> bool) -> 
 }
 
 #[test]
-fn the_annex_holds_335_lines_as_its_counts_state() {
+fn the_annex_holds_336_lines_as_its_counts_state() {
     let lines = lines();
     let text = annex_text();
-    assert_eq!(lines.len(), 335);
+    assert_eq!(lines.len(), 336);
     assert_eq!(count(&lines, 'D', |_| true), 130);
-    assert_eq!(count(&lines, 'C', |_| true), 88);
+    assert_eq!(count(&lines, 'C', |_| true), 89);
     assert_eq!(count(&lines, 'V', |_| true), 117);
     assert!(
-        text.contains("| Total | 130 | 88 | 117 | 335 |"),
+        text.contains("| Total | 130 | 89 | 117 | 336 |"),
         "the totals the annex states"
     );
 }
@@ -54,7 +54,7 @@ fn the_dispositions_of_the_annex_point_at_tickets_as_its_counts_state() {
     assert_eq!(count(&lines, 'D', later), 12);
     assert_eq!(count(&lines, 'V', ticket), 79);
     assert_eq!(count(&lines, 'V', later), 38);
-    assert_eq!(count(&lines, 'C', |line| line.ticket == "#47"), 88);
+    assert_eq!(count(&lines, 'C', |line| line.ticket == "#47"), 89);
     let witness = |prefix: &'static str| {
         move |line: &AnnexLine| {
             line.witness
@@ -62,11 +62,11 @@ fn the_dispositions_of_the_annex_point_at_tickets_as_its_counts_state() {
                 .is_some_and(|witness| witness.starts_with(prefix))
         }
     };
-    assert_eq!(count(&lines, 'C', witness("#")), 79);
+    assert_eq!(count(&lines, 'C', witness("#")), 80);
     assert_eq!(count(&lines, 'C', witness("host-data: #")), 1);
     assert_eq!(count(&lines, 'C', witness("waiver: ")), 8);
     assert!(
-        annex_text().contains("| Total | 118 | 12 | 79 | 38 | 88 | 0 | 79 | 1 | 8 | 0 |"),
+        annex_text().contains("| Total | 118 | 12 | 79 | 38 | 89 | 0 | 80 | 1 | 8 | 0 |"),
         "the totals by disposition the annex states"
     );
 }
@@ -112,10 +112,10 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
         (("row", "guard"), 7),
         (("row", "planned"), 68),
         (("row", "not-data"), 42),
-        (("pair", "planned"), 107),
+        (("pair", "planned"), 108),
         (("pair", "waiver"), 12),
         (("rule", "guard"), 20),
-        (("rule", "planned"), 68),
+        (("rule", "planned"), 69),
         (("rule", "waiver"), 7),
         (("row", "share"), 6),
         (("rule", "share"), 1),
@@ -132,8 +132,8 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
             .sum()
     };
     assert_eq!(total("row"), 117);
-    assert_eq!(total("pair"), 119);
-    assert_eq!(total("rule"), 95);
+    assert_eq!(total("pair"), 120);
+    assert_eq!(total("rule"), 96);
 }
 
 #[test]

@@ -63,10 +63,11 @@ counts a double. A runner:
    rule.
 4. **MUST, for each vector, validate the actual output against the
    contract schema of the operation's answer, then compare the
-   projection.** A view without `core_version` fails here. After each step
-   of a state operation, it compares the tree the step leaves, entries and
-   modes, byte for byte, with the tree its `expect` gives: a refusal that
-   changed its starting tree fails.
+   projection.** A view without `core_version` fails here. After each state
+   operation and each of its steps, it compares the tree it leaves, entries and
+   modes, byte for byte, with the tree its `expect` gives, refusals
+   included: a refusal that changed its starting tree beyond what record
+   0006 section 7 lets a refused writer leave fails.
 5. **MUST, in a paired run, compare byte for byte the two views of each
    `resolve` positive.** No view is pinned as a file. A release whose matrix
    assigns `resolve` to both bindings is not conformant until a paired run
@@ -102,7 +103,9 @@ counts a double. A runner:
    mutation entry or more, and each entry names in `reddens` every vector
    that cites it, in the shard `mutations/<operation>/<group>.json` of
    their operation (lint rule 5). Siblings in the other order name each
-   other in `permutation_of` and hold the same `expect`; a vector whose
+   other in `permutation_of` and hold the same `expect`, but the members
+   the exact bytes give (a stored bundle, its digest), which each declares
+   as derived from its own input; a vector whose
    assembled inputs hold two signature entries or more has one, which
    assembles the recipes' siblings (lint rule 7).
 5. Declare each derived value under `derived`: its shape of

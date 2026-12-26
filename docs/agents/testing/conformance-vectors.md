@@ -90,7 +90,7 @@ owner per contract").
 - **Host tables** `conformance/hosts/<host>/efforts.json` follow
   `format/efforts.schema.json`, which names no effort: lint rule 6 holds
   each effort of the vocabulary to exactly one row.
-- The test `tests/annex.rs` holds the 88 code entries of the
+- The test `tests/annex.rs` holds the 89 code entries of the
   traceability annex to the registry both ways.
 - **Schema fixtures** under `format/fixtures/<schema>/`,
   `payloads/fixtures/<schema>/` and `wire/fixtures/<schema>/` are judged by

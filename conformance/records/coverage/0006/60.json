@@ -18,7 +18,8 @@
     {"code": "state_dir_unavailable", "detail": null, "disposition": {"planned": "#60"}},
     {"code": "state_dir_untrusted", "detail": null, "disposition": {"planned": "#60"}},
     {"code": "state_format_unsupported", "detail": null, "disposition": {"planned": "#60"}},
-    {"code": "state_org_invalid", "detail": null, "disposition": {"planned": "#60"}}
+    {"code": "state_org_invalid", "detail": null, "disposition": {"planned": "#60"}},
+    {"code": "state_position_changed", "detail": null, "disposition": {"planned": "#60"}}
   ],
   "rules": [
     {"rule": "0006#10", "disposition": {"planned": "#60"}},
@@ -28,6 +29,7 @@
     {"rule": "0006#3.3", "disposition": {"planned": "#60"}},
     {"rule": "0006#3.6", "disposition": {"planned": "#60"}},
     {"rule": "0006#4", "disposition": {"planned": "#60"}},
+    {"rule": "0006#6.5", "disposition": {"planned": "#60"}},
     {"rule": "0006#9", "disposition": {"planned": "#60"}}
   ]
 }

@@ -1,5 +1,5 @@
 //! The registry against the code entries of the traceability annex of
-//! record 0007: each of the 88 entries points at the codes it names, or, for
+//! record 0007: each of the 89 entries points at the codes it names, or, for
 //! one that names none, at a refusal that waits for an owner's answer (none
 //! does since answer B1); and each code and each pending refusal lists
 //! exactly the entries that point at it, with the witness the annex gives. The annex is read as text, one
@@ -88,7 +88,7 @@ fn codes_of(row: &Row) -> Vec<ErrorCode> {
 #[test]
 fn every_code_entry_of_the_annex_points_at_the_registry_and_back() {
     let rows = code_rows(&annex());
-    assert_eq!(rows.len(), 88, "the annex counts 88 code entries");
+    assert_eq!(rows.len(), 89, "the annex counts 89 code entries");
     let mut named: BTreeMap<ErrorCode, Vec<&Row>> = BTreeMap::new();
     let mut unnamed = BTreeSet::new();
     for row in &rows {
@@ -104,7 +104,7 @@ fn every_code_entry_of_the_annex_points_at_the_registry_and_back() {
             named.entry(code).or_default().push(row);
         }
     }
-    assert_eq!(rows.len() - unnamed.len(), 88, "every entry names a code");
+    assert_eq!(rows.len() - unnamed.len(), 89, "every entry names a code");
     assert!(
         unnamed.is_empty(),
         "entries that wait for a name: {unnamed:?}"
@@ -207,13 +207,13 @@ fn pending_of(row: &Row) -> &'static str {
 }
 
 #[test]
-fn the_registry_holds_63_strings_as_the_annex_counts() {
+fn the_registry_holds_64_strings_as_the_annex_counts() {
     let text = annex();
     assert!(
-        text.contains("The 88 code entries hold 63 distinct named strings"),
+        text.contains("The 89 code entries hold 64 distinct named strings"),
         "the count the annex states"
     );
-    assert_eq!(ErrorCode::ALL.len(), 63);
+    assert_eq!(ErrorCode::ALL.len(), 64);
 }
 
 /// Whether the text of record `record` names the contract `contract`: a

@@ -14,6 +14,7 @@
     {"line": "0006-C11", "ticket": "#47", "witness": "#59"},
     {"line": "0006-C12", "ticket": "#47", "witness": "#60"},
     {"line": "0006-C13", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C14", "ticket": "#47", "witness": "#60"},
     {"line": "0006-D08", "ticket": "#47"},
     {"line": "0006-D16", "ticket": "#47"},
     {"line": "0006-D17", "ticket": "#47, #60"},

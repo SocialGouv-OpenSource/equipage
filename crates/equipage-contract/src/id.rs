@@ -404,6 +404,7 @@ pub const CONTRACTS: &[Contract] = &[
             C::StateConflict,
             C::StateIo,
             C::StateOrgInvalid,
+            C::StatePositionChanged,
             C::DocumentTooLarge,
             C::Revoked,
             C::ClockRegressed,
