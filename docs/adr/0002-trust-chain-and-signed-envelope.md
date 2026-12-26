@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7 and section 11, by the owner's answer on the plan of #52, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -728,6 +728,11 @@ one on another server: the next admission is refused".
    recorded in decision record 0007:* the bytes a tool hands back and the
    bound of their descriptor.
 
+   *Amended on 2026-12-26 by the owner's answer on the plan of #52,
+   recorded in decision record 0007:* A descriptor over its bound is
+   refused with `document_too_large`; a descriptor that is named but empty,
+   closed, or not one JSON value is refused with `applied_record_invalid`.
+
    **Root equality comes first.** Wherever a record is handed in (an
    import, an apply, an applied verdict, an admission), its `root` is
    compared with the fingerprint of the compiled root before any other
@@ -1080,7 +1085,7 @@ final spelling is fixed. Reading errors reuse the codes of 0003, rule 9.
 | `header_unprotected` | A `header` member |
 | `header_member_forbidden` | Rule 1.6, with the member's name when it is on that rule's list, else `other` |
 | `header_member_invalid` | Rule 1.6: `alg`, `kid` or `typ` is missing or is not a string, with that member's name |
-| `document_too_large` | Rule 1.11: the code of 0003, rule 9, for every bound of that table |
+| `document_too_large` | Rule 1.11: the code of 0003, rule 9, for every bound of that table; rule 5.7: the descriptor of an applied record over its bound |
 | `typ_mismatch`, `alg_unsupported` | Rules 1.7 and 1.8 |
 | `kid_unknown`, `alg_key_mismatch`, `signature_duplicate`, `signer_incomplete`, `signature_invalid`, `threshold_not_met` | Rule 2.4 |
 | `signer_table_invalid` | Rule 2.2, with the bound broken |
@@ -1088,7 +1093,7 @@ final spelling is fixed. Reading errors reuse the codes of 0003, rule 9.
 | `chain_mismatch`, `host_not_delegated` | Rules 3.3 and 3.9 |
 | `identity_mismatch` | Section 4: at an import, at an apply and at an admission |
 | `not_yet_valid`, `expired`, `below_root_floor`, `lifetime_exceeded`, `revoked`, `version_fork`, `rollback` | Rule 5.4; `lifetime_exceeded` also rule 1.11; `expired` and `revoked` also refuse a send (rule 6.3) |
-| `applied_record_invalid` | Rule 5.7 |
+| `applied_record_invalid` | Rule 5.7, a descriptor named but empty, closed, or not one JSON value included |
 | `clock_regressed` | Rule 6.1 |
 
 *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
@@ -1105,6 +1110,11 @@ order of the table of rule 2.2, `threshold-range`, `root-role-shape`,
 `signer-id-duplicate`, `kid-duplicate` or `keys-shape`. The member names of
 the details of `header_member_forbidden` and `header_member_invalid` are
 spelled as rule 1.6 spells them.
+
+*Amended on 2026-12-26 by the owner's answer on the plan of #52, recorded
+in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* the rows `document_too_large` and
+`applied_record_invalid` name the descriptor of rule 5.7.
 
 ## Consequences
 
