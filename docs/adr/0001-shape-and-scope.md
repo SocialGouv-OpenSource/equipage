@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -126,6 +126,15 @@ values still live in three places and break together at the next move.
    *Amended on 2026-12-23 by the owner's answers to decisions 10 and 13 of
    the design page of #42.*
 
+   *Amended on 2026-12-26 by the owner's answer on the identity input,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The identity input is the contract
+   `equipage.identity/1`, frozen by
+   [decision record 0002](0002-trust-chain-and-signed-envelope.md),
+   section 4, rule 1. Its transport to the binary stays the stated absence
+   the row of the command surface names.
+
 ### 2. A Rust core without I/O
 
 1. `equipage-core` MUST NOT open a file, open a socket, read an environment
@@ -221,6 +230,12 @@ tool's credentials, and never writes a host's files
 | `equipage-cli` | The binary `equipage` | The three above | It is the binary |
 | `equipage-signer` | Produces signed bundles | Not constrained by this record | No |
 | `equipage-conformance` | The vectors and their runners | Not constrained by this record | No |
+
+*Amended on 2026-12-26 by the owner's answer on the identity input,
+recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* `equipage-contract` owns `equipage.identity/1` too,
+the identity input of section 1 rule 5, its type and its schema.
 
 A crate boundary exists only where the dependency set or the platform set
 differs. The dependency sets of the two pure crates are closed: every host
