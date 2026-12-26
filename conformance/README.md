@@ -36,8 +36,9 @@ name outside `[A-Za-z0-9_][A-Za-z0-9._-]*`.
 
 Record 0007, section 3, rule 8. No runner that drives a core exists in
 lot 1: the clauses are first run in lot 2, and the lot 2 ticket that writes
-a runner owes, seen red, a runner that skips an assigned vector and one that
-counts a double. A runner:
+a runner owes, seen red, a runner that skips an assigned vector, one that
+leaves out the run of an entry of `build.json` that an assigned vector names,
+and one that counts a double. A runner:
 
 1. **MUST read the index, check the SHA-384 and the length of every file
    it will consume before anything runs, and name the set by the digest of
@@ -49,7 +50,8 @@ counts a double. A runner:
 2. **MUST declare its binding and one entry of `build.json`, and run the
    vectors whose `build` is that entry.** A paired run declares the two
    bindings `in-process` and `binary` of one release, with the same index,
-   entry of `build.json` and times, and is made once for each entry.
+   entry of `build.json` and times, and is made once for each entry that
+   an assigned vector names.
    Through `binary`, before any vector, it compares the root fingerprint
    and the floor the test binary announces with that entry, and stops the
    run on a mismatch (answer C2).
