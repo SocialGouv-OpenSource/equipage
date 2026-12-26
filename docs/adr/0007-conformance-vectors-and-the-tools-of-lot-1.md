@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -660,6 +660,14 @@ it, and no ticket that uses OpenSSL starts before #41 lands.
    a tool error (an unreadable key, a malformed signature, a wrong option),
    and commits them under `conformance/gen/`. If a failed verification and a
    tool error cannot be told apart for one command, #41 stops on a gate.
+
+   *Amended on 2026-12-26 by the owner's answer on the corpora of #55,
+   recorded under "What stays open":* #55 measures a second command form,
+   `openssl dgst -verify`, ECDSA with an explicit `-sha384`, which verifies
+   an empty message that `openssl pkeyutl -rawin` cannot read: its success,
+   failed verification and tool error for both algorithms, committed beside
+   the outcomes #41 measured. Each command form is read by its own exact
+   classifier.
 3. **A declared signature has one of three expectations.** `verifies`: the
    exact success outcome. `fails`: the exact outcome of a failed
    verification; any other status or output MUST end in exit 2, never a
@@ -678,6 +686,16 @@ it, and no ticket that uses OpenSSL starts before #41 lands.
    is K's signature over it, so no key signs alone or outside an envelope
    entry. A negative control per algorithm and per run, a control with one
    byte flipped, MUST give the exact failure outcome.
+
+   *Amended on 2026-12-26 by the owner's answer on the corpora of #55,
+   recorded under "What stays open":* A foreign corpus has no committed
+   control. The positive control of a foreign key is a case its own corpus
+   declares valid in this format's mode, verified with the exact success
+   outcome first in the same run, through the same conversion code and the
+   same key file. A foreign key with no such case is judged under the run's
+   positive and negative controls of its algorithm and command form; the
+   number of its cases is pinned in the mapping and stated in the pull
+   request.
 5. **Foreign corpora.** A case MUST count as agreement only on the exact
    outcome. A case whose key does not load or whose signature cannot be
    converted is `unjudged`, with its reason in the reviewed mapping and a
@@ -897,6 +915,9 @@ stays open": the row of rule 7.*
    stays open":* #55, which copies 6 133 100 bytes of corpora, states the
    weight of the whole tree against 8 MB as well, and so does every later
    pull request that adds to `conformance/`.
+
+   *Amended on 2026-12-26 by the owner's answer on the corpora of #55,
+   recorded under "What stays open":* 8 MB is 8 000 000 bytes.
 
 ## Annex
 
@@ -1154,6 +1175,17 @@ the applied record holds the names and grammars of the view's and of the
 generation file's, which the Verification row "Applied record" of 0002
 witnesses. The
 notes of the annex that named these points state the answers.
+
+**The corpora of #55 are answered.** The owner answered three points on
+2026-12-26, on #55, each on its recommended option, after the plan review
+of its step 2 found them. `openssl pkeyutl -rawin` cannot verify an empty
+message, which eight corpus cases hold: #55 measures `openssl dgst -verify`
+as a second command form and judges them (section 4, rule 2). A foreign
+key has no committed control: its positive control is a valid case of its
+own corpus, and a key with none is judged under the run's controls of its
+algorithm and command form, its count pinned (section 4, rule 4); so ACVP
+keeps what E2 gave it. The 8 MB of `conformance/` are 8 000 000 bytes
+(section 6, rule 9).
 
 *These block a freeze or the close of the lot.*
 
