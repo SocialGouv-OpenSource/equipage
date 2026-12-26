@@ -1,0 +1,7 @@
+{
+  "schema": "equipage.cli/1",
+  "outcome": "refused",
+  "code": "usage_invalid",
+  "signer": null,
+  "detail": null
+}

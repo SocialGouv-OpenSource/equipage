@@ -1,0 +1,8 @@
+{
+  "schema": "equipage.cli/1",
+  "outcome": "refused",
+  "code": "header_member_forbidden",
+  "document": "profile",
+  "signer": null,
+  "detail": "x5t#S256"
+}

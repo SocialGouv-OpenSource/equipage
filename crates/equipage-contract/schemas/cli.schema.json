@@ -315,11 +315,11 @@
           "pattern": "^[a-z][a-z0-9_]*$"
         },
         "document": {
-          "$comment": "0002#7.5 The kind of the document, a word of document_kind, or null for none.",
+          "$comment": "0002#7.5 The kind of the document, a word of document_kind but release, or null for none: the release manifest is a later record's (0002#3.5, 0002#8.6), and the surface frozen for the first slice has no verb that verifies one.",
           "oneOf": [
             { "type": "null" },
             {
-              "enum": ["root", "delegation", "profile", "snapshot", "release", "bundle"]
+              "enum": ["root", "delegation", "profile", "snapshot", "bundle"]
             }
           ]
         },
@@ -328,14 +328,13 @@
           "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }]
         },
         "detail": {
-          "$comment": "0002#11 The detail of the code, in the shape its entry of the registry names: a word of its vocabulary, the object of state_io, the consent entry of consent_required; null for a code that names none.",
+          "$comment": "0002#11 The detail of the code, in the shape its entry of the registry names: a word of its vocabulary, or the object of state_io; null for a code that names none. consent_required is no refusal of the binary: org admit runs the first six checks of 0003#41 and reads no consent, the seventh is the host's (decision 10d of #42).",
           "oneOf": [
             { "type": "null" },
-            { "type": "string", "pattern": "^[a-z0-9#_-]+$" },
+            { "type": "string", "pattern": "^[A-Za-z0-9#_-]+$" },
             {
               "$ref": "urn:equipage:contract:publication-answer:1#/$defs/state_io_detail"
-            },
-            { "$ref": "urn:equipage:contract:consent:1" }
+            }
           ]
         }
       }

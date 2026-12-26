@@ -106,18 +106,22 @@ fn through_type(schema: &str, bytes: &[u8]) -> Result<Json, String> {
 }
 
 /// A document of the command surface through the type its `outcome`
-/// names, as a host reads it: a word no document answers is refused.
+/// names, as a host reads it: the word is read by the vocabulary
+/// `cli_outcome` of the contract crate, so that a word no document answers
+/// is refused there, and each word reaches the one type that reads it.
 fn cli_document(bytes: &[u8]) -> Result<Json, String> {
+    use equipage_contract::vocab::CliOutcome;
     let value = equipage_conformance::reader::parse_bytes(bytes, Role::Payload)?;
-    match value.get("outcome").and_then(Json::as_str) {
-        Some("published" | "unchanged") => round::<ImportDocument>(bytes),
-        Some("status") => round::<StatusDocument>(bytes),
-        Some("checked") => round::<AdmitDocument>(bytes),
-        Some("applied") => round::<ApplyDocument>(bytes),
-        Some("version") => round::<VersionDocument>(bytes),
-        Some("refused") => round::<RefusalDocument>(bytes),
-        other => Err(format!(
-            "no document of the command surface answers {other:?}"
+    let word = value.get("outcome").and_then(Json::as_str);
+    match word.and_then(CliOutcome::parse) {
+        Some(CliOutcome::Published | CliOutcome::Unchanged) => round::<ImportDocument>(bytes),
+        Some(CliOutcome::Status) => round::<StatusDocument>(bytes),
+        Some(CliOutcome::Checked) => round::<AdmitDocument>(bytes),
+        Some(CliOutcome::Applied) => round::<ApplyDocument>(bytes),
+        Some(CliOutcome::Version) => round::<VersionDocument>(bytes),
+        Some(CliOutcome::Refused) => round::<RefusalDocument>(bytes),
+        None => Err(format!(
+            "no document of the command surface answers {word:?}"
         )),
     }
 }
@@ -197,8 +201,7 @@ const KNOWN: &[&str] = &[
     "cli/accept-import-published",
     "cli/accept-import-unchanged",
     "cli/accept-refusal-conflict",
-    "cli/accept-refusal-consent",
-    "cli/accept-refusal-release",
+    "cli/accept-refusal-header-member",
     "cli/accept-refusal-signer",
     "cli/accept-refusal-state-io",
     "cli/accept-refusal-usage",
@@ -384,22 +387,43 @@ const REJECTS: &[(&str, bool)] = &[
     ("consent-record/reject-given-at-missing", false),
     ("consent-record/reject-given-at-not-time", true),
     ("consent-record/reject-member-added", false),
+    ("cli/reject-admit-applied-missing", false),
+    ("cli/reject-admit-applied-verdict-missing", false),
     ("cli/reject-admit-entry-member-added", false),
     ("cli/reject-admit-entry-missing", false),
     ("cli/reject-apply-record-member-added", false),
     ("cli/reject-import-unchanged-first-import", true),
     ("cli/reject-outcome-unknown", false),
+    // The binary refuses with no consent_required (org admit runs six
+    // checks) and about no release manifest: the schema refuses both, the
+    // type, which reads every refusal of the registry, does not.
+    ("cli/reject-refusal-consent", true),
+    ("cli/reject-refusal-code-grammar", false),
+    ("cli/reject-refusal-code-missing", false),
     ("cli/reject-refusal-detail-missing", false),
+    ("cli/reject-refusal-document-missing", false),
+    ("cli/reject-refusal-document-release", true),
     ("cli/reject-refusal-document-unknown", false),
     ("cli/reject-refusal-member-added", false),
+    ("cli/reject-refusal-outcome-missing", false),
+    ("cli/reject-refusal-schema-missing", false),
+    ("cli/reject-refusal-signer-grammar", true),
+    ("cli/reject-refusal-signer-missing", false),
     ("cli/reject-schema-missing", false),
     ("cli/reject-schema-test", false),
     ("cli/reject-status-applied-missing", false),
+    ("cli/reject-status-applied-verdict-missing", false),
+    ("cli/reject-status-generation-missing", false),
+    ("cli/reject-status-validity-missing", false),
+    ("cli/reject-version-fingerprint-missing", false),
     ("cli/reject-version-fingerprint-short", true),
-    ("cli/reject-version-root-test", true),
+    ("cli/reject-version-root-missing", false),
+    ("cli/reject-version-root-test", false),
+    ("cli-test/reject-fingerprint-missing", false),
     ("cli-test/reject-floor-missing", false),
     ("cli-test/reject-floor-not-time", true),
     ("cli-test/reject-outcome-status", false),
+    ("cli-test/reject-root-missing", false),
     ("cli-test/reject-root-pilot", false),
     ("cli-test/reject-schema-release", false),
 ];
@@ -1250,7 +1274,9 @@ fn write_json(value: &Json, out: &mut String) {
 /// 5.7): a compact record whose members stand in another order than its
 /// type writes them, holding non-ASCII text and an escaped quote, comes
 /// out of the document byte for byte, wherever it stands in it, while
-/// the type reads the same record.
+/// the type reads the same record. This witnesses the extraction, not the
+/// writing: lot 1 has no writer, and that the binary writes the record's
+/// exact bytes into its document stays owed to lot 2.
 #[test]
 fn the_applied_record_of_an_apply_document_comes_out_as_its_exact_bytes() {
     use equipage_conformance::reader::raw_member;
@@ -1291,6 +1317,104 @@ fn the_applied_record_of_an_apply_document_comes_out_as_its_exact_bytes() {
         );
         let typed: ApplyDocument = read_wire(&document).expect("an apply document");
         assert_eq!(typed.applied, alone);
+    }
+}
+
+/// `reader::raw_member` gives the exact span of the member asked for,
+/// whatever the spelling around it: a string holding brackets, braces,
+/// commas, escaped quotes and backslashes (an odd and an even run before a
+/// quote, `\u0022`), non-ASCII text, tabs and carriage returns between
+/// the tokens, a member name written with an escape, a member of the same
+/// name nested in another member before or after it, and a scalar ended
+/// by whitespace. A document that is no clear payload, a member written
+/// twice, gives no span.
+#[test]
+fn the_span_of_a_member_is_exact_whatever_its_spelling() {
+    use equipage_conformance::reader::raw_member;
+    let record = r#"{"a":"}{][,\\","b":"\"","c":"\\\"}","d":"\u0022}","e":[{"x":"]"}],"f":"été"}"#;
+    let documents = [
+        format!(r#"{{"schema":"s","applied":{record}}}"#),
+        format!("{{\t\"applied\"\r\n:\t{record}\t,\"schema\":\"s\"}}"),
+        format!(r#"{{"x":{{"applied":1}},"appl\u0069ed":{record},"y":[1,"applied"]}}"#),
+        format!(r#"{{"applied":{record},"z":{{"applied":2}}}}"#),
+    ];
+    for document in &documents {
+        assert_eq!(
+            String::from_utf8(raw_member(document.as_bytes(), "applied").expect("the span"))
+                .expect("UTF-8"),
+            record,
+            "{document}"
+        );
+    }
+    let quoted = r#"{"applied":{"b":"\"","c":"x"},"schema":"s"}"#;
+    assert_eq!(
+        raw_member(quoted.as_bytes(), "applied").expect("the span"),
+        br#"{"b":"\"","c":"x"}"#,
+        "{quoted}"
+    );
+    for scalar in [r#""a\\""#, "12", "true", "null", r#""}""#] {
+        for space in [" ", "\t", "\n", "\r"] {
+            let document = format!(r#"{{"applied":{scalar}{space},"b":1}}"#);
+            assert_eq!(
+                raw_member(document.as_bytes(), "applied").expect("the span"),
+                scalar.as_bytes(),
+                "{document:?}"
+            );
+        }
+    }
+    for refused in [r#"{"applied":1,"applied":2}"#, r#"{"applied":1} {}"#] {
+        assert!(
+            raw_member(refused.as_bytes(), "applied").is_err(),
+            "{refused}"
+        );
+    }
+}
+
+/// Each document type reads its own outcome alone: a document of another
+/// outcome is refused by the type itself, whatever dispatches it.
+#[test]
+fn each_document_type_refuses_the_outcome_of_another() {
+    use equipage_contract::vocab::CliOutcome;
+    type Reads = fn(&[u8]) -> bool;
+    let types: [(&str, &[&str], Reads); 6] = [
+        (
+            "cli/accept-import-published",
+            PublicationOutcome::WORDS,
+            |bytes| read_wire::<ImportDocument>(bytes).is_ok(),
+        ),
+        ("cli/accept-status-absent", &["status"], |bytes| {
+            read_wire::<StatusDocument>(bytes).is_ok()
+        }),
+        ("cli/accept-admit-no-verdict", &["checked"], |bytes| {
+            read_wire::<AdmitDocument>(bytes).is_ok()
+        }),
+        ("cli/accept-apply", &["applied"], |bytes| {
+            read_wire::<ApplyDocument>(bytes).is_ok()
+        }),
+        ("cli/accept-version-pilot", &["version"], |bytes| {
+            read_wire::<VersionDocument>(bytes).is_ok()
+        }),
+        ("cli/accept-refusal-usage", &["refused"], |bytes| {
+            read_wire::<RefusalDocument>(bytes).is_ok()
+        }),
+    ];
+    for (name, own, reads) in types {
+        let text = String::from_utf8(bytes_of(&path(name))).expect("UTF-8");
+        let current = read(&path(name))
+            .get("outcome")
+            .and_then(Json::as_str)
+            .expect("an outcome")
+            .to_string();
+        let spelled = format!(r#""outcome": "{current}""#);
+        assert_eq!(text.matches(&spelled).count(), 1, "{name}");
+        for word in CliOutcome::WORDS {
+            let changed = text.replace(&spelled, &format!(r#""outcome": "{word}""#));
+            assert_eq!(
+                reads(changed.as_bytes()),
+                own.contains(word),
+                "{name} with the outcome `{word}`"
+            );
+        }
     }
 }
 

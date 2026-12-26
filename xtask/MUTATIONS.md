@@ -2768,7 +2768,7 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |
-| registry | `id.rs`: `document_too_large` removed from the codes of the row `equipage.cli/1` | `every_code_the_binary_emits_is_a_code_of_the_command_surface` |
+| registry | `id.rs`: `document_too_large` removed from the codes of the row `equipage.cli/1` | `the_codes_of_the_command_surface_are_the_codes_the_binary_emits` |
 | registry | `limits.rs`: the descriptor's bound written 262 145 | `the_descriptor_of_the_applied_record_is_bounded_at_262_144_bytes` |
 | schema | `cli.schema.json`: `applied_verdict` dropped from the required members of the status document | `each_document_of_an_answer_is_the_answer_plus_its_envelope` |
 | vocab | `vocab.rs`: the word `checked` of `CliOutcome` spelt `check` | `the_outcomes_of_the_documents_are_the_words_of_cli_outcome` |
@@ -2794,3 +2794,44 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | lint-10 | `0001/52.json`: the share of `0001-V04` removed, its `not-data` left alone, the index written again | `the_repository_tree_passes` |
 | lint-10 | `0001/52.json`: `descriptor/empty` added to the vectors of (`usage_invalid`, null), the index written again | `the_repository_tree_passes` |
 | lint-10 | `tests/lint.rs`: the miniature copies the shards unchanged, their vectors with them | `the_miniature_as_built_passes_and_names_what_it_judged` |
+| schema | `cli.schema.json`: the detail word of a refusal back to `^[a-z0-9#_-]+$` | `every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies` (+2 more) |
+| schema | `host-operations.schema.json`: the detail word of a publication's refusal back to `^[a-z0-9#_-]+$` | `every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies` |
+| schema | `verify/table/expect.schema.json`: the detail word back to `^[a-z0-9#_-]+$` | `every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies` |
+| schema | `cli.schema.json`: the consent entry admitted again as the detail of a refusal | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| schema | `cli.schema.json`: `release` admitted again as the document of a refusal | `the_document_of_a_refusal_of_the_surface_is_every_kind_but_release` (+2 more) |
+| schema | `cli.surface/expect.schema.json`: `release` admitted again as the document of a refusal | `the_document_of_a_refusal_of_the_surface_is_every_kind_but_release` (+1 more) |
+| schema | `cli.schema.json`: the operand of `org import` written `<path>` | `the_release_grammar_is_pinned_whole` |
+| schema | `cli.schema.json`: `resolve` given `--applied-record-fd`, optional | `the_release_grammar_is_pinned_whole` |
+| schema | `cli.schema.json`: the descriptor of `org admit` optional | `the_release_grammar_is_pinned_whole` |
+| schema | `cli.schema.json`: the descriptor of `org apply` before the six options of the position | `the_release_grammar_is_pinned_whole` |
+| schema | `cli.schema.json`: the value of `--delegation-version` a digest | `the_release_grammar_is_pinned_whole` |
+| schema | `cli.schema.json`: `version` given the operand `<org-id>` | `the_release_grammar_is_pinned_whole` |
+| schema | `cli.schema.json`: the descriptor value of `org status` a path | `the_release_grammar_is_pinned_whole` |
+| schema | `cli-test.schema.json`: the time option required | `the_test_grammar_is_the_release_grammar_after_the_time_option` |
+| schema | `cli.schema.json`: the code of a refusal any string | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| schema | `cli.schema.json`: the signer of a refusal any string | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| schema | `cli.schema.json`: `bundle` dropped from the documents of a refusal | `the_document_of_a_refusal_of_the_surface_is_every_kind_but_release` |
+| schema | `cli.schema.json`: `root_fingerprint` of the release version optional | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| schema | `cli.schema.json`: `root` of the release version optional | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| schema | `cli-test.schema.json`: `root_fingerprint` optional | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| schema | `cli-test.schema.json`: `root` optional | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| schema | `cli.schema.json`: `signer` of a refusal optional | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` (+1 more) |
+| wire | `refusal.rs`: a refusal member written twice read again, the last kept | `a_refusal_document_with_any_member_written_twice_fails` (+1 more) |
+| wire | `cli.rs`: `schema` or `outcome` of a refusal document written twice read again | `a_refusal_document_with_any_member_written_twice_fails` |
+| wire | `refusal.rs`: a missing `signer` read as null | `a_refusal_document_missing_any_member_fails_and_names_it` (+2 more) |
+| wire | `refusal.rs`: a missing `document` read as null | `a_refusal_document_missing_any_member_fails_and_names_it` (+2 more) |
+| wire | `cli.rs`: a missing `schema` of a refusal document read as `equipage.cli/1` | `a_refusal_document_missing_any_member_fails_and_names_it` (+1 more) |
+| wire | `cli.rs`: a missing `outcome` of a refusal document read as `refused` | `a_refusal_document_missing_any_member_fails_and_names_it` |
+| wire | `cli.rs`: `present` removed from `StatusDocument.generation` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: `present` removed from `StatusDocument.validity` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: `present` removed from `StatusDocument.applied_verdict` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: `present` removed from `AdmitDocument.applied_verdict` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: `present` removed from `AdmitDocument.applied` | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: the root `test` accepted in a release version document | `each_reject_fixture_is_refused_by_its_schema_and_by_the_type_where_the_table_says` |
+| wire | `cli.rs`: `ImportDocument.outcome` any word of `cli_outcome` | `each_document_type_refuses_the_outcome_of_another` |
+| registry | `id.rs` and `contracts.json`: `state_conflict` added to the codes of the row `equipage.cli/1`, both alike | `the_codes_of_the_command_surface_are_the_codes_the_binary_emits` |
+| wire | `reader.rs`: `raw_member` reads a backslash in a string as no escape | `the_span_of_a_member_is_exact_whatever_its_spelling` |
+| wire | `reader.rs`: `raw_member` skips spaces and line feeds alone between tokens | `the_span_of_a_member_is_exact_whatever_its_spelling` |
+| wire | `reader.rs`: `raw_member` ends a scalar at a delimiter alone, not at whitespace | `the_span_of_a_member_is_exact_whatever_its_spelling` |
+| wire | `reader.rs`: `raw_member` compares a member name as written, its escapes unread | `the_span_of_a_member_is_exact_whatever_its_spelling` |
+| wire | `reader.rs`: `raw_member` reads a document it never parsed as a clear payload | `the_span_of_a_member_is_exact_whatever_its_spelling` |

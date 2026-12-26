@@ -11,7 +11,7 @@
         "code": { "$comment": "0002#2.2 The code of the refusal, one of the registry (lint rules 6 and 10).", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
         "document": { "$comment": "0002#7.5 The document whose table it is.", "enum": ["root", "delegation"] },
         "signer": { "$comment": "0002#2.2 The signer a bound names, by identifier; null otherwise.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }] },
-        "detail": { "$comment": "0002#2.2 The bound the table breaks, a word of signer_table_bound; null for a code without one.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z0-9#_-]+$" }] }
+        "detail": { "$comment": "0002#2.2 The bound the table breaks, a word of signer_table_bound; null for a code without one.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[A-Za-z0-9#_-]+$" }] }
       }
     },
     {

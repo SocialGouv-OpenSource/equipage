@@ -38,7 +38,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use equipage_conformance::reader::{Role, read_file};
+use equipage_conformance::reader::{Role, parse_bytes, read_file};
 use equipage_conformance::schema::{Context, Registry};
 use equipage_conformance::value::Json;
 
@@ -994,11 +994,7 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
         &[],
     ),
     (
-        "conformance/wire/fixtures/cli/accept-refusal-consent.json",
-        &[],
-    ),
-    (
-        "conformance/wire/fixtures/cli/accept-refusal-release.json",
+        "conformance/wire/fixtures/cli/accept-refusal-header-member.json",
         &[],
     ),
     (
@@ -1088,6 +1084,78 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     (
         "conformance/wire/fixtures/cli/reject-version-root-test.json",
         &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-admit-applied-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-admit-applied-verdict-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-consent.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-code-grammar.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-code-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-document-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-document-release.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-outcome-missing.json",
+        &[("", "oneOf"), ("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-schema-missing.json",
+        &[("", "oneOf"), ("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-signer-grammar.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-refusal-signer-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-status-applied-verdict-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-status-generation-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-status-validity-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-version-fingerprint-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-version-root-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli-test/reject-fingerprint-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/cli-test/reject-root-missing.json",
+        &[("", "required")],
     ),
     ("conformance/wire/fixtures/cli-test/accept.json", &[]),
     (
@@ -2679,6 +2747,226 @@ fn option_names(invocation: &Json) -> Vec<String> {
     names
 }
 
+/// The release grammar, whole: each form's verb, operand and options, each
+/// option with its name, the grammar of its value and its presence, in
+/// the order written (record 0001, section 3, rule 2, as amended on
+/// 2026-12-26; decisions 13 and 14 of #42). A form that gains, loses,
+/// retypes or reorders anything is red here.
+#[test]
+fn the_release_grammar_is_pinned_whole() {
+    let registry = registry();
+    let invocation = registry
+        .document("urn:equipage:contract:cli:1")
+        .and_then(|cli| cli.pointer("/$defs/invocation"))
+        .expect("the release grammar");
+    let forms: Vec<Json> = invocation
+        .get("oneOf")
+        .and_then(Json::as_array)
+        .expect("forms")
+        .iter()
+        .map(|form| {
+            let member = |name: &str| {
+                form.pointer(&format!("/properties/{name}/const"))
+                    .cloned()
+                    .unwrap_or_else(|| panic!("a form without `{name}`"))
+            };
+            Json::Object(vec![
+                ("verb".to_string(), member("verb")),
+                ("operand".to_string(), member("operand")),
+                ("options".to_string(), member("options")),
+            ])
+        })
+        .collect();
+    let descriptor = |presence: &str| {
+        format!(
+            r#"{{ "name": "--applied-record-fd", "value": "descriptor", "presence": "{presence}" }}"#
+        )
+    };
+    let pinned = format!(
+        r#"[
+  {{ "verb": "org import", "operand": "-", "options": [{optional}] }},
+  {{ "verb": "org status", "operand": "<org-id>", "options": [{optional}] }},
+  {{ "verb": "resolve", "operand": "<org-id>", "options": [] }},
+  {{ "verb": "org admit", "operand": "<resource>", "options": [{required}] }},
+  {{ "verb": "org apply", "operand": "<org-id>", "options": [
+    {{ "name": "--delegation-version", "value": "integer", "presence": "required" }},
+    {{ "name": "--profile-version", "value": "integer", "presence": "required" }},
+    {{ "name": "--snapshot-version", "value": "integer", "presence": "required" }},
+    {{ "name": "--delegation-sha384", "value": "digest", "presence": "required" }},
+    {{ "name": "--profile-sha384", "value": "digest", "presence": "required" }},
+    {{ "name": "--snapshot-sha384", "value": "digest", "presence": "required" }},
+    {optional}
+  ] }},
+  {{ "verb": "version", "operand": null, "options": [
+    {{ "name": "--json", "value": null, "presence": "required" }}
+  ] }}
+]"#,
+        optional = descriptor("optional"),
+        required = descriptor("required"),
+    );
+    let pinned = parse_bytes(pinned.as_bytes(), Role::Payload).expect("the pinned grammar");
+    let found = Json::Array(forms);
+    assert!(found.same(&pinned), "{found:?}");
+}
+
+/// The kinds of document a refusal of the command surface names, in the
+/// document and in the expectation of `cli.surface`: the words of
+/// `document_kind` but `release`. The release manifest is a later
+/// record's (record 0002, rules 3.5 and 8.6, and its Consequences): the
+/// surface frozen for the first slice has no verb that verifies one.
+#[test]
+fn the_document_of_a_refusal_of_the_surface_is_every_kind_but_release() {
+    use equipage_contract::vocab::DocumentKind;
+    let expected: Vec<&str> = DocumentKind::WORDS
+        .iter()
+        .copied()
+        .filter(|word| *word != DocumentKind::Release.as_str())
+        .collect();
+    assert_eq!(expected.len(), DocumentKind::WORDS.len() - 1);
+    let words = |schema: &Json, pointer: &str| -> Vec<String> {
+        schema
+            .pointer(pointer)
+            .and_then(Json::as_array)
+            .unwrap_or_else(|| panic!("{pointer}: the kinds"))
+            .iter()
+            .map(|word| word.as_str().expect("a word").to_string())
+            .collect()
+    };
+    let registry = format_registry();
+    let cli = registry
+        .document("urn:equipage:contract:cli:1")
+        .expect("the command surface");
+    assert_eq!(
+        words(
+            cli_document(cli, "refused"),
+            "/properties/document/oneOf/1/enum"
+        ),
+        expected
+    );
+    let expect = registry
+        .document("urn:equipage:conformance:operation:cli.surface:expect")
+        .expect("the expectation of cli.surface");
+    assert_eq!(
+        words(expect, "/oneOf/0/properties/document/oneOf/1/enum"),
+        expected
+    );
+}
+
+/// Every schema document of the format and of the contract crate, by its
+/// `$id`.
+fn every_schema() -> Vec<(String, Json)> {
+    let mut found = Vec::new();
+    let mut directories = vec![
+        repository().join("conformance/format"),
+        repository().join("crates/equipage-contract/schemas"),
+    ];
+    while let Some(dir) = directories.pop() {
+        for entry in fs::read_dir(&dir).expect("a directory of schemas") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                directories.push(path);
+            } else if path.to_string_lossy().ends_with(".schema.json") {
+                let document = read_file(&path, Role::Schema).expect("a schema");
+                let id = document
+                    .get("$id")
+                    .and_then(Json::as_str)
+                    .expect("an $id")
+                    .to_string();
+                found.push((id, document));
+            }
+        }
+    }
+    found.sort_by(|left, right| left.0.cmp(&right.0));
+    found
+}
+
+/// The branches of every member `detail` that judge a word: a schema
+/// with a `pattern`, by the `$id` of its document and its pointer.
+fn detail_word_patterns<'a>(at: &str, schema: &'a Json, out: &mut Vec<(String, &'a Json)>) {
+    match schema {
+        Json::Object(members) => {
+            for (name, value) in members {
+                let here = format!("{at}/{name}");
+                if name == "detail"
+                    && at.ends_with("/properties")
+                    && let Some(branches) = value.get("oneOf").and_then(Json::as_array)
+                {
+                    for (position, branch) in branches.iter().enumerate() {
+                        if branch.get("pattern").is_some() {
+                            out.push((format!("{here}/oneOf/{position}"), branch));
+                        }
+                    }
+                }
+                detail_word_patterns(&here, value, out);
+            }
+        }
+        Json::Array(items) => {
+            for (position, item) in items.iter().enumerate() {
+                detail_word_patterns(&format!("{at}/{position}"), item, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Every word a refusal's detail can be, each word of each vocabulary a
+/// code's detail takes (`DetailShape::Word`), `x5t#S256` among them,
+/// matches the pattern of every detail word of the format and contract
+/// schemas, so that no expectation or document refuses a refusal the core
+/// writes. The sites are pinned: a schema that adds one is read here.
+#[test]
+fn every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies() {
+    use equipage_contract::code::ErrorCode;
+    use equipage_contract::detail::DetailShape;
+    let words: BTreeSet<&str> = ErrorCode::ALL
+        .iter()
+        .filter_map(|code| match code.entry().detail {
+            Some(DetailShape::Word(vocabulary)) => Some(vocabulary.entry().words),
+            _ => None,
+        })
+        .flatten()
+        .copied()
+        .collect();
+    assert!(words.contains("x5t#S256"), "a word with a capital letter");
+    let registry = format_registry();
+    let mut sites = Vec::new();
+    let mut refused = Vec::new();
+    for (id, document) in every_schema() {
+        let mut found = Vec::new();
+        detail_word_patterns("", &document, &mut found);
+        for (at, branch) in found {
+            for word in &words {
+                let failures = registry
+                    .validate_value(
+                        &id,
+                        branch,
+                        &Json::String((*word).to_string()),
+                        Context::default(),
+                    )
+                    .expect("the branch judges");
+                if !failures.is_empty() {
+                    refused.push(format!("{id}#{at}: `{word}`"));
+                }
+            }
+            sites.push(format!("{id}#{at}"));
+        }
+    }
+    assert!(refused.is_empty(), "{}", refused.join("\n"));
+    assert_eq!(
+        sites,
+        [
+            "urn:equipage:conformance:host-operations:1#/$defs/refusal/properties/detail/oneOf/1",
+            "urn:equipage:conformance:host-operations:1#/$defs/state_refusal/properties/detail/oneOf/1",
+            "urn:equipage:conformance:host-operations:1#/$defs/publication_refusal/properties/detail/oneOf/1",
+            "urn:equipage:conformance:operation:cli.surface:expect#/oneOf/0/properties/detail/oneOf/1",
+            "urn:equipage:conformance:operation:resolve:expect#/oneOf/0/properties/detail/oneOf/1",
+            "urn:equipage:conformance:operation:verify/bundle:expect#/oneOf/0/properties/detail/oneOf/1",
+            "urn:equipage:conformance:operation:verify/table:expect#/oneOf/0/properties/detail/oneOf/1",
+            "urn:equipage:contract:cli:1#/oneOf/5/properties/detail/oneOf/1",
+        ]
+    );
+}
+
 /// The release grammar lists the surface, and no option of it names an
 /// input a release build refuses (record 0002, Verification row "No way
 /// past a refusal"; record 0005, section 5): the six verbs, the descriptor
@@ -2778,11 +3066,12 @@ fn the_test_grammar_is_the_release_grammar_after_the_time_option() {
     let option = invocation
         .pointer("/properties/time_option/const")
         .expect("the time option");
-    assert_eq!(
-        option.get("name").and_then(Json::as_str),
-        Some("--test-time")
-    );
-    assert_eq!(option.get("value").and_then(Json::as_str), Some("time"));
+    let pinned = parse_bytes(
+        br#"{ "name": "--test-time", "value": "time", "presence": "optional" }"#,
+        Role::Payload,
+    )
+    .expect("the pinned option");
+    assert!(option.same(&pinned), "{option:?}");
     let release = registry
         .document("urn:equipage:contract:cli:1")
         .and_then(|cli| cli.pointer("/$defs/invocation"))
@@ -2828,7 +3117,7 @@ fn the_input_and_expectation_of_cli_surface_hold_their_shape() {
     let digest = "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615";
     for accepted in [
         r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null }"#.to_string(),
-        r#"{ "outcome": "refused", "code": "document_invalid", "document": "release", "signer": null, "detail": null }"#.to_string(),
+        r#"{ "outcome": "refused", "code": "document_invalid", "document": "root", "signer": null, "detail": null }"#.to_string(),
         r#"{ "outcome": "status" }"#.to_string(),
         r#"{ "outcome": "resolved" }"#.to_string(),
         format!(r#"{{ "outcome": "version", "root": "test", "root_fingerprint": "{digest}", "snapshot_not_before": "2026-11-01T00:00:00Z" }}"#),
@@ -2838,6 +3127,7 @@ fn the_input_and_expectation_of_cli_surface_hold_their_shape() {
     for refused in [
         r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "signer": null }"#
             .to_string(),
+        r#"{ "outcome": "refused", "code": "document_invalid", "document": "release", "signer": null, "detail": null }"#.to_string(),
         r#"{ "outcome": "version" }"#.to_string(),
         r#"{ "outcome": "status", "read": "absent" }"#.to_string(),
         format!(

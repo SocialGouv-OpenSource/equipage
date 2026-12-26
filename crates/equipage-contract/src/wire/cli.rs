@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::code::ErrorCode;
 use crate::detail::Detail;
-use crate::refusal::{RawDetail, detail_of};
+use crate::refusal::{RefusalMembers, twice};
 use crate::vocab::{DocumentKind, PublicationOutcome, ReadOutcome, RootKind};
 use crate::wire::admission::WireDestination;
 use crate::wire::applied::AppliedRecord;
@@ -127,14 +127,28 @@ word! {
 }
 
 /// `version --json` of a release build: the kind of the compiled root and
-/// its fingerprint. That the kind is `pilot` or `production`, never
-/// `test`, is the schema's. Open.
+/// its fingerprint. The kind is `pilot` or `production`, never `test`, as
+/// the schema says: `test` is read as a refusal. Open.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct VersionDocument {
     pub schema: CliSchema,
     pub outcome: VersionOutcome,
+    #[serde(deserialize_with = "release_root")]
     pub root: RootKind,
     pub root_fingerprint: String,
+}
+
+/// The kind of a release build's compiled root, `pilot` or `production`: a
+/// root of kind `test` is the test binary's, announced under
+/// `equipage.cli-test/1` alone (record 0005, section 5).
+fn release_root<'de, D: Deserializer<'de>>(deserializer: D) -> Result<RootKind, D::Error> {
+    let kind = RootKind::deserialize(deserializer)?;
+    if kind == RootKind::Test {
+        return Err(de::Error::custom(
+            "the root of a release build is `pilot` or `production`, never `test`",
+        ));
+    }
+    Ok(kind)
 }
 
 /// `version --json` of the test binary: its compiled root, of kind `test`,
@@ -206,7 +220,10 @@ pub struct ApplyDocument {
 /// A refusal, of every verb: the code, the kind of the document, the
 /// signer's identifier when one is concerned, and the detail its code
 /// names. Closed: an unknown member, a member written twice or a missing
-/// one fails, and so does a detail off the shape of its code.
+/// one fails, and so does a detail off the shape of its code; the four
+/// members of the refusal are read by the loop of [`Refusal`] itself.
+///
+/// [`Refusal`]: crate::refusal::Refusal
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RefusalDocument {
     pub schema: CliSchema,
@@ -253,35 +270,80 @@ impl<'de> Visitor<'de> for RefusalDocumentVisitor {
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<RefusalDocument, A::Error> {
         let mut schema: Option<CliSchema> = None;
         let mut outcome: Option<RefusedOutcome> = None;
-        let mut code: Option<ErrorCode> = None;
-        let mut document: Option<Option<DocumentKind>> = None;
-        let mut signer: Option<Option<String>> = None;
-        let mut detail: Option<Option<RawDetail>> = None;
+        let mut members = RefusalMembers::new();
         while let Some(name) = map.next_key::<String>()? {
             let seen = match name.as_str() {
                 "schema" => schema.replace(map.next_value()?).is_some(),
                 "outcome" => outcome.replace(map.next_value()?).is_some(),
-                "code" => code.replace(map.next_value()?).is_some(),
-                "document" => document.replace(map.next_value()?).is_some(),
-                "signer" => signer.replace(map.next_value()?).is_some(),
-                "detail" => detail.replace(map.next_value()?).is_some(),
+                _ if members.read(&name, &mut map)? => false,
                 _ => return Err(de::Error::unknown_field(&name, &REFUSAL_MEMBERS)),
             };
             if seen {
-                return Err(de::Error::custom(format_args!(
-                    "the member `{name}` is written twice"
-                )));
+                return Err(twice(&name));
             }
         }
-        let code = code.ok_or_else(|| de::Error::missing_field("code"))?;
-        let raw = detail.ok_or_else(|| de::Error::missing_field("detail"))?;
+        let schema = schema.ok_or_else(|| de::Error::missing_field("schema"))?;
+        let outcome = outcome.ok_or_else(|| de::Error::missing_field("outcome"))?;
+        let refusal = members.finish()?;
         Ok(RefusalDocument {
-            schema: schema.ok_or_else(|| de::Error::missing_field("schema"))?,
-            outcome: outcome.ok_or_else(|| de::Error::missing_field("outcome"))?,
-            code,
-            document: document.ok_or_else(|| de::Error::missing_field("document"))?,
-            signer: signer.ok_or_else(|| de::Error::missing_field("signer"))?,
-            detail: detail_of(code, raw)?,
+            schema,
+            outcome,
+            code: refusal.code,
+            document: refusal.document,
+            signer: refusal.signer,
+            detail: refusal.detail,
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::refusal::tests::Member::{self, Null, Text};
+    use alloc::string::ToString;
+    use alloc::vec::Vec;
+    use serde::de::value::{Error, MapDeserializer};
+
+    fn read(members: &[(&'static str, Member)]) -> Result<RefusalDocument, Error> {
+        let members: Vec<(&'static str, Member)> = members.to_vec();
+        RefusalDocument::deserialize(MapDeserializer::new(members.into_iter()))
+    }
+
+    const COMPLETE: [(&str, Member); 6] = [
+        ("schema", Text("equipage.cli/1")),
+        ("outcome", Text("refused")),
+        ("code", Text("usage_invalid")),
+        ("document", Null),
+        ("signer", Null),
+        ("detail", Null),
+    ];
+
+    #[test]
+    fn a_refusal_document_missing_any_member_fails_and_names_it() {
+        assert!(read(&COMPLETE).is_ok());
+        for missing in 0..COMPLETE.len() {
+            let mut fewer = COMPLETE.to_vec();
+            let (name, _) = fewer.remove(missing);
+            let error = read(&fewer).expect_err(name).to_string();
+            assert!(error.contains(name), "{name}: {error}");
+        }
+    }
+
+    #[test]
+    fn a_refusal_document_with_any_member_written_twice_fails() {
+        for (name, value) in COMPLETE {
+            let mut twice = COMPLETE.to_vec();
+            twice.push((name, value));
+            let error = read(&twice).expect_err(name).to_string();
+            assert!(error.contains("written twice"), "{name}: {error}");
+        }
+    }
+
+    #[test]
+    fn a_refusal_document_with_an_unknown_member_fails() {
+        let mut extra = COMPLETE.to_vec();
+        extra.push(("reason", Null));
+        let error = read(&extra).expect_err("an unknown member").to_string();
+        assert!(error.contains("reason"), "{error}");
     }
 }

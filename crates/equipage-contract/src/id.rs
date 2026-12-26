@@ -527,28 +527,37 @@ mod tests {
         }
     }
 
-    /// A code the binary emits is a code of the command surface: the
-    /// usage refusal, and the two refusals of the descriptor that hands
-    /// the binary an applied record (record 0002, rule 5.7).
+    /// The codes of the command surface are exactly the codes the binary
+    /// emits: the usage refusal, and the two refusals of the descriptor
+    /// that hands the binary an applied record (record 0002, rule 5.7). A
+    /// code of the core reaches a host through the binary without being
+    /// the surface's own.
     #[test]
-    fn every_code_the_binary_emits_is_a_code_of_the_command_surface() {
+    fn the_codes_of_the_command_surface_are_the_codes_the_binary_emits() {
         use crate::code::Emitter;
+        use alloc::vec::Vec;
         let cli = CONTRACTS
             .iter()
             .find(|row| row.contract == CLI)
             .expect("the row of the command surface");
-        let mut emitted = 0;
-        for code in ErrorCode::ALL {
-            if code.entry().emitter.contains(&Emitter::Binary) {
-                emitted += 1;
-                assert!(
-                    cli.codes.contains(code),
-                    "`{}` is emitted by the binary and is no code of {CLI}",
-                    code.as_str()
-                );
-            }
-        }
-        assert_eq!(emitted, 3, "usage_invalid and the two of the descriptor");
+        let emitted: Vec<ErrorCode> = ErrorCode::ALL
+            .iter()
+            .copied()
+            .filter(|code| code.entry().emitter.contains(&Emitter::Binary))
+            .collect();
+        let mut row: Vec<ErrorCode> = cli.codes.to_vec();
+        row.sort_by_key(|code| code.as_str());
+        let mut expected = emitted.clone();
+        expected.sort_by_key(|code| code.as_str());
+        assert_eq!(
+            row, expected,
+            "the row of {CLI} and the codes whose emitter is the binary"
+        );
+        assert_eq!(
+            emitted.len(),
+            3,
+            "usage_invalid and the two of the descriptor"
+        );
     }
 
     #[test]

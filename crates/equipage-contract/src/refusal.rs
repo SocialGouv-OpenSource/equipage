@@ -76,28 +76,64 @@ impl<'de> Visitor<'de> for RefusalVisitor {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Refusal, A::Error> {
-        let mut code: Option<ErrorCode> = None;
-        let mut document: Option<Option<DocumentKind>> = None;
-        let mut signer: Option<Option<String>> = None;
-        let mut detail: Option<Option<RawDetail>> = None;
+        let mut members = RefusalMembers::new();
         while let Some(name) = map.next_key::<String>()? {
-            let seen = match name.as_str() {
-                "code" => code.replace(map.next_value()?).is_some(),
-                "document" => document.replace(map.next_value()?).is_some(),
-                "signer" => signer.replace(map.next_value()?).is_some(),
-                "detail" => detail.replace(map.next_value()?).is_some(),
-                _ => return Err(de::Error::unknown_field(&name, &MEMBERS)),
-            };
-            if seen {
-                return Err(de::Error::custom(format_args!(
-                    "the member `{name}` is written twice"
-                )));
+            if !members.read(&name, &mut map)? {
+                return Err(de::Error::unknown_field(&name, &MEMBERS));
             }
         }
-        let code = code.ok_or_else(|| de::Error::missing_field("code"))?;
-        let document = document.ok_or_else(|| de::Error::missing_field("document"))?;
-        let signer = signer.ok_or_else(|| de::Error::missing_field("signer"))?;
-        let raw = detail.ok_or_else(|| de::Error::missing_field("detail"))?;
+        members.finish()
+    }
+}
+
+/// The four members of a refusal as a map gives them, read by every
+/// document that carries a refusal: each at most once, each required, and
+/// the detail in the shape its code names.
+pub(crate) struct RefusalMembers {
+    code: Option<ErrorCode>,
+    document: Option<Option<DocumentKind>>,
+    signer: Option<Option<String>>,
+    detail: Option<Option<RawDetail>>,
+}
+
+impl RefusalMembers {
+    /// No member read yet.
+    pub(crate) const fn new() -> Self {
+        RefusalMembers {
+            code: None,
+            document: None,
+            signer: None,
+            detail: None,
+        }
+    }
+
+    /// Reads the value of the member `name` when it is one of the four,
+    /// and says whether it was; a member written twice fails.
+    pub(crate) fn read<'de, A: MapAccess<'de>>(
+        &mut self,
+        name: &str,
+        map: &mut A,
+    ) -> Result<bool, A::Error> {
+        let seen = match name {
+            "code" => self.code.replace(map.next_value()?).is_some(),
+            "document" => self.document.replace(map.next_value()?).is_some(),
+            "signer" => self.signer.replace(map.next_value()?).is_some(),
+            "detail" => self.detail.replace(map.next_value()?).is_some(),
+            _ => return Ok(false),
+        };
+        if seen {
+            return Err(twice(name));
+        }
+        Ok(true)
+    }
+
+    /// The refusal the four members make: each present, the detail read in
+    /// the shape of the code.
+    pub(crate) fn finish<E: de::Error>(self) -> Result<Refusal, E> {
+        let code = self.code.ok_or_else(|| E::missing_field("code"))?;
+        let document = self.document.ok_or_else(|| E::missing_field("document"))?;
+        let signer = self.signer.ok_or_else(|| E::missing_field("signer"))?;
+        let raw = self.detail.ok_or_else(|| E::missing_field("detail"))?;
         let detail = detail_of(code, raw)?;
         Ok(Refusal {
             code,
@@ -108,15 +144,17 @@ impl<'de> Visitor<'de> for RefusalVisitor {
     }
 }
 
+/// The error of a member written twice.
+pub(crate) fn twice<E: de::Error>(name: &str) -> E {
+    E::custom(format_args!("the member `{name}` is written twice"))
+}
+
 /// The detail of a refusal of `code`, read in the shape the code's entry
 /// names: a word of its vocabulary, the object of `state_io` with its step
 /// and its flag in agreement, or a consent entry; `null` for a code that
 /// names none. Every document that carries a refusal reads its detail
 /// here.
-pub(crate) fn detail_of<E: de::Error>(
-    code: ErrorCode,
-    raw: Option<RawDetail>,
-) -> Result<Option<Detail>, E> {
+fn detail_of<E: de::Error>(code: ErrorCode, raw: Option<RawDetail>) -> Result<Option<Detail>, E> {
     let detail = match (code.entry().detail, raw) {
         (None, None) => None,
         (None, Some(raw)) => {
@@ -293,7 +331,7 @@ impl<'de> Visitor<'de> for RawDetailVisitor {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::detail::PublicationStep;
     use crate::vocab::{ConflictReason, HeaderRequiredMember};
@@ -304,7 +342,7 @@ mod tests {
     /// A JSON value as far as a refusal needs one: a string, an integer,
     /// a boolean, an object or `null`.
     #[derive(Clone, Copy)]
-    enum Member {
+    pub(crate) enum Member {
         Text(&'static str),
         Int(u64),
         Flag(bool),

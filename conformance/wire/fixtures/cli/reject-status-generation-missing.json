@@ -1,0 +1,12 @@
+{
+  "schema": "equipage.cli/1",
+  "outcome": "status",
+  "read": "absent",
+  "validity": null,
+  "continuity": {
+    "class": "none",
+    "renewal": null
+  },
+  "applied_verdict": null,
+  "applied": null
+}

@@ -9,9 +9,9 @@
       "properties": {
         "outcome": { "$comment": "0001#3.2 A refusal.", "const": "refused" },
         "code": { "$comment": "0001#3.4 The code of the refusal, one of the registry of the contract crate (lint rules 6 and 10): usage_invalid for the usage refusal.", "type": "string", "pattern": "^[a-z][a-z0-9_]*$" },
-        "document": { "$comment": "0002#7.5 The kind of the document, or null for none.", "oneOf": [{ "type": "null" }, { "enum": ["root", "delegation", "profile", "snapshot", "release", "bundle"] }] },
+        "document": { "$comment": "0002#7.5 The kind of the document, a word of document_kind but release as in urn:equipage:contract:cli:1, or null for none.", "oneOf": [{ "type": "null" }, { "enum": ["root", "delegation", "profile", "snapshot", "bundle"] }] },
         "signer": { "$comment": "0002#7.5 The signer's id when one is concerned; null otherwise.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }] },
-        "detail": { "$comment": "0002#11 The detail of the code, a word of its vocabulary; null for a code without one.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[a-z0-9#_-]+$" }] }
+        "detail": { "$comment": "0002#11 The detail of the code, a word of its vocabulary; null for a code without one.", "oneOf": [{ "type": "null" }, { "type": "string", "pattern": "^[A-Za-z0-9#_-]+$" }] }
       }
     },
     {

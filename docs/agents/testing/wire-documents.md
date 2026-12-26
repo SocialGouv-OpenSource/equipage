@@ -91,7 +91,17 @@ the bytes a tool stored. Read it with
   answer plus `schema` and `outcome` (and `entry` for `org admit`), its
   members restated as references; `tests/schemas.rs` holds each equal to
   its answer, and `tests/wire.rs` each type. The `applied` it carries is
-  the record's exact bytes: `reader::raw_member` extracts that span, and
-  re-serialising it is the mutation its test reddens. The grammar is
-  `$defs/invocation`, data a guard test reads; the test binary's is
-  `cli-test.schema.json`'s, one option more.
+  the record's exact bytes: `reader::raw_member` extracts that span,
+  whatever the spelling around it, and re-serialising it is the mutation
+  its test reddens. That witnesses the extraction alone: lot 1 has no
+  writer, and that the binary writes those exact bytes stays owed to
+  lot 2. A refusal document reads its four refusal members through the
+  loop of `Refusal`; it names no `release` document and carries no
+  consent entry, the binary refusing with no `consent_required`. The
+  grammar is `$defs/invocation`, pinned whole by a test (verb, operand,
+  each option's name, value grammar and presence, in order); the test
+  binary's is `cli-test.schema.json`'s, one option more. A detail word
+  matches one grammar at every site of the format and contract schemas,
+  `^[A-Za-z0-9#_-]+$`, which every word of a detail vocabulary matches
+  (`x5t#S256` among them): `tests/schemas.rs` walks the schemas and
+  pins the sites.

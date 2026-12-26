@@ -1,0 +1,6 @@
+{
+  "schema": "equipage.cli-test/1",
+  "outcome": "version",
+  "root": "test",
+  "snapshot_not_before": "2026-11-01T00:00:00Z"
+}
