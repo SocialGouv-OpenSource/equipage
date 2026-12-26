@@ -2626,3 +2626,29 @@ The two rows of the earlier tables that the new code replaces are these: "a twin
 The rows V1 to V4, D1 to D3 and N1 ran on the code of the fixes that followed the first review of this group, D1 to D3 in place of the two rows G1 and G2 whose code the multiset difference replaced: the change of an operation holds a value if and only if the operation does, `member-repeated` is a word of the closed list, the sets of operations are compared by one multiset difference (two equal sets in another order cannot be built: the recipes reached are listed in the order of the skeleton, and an operation of one place stays at that place, so the shortcut of the order added no path), and a member added to a nested container is bound to a refusal at that container (the bundle's `profile`). The rows G3 to G8 ran again on that code. A copy keeps the times of its files, so a row that edits no Rust source may reuse the build of the row before it from the shared cargo target directory: V4, the one such row of the tables of #126 run on fresh copies, ran again with every source of the copy touched first, and its line gives that run; a row that edits a Rust source rebuilds the whole crate.
 
 Not mutated, so unguarded as far as this table says: a reject fixture of a member repeated or of bytes appended, which no schema keyword shows and which the name of the fixture alone binds, and the form of a slot (the fixture is bound to the slot the operation names, not to which deformation it holds).
+
+### The malformed root of a bundle (#126), run inside the sandbox
+
+The rows ran on the code as it stands, each inside `task -x sandbox:run`, on one fresh copy of the workspace per row, as the tables above (the driver `target/lot1-run/126/mutate2.py`, the mutants `mutants6.json` and `mutants-existing6.json`); each mutant was read before it ran. The miniatures are `root_bundle` and `root_twins` of `tests/lint.rs`. The first mutant of the capitals (all but the last character, which the fingerprint of the first test root writes with a digit) was equivalent on that data and was replaced by one that capitalises the first half only. The rule that `derivation` is the twin's holds by the schema, whose `derivation` is a constant: the twin comparison holds `parts` and `derivation` in one comparison, and its row is the one that drops it.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `recipes.rs`: malformed root: the form ignored, the literal compared with the fingerprint as it is | `a_malformed_root_is_red_when_the_form_the_operation_and_the_literal_do_not_agree` (+1 more) |
+| lint-8 | `recipes.rs`: malformed root: the fingerprint comparison kept for a slot a slot-form names, whatever its form | `a_malformed_root_is_red_when_the_form_the_operation_and_the_literal_do_not_agree` (+1 more) |
+| lint-8 | `recipes.rs`: malformed root: a form accepted where no slot-form operation names the slot | `a_malformed_root_is_red_when_the_form_the_operation_and_the_literal_do_not_agree` |
+| lint-8 | `recipes.rs`: malformed root: a slot-form at the root slot accepted without a form | `a_malformed_root_is_red_when_the_form_the_operation_and_the_literal_do_not_agree` |
+| lint-8 | `recipes.rs`: malformed root: non-hex replaces the first character | `the_three_forms_of_a_malformed_root_are_computed_from_the_fingerprint` |
+| lint-8 | `recipes.rs`: malformed root: one-short drops the first character | `the_three_forms_of_a_malformed_root_are_computed_from_the_fingerprint` |
+| lint-8 | `recipes.rs`: malformed root: uppercase writes only the first half of the fingerprint in capitals | `the_three_forms_of_a_malformed_root_are_computed_from_the_fingerprint` |
+| lint-4 | `recipes.rs`: twin of a malformed root: the parts and the derivation no longer compared with the twin's | `a_malformed_root_whose_parts_are_not_the_twins_is_red` |
+| lint-4 | `recipes.rs`: twin of a malformed root: the form of the negative's slot, and its absence from the twin's, no longer required | `a_malformed_root_without_its_form_has_no_twin_that_differs_by_it` |
+
+The rows of the root literal and of the form of a segment, which this change touches, ran again on the new code:
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `recipes.rs`: a root literal no longer compared with the fingerprint of its root payload | `a_root_literal_off_its_fingerprint_is_red` |
+| lint-8 | `recipes.rs`: a segment of another form accepted without a slot-form operation | `a_segment_of_another_form_is_red_unless_an_operation_names_it` |
+| lint-8 | `recipes.rs`: a slot-form operation on a segment of the slot's own form accepted | `a_malformed_root_is_red_when_the_form_the_operation_and_the_literal_do_not_agree` |
+
+Not mutated, so unguarded as far as this table says: a `form` on a slot that is no root, which the schema of the recipe refuses (the test sees the refusal, no code of the lint is in the way), and the push of the root preimage for a slot a `slot-form` names without a form (its finding is the missing form's).

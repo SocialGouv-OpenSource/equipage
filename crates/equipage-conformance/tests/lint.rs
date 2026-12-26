@@ -9637,3 +9637,227 @@ fn a_member_added_to_a_nested_container_is_bound_to_a_refusal_at_that_container(
         1
     );
 }
+
+// #126: the malformed root of a bundle.
+
+const SLOT_FORM_ROOT: &str = r#"{ "op": "slot-form", "at": "/root" }"#;
+
+/// The fingerprint of the root of `org-a`'s bundle.
+fn root_fingerprint(mini: &Mini) -> String {
+    let text = mini.read("conformance/recipes/org-a/bundle.json");
+    let start = text.find("\"literal\": \"").expect("a root literal") + 12;
+    text[start..start + 96].to_string()
+}
+
+/// The recipe `golden/<name>` over the bundle of `org-a`, its root slot
+/// holding `literal` and, when given, `form`; the `slot-form` operation
+/// of the root when `operation`.
+fn root_bundle(mini: &Mini, name: &str, literal: &str, form: Option<&str>, operation: bool) {
+    let fingerprint = root_fingerprint(mini);
+    let text = mini
+        .read("conformance/recipes/org-a/bundle.json")
+        .replace("  \"permutation_of\": \"org-a/bundle-reversed\",\n", "")
+        .replace(
+            &format!("\"literal\": \"{fingerprint}\","),
+            &match form {
+                Some(form) => format!("\"literal\": \"{literal}\", \"form\": \"{form}\","),
+                None => format!("\"literal\": \"{literal}\","),
+            },
+        );
+    let text = if operation {
+        text.replacen(
+            "\"template\": \"bundle/1\",",
+            &format!(
+                "\"template\": \"bundle/1\", {}",
+                free(SLOT_FORM_ROOT, "bundle/reject-root.json")
+            ),
+            1,
+        )
+    } else {
+        text
+    };
+    mini.write(&format!("conformance/recipes/golden/{name}.json"), &text);
+}
+
+fn root_findings(mini: &Mini, name: &str, rule: &str) -> Vec<String> {
+    let prefix = format!("conformance/recipes/golden/{name}.json: {rule}: ");
+    mini.check()
+        .stdout
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+fn form_of(form: &str, fingerprint: &str) -> String {
+    match form {
+        "uppercase" => fingerprint.to_ascii_uppercase(),
+        "one-short" => fingerprint[..95].to_string(),
+        _ => format!("{}g", &fingerprint[..95]),
+    }
+}
+
+#[test]
+fn the_three_forms_of_a_malformed_root_are_computed_from_the_fingerprint() {
+    for form in ["uppercase", "one-short", "non-hex"] {
+        let mini = with_recipes(&format!("root-{form}"));
+        let literal = form_of(form, &root_fingerprint(&mini));
+        root_bundle(&mini, "malformed", &literal, Some(form), true);
+        assert_eq!(
+            root_findings(&mini, "malformed", "lint-8"),
+            Vec::<String>::new(),
+            "{form}"
+        );
+    }
+}
+
+#[test]
+fn a_malformed_root_is_red_when_the_form_the_operation_and_the_literal_do_not_agree() {
+    let file = "conformance/recipes/golden/malformed.json";
+    let red = |detail: String| format!("{file}: lint-8: /fill/root: {detail}");
+    let mini = with_recipes("root-red");
+    let fingerprint = root_fingerprint(&mini);
+    let upper = form_of("uppercase", &fingerprint);
+    // A form no `slot-form` operation names.
+    root_bundle(&mini, "malformed", &upper, Some("uppercase"), false);
+    assert!(
+        root_findings(&mini, "malformed", "lint-8").contains(&red(
+            "the root slot holds the form `uppercase`, and no `slot-form` operation names it"
+                .to_string()
+        ))
+    );
+    // A `slot-form` at the root without a form.
+    root_bundle(&mini, "malformed", &upper, None, true);
+    assert!(root_findings(&mini, "malformed", "lint-8").contains(&red("a `slot-form` operation names the root slot, and the slot holds no `form`: a malformed root is a form of the fingerprint, computed, never a literal written".to_string())));
+    // The form over the fingerprint as it is.
+    root_bundle(&mini, "malformed", &fingerprint, Some("uppercase"), true);
+    let lines = root_findings(&mini, "malformed", "lint-8");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("is not the `uppercase` form of the fingerprint"))
+    );
+    assert!(
+        lines.contains(&red(
+            "a `slot-form` operation names a segment of the slot's own form".to_string()
+        )),
+        "{lines:#?}"
+    );
+    // The fingerprint of another root, in capitals.
+    let other = fs::read(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../conformance/payloads/roots/test-root-2.json"),
+    )
+    .expect("the second test root");
+    let other = sha384_hex(&mini, &other).to_ascii_uppercase();
+    root_bundle(&mini, "malformed", &other, Some("uppercase"), true);
+    assert!(
+        root_findings(&mini, "malformed", "lint-8")
+            .iter()
+            .any(|line| line.contains("is not the `uppercase` form of the fingerprint"))
+    );
+    // Another form than the literal shows.
+    root_bundle(&mini, "malformed", &upper, Some("one-short"), true);
+    assert!(
+        root_findings(&mini, "malformed", "lint-8")
+            .iter()
+            .any(|line| line.contains("is not the `one-short` form of the fingerprint"))
+    );
+    // A word that is no form: the schema of the recipe refuses it.
+    root_bundle(&mini, "malformed", &upper, Some("lowercase"), true);
+    assert!(
+        root_findings(&mini, "malformed", "lint-8")
+            .iter()
+            .any(|line| line.contains("/fill/root: `oneOf`")),
+        "{:#?}",
+        root_findings(&mini, "malformed", "lint-8")
+    );
+}
+
+#[test]
+fn a_form_on_a_slot_that_is_no_root_is_red() {
+    let mini = with_recipes("form-elsewhere");
+    mini.edit(
+        "conformance/recipes/golden/envelope.json",
+        "\"clear\": \"payloads/golden/envelope.json\"",
+        "\"clear\": \"payloads/golden/envelope.json\", \"form\": \"uppercase\"",
+    );
+    let lines = mini.check().stdout;
+    assert!(
+        lines.lines().any(|line| line
+            .starts_with("conformance/recipes/golden/envelope.json: lint-8: /fill/payload")),
+        "{lines}"
+    );
+}
+
+/// The vectors `accepted` and `bad-scheme` assemble `golden/btwin`, the
+/// valid bundle; `semantic` assembles `golden/bneg`, the bundle whose root is
+/// `literal` under `form`, its root slot named by `slot-form`.
+fn root_twins(name: &str, literal: &dyn Fn(&str) -> String, form: Option<&str>) -> Mini {
+    let mini = bundle_twins(
+        name,
+        None,
+        r#"{ "op": "slot-form", "file": "recipes/golden/bneg.json", "at": "/root" }"#,
+    );
+    root_bundle(
+        &mini,
+        "bneg",
+        &literal(&root_fingerprint(&mini)),
+        form,
+        true,
+    );
+    mini.edit(
+        "conformance/recipes/golden/btwin.json",
+        "\"recipe\": \"golden/one\"",
+        "\"recipe\": \"org-a/profile\"",
+    );
+    mini
+}
+
+#[test]
+fn the_twin_of_a_malformed_root_differs_by_its_form_and_the_literal_it_computes() {
+    let mini = root_twins(
+        "root-twin",
+        &|fingerprint| form_of("uppercase", fingerprint),
+        Some("uppercase"),
+    );
+    let run = mini.check();
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+}
+
+#[test]
+fn a_malformed_root_whose_parts_are_not_the_twins_is_red() {
+    let mini = root_twins(
+        "root-twin-parts",
+        &|fingerprint| form_of("uppercase", fingerprint),
+        Some("uppercase"),
+    );
+    let root = mini.read("conformance/payloads/roots/test-root-1.json");
+    mini.write("conformance/payloads/roots/test-root-1-copy.json", &root);
+    mini.edit(
+        "conformance/recipes/golden/bneg.json",
+        "\"file\": \"payloads/roots/test-root-1.json\"",
+        "\"file\": \"payloads/roots/test-root-1-copy.json\"",
+    );
+    let run = mini.check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /change/at: the root slot `/root` differs from the twin's beyond its `form` and the literal it computes: `parts` and `derivation` are the twin's")),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_malformed_root_without_its_form_has_no_twin_that_differs_by_it() {
+    let mini = root_twins(
+        "root-twin-no-form",
+        &|fingerprint| form_of("uppercase", fingerprint),
+        None,
+    );
+    let run = mini.check();
+    assert!(
+        twin_findings(&run).contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /change/at: the root slot `/root` holds the form in the negative, and the twin's holds none")),
+        "{}",
+        run.stdout
+    );
+}

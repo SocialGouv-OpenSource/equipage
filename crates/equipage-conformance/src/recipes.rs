@@ -1120,7 +1120,7 @@ pub fn check(
         }
         builds.insert(recipe.id.clone(), built);
     }
-    let mut root_preimages = Vec::new();
+    let mut root_preimages: Vec<RootPreimage> = Vec::new();
     for recipe in library.recipes.values() {
         judged.recipes += 1;
         let built = &builds[&recipe.id];
@@ -1195,19 +1195,29 @@ pub fn check(
     if !root_preimages.is_empty() {
         let preimages: Vec<Vec<u8>> = root_preimages
             .iter()
-            .map(|(_, _, bytes)| bytes.clone())
+            .map(|root| root.preimage.clone())
             .collect();
         let digests = digester.sha384_of(&preimages)?;
-        for ((path, literal, _), digest) in root_preimages.iter().zip(digests) {
-            if &digest != literal {
-                finding(
+        for (root, digest) in root_preimages.iter().zip(digests) {
+            let literal = &root.literal;
+            match root.form.as_deref() {
+                None if &digest != literal => finding(
                     out,
-                    path,
+                    &root.path,
                     RULE_ASSEMBLY,
                     format!(
                         "the root literal `{literal}` is not the fingerprint `{digest}` of its root payload (record 0002, rule 3.1)"
                     ),
-                );
+                ),
+                Some(form) if malformed_root(form, &digest).as_ref() != Some(literal) => finding(
+                    out,
+                    &root.path,
+                    RULE_ASSEMBLY,
+                    format!(
+                        "the root literal `{literal}` is not the `{form}` form of the fingerprint `{digest}` of its root payload (record 0007, section 2, rule 6)"
+                    ),
+                ),
+                _ => {}
             }
         }
     }
@@ -1405,13 +1415,42 @@ fn fixture_binding(
     None
 }
 
+/// A root slot read: the recipe it is in, the literal written, the form
+/// that slot holds and the bytes of the root payload it names.
+struct RootPreimage {
+    path: String,
+    literal: String,
+    form: Option<String>,
+    preimage: Vec<u8>,
+}
+
+/// What a form makes of a root fingerprint (record 0007, section 2, rule
+/// 6): `uppercase` writes it in capitals, `one-short` drops its last
+/// character, `non-hex` replaces its last character by `g`.
+fn malformed_root(form: &str, fingerprint: &str) -> Option<String> {
+    let mut kept = fingerprint.to_string();
+    match form {
+        "uppercase" => Some(kept.to_ascii_uppercase()),
+        "one-short" => {
+            kept.pop()?;
+            Some(kept)
+        }
+        "non-hex" => {
+            kept.pop()?;
+            kept.push('g');
+            Some(kept)
+        }
+        _ => None,
+    }
+}
+
 fn slot_rules(
     inputs: &Inputs<'_>,
     slot: &Slot,
     waived: bool,
     path: &str,
     out: &mut Outcome,
-    root_preimages: &mut Vec<(String, String, Vec<u8>)>,
+    root_preimages: &mut Vec<RootPreimage>,
 ) -> Result<(), String> {
     let mut finding = |detail: String| {
         out.violations.push(Violation::new(
@@ -1502,11 +1541,27 @@ fn slot_rules(
                 }
                 Err(error) => finding(format!("`{part}` does not read: {error}")),
             }
-            root_preimages.push((
-                path.to_string(),
-                String::from_utf8_lossy(&slot.bytes).into_owned(),
-                bytes,
-            ));
+            // A slot of another form holds a form of the fingerprint, which a
+            // `slot-form` operation names (record 0007, section 2, rule 6).
+            let form = slot.fill.get("form").and_then(Json::as_str);
+            match (waived, form) {
+                (true, None) => finding(
+                    "a `slot-form` operation names the root slot, and the slot holds no `form`: a malformed root is a form of the fingerprint, computed, never a literal written"
+                        .to_string(),
+                ),
+                (false, Some(form)) => finding(format!(
+                    "the root slot holds the form `{form}`, and no `slot-form` operation names it"
+                )),
+                _ => {}
+            }
+            if !waived || form.is_some() {
+                root_preimages.push(RootPreimage {
+                    path: path.to_string(),
+                    literal: String::from_utf8_lossy(&slot.bytes).into_owned(),
+                    form: form.map(str::to_string),
+                    preimage: bytes,
+                });
+            }
         }
     }
     Ok(())
@@ -2332,7 +2387,33 @@ fn twin_findings(
         }
         if word == "slot-form" {
             match (mine_slots.get(&place), their_slots.get(&place)) {
-                (Some(x), Some(y)) if x.bytes != y.bytes => {}
+                (Some(x), Some(y)) if x.bytes != y.bytes => {
+                    // A malformed root: its `parts` and `derivation` are the
+                    // twin's; the form, which the twin's slot holds none of,
+                    // and the literal it computes are the difference.
+                    if x.role == SlotRole::Root {
+                        let rest = |slot: &Slot| match &slot.fill {
+                            Json::Object(members) => Json::Object(
+                                members
+                                    .iter()
+                                    .filter(|(name, _)| !matches!(name.as_str(), "literal" | "form"))
+                                    .cloned()
+                                    .collect(),
+                            ),
+                            other => other.clone(),
+                        };
+                        if rest(x) != rest(y) {
+                            findings.push(format!(
+                                "/change/at: the root slot `{place}` differs from the twin's beyond its `form` and the literal it computes: `parts` and `derivation` are the twin's"
+                            ));
+                        }
+                        if x.fill.get("form").is_none() || y.fill.get("form").is_some() {
+                            findings.push(format!(
+                                "/change/at: the root slot `{place}` holds the form in the negative, and the twin's holds none"
+                            ));
+                        }
+                    }
+                }
                 _ => findings.push(format!(
                     "/change/at: `{place}` is no slot whose segment tells `{mine}` from `{theirs}`: a `slot-form` operation names the slot that holds another form"
                 )),

@@ -42,7 +42,13 @@ segment encodes; a root slot its literal and the derivation
   (`held_for`) for one negative vector, which alone may assemble it with
   its sibling in the other order, the same fixture;
 - a root literal is the fingerprint of a root of kind `test`, and so is
-  each root of `build.json`; a pinned recipe gives its pinned bytes;
+  each root of `build.json`; a pinned recipe gives its pinned bytes. A
+  malformed root is a `form` of the root slot (`uppercase`, `one-short`,
+  `non-hex`) that a `slot-form` operation at that slot requires and alone
+  allows: the lint applies it to the recomputed fingerprint and compares
+  the result with `literal`, so no literal written stands for a root. Its
+  twin differs by the `form` and that literal alone, `parts` and
+  `derivation` the twin's, the fixture `bundle/reject-root.json`;
 - every file under `segments/` is a segment some recipe names; each
   `assemble` of a vector has the digest and length of its recipe;
 - rule 7: a recipe of two entries or more has its sibling, as above, and so

@@ -79,7 +79,7 @@
     { "path": "format/operations/verify/primitive/input.schema.json", "sha384": "f18ec616416e37b5d20d9895b24d2ac5772b6fa5e9ecfb8a87f25876222bc8ed407ed4aa757e9418828fd946f8de5aaa", "len": 988 },
     { "path": "format/operations/verify/table/expect.schema.json", "sha384": "379f46d2a16ae73c5b5459653f981a141d69a45d68bf1a708f85ae0b2a75a88497395cd2aaecc4de561a82ce5a52de29", "len": 1376 },
     { "path": "format/operations/verify/table/input.schema.json", "sha384": "7c7ce3764ca4934bfec5ebf5fa8304850b2bf406bb28c640278018879f3ec853bb2e434455b35a9b6d8993181737fcf5", "len": 1458 },
-    { "path": "format/recipe.schema.json", "sha384": "65d005851685fe05affa9e076c2587eb971fc7cad04649161f2f8cf873bceb8752bc6da10a07cac1add94f77face56e7", "len": 6972 },
+    { "path": "format/recipe.schema.json", "sha384": "e1108fccdef5316da4ba95872d2aca88d577568c7db3126a597310a523e2a15c4424f407eab5ecd50862ba2ca5f75d80", "len": 7230 },
     { "path": "format/reductions.schema.json", "sha384": "8dfe19acf4e57de1d77788b7fb0852cea1a6c585bd2aa277354c101d240fcaf63e592381572a531c0a1d695bbdb07cd3", "len": 3029 },
     { "path": "format/scalar-table.schema.json", "sha384": "8514d37f7b0045e9c8db2c9cbaaeb9d19acd937d734f3dc3a5dcf65c545b7376888c0362d6208619413b3c1815acb08c", "len": 2515 },
     { "path": "format/template.schema.json", "sha384": "e5f63723a7389e567ebaf7c97df3139456b0d4ba0880643e929961d7305ef204f16f94b9fa8bba592c73883c76db77da", "len": 6310 },
