@@ -1,6 +1,6 @@
 {
   "$id": "urn:equipage:conformance:operation:cli.surface:expect",
-  "$comment": "0007#3.6 The projection of cli.surface. A runner validates the actual output first, one JSON value on standard output, three ways: the output of resolve against urn:equipage:contract:resolved:1, the version document of the test binary against urn:equipage:contract:cli-test:1, every other output against urn:equipage:contract:cli:1; then it compares this projection, schema left out, and the exit status the outcome gives: 0 for an answer, 1 for a refusal, 2 for usage_invalid. Standard error is never read.",
+  "$comment": "0007#3.6 The projection of cli.surface. A runner validates the whole actual output first, one compact JSON value on standard output, three ways: a refusal (outcome refused) against urn:equipage:contract:cli:1 whatever the verb; otherwise the output of resolve against urn:equipage:contract:resolved:1, the version document of the test binary against urn:equipage:contract:cli-test:1, every other output against urn:equipage:contract:cli:1; then it compares the members this projection names, nothing else, and the exit status the outcome gives: 0 for an answer, 1 for a refusal, 2 for usage_invalid. Standard error is never read.",
   "oneOf": [
     {
       "type": "object",

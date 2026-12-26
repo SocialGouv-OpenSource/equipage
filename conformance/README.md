@@ -123,11 +123,13 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
 - **The identity.** The binary has none and always states its absence:
   a vector's stated absence passes nothing, no argument, no stream and
   no variable.
-- **The output.** Standard output holds one JSON value, UTF-8 with no
-  byte-order mark and no trailing line feed. It is validated three
-  ways: the output of `resolve` against `resolved.schema.json`, every
+- **The output.** Standard output holds one JSON value, compact (no
+  whitespace outside strings), UTF-8 with no byte-order mark and no
+  trailing line feed. It is validated three ways: an output whose
+  `outcome` is `refused` against `cli.schema.json`, whatever the verb;
+  otherwise the output of `resolve` against `resolved.schema.json`, every
   `version --json` against `cli-test.schema.json` and compared with the
-  run's entry, every other output against `cli.schema.json`. The exit
+  run's entry, and every other output against `cli.schema.json`. The exit
   status is 0 for an answer, 1 for a refusal with a code of the
   registry, 2 for `usage_invalid`. Standard error is never read. The
   `applied` of an `org apply` document, and of an `org status` document
@@ -142,10 +144,11 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
   number it makes sure is closed; sets the vector's environment (each
   value `unset`, `empty`, `relative` or `scratch`, a scratch value a
   directory under its own temporary directory) and builds its tree there.
-  It validates the output as above, drops `schema`, and compares the
-  rest with `expect`: a refusal's code, document, signer and detail, the
-  `outcome` of an answer (`resolved` for the view of `resolve`), or the
-  version document; and the exit status the outcome gives.
+  It validates the whole output as above, then compares with `expect`
+  the members `expect` names, nothing else: a refusal's code, document,
+  signer and detail, the `outcome` of an answer (`resolved` for the view
+  of `resolve`), or the members of the version document; and the exit
+  status the outcome gives.
 - **Every other operation.** The verb, the preparation and the
   projection of each other operation through `binary` are fixed by the
   lot 2 ticket that writes the runner, from that operation's expect

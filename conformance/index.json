@@ -50,7 +50,7 @@
     { "path": "format/operations/admit/input.schema.json", "sha384": "85189ddfcf063bd43816ca9e441e9d7965ec24c954522d84d99e3d4a9aee3e498fb59f6f3bc96e7b2b4f4aa9217aff35", "len": 1110 },
     { "path": "format/operations/bind/expect.schema.json", "sha384": "b62e4272d73124c1836ddbcad8747bafa2f72865c4bc2f7ebd794e11f60d196f5ec455104af0cf4e78e9141c6ac123e1", "len": 777 },
     { "path": "format/operations/bind/input.schema.json", "sha384": "9fedf03776273b6e811ca14386c3f762549dc6b4d94484744d527d7590eec93e1e0e11dac684eee9b911e79165daf3a5", "len": 2964 },
-    { "path": "format/operations/cli.surface/expect.schema.json", "sha384": "61d1814621bee9f7c66e7c902ba5d9eff9965e9935cb389f09c3f636b1b10886dcf91d868adb3d347c3a73056304ae06", "len": 2767 },
+    { "path": "format/operations/cli.surface/expect.schema.json", "sha384": "d36ee78ba3966d6e47822bf713d7e0f80c25fabf2da20deb2a5b400a5e38b5925847c101325461a5590a31e9dcc5ee89", "len": 2889 },
     { "path": "format/operations/cli.surface/input.schema.json", "sha384": "730123edf01f6d5a31c46cc6fb5cc07941b3b09b99461b234bc6250b30f09b7a2f4a4c7efbaed76e83ec211924837bba", "len": 3019 },
     { "path": "format/operations/consent.cover/expect.schema.json", "sha384": "7f00d85d9ce7a6fde86bc9da2752a32490282c347d22d9194b9fa3ce5cd4f5e426957d54bc96a5e339ec0c54ad5b5beb", "len": 1213 },
     { "path": "format/operations/consent.cover/input.schema.json", "sha384": "9d440503c8bc10fa6dcb861bc5e24496315476ef35e045498cd656baea5720c825548651932cbabeb9abfebdad997d0e", "len": 688 },
