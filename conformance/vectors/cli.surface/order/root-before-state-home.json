@@ -13,6 +13,6 @@
   "input": {"arguments": ["org", "status", "example-org", "--root", "root.json"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
   "twin": [{"of": "cli.surface/refused/root", "change": {"op": "member-set", "at": "/environment/XDG_STATE_HOME", "value": "unset"}, "follows": []}, {"of": "cli.surface/order/state-home-unset", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "example-org", "--root", "root.json"]}, "follows": []}],
-  "mutations": ["M-cli-usage-after-state-home"],
+  "mutations": ["M-cli-usage-after-state-home", "M-cli-refused-root-accepted"],
   "seen_red": null
 }

@@ -115,13 +115,12 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
         (("pair", "planned"), 107),
         (("pair", "vectors"), 1),
         (("pair", "waiver"), 12),
-        (("rule", "guard"), 21),
+        (("rule", "guard"), 20),
         (("rule", "planned"), 65),
-        (("rule", "not-data"), 2),
-        (("rule", "vectors"), 1),
+        (("rule", "not-data"), 4),
         (("rule", "waiver"), 7),
         (("row", "share"), 13),
-        (("rule", "share"), 2),
+        (("rule", "share"), 4),
     ]
     .into_iter()
     .map(|((family, kind), number)| ((family, kind.to_string()), number))

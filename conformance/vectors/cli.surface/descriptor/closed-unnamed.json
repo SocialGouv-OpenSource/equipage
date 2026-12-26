@@ -12,6 +12,6 @@
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
   "input": {"arguments": ["org", "status", "example-org"], "descriptors": [{"fd": 3, "closed": true}]},
   "expect": {"outcome": "status"},
-  "mutations": ["M-cli-descriptor-unnamed-read"],
+  "mutations": ["M-cli-descriptor-unnamed-read", "M-cli-org-status-refused"],
   "seen_red": null
 }

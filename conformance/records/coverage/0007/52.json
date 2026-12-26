@@ -3,6 +3,6 @@
   "lines": [],
   "pairs": [],
   "rules": [
-    {"rule": "0007#3.5", "disposition": {"guard": ["lint-2", "lint-6", "test"]}, "note": "equipage.cli-test/1 under the contract crate: the test version document with its root and floor, and the test grammar, the release grammar after --test-time (tests/schemas.rs), in the profile of lint rule 2; the registry entry that cites it, held to the crate both ways (lint-6, #47)"}
+    {"rule": "0007#3.5", "disposition": {"not-data": "lot 2", "reason": "The test binary built with each entry of build.json, and the runner that checks its version document before a run"}, "share": [{"guard": ["lint-2", "lint-6", "test"], "by": "#52"}], "note": "equipage.cli-test/1 under the contract crate: the test version document with its root and floor, and the test grammar, the release grammar after --test-time (tests/schemas.rs), in the profile of lint rule 2; the registry entry that cites it, held to the crate both ways (lint-6, #47); owed: the test binary itself and the runner of lot 2"}
   ]
 }

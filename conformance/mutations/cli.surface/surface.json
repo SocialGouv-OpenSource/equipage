@@ -24,8 +24,8 @@
   {"id": "M-cli-org-apply-refused", "record_mutation": null, "forbidden": "the binary refuses org apply <org-id> and the six options of the position with usage_invalid", "reddens": ["cli.surface/accepted/org-apply"]},
   {"id": "M-cli-org-import-descriptor-refused", "record_mutation": null, "forbidden": "the binary refuses org import - --applied-record-fd <n> with usage_invalid", "reddens": ["cli.surface/accepted/org-import-applied-record"]},
   {"id": "M-cli-org-import-refused", "record_mutation": null, "forbidden": "the binary refuses org import - with usage_invalid", "reddens": ["cli.surface/accepted/org-import"]},
-  {"id": "M-cli-org-status-descriptor-refused", "record_mutation": null, "forbidden": "the binary refuses org status <org-id> --applied-record-fd <n> with usage_invalid", "reddens": ["cli.surface/accepted/org-status-applied-record"]},
-  {"id": "M-cli-org-status-refused", "record_mutation": null, "forbidden": "the binary refuses org status <org-id> with usage_invalid", "reddens": ["cli.surface/accepted/org-status"]},
+  {"id": "M-cli-org-status-descriptor-refused", "record_mutation": null, "forbidden": "the binary refuses org status <org-id> --applied-record-fd <n> with usage_invalid", "reddens": ["cli.surface/accepted/org-status-applied-record", "cli.surface/descriptor/record-bytes", "cli.surface/descriptor/empty", "cli.surface/descriptor/not-json", "cli.surface/descriptor/two-values", "cli.surface/descriptor/closed"]},
+  {"id": "M-cli-org-status-refused", "record_mutation": null, "forbidden": "the binary refuses org status <org-id> with usage_invalid", "reddens": ["cli.surface/accepted/org-status", "cli.surface/descriptor/closed-unnamed", "cli.surface/order/organisation-invalid", "cli.surface/order/state-home-unset"]},
   {"id": "M-cli-organisation-not-judged", "record_mutation": null, "forbidden": "an organisation operand outside the identifier grammar used to build a path", "reddens": ["cli.surface/order/organisation-invalid"]},
   {"id": "M-cli-position-delegation-sha384-missing-accepted", "record_mutation": null, "forbidden": "--delegation-sha384 left out of the position and the apply run against the position read again", "reddens": ["cli.surface/grammar/position-delegation-sha384-missing"]},
   {"id": "M-cli-position-delegation-version-missing-accepted", "record_mutation": null, "forbidden": "--delegation-version left out of the position and the apply run against the position read again", "reddens": ["cli.surface/grammar/position-delegation-version-missing"]},
@@ -45,7 +45,7 @@
   {"id": "M-cli-refused-import-from-path-accepted", "record_mutation": "0002-V24", "forbidden": "an import from a path, a file the caller names, read in place of standard input", "reddens": ["cli.surface/refused/import-from-path"]},
   {"id": "M-cli-refused-key-accepted", "record_mutation": "0002-V24", "forbidden": "a key option hands the binary a key", "reddens": ["cli.surface/refused/key"]},
   {"id": "M-cli-refused-program-accepted", "record_mutation": "0002-V24", "forbidden": "a program option names the program started", "reddens": ["cli.surface/refused/program"]},
-  {"id": "M-cli-refused-root-accepted", "record_mutation": "0001-V04", "forbidden": "a root option selects the root of the decision", "reddens": ["cli.surface/refused/root"]},
+  {"id": "M-cli-refused-root-accepted", "record_mutation": "0001-V04", "forbidden": "a root option selects the root of the decision", "reddens": ["cli.surface/refused/root", "cli.surface/order/root-before-descriptor", "cli.surface/order/root-before-organisation", "cli.surface/order/root-before-state-home", "cli.surface/order/root-with-record-bytes"]},
   {"id": "M-cli-refused-root-beside-a-record-accepted", "record_mutation": null, "forbidden": "a root option accepted when an applied record is handed in", "reddens": ["cli.surface/order/root-with-record-bytes"]},
   {"id": "M-cli-refused-state-dir-accepted", "record_mutation": "0002-V24", "forbidden": "a state-directory option moves the shared state", "reddens": ["cli.surface/refused/state-dir"]},
   {"id": "M-cli-refused-threshold-accepted", "record_mutation": "0002-V24", "forbidden": "a threshold option lowers the count of signers", "reddens": ["cli.surface/refused/threshold"]},
@@ -66,6 +66,6 @@
   {"id": "M-cli-usage-after-state-home", "record_mutation": null, "forbidden": "the state home determined before the arguments are judged", "reddens": ["cli.surface/order/root-before-state-home"]},
   {"id": "M-cli-version-alone-accepted", "record_mutation": null, "forbidden": "version without --json answered", "reddens": ["cli.surface/grammar/version-alone"]},
   {"id": "M-cli-version-extra-accepted", "record_mutation": null, "forbidden": "an extra argument after version --json ignored", "reddens": ["cli.surface/grammar/version-extra"]},
-  {"id": "M-cli-version-refused", "record_mutation": null, "forbidden": "the binary refuses version --json with usage_invalid", "reddens": ["cli.surface/version/test-root-1"]},
+  {"id": "M-cli-version-refused", "record_mutation": null, "forbidden": "the binary refuses version --json with usage_invalid", "reddens": ["cli.surface/version/test-root-1", "cli.surface/version/test-root-2", "cli.surface/version/at-test-time"]},
   {"id": "M-cli-version-unknown-option-accepted", "record_mutation": null, "forbidden": "an unknown option of version ignored", "reddens": ["cli.surface/grammar/version-unknown-option"]}
 ] }

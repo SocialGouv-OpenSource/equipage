@@ -13,6 +13,6 @@
   "input": {"arguments": ["org", "status", "example-org"]},
   "expect": {"outcome": "refused", "code": "state_dir_unavailable", "document": null, "signer": null, "detail": null},
   "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/environment/XDG_STATE_HOME", "value": "unset"}, "follows": []},
-  "mutations": ["M-cli-state-home-guessed"],
+  "mutations": ["M-cli-state-home-guessed", "M-cli-org-status-refused"],
   "seen_red": null
 }

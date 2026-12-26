@@ -13,6 +13,6 @@
   "input": {"arguments": ["org", "status", "Example-Org", "--root", "root.json"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
   "twin": [{"of": "cli.surface/refused/root", "change": {"op": "member-set", "at": "/input/arguments/2", "value": "Example-Org"}, "follows": []}, {"of": "cli.surface/order/organisation-invalid", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "Example-Org", "--root", "root.json"]}, "follows": []}],
-  "mutations": ["M-cli-usage-after-organisation"],
+  "mutations": ["M-cli-usage-after-organisation", "M-cli-refused-root-accepted"],
   "seen_red": null
 }

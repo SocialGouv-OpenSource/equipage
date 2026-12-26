@@ -2869,3 +2869,7 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | schema | `cli.surface/expect.schema.json`: the fingerprint of the version expectation any string (E14) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
 | schema | `cli.surface/expect.schema.json`: the floor of the version expectation any string (E15) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
 | schema | `cli.surface/expect.schema.json`: the outcome of a refusal any string (E16) | `the_input_and_expectation_of_cli_surface_hold_their_shape` |
+| lint-5 | `mutations/cli.surface/surface.json`: `version/test-root-2` left out of the `reddens` of `M-cli-version-refused`, the index written again | `the_repository_tree_passes` |
+| lint-5 | `vectors/cli.surface/descriptor/closed-unnamed.json`: `M-cli-org-status-refused` left out of its `mutations`, the index written again | `the_repository_tree_passes` |
+| lint-10 | `0007/52.json`: `0007#3.5` claimed whole by its guards again, the index written again | `the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned` |
+| lint-10 | `0001/52.json`: `0001#3.2` claimed whole by its vectors again, the index written again | `the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned` |
