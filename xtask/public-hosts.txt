@@ -104,6 +104,13 @@ example.net
 example
 llm.example.1
 
+# Hosts the foreign test vectors copied unchanged under conformance/corpora
+# cite (record 0007, answer E1); each is exact and well known.
+# The IACR ePrint archive, cited by a note of the copied Wycheproof ML-DSA test vectors.
+eprint.iacr.org
+# The Apache Software Foundation, cited by the copied Apache-2.0 licence text of Wycheproof.
+www.apache.org
+
 # Co-author trailer of commits written with Claude.
 mail:noreply@anthropic.com
 # Co-author trailer of commits written with Codex.

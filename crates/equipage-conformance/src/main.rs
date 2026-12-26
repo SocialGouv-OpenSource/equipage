@@ -25,6 +25,9 @@ usage: equipage-conformance <command>
            registry and the decision records
   index    write conformance/index.json from the files of the index roots
   lock     write conformance/records/lock.json from the decision records
+  corpora  judge, with the pinned openssl, every case of the foreign test
+           vectors copied under conformance/corpora against the expectation
+           its mapping gives it (record 0002, rules 9.1 and 9.4)
   crypto   judge, with the pinned openssl, the test keys of conformance/keys/test
            (encodings, kid, import), each key's positive control, a negative
            control per algorithm, every declared triple and the golden
@@ -182,6 +185,38 @@ fn run(args: &[String], stdout: &mut dyn Write, stderr: &mut dyn Write) -> Resul
                 Ok(1)
             }
         }
+        [command] if command == "corpora" => {
+            let mut openssl = OpenSsl::start()?;
+            let outcome = crypto::check_corpora(&repo.root, &mut openssl)?;
+            for violation in &outcome.violations {
+                writeln!(stdout, "{violation}").map_err(write_error)?;
+            }
+            for what in &outcome.unjudged {
+                writeln!(stderr, "could not judge: {what}").map_err(write_error)?;
+            }
+            let scope = corpora_scope(&outcome.judged);
+            if !outcome.unjudged.is_empty() {
+                writeln!(
+                    stderr,
+                    "conformance:corpora: {} outcome(s) could not be judged, {} finding(s) ({scope})",
+                    outcome.unjudged.len(),
+                    outcome.violations.len()
+                )
+                .map_err(write_error)?;
+                Ok(2)
+            } else if outcome.violations.is_empty() {
+                writeln!(stderr, "conformance:corpora: ok ({scope})").map_err(write_error)?;
+                Ok(0)
+            } else {
+                writeln!(
+                    stderr,
+                    "conformance:corpora: {} finding(s) ({scope})",
+                    outcome.violations.len()
+                )
+                .map_err(write_error)?;
+                Ok(1)
+            }
+        }
         [flag] if flag == "-h" || flag == "--help" || flag == "help" => {
             writeln!(stdout, "{USAGE}").map_err(write_error)?;
             Ok(0)
@@ -257,6 +292,24 @@ fn crypto_scope(judged: &crypto::Judged) -> String {
         judged.verified,
         judged.failed,
         judged.not_judged,
+        judged.openssl_calls
+    )
+}
+
+fn corpora_scope(judged: &crypto::Judged) -> String {
+    format!(
+        "{} case(s) read, {} agreed with their expectation, {} disagreement(s), {} set aside by a class, {} of those by a key that does not load; {} key(s) under a valid case of their own, {} key(s) holding {} judged case(s) under the controls of their algorithm; {} positive control(s) and {} negative control(s) of the pkeyutl form, {} of the dgst form; {} openssl call(s)",
+        judged.corpus_cases,
+        judged.corpus_agreed,
+        judged.corpus_disagreements,
+        judged.corpus_unjudged,
+        judged.corpus_key_load_failures,
+        judged.corpus_keys_own,
+        judged.corpus_keys_algorithm,
+        judged.corpus_cases_algorithm,
+        judged.controls_verified,
+        judged.negative_controls,
+        judged.corpus_form_controls,
         judged.openssl_calls
     )
 }

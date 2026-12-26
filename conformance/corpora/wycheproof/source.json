@@ -1,0 +1,30 @@
+{
+  "corpus_source_format": 1,
+  "source": "wycheproof",
+  "repository": "https://github.com/C2SP/wycheproof",
+  "commit": "cb2308fa39a7451e03405ef4796d62dc9924d82d",
+  "files": [
+    {
+      "path": "LICENSE",
+      "copied_as": "corpora/wycheproof/LICENSE",
+      "bytes": 11357,
+      "sha384": "5ac14e80b9bd5b7342bd026b1099074ac3ad21dd9e65bf2379b3fdccd5927550ddeb45782bf2309e043be67d1568c066",
+      "licence": "Apache-2.0"
+    },
+    {
+      "path": "testvectors_v1/ecdsa_secp384r1_sha384_p1363_test.json",
+      "copied_as": "corpora/wycheproof/testvectors_v1/ecdsa_secp384r1_sha384_p1363_test.json",
+      "bytes": 283550,
+      "sha384": "7561a6da0bc3a6c4ce631d710cd5227f2db38fb19c53adaadf4fac74e685038057b2894db726f128f44b227b6261d82d",
+      "licence": "Apache-2.0"
+    },
+    {
+      "path": "testvectors_v1/mldsa_87_verify_test.json",
+      "copied_as": "corpora/wycheproof/testvectors_v1/mldsa_87_verify_test.json",
+      "bytes": 2590324,
+      "sha384": "dbf746e06522c64e9d7d48df2551ac3bd26282732fc26fa1fbb606ebda9b0f0a09044934edf58a337c39211616db59cf",
+      "licence": "Apache-2.0"
+    }
+  ],
+  "notice": null
+}

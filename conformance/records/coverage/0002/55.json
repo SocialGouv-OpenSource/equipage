@@ -2,7 +2,7 @@
   "coverage_format": 1, "record": "0002", "ticket": "#55",
   "lines": [
     {"line": "0002-D39", "ticket": "#55, #53, #54"},
-    {"line": "0002-V09", "ticket": "#55", "disposition": {"planned": "#55"}}
+    {"line": "0002-V09", "ticket": "#55", "disposition": {"not-data": "lot 2", "reason": "That an envelope made by the signer verifies with OpenSSL (rule 9.2) needs the signer, which lot 2 writes"}, "share": {"guard": ["conformance:corpora"], "by": "#55"}, "note": "Landed: the corpora of rule 9.1 copied unchanged with their source records, the mapping of rule 9.4 with its pinned counts, and every case judged by OpenSSL against its expectation (#55); owed: the signer's envelope verifies with OpenSSL (rule 9.2)"}
   ],
   "pairs": [],
   "rules": []

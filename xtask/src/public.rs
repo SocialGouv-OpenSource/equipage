@@ -2970,6 +2970,29 @@ mail:@*.example
     }
 
     #[test]
+    fn the_shipped_allow_list_allows_the_two_corpus_hosts_and_no_neighbour() {
+        // Record 0007, answer E1: the hosts the copied corpora cite.
+        let list = shipped();
+        for host in ["eprint.iacr.org", "www.apache.org"] {
+            assert!(list.allows_host(host), "{host}");
+            let entry = Entry::file("a.md", https(host));
+            assert_eq!(scan(&entry, &list), Vec::new(), "{host}");
+        }
+        for host in [
+            "iacr.org",
+            "www.iacr.org",
+            "a.eprint.iacr.org",
+            "eprint.iacr.org.evil.io",
+            "apache.org",
+            "www.apache.org.evil.io",
+            "docs.apache.org",
+            "a.www.apache.org",
+        ] {
+            assert!(!list.allows_host(host), "{host}");
+        }
+    }
+
+    #[test]
     fn the_shipped_allow_list_allows_the_two_endpoint_hosts_and_no_neighbour() {
         // Record 0007, section 5 (A4): the single label and the name whose
         // last label is digits, which the endpoint negatives hold in clear.

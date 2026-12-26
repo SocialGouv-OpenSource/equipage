@@ -25,12 +25,14 @@ const MINI_ROOT_FILE: &str = "conformance/payloads/roots/test-root-1.json";
 const MINI_ROOT_SHA384: &str = "72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615";
 
 /// The format schemas of the repository, which every miniature holds.
-const FORMAT_SCHEMAS: [&str; 15] = [
+const FORMAT_SCHEMAS: [&str; 17] = [
     "vector.schema.json",
     "recipe.schema.json",
     "template.schema.json",
     "triple.schema.json",
     "key-manifest.schema.json",
+    "corpus-source.schema.json",
+    "corpus-mapping.schema.json",
     "build.schema.json",
     "coverage.schema.json",
     "lock.schema.json",
@@ -440,7 +442,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[14],
-        "conformance: ok (31 indexed file(s), 20 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 185 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 336 annex line(s) in 69 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 185 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled input(s), no bundle; 2 record(s) locked, 336 annex line(s) in 69 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 

@@ -14,6 +14,7 @@ traps. The runner contract and how to add a vector are in
 | Source rule of `conformance:check` (S1 to S3) | `xtask conformance-sources` | A text guard over the tree git lists, as `contract-sources` is |
 | Dependency set of the crate (D1 to D6, D9, D10) | `xtask deps` | One guard for both crates of lot 1; D7 and D8 stay the contract crate's |
 | The oracle of the `crypto` layer: test keys, controls, triples, the entries of the recipes | `crypto.rs`, `task conformance:crypto` ([test-keys.md](test-keys.md)) | Only the `openssl` command line says whether a signature verifies (record 0007, section 2) |
+| The foreign corpora, their source records and their mapping, judged case by case | `crypto/corpora.rs`, `task conformance:corpora` ([corpora.md](corpora.md)) | The same oracle as the test keys, with its own controls; record 0002 rules 9.1 and 9.4 |
 
 `task conformance:check` runs the lint, then the source rule; it is a
 member of `task check`. `task conformance:index` rewrites
@@ -161,7 +162,7 @@ owner per contract").
   alone, and the lint reports the vector as blocked.
 - **Clear files only.** `clear` names files under `payloads/`, `recipes/`,
   `hosts/`, `keys/`, `vectors/`, `scalars/` or `format/`; a file under
-  `segments/` or `corpora/` is no clear file, and the lint never opens the
+  `segments/` or `corpora/` is no clear file (`task conformance:corpora` reads `corpora/`), and the lint never opens the
   bytes of an assembled container (record 0007, section 2, rule 9).
 
 - **Rules 4 and 8 skip a vector another rule turned red**, and rules 5

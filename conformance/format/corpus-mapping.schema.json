@@ -1,0 +1,198 @@
+{
+  "$id": "urn:equipage:conformance:corpus-mapping:1",
+  "$comment": "0002#9.4 corpora/mapping.json: how each case of a foreign corpus maps to an expectation, by ordered classes with pinned counts; no member names a case, so nothing is excluded (0007#4.5).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "corpus_mapping_format",
+    "sources",
+    "keys"
+  ],
+  "properties": {
+    "corpus_mapping_format": {
+      "$comment": "0007#4.5 The format of the mapping: 1.",
+      "const": 1
+    },
+    "sources": {
+      "$comment": "0002#9.1 The corpus files a case is read from, each with its classes.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/source"
+      }
+    },
+    "keys": {
+      "$comment": "0007#4.4 The physical keys of all the corpora (one per distinct raw key, whichever group or file holds it): those judged under a valid case of their own corpus in this format's mode, verified first, and those judged under the run's controls of their algorithm and command form, with the number of judged cases the second kind holds.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "own_valid_case",
+        "algorithm_controls"
+      ],
+      "properties": {
+        "own_valid_case": {
+          "$comment": "0007#4.4 The number of keys whose first verification is a valid case of their own corpus in this format's mode.",
+          "$ref": "#/$defs/count"
+        },
+        "algorithm_controls": {
+          "$comment": "0007#4.4 The keys with no such case, judged under the controls of their algorithm and command form.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "keys",
+            "cases"
+          ],
+          "properties": {
+            "keys": {
+              "$comment": "0007#4.4 The number of those keys.",
+              "$ref": "#/$defs/count"
+            },
+            "cases": {
+              "$comment": "0007#4.4 The number of judged cases under them.",
+              "$ref": "#/$defs/count"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "file",
+        "alg",
+        "cases",
+        "file_accepted",
+        "file_refused",
+        "classes"
+      ],
+      "properties": {
+        "id": {
+          "$comment": "0007#4.5 The identifier of the corpus file, source and algorithm.",
+          "type": "string",
+          "pattern": "^[a-z]+/[a-z0-9-]+$"
+        },
+        "kind": {
+          "$comment": "0002#9.4 How the file is read: its field names and its modes.",
+          "enum": [
+            "wycheproof-mldsa",
+            "wycheproof-ecdsa-p1363",
+            "acvp-mldsa-sigver"
+          ]
+        },
+        "file": {
+          "$comment": "0002#9.1 The corpus file, from conformance/.",
+          "$ref": "urn:equipage:conformance:vector:1#/$defs/path"
+        },
+        "alg": {
+          "$comment": "0002#1.8 The algorithm this format verifies the file with.",
+          "enum": [
+            "ML-DSA-87",
+            "ES384"
+          ]
+        },
+        "cases": {
+          "$comment": "0007#4.5 The number of cases of the file; the classes sum to it.",
+          "$ref": "#/$defs/count"
+        },
+        "file_accepted": {
+          "$comment": "0002#9.4 The cases the file itself accepts (valid, testPassed true).",
+          "$ref": "#/$defs/count"
+        },
+        "file_refused": {
+          "$comment": "0002#9.4 The cases the file itself refuses (invalid, testPassed false).",
+          "$ref": "#/$defs/count"
+        },
+        "classes": {
+          "$comment": "0002#9.4 The ordered classes: a case falls in the first class that selects it.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/class"
+          }
+        }
+      }
+    },
+    "class": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "select",
+        "expect",
+        "count",
+        "file_accepted",
+        "reason"
+      ],
+      "properties": {
+        "name": {
+          "$comment": "0007#4.5 The name of the class.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "select": {
+          "$comment": "0002#9.4 What the class selects, a closed list evaluated by the checker.",
+          "enum": [
+            "key-length",
+            "signature-length",
+            "context-not-empty",
+            "parameter-set",
+            "external-mu",
+            "outside-pure-mode",
+            "rest"
+          ]
+        },
+        "expect": {
+          "$comment": "0002#9.4 The expectation: the result the file states, a refusal whatever the file says, or unjudged with its reason (0007#4.5).",
+          "oneOf": [
+            {
+              "enum": [
+                "file-result",
+                "refused"
+              ]
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "unjudged"
+              ],
+              "properties": {
+                "unjudged": {
+                  "$comment": "0007#4.5 The closed reasons: a key that does not load, a signature of another length, another parameter set, a case that gives no message.",
+                  "enum": [
+                    "key-load",
+                    "signature-length",
+                    "parameter-set",
+                    "no-message"
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "count": {
+          "$comment": "0007#4.5 The pinned number of cases of the class.",
+          "$ref": "#/$defs/count"
+        },
+        "file_accepted": {
+          "$comment": "0002#9.4 The pinned number of those cases the file accepts: for a refused class, the cases whose result flips.",
+          "$ref": "#/$defs/count"
+        },
+        "reason": {
+          "$comment": "0007#4.5 Why the class maps as it does, in a sentence.",
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

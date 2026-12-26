@@ -110,14 +110,14 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
     let found = dispositions();
     let pinned: BTreeMap<(&str, String), usize> = [
         (("row", "guard"), 7),
-        (("row", "planned"), 68),
-        (("row", "not-data"), 42),
+        (("row", "planned"), 67),
+        (("row", "not-data"), 43),
         (("pair", "planned"), 108),
         (("pair", "waiver"), 12),
         (("rule", "guard"), 20),
         (("rule", "planned"), 69),
         (("rule", "waiver"), 7),
-        (("row", "share"), 6),
+        (("row", "share"), 7),
         (("rule", "share"), 1),
     ]
     .into_iter()

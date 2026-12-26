@@ -54,7 +54,11 @@
 //! code `030000EA` and the algorithm's `digest_verify` name, the thread
 //! prefix and the source line number aside: both move with a run or a
 //! patch release, the rest is the committed measure of
-//! `conformance/gen/openssl-outcomes.txt`. Any other outcome is "could not
+//! `conformance/gen/openssl-outcomes.txt`. A failed ES384 verification has
+//! two more measured shapes: an R or an S outside the range of the order
+//! (`0800009C`, one line) and a point at infinity (`0800006A` then
+//! `08080010`). `openssl dgst -verify`, which reads the empty message that
+//! `pkeyutl -rawin` cannot, has its own outcomes and its own classifier. Any other outcome is "could not
 //! judge" (exit 2), never a confirmation and never a refused signature; so
 //! is an `openssl` that is not 3.5 ([`crate::index::OpenSsl::start`]), and
 //! a negative control that does not fail exactly.
@@ -78,6 +82,8 @@ use crate::schema::{Context, Registry};
 use crate::value::Json;
 
 /// The rule every finding of this member names.
+mod corpora;
+
 pub const RULE_CRYPTO: &str = "crypto";
 
 /// The manifest, from `conformance/`.
@@ -119,6 +125,10 @@ pub fn inventory() -> Vec<(String, usize)> {
 
 pub const SUCCESS: &[u8] = b"Signature Verified Successfully\n";
 pub const FAILURE: &[u8] = b"Signature Verification Failure\n";
+/// The success of `openssl dgst -verify` (record 0007, section 4, rule 2).
+pub const DGST_SUCCESS: &[u8] = b"Verified OK\n";
+/// The failed verification of `openssl dgst -verify`.
+pub const DGST_FAILURE: &[u8] = b"Verification failure\n";
 
 /// The two algorithms of format version 1 (record 0002, rule 1.8).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -209,16 +219,36 @@ impl Alg {
         }
     }
 
-    /// The name OpenSSL gives the algorithm in the error line of a failed
-    /// verification, with its function.
-    fn failure_line(self) -> &'static str {
+    /// The error lines of a failed `openssl dgst -verify`, as #55 measured
+    /// them: ML-DSA-87 adds a second line, `no digest set`, which the
+    /// ECDSA form with an explicit digest does not print.
+    fn dgst_failure_lines(self) -> &'static [&'static str] {
         match self {
-            Alg::MlDsa87 => {
-                r"^[0-9A-F]{8,16}:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver\.c:[0-9]+:ML-DSA-87 digest_verify:\n$"
-            }
-            Alg::Es384 => {
-                r"^[0-9A-F]{8,16}:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver\.c:[0-9]+:ECDSA digest_verify_final:\n$"
-            }
+            Alg::MlDsa87 => &[
+                r"^[0-9A-F]{8,16}:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver\.c:[0-9]+:ML-DSA-87 digest_verify:$",
+                r"^[0-9A-F]{8,16}:error:0300008B:digital envelope routines:evp_md_init_internal:no digest set:crypto/evp/digest\.c:[0-9]+:$",
+            ],
+            Alg::Es384 => &[
+                r"^[0-9A-F]{8,16}:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver\.c:[0-9]+:ECDSA digest_verify_final:$",
+            ],
+        }
+    }
+
+    /// The standard errors of a failed `pkeyutl -verify`, each a pattern
+    /// over the whole stream (record 0007, section 4, rules 2 and 3):
+    /// ML-DSA-87 has one shape; ES384 has three, the generic failure #41
+    /// measured, an R or an S outside the range of the order, and a point
+    /// at infinity.
+    fn failure_shapes(self) -> &'static [&'static str] {
+        match self {
+            Alg::MlDsa87 => &[
+                r"^[0-9A-F]{8,16}:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver\.c:[0-9]+:ML-DSA-87 digest_verify:\n$",
+            ],
+            Alg::Es384 => &[
+                r"^[0-9A-F]{8,16}:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver\.c:[0-9]+:ECDSA digest_verify_final:\n$",
+                r"^[0-9A-F]{8,16}:error:0800009C:elliptic curve routines:ossl_ecdsa_simple_verify_sig:bad signature:crypto/ec/ecdsa_ossl\.c:[0-9]+:\n$",
+                r"^[0-9A-F]{8,16}:error:0800006A:elliptic curve routines:EC_POINT_get_affine_coordinates:point at infinity:crypto/ec/ec_lib\.c:[0-9]+:\n[0-9A-F]{8,16}:error:08080010:elliptic curve routines:ossl_ecdsa_simple_verify_sig:EC lib:crypto/ec/ecdsa_ossl\.c:[0-9]+:\n$",
+            ],
         }
     }
 }
@@ -243,6 +273,14 @@ pub enum Issuer {
     Org(String),
 }
 
+/// The two command forms the oracle verifies with: `pkeyutl -verify
+/// -rawin`, and `dgst -verify`, which also reads an empty message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Form {
+    Pkeyutl,
+    Dgst,
+}
+
 /// What OpenSSL said of one signature.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Verdict {
@@ -254,11 +292,15 @@ pub enum Verdict {
 
 /// Classifies the outcome of `openssl pkeyutl -verify` for `alg`.
 pub fn classify(alg: Alg, ran: &Ran) -> Verdict {
-    let failure = Regex::new(alg.failure_line()).expect("the failure line is a valid pattern");
     let stderr = String::from_utf8_lossy(&ran.stderr);
+    let failed = alg.failure_shapes().iter().any(|shape| {
+        Regex::new(shape)
+            .expect("the failure shape is a valid pattern")
+            .is_match(&stderr)
+    });
     match ran.code {
         Some(0) if ran.stdout == SUCCESS && ran.stderr.is_empty() => Verdict::Verified,
-        Some(1) if ran.stdout == FAILURE && failure.is_match(&stderr) => Verdict::Failed,
+        Some(1) if ran.stdout == FAILURE && failed => Verdict::Failed,
         _ => Verdict::Neither(format!(
             "{}, standard output `{}`, standard error `{}`",
             ran.code
@@ -269,6 +311,59 @@ pub fn classify(alg: Alg, ran: &Ran) -> Verdict {
             stderr.trim()
         )),
     }
+}
+
+/// Classifies the outcome of `openssl dgst -verify` for `alg`, by its own
+/// exact lines: nothing of the `pkeyutl` form is reused.
+pub fn classify_dgst(alg: Alg, ran: &Ran) -> Verdict {
+    let expected = alg.dgst_failure_lines();
+    let failed = ran.stdout == DGST_FAILURE
+        && exact_lines(&ran.stderr).is_some_and(|lines| {
+            lines.len() == expected.len()
+                && lines.iter().zip(expected).all(|(line, pattern)| {
+                    Regex::new(pattern)
+                        .expect("the failure line is a valid pattern")
+                        .is_match(line)
+                })
+        });
+    match ran.code {
+        Some(0) if ran.stdout == DGST_SUCCESS && ran.stderr.is_empty() => Verdict::Verified,
+        Some(1) if failed => Verdict::Failed,
+        _ => Verdict::Neither(described(ran)),
+    }
+}
+
+/// The lines of a standard error that is UTF-8 and ends each line, the last
+/// included, with exactly `\n`: a carriage return stays in its line, so a
+/// line that holds one matches no exact text, and a stream with no final
+/// newline, or empty, has no lines.
+fn exact_lines(stderr: &[u8]) -> Option<Vec<&str>> {
+    let text = std::str::from_utf8(stderr).ok()?;
+    let body = text.strip_suffix('\n')?;
+    Some(body.split('\n').collect())
+}
+
+/// Whether `ran` is exactly the failure of `openssl pkeyutl -verify` to
+/// load a public key `key_file` holds, as #55 measured it: exit 1, nothing
+/// on standard output, and three lines on standard error.
+pub fn is_key_load_failure(ran: &Ran, key_file: &Path) -> bool {
+    let Some(lines) = exact_lines(&ran.stderr) else {
+        return false;
+    };
+    let store = Regex::new(
+        r"^[0-9A-F]{8,16}:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result\.c:[0-9]+:provider=default$",
+    )
+    .expect("the store error line is a valid pattern");
+    ran.code == Some(1)
+        && ran.stdout.is_empty()
+        && lines.len() == 3
+        && lines[0]
+            == format!(
+                "Could not find private key of public key from {}",
+                key_file.display()
+            )
+        && store.is_match(lines[1])
+        && lines[2] == "pkeyutl: Error loading key"
 }
 
 /// What one `openssl asn1parse -inform DER` run said of a file.
@@ -545,6 +640,21 @@ pub struct Judged {
     pub recipe_entries: usize,
     pub recipe_shared: usize,
     pub openssl_calls: usize,
+    /// The corpus phase: the cases read, those that agreed with their
+    /// expectation, the disagreements, the cases set aside by a class, the
+    /// keys judged under their own valid case and under the algorithm's
+    /// controls with the cases they hold, the `dgst` controls, and the
+    /// subprocesses of the phase.
+    pub corpus_cases: usize,
+    pub corpus_agreed: usize,
+    pub corpus_disagreements: usize,
+    pub corpus_unjudged: usize,
+    pub corpus_key_load_failures: usize,
+    pub corpus_keys_own: usize,
+    pub corpus_keys_algorithm: usize,
+    pub corpus_cases_algorithm: usize,
+    pub corpus_form_controls: usize,
+    pub corpus_openssl_calls: usize,
 }
 
 /// The findings, what could not be judged, and what was judged.
@@ -648,6 +758,7 @@ struct Run<'a> {
     found: BTreeSet<String>,
     registry: Registry,
     openssl: &'a mut OpenSsl,
+    phase: Phase,
     out: Outcome,
     /// Every file this member read or named under `keys/`.
     named: BTreeSet<String>,
@@ -661,8 +772,26 @@ struct Run<'a> {
     recipe_inputs: BTreeMap<(String, Alg), BTreeSet<Vec<u8>>>,
 }
 
+/// Which member a run is: `conformance:crypto` judges the test keys and
+/// their signatures; `conformance:corpora` judges the foreign corpora under
+/// controls of its own, one test key per algorithm.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Phase {
+    Crypto,
+    Corpora,
+}
+
 /// Runs the member over the repository at `root`.
 pub fn check(root: &Path, openssl: &mut OpenSsl) -> Result<Outcome, String> {
+    run_phase(root, openssl, Phase::Crypto)
+}
+
+/// Runs `conformance:corpora` over the repository at `root`.
+pub fn check_corpora(root: &Path, openssl: &mut OpenSsl) -> Result<Outcome, String> {
+    run_phase(root, openssl, Phase::Corpora)
+}
+
+fn run_phase(root: &Path, openssl: &mut OpenSsl, phase: Phase) -> Result<Outcome, String> {
     let dir = root.join(CONFORMANCE);
     if !dir.is_dir() {
         return Err(format!(
@@ -706,6 +835,7 @@ pub fn check(root: &Path, openssl: &mut OpenSsl) -> Result<Outcome, String> {
         found,
         registry,
         openssl,
+        phase,
         out: Outcome {
             violations: walked,
             ..Outcome::default()
@@ -738,9 +868,23 @@ impl Run<'_> {
         let Some(mut keys) = self.manifest()? else {
             return Ok(());
         };
+        if self.phase == Phase::Corpora {
+            // The controls of the corpora are one test key per algorithm,
+            // judged here as they are by `conformance:crypto`.
+            let mut kept = Vec::new();
+            for alg in ALGS {
+                if let Some(position) = keys.iter().position(|key| key.alg == alg) {
+                    kept.push(keys.swap_remove(position));
+                }
+            }
+            keys = kept;
+        }
         self.keys(&mut keys)?;
         self.controls(&mut keys)?;
         let negatives = self.negative_controls(&keys)?;
+        if self.phase == Phase::Corpora {
+            return self.corpora(&keys, &negatives);
+        }
         self.triples(&keys, &negatives)?;
         self.layout();
         Ok(())
@@ -1254,26 +1398,72 @@ impl Run<'_> {
         input: &Path,
         signature: &[u8],
     ) -> Result<Verdict, String> {
+        self.verify_in(Form::Pkeyutl, alg, key_file, input, signature)
+    }
+
+    /// `verify` in one of the two command forms, each read by its own
+    /// classifier.
+    fn verify_in(
+        &mut self,
+        form: Form,
+        alg: Alg,
+        key_file: &Path,
+        input: &Path,
+        signature: &[u8],
+    ) -> Result<Verdict, String> {
+        match self.ran_verify(form, alg, key_file, input, signature)? {
+            Ok(ran) => Ok(match form {
+                Form::Pkeyutl => classify(alg, &ran),
+                Form::Dgst => classify_dgst(alg, &ran),
+            }),
+            Err(reason) => Ok(Verdict::Neither(reason)),
+        }
+    }
+
+    /// Runs one verification and gives what OpenSSL said; the inner `Err`
+    /// when the signature cannot be converted to the form OpenSSL takes.
+    fn ran_verify(
+        &mut self,
+        form: Form,
+        alg: Alg,
+        key_file: &Path,
+        input: &Path,
+        signature: &[u8],
+    ) -> Result<Result<Ran, String>, String> {
         let handed = match alg {
             Alg::MlDsa87 => signature.to_vec(),
             Alg::Es384 => match self.der_of(signature)? {
                 Ok(der) => der,
-                Err(reason) => return Ok(Verdict::Neither(reason)),
+                Err(reason) => return Ok(Err(reason)),
             },
         };
         let sigfile = self.write(&format!("{}.sig", alg.word()), &handed)?;
-        let mut words = vec!["pkeyutl", "-verify", "-rawin"];
-        if alg == Alg::Es384 {
-            words.extend(["-digest", "sha384"]);
+        let mut argv: Vec<OsString> = Vec::new();
+        match form {
+            Form::Pkeyutl => {
+                let mut words = vec!["pkeyutl", "-verify", "-rawin"];
+                if alg == Alg::Es384 {
+                    words.extend(["-digest", "sha384"]);
+                }
+                words.extend(["-pubin", "-inkey"]);
+                argv = args(&words, key_file, &["-keyform", "DER", "-in"]);
+                argv.push(input.as_os_str().to_os_string());
+                argv.push("-sigfile".into());
+                argv.push(sigfile.as_os_str().to_os_string());
+            }
+            Form::Dgst => {
+                argv.push("dgst".into());
+                if alg == Alg::Es384 {
+                    argv.push("-sha384".into());
+                }
+                argv.extend(["-verify".into(), key_file.as_os_str().to_os_string()]);
+                argv.extend(["-keyform".into(), "DER".into(), "-signature".into()]);
+                argv.push(sigfile.as_os_str().to_os_string());
+                argv.push(input.as_os_str().to_os_string());
+            }
         }
-        words.extend(["-pubin", "-inkey"]);
-        let mut argv = args(&words, key_file, &["-keyform", "DER", "-in"]);
-        argv.push(input.as_os_str().to_os_string());
-        argv.push("-sigfile".into());
-        argv.push(sigfile.as_os_str().to_os_string());
         let scratch = self.openssl.scratch().to_path_buf();
-        let ran = self.openssl.ran(&scratch, &argv)?;
-        Ok(classify(alg, &ran))
+        Ok(Ok(self.openssl.ran(&scratch, &argv)?))
     }
 
     /// The DER `Ecdsa-Sig-Value` of R then S, built by `asn1parse
@@ -1935,6 +2125,206 @@ mod tests {
     const ML_DSA_FAILURE: &str = "40F7A1B2C3D4E5F6:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:\n";
     const ES384_FAILURE: &str = "40F7A1B2C3D4E5F6:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:703:ECDSA digest_verify_final:\n";
 
+    const ES384_RANGE: &str = "40F7A1B2C3D4E5F6:error:0800009C:elliptic curve routines:ossl_ecdsa_simple_verify_sig:bad signature:crypto/ec/ecdsa_ossl.c:488:\n";
+    const ES384_INFINITY: &str = "40F7A1B2C3D4E5F6:error:0800006A:elliptic curve routines:EC_POINT_get_affine_coordinates:point at infinity:crypto/ec/ec_lib.c:916:\n40F7A1B2C3D4E5F6:error:08080010:elliptic curve routines:ossl_ecdsa_simple_verify_sig:EC lib:crypto/ec/ecdsa_ossl.c:534:\n";
+
+    #[test]
+    fn a_failed_es384_verification_has_three_measured_shapes_and_no_other() {
+        for stderr in [ES384_FAILURE, ES384_RANGE, ES384_INFINITY] {
+            assert_eq!(
+                classify(Alg::Es384, &ran(1, FAILURE, stderr)),
+                Verdict::Failed,
+                "{stderr}"
+            );
+        }
+        // Another line, an extra line, a missing line, the shapes of
+        // another algorithm or of another code, and the silent failure.
+        let other_code = ES384_RANGE.replace("0800009C", "0800009D");
+        let extra = format!("{ES384_RANGE}{ES384_RANGE}");
+        let half = ES384_INFINITY.lines().next().expect("a line").to_string() + "\n";
+        let swapped_function =
+            ES384_RANGE.replace("ossl_ecdsa_simple_verify_sig", "other_function");
+        let unterminated = ES384_RANGE.trim_end().to_string();
+        for stderr in [
+            other_code.as_str(),
+            extra.as_str(),
+            half.as_str(),
+            swapped_function.as_str(),
+            unterminated.as_str(),
+            ML_DSA_FAILURE,
+            "",
+        ] {
+            assert!(
+                matches!(
+                    classify(Alg::Es384, &ran(1, FAILURE, stderr)),
+                    Verdict::Neither(_)
+                ),
+                "{stderr}"
+            );
+        }
+        // The two further shapes belong to ES384 alone.
+        for stderr in [ES384_RANGE, ES384_INFINITY] {
+            assert!(
+                matches!(
+                    classify(Alg::MlDsa87, &ran(1, FAILURE, stderr)),
+                    Verdict::Neither(_)
+                ),
+                "{stderr}"
+            );
+        }
+        assert!(matches!(
+            classify(Alg::Es384, &ran(2, FAILURE, ES384_RANGE)),
+            Verdict::Neither(_)
+        ));
+        assert!(matches!(
+            classify(Alg::Es384, &ran(1, b"", ES384_RANGE)),
+            Verdict::Neither(_)
+        ));
+    }
+
+    #[test]
+    fn a_stream_with_carriage_returns_or_no_final_newline_is_no_exact_outcome() {
+        let crlf = |text: &str| text.replace('\n', "\r\n");
+        let no_end = |text: &str| text.trim_end_matches('\n').to_string();
+        // `pkeyutl`, every shape of each algorithm.
+        for (alg, stderr) in [
+            (Alg::MlDsa87, ML_DSA_FAILURE),
+            (Alg::Es384, ES384_FAILURE),
+            (Alg::Es384, ES384_RANGE),
+            (Alg::Es384, ES384_INFINITY),
+        ] {
+            assert_eq!(classify(alg, &ran(1, FAILURE, stderr)), Verdict::Failed);
+            for broken in [crlf(stderr), no_end(stderr)] {
+                assert!(
+                    matches!(
+                        classify(alg, &ran(1, FAILURE, &broken)),
+                        Verdict::Neither(_)
+                    ),
+                    "{broken:?}"
+                );
+            }
+            assert!(matches!(
+                classify(
+                    alg,
+                    &ran(
+                        1,
+                        &crlf("Signature Verification Failure\n").into_bytes(),
+                        stderr
+                    )
+                ),
+                Verdict::Neither(_)
+            ));
+        }
+        // `dgst`.
+        for (alg, stderr) in [
+            (Alg::MlDsa87, DGST_ML_DSA_FAILURE),
+            (Alg::Es384, ES384_FAILURE),
+        ] {
+            assert_eq!(
+                classify_dgst(alg, &ran(1, DGST_FAILURE, stderr)),
+                Verdict::Failed
+            );
+            for broken in [crlf(stderr), no_end(stderr)] {
+                assert!(
+                    matches!(
+                        classify_dgst(alg, &ran(1, DGST_FAILURE, &broken)),
+                        Verdict::Neither(_)
+                    ),
+                    "{broken:?}"
+                );
+            }
+        }
+        // The load of a key.
+        let key = Path::new("/scratch/key.der");
+        let measured = format!(
+            "Could not find private key of public key from {}\n40F7A1B2C3D4E5F6:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result.c:160:provider=default\npkeyutl: Error loading key\n",
+            key.display()
+        );
+        assert!(is_key_load_failure(&ran(1, b"", &measured), key));
+        for broken in [crlf(&measured), no_end(&measured)] {
+            assert!(
+                !is_key_load_failure(&ran(1, b"", &broken), key),
+                "{broken:?}"
+            );
+        }
+        // A stream that is not UTF-8 is no exact outcome either.
+        let mut bytes = measured.clone().into_bytes();
+        bytes[3] = 0xFF;
+        let invalid = Ran {
+            code: Some(1),
+            stdout: Vec::new(),
+            stderr: bytes,
+        };
+        assert!(!is_key_load_failure(&invalid, key));
+    }
+
+    const DGST_ML_DSA_FAILURE: &str = "40F7A1B2C3D4E5F6:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:\n40F7A1B2C3D4E5F6:error:0300008B:digital envelope routines:evp_md_init_internal:no digest set:crypto/evp/digest.c:189:\n";
+
+    #[test]
+    fn dgst_verify_is_read_by_its_own_exact_classifier() {
+        assert_eq!(
+            classify_dgst(Alg::MlDsa87, &ran(0, DGST_SUCCESS, "")),
+            Verdict::Verified
+        );
+        assert_eq!(
+            classify_dgst(Alg::Es384, &ran(0, DGST_SUCCESS, "")),
+            Verdict::Verified
+        );
+        assert_eq!(
+            classify_dgst(Alg::MlDsa87, &ran(1, DGST_FAILURE, DGST_ML_DSA_FAILURE)),
+            Verdict::Failed
+        );
+        assert_eq!(
+            classify_dgst(Alg::Es384, &ran(1, DGST_FAILURE, ES384_FAILURE)),
+            Verdict::Failed
+        );
+        // The success and the failure of `pkeyutl` are not those of `dgst`.
+        for (alg, ran) in [
+            (Alg::MlDsa87, ran(0, SUCCESS, "")),
+            (Alg::MlDsa87, ran(1, FAILURE, ML_DSA_FAILURE)),
+            (Alg::Es384, ran(1, FAILURE, ES384_FAILURE)),
+            // A success with something on standard error, a failure with
+            // one line too few or too many, the range shape of `pkeyutl`.
+            (Alg::MlDsa87, ran(0, DGST_SUCCESS, "warning\n")),
+            (Alg::MlDsa87, ran(1, DGST_FAILURE, ML_DSA_FAILURE)),
+            (
+                Alg::MlDsa87,
+                ran(
+                    1,
+                    DGST_FAILURE,
+                    &format!("{DGST_ML_DSA_FAILURE}{ML_DSA_FAILURE}"),
+                ),
+            ),
+            (Alg::Es384, ran(1, DGST_FAILURE, ES384_RANGE)),
+            (Alg::Es384, ran(1, DGST_FAILURE, "")),
+        ] {
+            assert!(
+                matches!(classify_dgst(alg, &ran), Verdict::Neither(_)),
+                "{ran:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_failure_to_load_a_key_is_the_three_lines_measured_and_no_other() {
+        let key = Path::new("/scratch/crypto-1-corpus-key.der");
+        let store = "40F7A1B2C3D4E5F6:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result.c:160:provider=default\n";
+        let measured = format!(
+            "Could not find private key of public key from {}\n{store}pkeyutl: Error loading key\n",
+            key.display()
+        );
+        assert!(is_key_load_failure(&ran(1, b"", &measured), key));
+        let other_file = measured.replace("crypto-1-corpus-key", "crypto-2-corpus-key");
+        let other_code = measured.replace("1608010C", "1608010D");
+        let no_tail = measured.replace("pkeyutl: Error loading key\n", "");
+        let extra = format!("{measured}more\n");
+        for stderr in [other_file, other_code, no_tail, extra, String::new()] {
+            assert!(!is_key_load_failure(&ran(1, b"", &stderr), key), "{stderr}");
+        }
+        assert!(!is_key_load_failure(&ran(2, b"", &measured), key));
+        assert!(!is_key_load_failure(&ran(1, FAILURE, &measured), key));
+    }
+
     #[test]
     fn only_the_exact_outcomes_are_a_success_or_a_failure() {
         for alg in ALGS {
@@ -1988,8 +2378,200 @@ mod tests {
         ));
     }
 
-    /// The outcomes this module takes for exact are those #41 committed,
-    /// once the thread prefix is put back.
+    /// What a committed outcome of a verification must be to its classifier.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    enum Class {
+        Verified,
+        Failed,
+        /// Neither outcome: a tool error, or a failure of another shape.
+        Neither,
+        /// The exact failure to load a public key, which is no verdict.
+        KeyLoad,
+    }
+
+    use Class::{Failed, KeyLoad, Neither, Verified};
+
+    /// Every verification of the committed outcomes, by the label of its
+    /// section: the algorithm its classifier reads it for, and what it must
+    /// be. A verification the file holds and this table lacks is a failure,
+    /// and so is a row of the table the file lacks.
+    const VERIFICATIONS: [(&str, Alg, Class); 41] = [
+        (
+            "ML-DSA-87 verify, public key from the fresh scratch",
+            Alg::MlDsa87,
+            Verified,
+        ),
+        (
+            "ES384 verify, signature rebuilt from R then S, key rebuilt from the raw point",
+            Alg::Es384,
+            Verified,
+        ),
+        (
+            "fresh scratch control: ML-DSA-87, verify",
+            Alg::MlDsa87,
+            Verified,
+        ),
+        ("fresh scratch control: ES384, verify", Alg::Es384, Verified),
+        ("ML-DSA-87, one input byte flipped", Alg::MlDsa87, Failed),
+        (
+            "ML-DSA-87, one signature byte flipped",
+            Alg::MlDsa87,
+            Failed,
+        ),
+        ("ES384, one input byte flipped", Alg::Es384, Failed),
+        (
+            "ES384, one byte of R flipped, DER rebuilt",
+            Alg::Es384,
+            Failed,
+        ),
+        (
+            "ML-DSA-87 signature verified under the other half of the signer (wrong key type)",
+            Alg::MlDsa87,
+            Neither,
+        ),
+        ("missing key file", Alg::MlDsa87, Neither),
+        (
+            "unreadable key: bytes that are not DER",
+            Alg::MlDsa87,
+            Neither,
+        ),
+        (
+            "2 592 bytes, the length of a raw ML-DSA-87 public key, handed as a key file",
+            Alg::MlDsa87,
+            Neither,
+        ),
+        ("ML-DSA-87 signature one byte short", Alg::MlDsa87, Failed),
+        ("ES384 R then S handed as DER", Alg::Es384, Neither),
+        ("missing signature file", Alg::MlDsa87, Neither),
+        ("unknown option", Alg::MlDsa87, Neither),
+        ("unknown -pkeyopt name", Alg::MlDsa87, Neither),
+        (
+            "ML-DSA-87 with -digest, which it does not support",
+            Alg::MlDsa87,
+            Neither,
+        ),
+        (
+            "ML-DSA-87 deterministic signature verifies without the option",
+            Alg::MlDsa87,
+            Verified,
+        ),
+        (
+            "ES384 deterministic signature verifies without the option",
+            Alg::Es384,
+            Verified,
+        ),
+        ("verify it with the empty context", Alg::MlDsa87, Failed),
+        ("verify it with the same context", Alg::MlDsa87, Verified),
+        (
+            "verify the empty-context signature with the context",
+            Alg::MlDsa87,
+            Failed,
+        ),
+        (
+            "ML-DSA-87 dgst verify, empty message",
+            Alg::MlDsa87,
+            Verified,
+        ),
+        (
+            "ES384 dgst verify, empty message, explicit SHA-384",
+            Alg::Es384,
+            Verified,
+        ),
+        (
+            "ML-DSA-87 dgst verify, a message of the pkeyutl form",
+            Alg::MlDsa87,
+            Verified,
+        ),
+        (
+            "ES384 dgst verify, a message of the pkeyutl form, explicit SHA-384",
+            Alg::Es384,
+            Verified,
+        ),
+        (
+            "ML-DSA-87 dgst verify, one signature byte flipped",
+            Alg::MlDsa87,
+            Failed,
+        ),
+        (
+            "ML-DSA-87 dgst verify, a signature of the empty message over another message",
+            Alg::MlDsa87,
+            Failed,
+        ),
+        (
+            "ES384 dgst verify, one byte of R flipped, DER rebuilt",
+            Alg::Es384,
+            Failed,
+        ),
+        (
+            "ES384 dgst verify, a signature of the empty message over another message",
+            Alg::Es384,
+            Failed,
+        ),
+        (
+            "ML-DSA-87 dgst verify, missing key file",
+            Alg::MlDsa87,
+            Neither,
+        ),
+        (
+            "ES384 dgst verify, unreadable key, explicit SHA-384",
+            Alg::Es384,
+            Neither,
+        ),
+        (
+            "ML-DSA-87 dgst verify, missing signature file",
+            Alg::MlDsa87,
+            Neither,
+        ),
+        (
+            "ES384 dgst verify, missing message file",
+            Alg::Es384,
+            Neither,
+        ),
+        ("ES384 verify, R equal to 0", Alg::Es384, Failed),
+        ("ES384 verify, S equal to 0", Alg::Es384, Failed),
+        (
+            "ES384 verify, R equal to the order of the curve",
+            Alg::Es384,
+            Failed,
+        ),
+        (
+            "ES384 verify, a signature whose point is the point at infinity",
+            Alg::Es384,
+            Failed,
+        ),
+        (
+            "ML-DSA-87 verify under a key of 2 591 bytes",
+            Alg::MlDsa87,
+            KeyLoad,
+        ),
+        (
+            "ML-DSA-87 verify under a key of 2 593 bytes",
+            Alg::MlDsa87,
+            KeyLoad,
+        ),
+    ];
+
+    /// The commands of the committed outcomes that verify nothing: each is
+    /// read by no classifier, and a command outside this list and outside
+    /// the two verification forms is a section this test does not know.
+    const NOT_VERIFICATIONS: [&str; 10] = [
+        "openssl version",
+        "openssl pkey ",
+        "openssl pkcs8 ",
+        "openssl asn1parse -genconf ",
+        "openssl pkeyutl -sign ",
+        "openssl dgst -sign ",
+        "openssl dgst -sha384 -sign ",
+        "openssl dgst -sha384 -r ",
+        "openssl asn1parse -inform ",
+        "openssl genpkey ",
+    ];
+
+    /// The outcomes this module takes for exact are those #41 and #55
+    /// committed, once the thread prefix is put back: every section of the
+    /// file is read, each verification gets the class its row names from
+    /// the classifier of its command form, and a section of the file or a
+    /// row of the table that the other lacks fails.
     #[test]
     fn the_outcomes_are_the_committed_measure() {
         let text = fs::read_to_string(
@@ -1997,12 +2579,14 @@ mod tests {
                 .join("../../conformance/gen/openssl-outcomes.txt"),
         )
         .expect("the committed outcomes");
-        let section = |label: &str| -> Ran {
-            let start = text
-                .find(&format!("### {label}\n"))
-                .unwrap_or_else(|| panic!("no section `{label}`"));
-            let body = &text[start..];
-            let body = &body[..body[4..].find("\n### ").map_or(body.len(), |end| end + 4)];
+        let mut seen: BTreeSet<String> = BTreeSet::new();
+        let mut verifications = 0;
+        for body in text.split("\n### ").skip(1) {
+            let label = body.lines().next().expect("a label").to_string();
+            let command = body
+                .lines()
+                .find_map(|line| line.strip_prefix("$ "))
+                .unwrap_or_else(|| panic!("section `{label}` has no command"));
             let mut outcome = Ran {
                 code: None,
                 stdout: Vec::new(),
@@ -2022,52 +2606,69 @@ mod tests {
                         .extend_from_slice(format!("{err}\n").as_bytes());
                 }
             }
-            outcome
-        };
-        assert_eq!(
-            classify(
-                Alg::MlDsa87,
-                &section("ML-DSA-87 verify, public key from the fresh scratch")
-            ),
-            Verdict::Verified
-        );
-        assert_eq!(
-            classify(
-                Alg::Es384,
-                &section(
-                    "ES384 verify, signature rebuilt from R then S, key rebuilt from the raw point"
-                )
-            ),
-            Verdict::Verified
-        );
-        assert_eq!(
-            classify(
-                Alg::MlDsa87,
-                &section("ML-DSA-87, one signature byte flipped")
-            ),
-            Verdict::Failed
-        );
-        assert_eq!(
-            classify(
-                Alg::Es384,
-                &section("ES384, one byte of R flipped, DER rebuilt")
-            ),
-            Verdict::Failed
-        );
-        for (alg, label) in [
-            (Alg::MlDsa87, "missing key file"),
-            (Alg::MlDsa87, "unreadable key: bytes that are not DER"),
-            (Alg::Es384, "ES384 R then S handed as DER"),
-            (
-                Alg::MlDsa87,
-                "ML-DSA-87 signature verified under the other half of the signer (wrong key type)",
-            ),
-            (Alg::MlDsa87, "missing signature file"),
-            (Alg::MlDsa87, "unknown option"),
-        ] {
             assert!(
-                matches!(classify(alg, &section(label)), Verdict::Neither(_)),
-                "{label}"
+                seen.insert(label.clone()),
+                "section `{label}` is written twice"
+            );
+            let pkeyutl = command.starts_with("openssl pkeyutl -verify ");
+            let dgst = command.contains(" -verify ") && command.starts_with("openssl dgst ");
+            if !pkeyutl && !dgst {
+                assert!(
+                    NOT_VERIFICATIONS
+                        .iter()
+                        .any(|prefix| command.starts_with(prefix) || command == prefix.trim_end()),
+                    "section `{label}`: a command this test does not know: {command}"
+                );
+                continue;
+            }
+            verifications += 1;
+            let row = VERIFICATIONS.iter().find(|(name, _, _)| *name == label);
+            assert!(
+                row.is_some(),
+                "section `{label}`: a verification this test does not know"
+            );
+            let (_, alg, class) = row.expect("a row");
+            let verdict = if pkeyutl {
+                classify(*alg, &outcome)
+            } else {
+                classify_dgst(*alg, &outcome)
+            };
+            match class {
+                Verified => assert_eq!(verdict, Verdict::Verified, "{label}"),
+                Failed => assert_eq!(verdict, Verdict::Failed, "{label}"),
+                Neither => assert!(
+                    matches!(verdict, Verdict::Neither(_)),
+                    "{label}: {verdict:?}"
+                ),
+                KeyLoad => {
+                    assert!(
+                        pkeyutl,
+                        "{label}: a load failure is read in the pkeyutl form"
+                    );
+                    assert!(
+                        matches!(verdict, Verdict::Neither(_)),
+                        "{label}: {verdict:?}"
+                    );
+                    let key = command
+                        .split_whitespace()
+                        .skip_while(|word| *word != "-inkey")
+                        .nth(1)
+                        .unwrap_or_else(|| panic!("section `{label}` names no key"));
+                    assert!(is_key_load_failure(&outcome, Path::new(key)), "{label}");
+                }
+            }
+            if *class != KeyLoad {
+                assert!(
+                    !is_key_load_failure(&outcome, Path::new("absent.der")),
+                    "{label}"
+                );
+            }
+        }
+        assert_eq!(verifications, VERIFICATIONS.len());
+        for (label, _, _) in VERIFICATIONS {
+            assert!(
+                seen.contains(label),
+                "a row of the table has no section: `{label}`"
             );
         }
     }

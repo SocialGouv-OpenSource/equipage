@@ -89,7 +89,7 @@ pub const LOCK_SCHEMA: &str = "urn:equipage:conformance:lock:1";
 
 /// What a `guard` disposition may name: a member of `task check`, or a
 /// rule of this lint.
-pub const GUARDS: [&str; 24] = [
+pub const GUARDS: [&str; 25] = [
     "fmt:check",
     "lint",
     "test",
@@ -101,6 +101,7 @@ pub const GUARDS: [&str; 24] = [
     "contract:cross",
     "conformance:check",
     "conformance:crypto",
+    "conformance:corpora",
     "lint-1",
     "lint-2",
     "lint-3",

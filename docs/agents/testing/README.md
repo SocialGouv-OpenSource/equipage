@@ -5,6 +5,7 @@
 | [testing.md](testing.md) | Adding or changing a test, choosing between the deterministic and the live layer, mutating a fix, running the gate, isolating a test from the machine, meeting a test that fails now and then. |
 | [openssl-measure.md](openssl-measure.md) | Calling `openssl` from a tool or a test: the measured key forms, encodings, sizes, exit statuses and outputs that tell a failed verification from a tool error, deterministic signing, the context, the timings. |
 | [test-keys.md](test-keys.md) | Adding or using a test key, a control, a triple or the golden envelope under `conformance/keys/test/`, meeting a finding or an exit 2 of `conformance:crypto`. |
+| [corpora.md](corpora.md) | Copying, refreshing or reading a foreign test corpus under `conformance/corpora/`, its source record or its mapping, meeting a finding or an exit 2 of `conformance:corpora`. |
 | [recipes.md](recipes.md) | Writing or changing a template, a recipe, a segment, `build.json` or the generator's plan, running `task conformance:generate`, meeting a finding of lint rules 4, 7 or 8 about a recipe. |
 | [conformance-vectors.md](conformance-vectors.md) | Adding a vector, a scalar table or a schema under `conformance/` or the contract crate, meeting a finding of `conformance:check`, regenerating the index, mutating the conformance crate. |
 

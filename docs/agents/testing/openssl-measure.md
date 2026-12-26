@@ -92,6 +92,7 @@ output and an error without `030000EA`.
 | ES384 fails: input byte, byte of R in a rebuilt DER | 1 | `Signature Verification Failure` | one line: `<tid>:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:703:ECDSA digest_verify_final:` |
 | ML-DSA-87 signature one byte short | 1 | the failure line | **the ML-DSA-87 failure line itself** |
 | R ‖ S, or an ML-DSA-87 signature, handed to a P-384 key | 1 | the failure line | empty |
+| ES384 fails by range or at infinity; `dgst -verify`; a key of 2 591 or 2 593 bytes; an empty message | | | measured by #55, in [corpora.md](corpora.md#command-forms) and `openssl-outcomes.txt` |
 | Key file missing | 1 | empty | `Could not open file or uri for loading private key of public key from <file>: No such file or directory`, `pkeyutl: Error loading key` |
 | Key file not DER, or 2 592 raw bytes | 1 | empty | `Could not find private key of public key from <file>`, decoder and store lines whose number and order depend on the bytes, `pkeyutl: Error loading key` |
 | Signature file missing | 1 | empty | `Can't open signature file <file>` and two `BIO` lines |

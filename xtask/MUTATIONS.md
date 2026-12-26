@@ -2228,3 +2228,77 @@ Each mutation is an edit of the shipped `xtask/public-hosts.txt`, restored byte 
 | allow-list | `public-hosts.txt`: the entry `llm.example.1` removed | `the_shipped_allow_list_allows_the_two_endpoint_hosts_and_no_neighbour` |
 | allow-list | `public-hosts.txt`: `test` added as an exact entry | `the_shipped_allow_list_stays_narrow` (+1 more) |
 | allow-list | `public-hosts.txt`: the digits entry widened to `*.example.1`, its sibling `api.example.1` allowed | `the_shipped_allow_list_allows_the_two_endpoint_hosts_and_no_neighbour` |
+
+### The corpora, their mapping and the shapes of a failed verification (#55), run inside the sandbox
+
+The 21 rows of the first table ran on the code as it stands, each inside `task -x sandbox:run`, on one copy of the workspace per row (`crates`, `conformance`, `xtask`, the manifests), its crates.io packages read from the vendored directory: one exact text replacement matched exactly once, the named test run alone, and the panic's line read in the copy: each starts an `assert!` or `assert_eq!`. They start the real `openssl`, so none runs outside the sandbox. The tests are `tests/corpora.rs` (the built binary over a copy of `corpora/`, files hard-linked, and doubles of `openssl` in front of the real one) and the unit tests of `crypto.rs` and `crypto/corpora.rs`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| agreement | `corpora.rs`: a disagreement counted as an agreement and not listed | `a_signature_made_with_a_context_is_expected_refused` |
+| agreement | `corpora.rs`: an outcome that is neither the exact success nor an exact failure counted as an agreement | `a_tool_error_is_not_a_refusal` |
+| mapping | `corpora.rs`: the check of the class sequence skipped | `a_signature_made_with_a_context_is_expected_refused` |
+| mapping | `corpora.rs`: a pinned count compared with `>` only | `a_moved_count_is_a_finding` |
+| mapping | `corpora.rs`: the finding for a source the mapping lacks skipped | `a_whole_source_removed_with_its_files_is_a_finding` |
+| mapping | `corpora.rs`: the selector `context-not-empty` made false | `the_corpora_agree_case_by_case_and_the_member_says_what_it_judged` |
+| mapping | `corpora.rs`: a case outside pure mode read from `preHash` alone, `internal` ignored | `the_corpora_agree_case_by_case_and_the_member_says_what_it_judged` |
+| mapping | `corpora.rs`: `acceptable`, or any word, read as a valid result | `a_result_that_is_neither_valid_nor_invalid_is_no_case` |
+| identity | `corpora.rs`: the SHA-384 of a copied file not compared | `one_changed_byte_of_a_copied_file_is_red` |
+| identity | `corpora.rs`: the files under `corpora/` that the pins do not name not reported | `a_file_the_inventory_does_not_name_is_a_finding` |
+| identity | `corpora.rs`: the pinned files that `corpora/` lacks not reported | `a_whole_source_removed_with_its_files_is_a_finding` |
+| identity | `corpora.rs`: the commit of a source record not compared with its pin | `a_source_record_is_held_to_its_schema_and_to_its_pin` |
+| controls | `corpora.rs`: the key's own valid case taken as verified whatever it gave | `a_key_whose_own_valid_case_does_not_verify_judges_nothing_under_it` |
+| controls | `corpora.rs`: the negative control of the `dgst` form not read | `the_dgst_form_needs_its_own_controls` |
+| key load | `corpora.rs`: any outcome taken for the failure to load a key | `a_key_whose_own_valid_case_does_not_verify_judges_nothing_under_it` |
+| key load | `crypto.rs`: `is_key_load_failure` accepts three lines or more | `a_failure_to_load_a_key_is_the_three_lines_measured_and_no_other` |
+| command form | `corpora.rs`: an empty message sent to `pkeyutl -rawin` | `the_corpora_agree_case_by_case_and_the_member_says_what_it_judged` |
+| classifier | `crypto.rs`: the range shape of ES384 unanchored at its start | `a_failed_es384_verification_has_three_measured_shapes_and_no_other` |
+| classifier | `crypto.rs`: the range shape of ES384 changed to another text | `the_corpora_agree_case_by_case_and_the_member_says_what_it_judged` |
+| classifier | `crypto.rs`: `classify_dgst` accepts more error lines than measured | `dgst_verify_is_read_by_its_own_exact_classifier` |
+| conversion | `crypto.rs`: R and S swapped when the DER of an ES384 signature is built | `the_corpora_agree_case_by_case_and_the_member_says_what_it_judged` |
+
+A second round (exact streams, physical keys, one entry per identity) added 11 rows, run as the first table's, each in `task -x sandbox:run` on a fresh copy of the workspace:
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| exact stream | `crypto.rs`: `exact_lines` reads the standard error with `str::lines`, which strips a carriage return | `a_stream_with_carriage_returns_or_no_final_newline_is_no_exact_outcome` |
+| exact stream | the same, through the load probe of the four cases | `a_failure_to_load_a_key_with_carriage_returns_is_no_failure_to_load` |
+| exact stream | the same, through the `dgst` form of the empty messages | `a_dgst_failure_with_carriage_returns_is_no_exact_failure` |
+| exact stream | `crypto.rs`: the ES384 failure line of `classify` ends in `\r?\n` | `a_stream_with_carriage_returns_or_no_final_newline_is_no_exact_outcome` |
+| keys | `corpora.rs`: a key interned by its group, not by its raw bytes | `the_corpora_agree_case_by_case_and_the_member_says_what_it_judged` |
+| keys | `corpora.rs`: the own valid case placed after the other cases of its key | `the_own_valid_case_of_a_key_leads_whatever_the_order_of_the_files` |
+| keys | `corpora.rs`: the own valid case chosen by file order, not by (source, tcId) | `the_own_valid_case_of_a_key_leads_whatever_the_order_of_the_files` |
+| identity | `corpora.rs`: a second entry of a source of the mapping not reported | `a_second_entry_of_a_source_or_of_a_file_is_a_finding` |
+| identity | `corpora.rs`: the number of sources not held to the pins | `a_second_entry_of_a_source_or_of_a_file_is_a_finding` |
+| identity | `corpora.rs`: a second entry of a file of a source record not reported | `a_second_entry_of_a_source_or_of_a_file_is_a_finding` |
+| identity | `corpora.rs`: the number of files of a source record not held to the pin | `a_second_entry_of_a_source_or_of_a_file_is_a_finding` |
+
+A third round made `the_outcomes_are_the_committed_measure` read every section of `conformance/gen/openssl-outcomes.txt`: each verification gets the class its row of the table names from `classify`, `classify_dgst` or `is_key_load_failure`, a command or a verification the test does not know fails, and a row without a section fails. These 11 rows start no program (a unit test over the committed file), so none runs under `sandbox:run`; each edit, by hand, was restored byte for byte. Data rows edit `conformance/gen/openssl-outcomes.txt`, classifier rows `crypto.rs`:
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| committed outcomes | the success line of the empty-message `dgst -verify` of ML-DSA-87 written `Verified OK!` | `the_outcomes_are_the_committed_measure` |
+| committed outcomes | the failed ML-DSA-87 `dgst -verify` loses its second error line | `the_outcomes_are_the_committed_measure` |
+| committed outcomes | the ES384 range failure written with the code `0800009D` | `the_outcomes_are_the_committed_measure` |
+| committed outcomes | the point-at-infinity failure loses its second error line | `the_outcomes_are_the_committed_measure` |
+| committed outcomes | the load failure of a 2 591-byte key written with the code `1608010D` | `the_outcomes_are_the_committed_measure` |
+| committed outcomes | a section of a command no list names appended | `the_outcomes_are_the_committed_measure` |
+| committed outcomes | a `dgst -verify` section outside the table appended | `the_outcomes_are_the_committed_measure` |
+| classifier | the range shape of ES384 narrowed to the code `0800009Z` | `the_outcomes_are_the_committed_measure` |
+| classifier | the point-at-infinity shape narrowed to the code `0800006Z` | `the_outcomes_are_the_committed_measure` |
+| classifier | the second error line of a failed `dgst -verify` of ML-DSA-87 narrowed to the code `0300008C` | `the_outcomes_are_the_committed_measure` |
+| classifier | `is_key_load_failure` expects `pkeyutl: Error loading keys` as its last line | `the_outcomes_are_the_committed_measure` |
+
+Two rows edit the measure, restored byte for byte, each run by `task -x envelope:measure`, which runs in the sandbox itself: the line number of the point-at-infinity error in `conformance/gen/openssl-outcomes.txt` changed (exit 1, "the outcomes differ from conformance/gen/openssl-outcomes.txt"), and `scripts/measure-envelope.sh` expecting `0800009D` in place of `0800009C` for the class `failed-range` (exit 1, "class failed-range" of the three range steps).
+
+Five rows edit the shipped `xtask/public-hosts.txt`, restored byte for byte; the test reads the file through `include_str!` and starts no program, so none runs under `sandbox:run`:
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| allow-list | the entry `eprint.iacr.org` removed | `the_shipped_allow_list_allows_the_two_corpus_hosts_and_no_neighbour` |
+| allow-list | the entry `www.apache.org` removed | `the_shipped_allow_list_allows_the_two_corpus_hosts_and_no_neighbour` |
+| allow-list | `eprint.iacr.org` widened to `*.iacr.org` | `the_shipped_allow_list_allows_the_two_corpus_hosts_and_no_neighbour` |
+| allow-list | `www.apache.org` replaced by `apache.org` | `the_shipped_allow_list_allows_the_two_corpus_hosts_and_no_neighbour` |
+| allow-list | `www.apache.org` widened to `*.apache.org` | `the_shipped_allow_list_allows_the_two_corpus_hosts_and_no_neighbour` |
+
+Not mutated, so unguarded as far as this table says: the check that a key's `SubjectPublicKeyInfo` wraps its raw form (`is_wrapped_as`), the schemas of the source record and of the mapping beyond their `additionalProperties`, and the counts of the summary line.

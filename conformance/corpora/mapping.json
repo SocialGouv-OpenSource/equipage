@@ -1,0 +1,143 @@
+{
+  "corpus_mapping_format": 1,
+  "sources": [
+    {
+      "id": "wycheproof/ml-dsa-87",
+      "kind": "wycheproof-mldsa",
+      "file": "corpora/wycheproof/testvectors_v1/mldsa_87_verify_test.json",
+      "alg": "ML-DSA-87",
+      "cases": 241,
+      "file_accepted": 71,
+      "file_refused": 170,
+      "classes": [
+        {
+          "name": "key-length",
+          "select": "key-length",
+          "expect": {
+            "unjudged": "key-load"
+          },
+          "count": 4,
+          "file_accepted": 0,
+          "reason": "A public key of another length than the 2 592 bytes of record 0002 rule 2.1 does not load: OpenSSL's key load is run and its exact failure classified; the case is unjudged on that outcome alone."
+        },
+        {
+          "name": "signature-length",
+          "select": "signature-length",
+          "expect": {
+            "unjudged": "signature-length"
+          },
+          "count": 3,
+          "file_accepted": 0,
+          "reason": "A signature of another length than the 4 627 bytes of record 0002 rule 1.10 is refused before any verification and never handed to OpenSSL (record 0007 section 4 rule 3)."
+        },
+        {
+          "name": "context-not-empty",
+          "select": "context-not-empty",
+          "expect": "refused",
+          "count": 7,
+          "file_accepted": 2,
+          "reason": "This format calls ML-DSA.Verify with the empty context alone (record 0002 rule 9.4): a case whose ctx is not empty is refused whatever its file says; tcIds 3 and 4 are valid in the file."
+        },
+        {
+          "name": "rest",
+          "select": "rest",
+          "expect": "file-result",
+          "count": 227,
+          "file_accepted": 69,
+          "reason": "A case with no ctx, or an empty one, keeps its result."
+        }
+      ]
+    },
+    {
+      "id": "wycheproof/ecdsa-secp384r1-sha384-p1363",
+      "kind": "wycheproof-ecdsa-p1363",
+      "file": "corpora/wycheproof/testvectors_v1/ecdsa_secp384r1_sha384_p1363_test.json",
+      "alg": "ES384",
+      "cases": 280,
+      "file_accepted": 193,
+      "file_refused": 87,
+      "classes": [
+        {
+          "name": "signature-length",
+          "select": "signature-length",
+          "expect": {
+            "unjudged": "signature-length"
+          },
+          "count": 19,
+          "file_accepted": 0,
+          "reason": "A signature of another length than the 96 bytes R then S of record 0002 rule 1.10 is refused before any verification and never handed to OpenSSL."
+        },
+        {
+          "name": "rest",
+          "select": "rest",
+          "expect": "file-result",
+          "count": 261,
+          "file_accepted": 193,
+          "reason": "A case keeps its result."
+        }
+      ]
+    },
+    {
+      "id": "acvp/ml-dsa-sigver",
+      "kind": "acvp-mldsa-sigver",
+      "file": "corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json",
+      "alg": "ML-DSA-87",
+      "cases": 180,
+      "file_accepted": 36,
+      "file_refused": 144,
+      "classes": [
+        {
+          "name": "parameter-set",
+          "select": "parameter-set",
+          "expect": {
+            "unjudged": "parameter-set"
+          },
+          "count": 120,
+          "file_accepted": 24,
+          "reason": "This format verifies ML-DSA-87 alone: a case of ML-DSA-44 or ML-DSA-65 is set aside before any signature is declared (record 0002 rule 9.4)."
+        },
+        {
+          "name": "external-mu",
+          "select": "external-mu",
+          "expect": {
+            "unjudged": "no-message"
+          },
+          "count": 15,
+          "file_accepted": 3,
+          "reason": "A case whose externalMu is true gives mu and no message: it is not run, and is set aside before any signature is declared."
+        },
+        {
+          "name": "outside-pure-mode",
+          "select": "outside-pure-mode",
+          "expect": "refused",
+          "count": 30,
+          "file_accepted": 6,
+          "reason": "A signature made outside pure mode (internal interface, or preHash) is run through pure ML-DSA.Verify with the empty context and refused whatever its testPassed says."
+        },
+        {
+          "name": "context-not-empty",
+          "select": "context-not-empty",
+          "expect": "refused",
+          "count": 14,
+          "file_accepted": 3,
+          "reason": "A pure signature made with a non-empty context is run with the empty context and refused whatever its testPassed says."
+        },
+        {
+          "name": "rest",
+          "select": "rest",
+          "expect": "file-result",
+          "count": 1,
+          "file_accepted": 0,
+          "reason": "A pure case with the empty context keeps its testPassed: tcId 72, a negative."
+        }
+      ]
+    }
+  ],
+  "keys": {
+    "own_valid_case": 107,
+    "algorithm_controls": {
+      "keys": 58,
+      "cases": 60
+    }
+  }
+}

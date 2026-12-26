@@ -86,6 +86,20 @@ step() {
 #   failed:NAME     exit 1, stdout exactly the failure line, stderr one line
 #                   holding 030000EA and "NAME digest_verify"
 #   failed-silent   exit 1, stdout exactly the failure line, stderr empty
+#   dverified       exit 0, stdout exactly `Verified OK`, stderr empty (dgst)
+#   dfailed:NAME    exit 1, stdout exactly `Verification failure`; ECDSA: stderr
+#                   one line holding 030000EA and "ECDSA digest_verify";
+#                   ML-DSA-87: two lines, 030000EA with "ML-DSA-87
+#                   digest_verify", then 0300008B "no digest set" (dgst)
+#   failed-range    exit 1, stdout exactly the failure line, stderr one line:
+#                   0800009C, `ossl_ecdsa_simple_verify_sig:bad signature`
+#                   (an R or an S outside the range of the curve's order)
+#   failed-infinity exit 1, stdout exactly the failure line, stderr two
+#                   lines: 0800006A `point at infinity`, then 08080010
+#                   `ossl_ecdsa_simple_verify_sig:EC lib`
+#   key-load        exit 1, stdout empty, stderr exactly three lines: the
+#                   public key not found in the file, the store error
+#                   1608010C, and `pkeyutl: Error loading key`
 #   tool-error      exit not 0, stdout empty, stderr not empty and without
 #                   030000EA
 #   partial-error   exit not 0, stdout and stderr not empty, stderr without
@@ -115,6 +129,27 @@ oracle() {
                 grep -q '030000EA' step.err && grep -qF "${class#failed:} digest_verify" step.err ;;
         failed-silent)
             [ "$rc" = 1 ] && [ "$stdout" = "$failure" ] && [ ! -s step.err ] ;;
+        dverified)
+            [ "$rc" = 0 ] && [ "$stdout" = 'Verified OK' ] && [ ! -s step.err ] ;;
+        dfailed:ML-DSA-87)
+            [ "$rc" = 1 ] && [ "$stdout" = 'Verification failure' ] && [ "$errlines" = 2 ] &&
+                sed -n 1p step.err | grep -q '030000EA.*ML-DSA-87 digest_verify:$' &&
+                sed -n 2p step.err | grep -q ':error:0300008B:digital envelope routines:evp_md_init_internal:no digest set:crypto/evp/digest\.c:[0-9]*:$' ;;
+        dfailed:ECDSA)
+            [ "$rc" = 1 ] && [ "$stdout" = 'Verification failure' ] && [ "$errlines" = 1 ] &&
+                grep -q '030000EA' step.err && grep -qF 'ECDSA digest_verify' step.err ;;
+        failed-range)
+            [ "$rc" = 1 ] && [ "$stdout" = "$failure" ] && [ "$errlines" = 1 ] &&
+                grep -q ':error:0800009C:elliptic curve routines:ossl_ecdsa_simple_verify_sig:bad signature:crypto/ec/ecdsa_ossl\.c:[0-9]*:$' step.err ;;
+        failed-infinity)
+            [ "$rc" = 1 ] && [ "$stdout" = "$failure" ] && [ "$errlines" = 2 ] &&
+                sed -n 1p step.err | grep -q ':error:0800006A:elliptic curve routines:EC_POINT_get_affine_coordinates:point at infinity:crypto/ec/ec_lib\.c:[0-9]*:$' &&
+                sed -n 2p step.err | grep -q ':error:08080010:elliptic curve routines:ossl_ecdsa_simple_verify_sig:EC lib:crypto/ec/ecdsa_ossl\.c:[0-9]*:$' ;;
+        key-load)
+            [ "$rc" = 1 ] && [ ! -s step.out ] && [ "$errlines" = 3 ] &&
+                sed -n 1p step.err | grep -q '^Could not find private key of public key from ' &&
+                sed -n 2p step.err | grep -q ':error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result\.c:[0-9]*:provider=default$' &&
+                [ "$(sed -n 3p step.err)" = 'pkeyutl: Error loading key' ] ;;
         tool-error)
             [ "$rc" != 0 ] && [ ! -s step.out ] && [ -s step.err ] && ! grep -q '030000EA' step.err ;;
         partial-error)
@@ -446,6 +481,81 @@ oracle verified 0 'verify it with the same context' \
     openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile ctx.mldsa -pkeyopt context-string:equipage
 oracle failed:ML-DSA-87 1 'verify the empty-context signature with the context' \
     openssl pkeyutl -verify -rawin -pubin -inkey mldsa.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa -pkeyopt context-string:equipage
+
+echo
+echo '## openssl dgst -verify, the command form that reads an empty message'
+: > empty.msg
+oracle silent 0 'ML-DSA-87 sign an empty message with dgst' \
+    openssl dgst -sign mldsa.p8.der -keyform DER -out empty.mldsa.sig empty.msg
+oracle silent 0 'ES384 sign an empty message with dgst, explicit SHA-384' \
+    openssl dgst -sha384 -sign es384.p8.der -keyform DER -out empty.es384.der empty.msg
+oracle dverified 0 'ML-DSA-87 dgst verify, empty message' \
+    openssl dgst -verify mldsa.spki.der -keyform DER -signature empty.mldsa.sig empty.msg
+oracle dverified 0 'ES384 dgst verify, empty message, explicit SHA-384' \
+    openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature empty.es384.der empty.msg
+oracle dverified 0 'ML-DSA-87 dgst verify, a message of the pkeyutl form' \
+    openssl dgst -verify mldsa.spki.der -keyform DER -signature sig.mldsa input.mldsa
+oracle dverified 0 'ES384 dgst verify, a message of the pkeyutl form, explicit SHA-384' \
+    openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature sig.es384.der input.es384
+oracle dfailed:ML-DSA-87 1 'ML-DSA-87 dgst verify, one signature byte flipped' \
+    openssl dgst -verify mldsa.spki.der -keyform DER -signature sig.mldsa.flipped input.mldsa
+oracle dfailed:ML-DSA-87 1 'ML-DSA-87 dgst verify, a signature of the empty message over another message' \
+    openssl dgst -verify mldsa.spki.der -keyform DER -signature empty.mldsa.sig input.mldsa
+oracle dfailed:ECDSA 1 'ES384 dgst verify, one byte of R flipped, DER rebuilt' \
+    openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature sig.es384.flipped.der input.es384
+oracle dfailed:ECDSA 1 'ES384 dgst verify, a signature of the empty message over another message' \
+    openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature empty.es384.der input.es384
+oracle tool-error 1 'ML-DSA-87 dgst verify, missing key file' \
+    openssl dgst -verify absent.der -keyform DER -signature empty.mldsa.sig empty.msg
+oracle tool-error 1 'ES384 dgst verify, unreadable key, explicit SHA-384' \
+    openssl dgst -sha384 -verify garbage.der -keyform DER -signature empty.es384.der empty.msg
+oracle tool-error 1 'ML-DSA-87 dgst verify, missing signature file' \
+    openssl dgst -verify mldsa.spki.der -keyform DER -signature absent.sig empty.msg
+oracle tool-error 1 'ES384 dgst verify, missing message file' \
+    openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature empty.es384.der absent.msg
+
+echo
+echo '## ES384, the other two shapes of a failed verification'
+py '
+import hashlib, sys
+n = 0xffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973
+gx = 0xaa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7
+gy = 0x3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f
+b = lambda v: v.to_bytes(48, "big")
+open("g.point", "wb").write(b"\x04" + b(gx) + b(gy))
+h = int.from_bytes(hashlib.sha384(open("input.es384", "rb").read()).digest(), "big") % n
+# Under the public key G (private key 1), u1 + u2 = (H + R) / S: zero when R = -H.
+open("inf.rs", "wb").write(b((n - h) % n) + b(1))
+open("zero-r.rs", "wb").write(b(0) + b(1))
+open("zero-s.rs", "wb").write(b(1) + b(0))
+open("order-r.rs", "wb").write(b(n) + b(1))
+'
+spki_conf g.point g.spki.cnf ec
+oracle silent 0 'P-384 public key of the generator, asn1parse -genconf' \
+    openssl asn1parse -genconf g.spki.cnf -noout -out g.spki.der
+for name in zero-r zero-s order-r inf; do rs_to_der "$name.rs" "$name.der"; done
+oracle failed-range 1 'ES384 verify, R equal to 0' \
+    openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile zero-r.der
+oracle failed-range 1 'ES384 verify, S equal to 0' \
+    openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile zero-s.der
+oracle failed-range 1 'ES384 verify, R equal to the order of the curve' \
+    openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile order-r.der
+oracle failed-infinity 1 'ES384 verify, a signature whose point is the point at infinity' \
+    openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey g.spki.der -keyform DER -in input.es384 -sigfile inf.der
+
+echo
+echo '## A public key of another length than record 0002 rule 2.1 fixes'
+py 'import hashlib, sys; w = hashlib.shake_256(b"equipage-key-length").digest(2593); open("short.pub", "wb").write(w[:2591]); open("long.pub", "wb").write(w)'
+spki_conf short.pub short.spki.cnf mldsa
+spki_conf long.pub long.spki.cnf mldsa
+oracle silent 0 'ML-DSA-87 SubjectPublicKeyInfo around 2 591 bytes, asn1parse -genconf' \
+    openssl asn1parse -genconf short.spki.cnf -noout -out short.spki.der
+oracle silent 0 'ML-DSA-87 SubjectPublicKeyInfo around 2 593 bytes, asn1parse -genconf' \
+    openssl asn1parse -genconf long.spki.cnf -noout -out long.spki.der
+oracle key-load 1 'ML-DSA-87 verify under a key of 2 591 bytes' \
+    openssl pkeyutl -verify -rawin -pubin -inkey short.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+oracle key-load 1 'ML-DSA-87 verify under a key of 2 593 bytes' \
+    openssl pkeyutl -verify -rawin -pubin -inkey long.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa
 
 echo
 echo '## Several files hashed in one call'

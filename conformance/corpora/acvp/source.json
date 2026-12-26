@@ -1,0 +1,37 @@
+{
+  "corpus_source_format": 1,
+  "source": "acvp",
+  "repository": "https://github.com/usnistgov/ACVP-Server",
+  "commit": "3adf0837732eab0f801b387692b2db2166687208",
+  "files": [
+    {
+      "path": "gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json",
+      "copied_as": "corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json",
+      "bytes": 13956,
+      "sha384": "a2c724299b17a7cd55f4fd236095fce1c6d2552c9c866d774f8fea547c7afd16b72c2b0290a223946f14e38fe9c166a7",
+      "licence": "NIST-software-notice"
+    },
+    {
+      "path": "gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json",
+      "copied_as": "corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json",
+      "bytes": 3233913,
+      "sha384": "302d496e3ed8afcbd20d34b5c5de60a21293af03562fc31c49922e7b806fe11d3be30ff9dfa24feaf5ec1c2bb7190cdf",
+      "licence": "NIST-software-notice"
+    }
+  ],
+  "notice": {
+    "readme": {
+      "path": "README.md",
+      "bytes": 21473,
+      "sha384": "bb9d9ad70037d03ce4b3fb430f77b25f071dda02d7ba01434ee49282cb18fe526046269b7db825bfb3bac0680c2dbbf3"
+    },
+    "section": {
+      "first_line": 290,
+      "last_line": 297,
+      "bytes": 1844,
+      "sha384": "74b73052401b26bcd4c50b49a153848dfc7734d614a90593ed854aaa2ddbe5fe029c82737c265596525f8b59e78bc146",
+      "copied_as": "corpora/acvp/LICENSE-NIST.md",
+      "licence": "NIST-software-notice"
+    }
+  }
+}

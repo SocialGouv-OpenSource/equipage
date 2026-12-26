@@ -260,6 +260,135 @@ exit=1
 stdout| Signature Verification Failure
 stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
 
+### ML-DSA-87 sign an empty message with dgst
+$ openssl dgst -sign mldsa.p8.der -keyform DER -out empty.mldsa.sig empty.msg
+exit=0
+
+### ES384 sign an empty message with dgst, explicit SHA-384
+$ openssl dgst -sha384 -sign es384.p8.der -keyform DER -out empty.es384.der empty.msg
+exit=0
+
+### ML-DSA-87 dgst verify, empty message
+$ openssl dgst -verify mldsa.spki.der -keyform DER -signature empty.mldsa.sig empty.msg
+exit=0
+stdout| Verified OK
+
+### ES384 dgst verify, empty message, explicit SHA-384
+$ openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature empty.es384.der empty.msg
+exit=0
+stdout| Verified OK
+
+### ML-DSA-87 dgst verify, a message of the pkeyutl form
+$ openssl dgst -verify mldsa.spki.der -keyform DER -signature sig.mldsa input.mldsa
+exit=0
+stdout| Verified OK
+
+### ES384 dgst verify, a message of the pkeyutl form, explicit SHA-384
+$ openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature sig.es384.der input.es384
+exit=0
+stdout| Verified OK
+
+### ML-DSA-87 dgst verify, one signature byte flipped
+$ openssl dgst -verify mldsa.spki.der -keyform DER -signature sig.mldsa.flipped input.mldsa
+exit=1
+stdout| Verification failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
+stderr| <tid>:error:0300008B:digital envelope routines:evp_md_init_internal:no digest set:crypto/evp/digest.c:189:
+
+### ML-DSA-87 dgst verify, a signature of the empty message over another message
+$ openssl dgst -verify mldsa.spki.der -keyform DER -signature empty.mldsa.sig input.mldsa
+exit=1
+stdout| Verification failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerify:provider signature failure:crypto/evp/m_sigver.c:781:ML-DSA-87 digest_verify:
+stderr| <tid>:error:0300008B:digital envelope routines:evp_md_init_internal:no digest set:crypto/evp/digest.c:189:
+
+### ES384 dgst verify, one byte of R flipped, DER rebuilt
+$ openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature sig.es384.flipped.der input.es384
+exit=1
+stdout| Verification failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:703:ECDSA digest_verify_final:
+
+### ES384 dgst verify, a signature of the empty message over another message
+$ openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature empty.es384.der input.es384
+exit=1
+stdout| Verification failure
+stderr| <tid>:error:030000EA:digital envelope routines:EVP_DigestVerifyFinal:provider signature failure:crypto/evp/m_sigver.c:703:ECDSA digest_verify_final:
+
+### ML-DSA-87 dgst verify, missing key file
+$ openssl dgst -verify absent.der -keyform DER -signature empty.mldsa.sig empty.msg
+exit=1
+stderr| Could not open file or uri for loading private key of public key from absent.der: No such file or directory
+
+### ES384 dgst verify, unreadable key, explicit SHA-384
+$ openssl dgst -sha384 -verify garbage.der -keyform DER -signature empty.es384.der empty.msg
+exit=1
+stderr| Could not find private key of public key from garbage.der
+
+### ML-DSA-87 dgst verify, missing signature file
+$ openssl dgst -verify mldsa.spki.der -keyform DER -signature absent.sig empty.msg
+exit=1
+stderr| Error opening signature file absent.sig
+stderr| <tid>:error:80000002:system library:BIO_new_file:No such file or directory:crypto/bio/bss_file.c:67:calling fopen(absent.sig, rb)
+stderr| <tid>:error:10000080:BIO routines:BIO_new_file:no such file:crypto/bio/bss_file.c:75:
+
+### ES384 dgst verify, missing message file
+$ openssl dgst -sha384 -verify es384.spki.der -keyform DER -signature empty.es384.der absent.msg
+exit=1
+stderr| absent.msg: No such file or directory
+stderr| <tid>:error:80000002:system library:file_ctrl:No such file or directory:crypto/bio/bss_file.c:299:calling fopen(absent.msg, r)
+stderr| <tid>:error:10080002:BIO routines:file_ctrl:system lib:crypto/bio/bss_file.c:302:
+
+### P-384 public key of the generator, asn1parse -genconf
+$ openssl asn1parse -genconf g.spki.cnf -noout -out g.spki.der
+exit=0
+
+### ES384 verify, R equal to 0
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile zero-r.der
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:0800009C:elliptic curve routines:ossl_ecdsa_simple_verify_sig:bad signature:crypto/ec/ecdsa_ossl.c:488:
+
+### ES384 verify, S equal to 0
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile zero-s.der
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:0800009C:elliptic curve routines:ossl_ecdsa_simple_verify_sig:bad signature:crypto/ec/ecdsa_ossl.c:488:
+
+### ES384 verify, R equal to the order of the curve
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey es384.spki.der -keyform DER -in input.es384 -sigfile order-r.der
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:0800009C:elliptic curve routines:ossl_ecdsa_simple_verify_sig:bad signature:crypto/ec/ecdsa_ossl.c:488:
+
+### ES384 verify, a signature whose point is the point at infinity
+$ openssl pkeyutl -verify -rawin -digest sha384 -pubin -inkey g.spki.der -keyform DER -in input.es384 -sigfile inf.der
+exit=1
+stdout| Signature Verification Failure
+stderr| <tid>:error:0800006A:elliptic curve routines:EC_POINT_get_affine_coordinates:point at infinity:crypto/ec/ec_lib.c:916:
+stderr| <tid>:error:08080010:elliptic curve routines:ossl_ecdsa_simple_verify_sig:EC lib:crypto/ec/ecdsa_ossl.c:534:
+
+### ML-DSA-87 SubjectPublicKeyInfo around 2 591 bytes, asn1parse -genconf
+$ openssl asn1parse -genconf short.spki.cnf -noout -out short.spki.der
+exit=0
+
+### ML-DSA-87 SubjectPublicKeyInfo around 2 593 bytes, asn1parse -genconf
+$ openssl asn1parse -genconf long.spki.cnf -noout -out long.spki.der
+exit=0
+
+### ML-DSA-87 verify under a key of 2 591 bytes
+$ openssl pkeyutl -verify -rawin -pubin -inkey short.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=1
+stderr| Could not find private key of public key from short.spki.der
+stderr| <tid>:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result.c:160:provider=default
+stderr| pkeyutl: Error loading key
+
+### ML-DSA-87 verify under a key of 2 593 bytes
+$ openssl pkeyutl -verify -rawin -pubin -inkey long.spki.der -keyform DER -in input.mldsa -sigfile sig.mldsa
+exit=1
+stderr| Could not find private key of public key from long.spki.der
+stderr| <tid>:error:1608010C:STORE routines:ossl_store_handle_load_result:unsupported:crypto/store/store_result.c:160:provider=default
+stderr| pkeyutl: Error loading key
+
 ### SHA-384 of four files, one call
 $ openssl dgst -sha384 -r payload.json abc.txt word.txt empty.cnf
 exit=0
