@@ -33,5 +33,6 @@ pub mod registries;
 pub mod relational;
 pub mod report;
 pub mod schema;
+pub mod seeds;
 pub mod trees;
 pub mod value;

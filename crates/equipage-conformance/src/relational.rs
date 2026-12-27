@@ -339,12 +339,16 @@ pub fn check(
     }
     let shapes = derivation_shapes(inputs, out);
     let signers = crate::recipes::signers(inputs.dir);
+    let seeds = crate::seeds::digests(inputs, vectors, digester)?;
     let mut batch = Batch::default();
     for read in vectors.iter().filter(|read| read.clean) {
         if let Some(shapes) = &shapes {
             derived_values(inputs, read, shapes, &mut batch, out);
         }
-        twin_rule(inputs, read, &known, shapes.as_ref(), out);
+        if let Some(seeds) = &seeds {
+            crate::seeds::seed_rules(inputs, read, seeds, out);
+        }
+        twin_rule(inputs, read, &known, shapes.as_ref(), seeds.as_ref(), out);
         table_keys(inputs, read, signers.as_ref(), out);
     }
     batch.judge(digester, out)
@@ -1311,6 +1315,18 @@ fn subject(vector: &Json) -> Json {
     Json::Object(members)
 }
 
+/// What a twin is compared on, for the seed share of lint rule 4.
+pub(crate) fn subject_of(vector: &Json) -> Json {
+    subject(vector)
+}
+
+/// Every place where two documents differ.
+pub(crate) fn differences(mine: &Json, theirs: &Json, out: &mut Vec<String>) {
+    let mut found = Vec::new();
+    diff(Some(mine), Some(theirs), "", &mut found);
+    out.extend(found.into_iter().map(|(place, _)| place));
+}
+
 /// Whether `place` is `at` or under it.
 fn under(place: &str, at: &str) -> bool {
     place == at
@@ -1324,6 +1340,7 @@ fn twin_rule(
     read: &ReadVector,
     known: &Known<'_>,
     shapes: Option<&BTreeMap<String, Shape>>,
+    seeds: Option<&crate::seeds::Digests>,
     out: &mut Outcome,
 ) {
     let vector = &read.vector;
@@ -1426,7 +1443,7 @@ fn twin_rule(
             }
             // A twin red by another rule is judged once it is not.
             if fit && other.clean {
-                for detail in compare_twin(inputs, read, other, twin, shapes, out) {
+                for detail in compare_twin(inputs, read, other, twin, shapes, seeds, out) {
                     findings.push(format!("{at}: {detail}"));
                 }
                 out.summary.twins_compared += 1;
@@ -1711,6 +1728,7 @@ fn compare_twin(
     other: &ReadVector,
     twin: &Json,
     shapes: Option<&BTreeMap<String, Shape>>,
+    seeds: Option<&crate::seeds::Digests>,
     out: &mut Outcome,
 ) -> Vec<String> {
     let mut findings = Vec::new();
@@ -1721,6 +1739,18 @@ fn compare_twin(
     let change_at = change.get("at").and_then(Json::as_str).unwrap_or("");
     let change_file = change.get("file").and_then(Json::as_str);
     let follows = strings(twin, "follows");
+    // A seed and its assembled generation file (the dependent
+    // `bundle-withheld`): judged by the seed share alone.
+    if follows.contains(&crate::seeds::WITHHELD) {
+        return crate::seeds::withheld_twin(
+            inputs,
+            vector,
+            &other.vector,
+            &change,
+            &follows,
+            seeds,
+        );
+    }
     let option = OPTION_OPS.contains(&op);
     // The vector format gives an operation of a command line no `file`.
     if option && option_list(change_at).is_none() {

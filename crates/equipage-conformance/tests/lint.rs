@@ -14315,3 +14315,728 @@ fn a_twin_under_the_same_root_is_red() {
         )
     );
 }
+
+// Strict-file refusals (record 0007, section 2, rule 7, and section 3,
+// rule 2, rows "Bytes" and `twin`, as the owner's answer on the plan of
+// #142 amends them): a seed, the hand-written generation file of a refusal
+// before the bundle is authenticated, beside its twin, the assembled
+// generation at the same key, through the dependent `bundle-withheld`.
+
+const SEED_SCHEMA: &str = "urn:equipage:contract:generation-file:1";
+
+/// The generation miniature with the second test root in build.json, and
+/// two positives, `gen` and `gen-reversed`, siblings in the other order,
+/// whose starting trees hold the generation of `org-a` and its sibling.
+fn with_seeds(name: &str) -> Mini {
+    let mini = with_generation(name, "w");
+    copy_into(&mini, "conformance/payloads/roots/test-root-2.json");
+    let second = sha384_hex(
+        &mini,
+        mini.read("conformance/payloads/roots/test-root-2.json")
+            .as_bytes(),
+    );
+    mini.write(
+        "conformance/build.json",
+        &format!("{{ \"build_format\": 1, \"entries\": {{ \"test-root-1\": {{ \"root\": \"payloads/roots/test-root-1.json\", \"fingerprint\": \"{MINI_ROOT_SHA384}\", \"snapshot_not_before\": \"2026-11-01T00:00:00Z\" }}, \"test-root-2\": {{ \"root\": \"payloads/roots/test-root-2.json\", \"fingerprint\": \"{second}\", \"snapshot_not_before\": \"2026-11-01T00:00:00Z\" }} }} }}\n"),
+    );
+    for (id, other, recipe) in [
+        ("gen", "gen-reversed", "org-a/generation"),
+        ("gen-reversed", "gen", "org-a/generation-reversed"),
+    ] {
+        let content = generation_content(&mini, recipe);
+        mini.write(
+            &format!("{VECTOR_DIR}/{id}.json"),
+            &vector(
+                id,
+                "positive",
+                "semantic",
+                "null",
+                &format!(
+                    "\"mutations\": [],\n  {},\n  \"permutation_of\": \"endpoint/basic/{other}\"",
+                    seed_members(&content)
+                ),
+            ),
+        );
+    }
+    mini
+}
+
+/// The members a runner hands the operation, the starting tree holding
+/// `content` at the generation key of `org-a`, and the outcome accepted.
+fn seed_members(content: &str) -> String {
+    format!(
+        r#""environment": {{ "HOME": "scratch" }},
+  "tree": [ {{ "root": "HOME", "path": "{}", "type": "file", "mode": "0600", "content": {content} }} ],
+  "input": {{ "endpoint": "https://a.example/v1" }},
+  "expect": {{ "outcome": "accepted", "canonical": "https://a.example/v1" }}"#,
+        generation_path("HOME", "org-a")
+    )
+}
+
+/// The canonical seed of the twin `gen`: the generation of `org-a` as it
+/// assembles, its bundle the placeholder `AAAA` and its digest that of
+/// three zero bytes.
+fn seed_text(mini: &Mini) -> String {
+    let generation = String::from_utf8(assembled_bytes(mini, "org-a/generation")).expect("UTF-8");
+    let bundle = assembled_bytes(mini, "org-a/bundle");
+    generation.replacen(&b64u(&bundle), "AAAA", 1).replacen(
+        &sha384_hex(mini, &bundle),
+        &sha384_hex(mini, &[0, 0, 0]),
+        1,
+    )
+}
+
+/// One negative of the seed share: its name, the seed's bytes, the edit
+/// of its content (`""` for none), the place the seed fails its schema at,
+/// and the change of its twin `gen`.
+struct SeedRow {
+    id: String,
+    bytes: Vec<u8>,
+    edit: String,
+    fails_at: Option<String>,
+    change: String,
+}
+
+impl SeedRow {
+    /// A row whose seed differs from the canonical one by `change` of the
+    /// seed itself.
+    fn set(id: &str, bytes: String, fails_at: Option<&str>, change: &str) -> Self {
+        SeedRow {
+            id: id.to_string(),
+            bytes: bytes.into_bytes(),
+            edit: String::new(),
+            fails_at: fails_at.map(str::to_string),
+            change: change.replace("SEED", &format!("payloads/state/{id}.json")),
+        }
+    }
+
+    /// A row whose seed is the canonical one with an edit of `class`.
+    fn edit(
+        id: &str,
+        seed: &str,
+        class: &str,
+        member: Option<&str>,
+        at: usize,
+        insert: &[u8],
+    ) -> Self {
+        let member = member
+            .map(|member| format!(r#", "member": "{member}""#))
+            .unwrap_or_default();
+        let hex: String = insert.iter().map(|byte| format!("{byte:02x}")).collect();
+        SeedRow {
+            id: id.to_string(),
+            bytes: seed.as_bytes().to_vec(),
+            edit: format!(
+                r#", "edit": {{ "class": "{class}"{member}, "at": {at}, "remove": 0, "insert": "{hex}" }}"#
+            ),
+            fails_at: None,
+            change: r#"{ "op": "member-added", "at": "/tree/0/content/edit" }"#.to_string(),
+        }
+    }
+}
+
+/// Writes each row as a negative of `gen`, its seed under
+/// `payloads/state/`, and the mutation shard with one entry per row.
+fn seed_negatives(mini: &Mini, rows: &[SeedRow]) {
+    let mut entries = vec![
+        r#"  { "id": "M-mini-dash-accepted", "record_mutation": null, "forbidden": "a dash accepted in a label", "reddens": ["endpoint/basic/bad-scheme"] }"#.to_string(),
+        r#"  { "id": "M-mini-environment-ignored", "record_mutation": null, "forbidden": "the environment ignored", "reddens": ["endpoint/basic/semantic"] }"#.to_string(),
+    ];
+    for row in rows {
+        let file = format!("payloads/state/{}.json", row.id);
+        let full = mini.root.join("conformance").join(&file);
+        fs::create_dir_all(full.parent().expect("a parent")).expect("directories");
+        fs::write(&full, &row.bytes).expect("the seed written");
+        let fails_at = row
+            .fails_at
+            .as_ref()
+            .map(|at| format!(r#", "fails_at": "{at}""#))
+            .unwrap_or_default();
+        let content = format!(r#"{{ "file": "{file}"{} }}"#, row.edit);
+        let mut members = seed_members(&content).replace(
+            r#""expect": { "outcome": "accepted", "canonical": "https://a.example/v1" }"#,
+            r#""expect": { "outcome": "refused" }"#,
+        );
+        members.push_str(&format!(
+            ",\n  \"clear\": [{{ \"file\": \"{file}\", \"schema\": \"{SEED_SCHEMA}\"{fails_at} }}],\n  \"twin\": {{ \"of\": \"endpoint/basic/gen\", \"change\": {}, \"follows\": [\"bundle-withheld\"] }}",
+            row.change
+        ));
+        mini.write(
+            &format!("{VECTOR_DIR}/{}.json", row.id),
+            &vector(
+                &row.id,
+                "negative",
+                "semantic",
+                "null",
+                &format!("\"mutations\": [\"M-mini-{}\"],\n  {members}", row.id),
+            ),
+        );
+        entries.push(format!(
+            r#"  {{ "id": "M-mini-{}", "record_mutation": null, "forbidden": "the seed {} read", "reddens": ["endpoint/basic/{}"] }}"#,
+            row.id, row.id, row.id
+        ));
+    }
+    mini.write(
+        MUTATION_SHARD,
+        &format!(
+            "{{ \"mutations_format\": 1, \"entries\": [\n{}\n] }}\n",
+            entries.join(",\n")
+        ),
+    );
+}
+
+/// The canonical seed with `from` replaced by `to`, once.
+fn seed_with(seed: &str, from: &str, to: &str) -> String {
+    assert_eq!(seed.matches(from).count(), 1, "{from}");
+    seed.replacen(from, to, 1)
+}
+
+/// The rows A to L of the plan of #142 and the lone surrogate, each a
+/// negative of `gen` with one fault.
+fn strict_file_rows(mini: &Mini) -> Vec<SeedRow> {
+    let seed = seed_text(mini);
+    let digest = |bytes: &[u8]| sha384_hex(mini, bytes);
+    let three = digest(&[0, 0, 0]);
+    let quote = seed.len() - 2;
+    let second = sha384_hex(
+        mini,
+        mini.read("conformance/payloads/roots/test-root-2.json")
+            .as_bytes(),
+    );
+    let profile = sha384_hex(
+        mini,
+        mini.read("conformance/payloads/org-a/profile.json")
+            .as_bytes(),
+    );
+    let set = |at: &str, value: &str| {
+        format!(r#"{{ "op": "member-set", "file": "SEED", "at": "{at}", "value": {value} }}"#)
+    };
+    let removed =
+        |at: &str| format!(r#"{{ "op": "member-removed", "file": "SEED", "at": "{at}" }}"#);
+    let added = |at: &str, value: &str| {
+        format!(r#"{{ "op": "member-added", "file": "SEED", "at": "{at}", "value": {value} }}"#)
+    };
+    let org_end = seed.find(r#""org":"org-a""#).expect("org") + r#""org":"org-a""#.len();
+    let mut rows = vec![
+        SeedRow::edit("a-bom", &seed, "bom", None, 0, &[0xEF, 0xBB, 0xBF]),
+        SeedRow::edit("a-utf8", &seed, "invalid-utf8", None, quote, &[0xFF]),
+        SeedRow::edit(
+            "a-trailing",
+            &seed,
+            "trailing-null",
+            None,
+            seed.len(),
+            b" null",
+        ),
+        SeedRow::edit(
+            "r3-surrogate",
+            &seed,
+            "lone-surrogate",
+            None,
+            quote,
+            b"\\ud800",
+        ),
+        SeedRow::edit(
+            "f-duplicate",
+            &seed,
+            "duplicate",
+            Some("/org"),
+            org_end,
+            br#","org":"org-a""#,
+        ),
+        SeedRow::set("b-array", "[]".to_string(), Some(""), &set("", "[]")),
+        SeedRow::set("b-null", "null".to_string(), Some(""), &set("", "null")),
+        SeedRow::set(
+            "c-format",
+            seed_with(&seed, r#""state_format":1"#, r#""state_format":2"#),
+            Some("/state_format"),
+            &set("/state_format", "2"),
+        ),
+        SeedRow::set(
+            "d-string",
+            seed_with(&seed, r#""state_format":1"#, r#""state_format":"1""#),
+            Some("/state_format"),
+            &set("/state_format", "\"1\""),
+        ),
+        SeedRow::set(
+            "d-absent",
+            seed_with(&seed, r#""state_format":1,"#, ""),
+            Some(""),
+            &removed("/state_format"),
+        ),
+        SeedRow::set(
+            "e-org",
+            seed_with(&seed, r#","org":"org-a""#, ""),
+            Some(""),
+            &removed("/org"),
+        ),
+        SeedRow::set(
+            "e-trust",
+            seed_with(
+                &seed,
+                &seed[seed.find(r#","trust":"#).expect("trust")
+                    ..seed.find(r#","writer""#).expect("writer")],
+                "",
+            ),
+            Some(""),
+            &removed("/trust"),
+        ),
+        SeedRow::set(
+            "e-bundle",
+            seed_with(&seed, r#","bundle":"AAAA""#, ""),
+            Some(""),
+            &removed("/bundle"),
+        ),
+        SeedRow::set(
+            "e-unknown",
+            format!("{},\"x-unknown\":null}}", &seed[..seed.len() - 1]),
+            Some("/x-unknown"),
+            &added("/x-unknown", "null"),
+        ),
+        SeedRow::set(
+            "e-trust-unknown",
+            seed_with(&seed, r#"},"writer""#, r#","x-unknown":0},"writer""#),
+            Some("/trust/x-unknown"),
+            &added("/trust/x-unknown", "0"),
+        ),
+        SeedRow::set(
+            "e-trust-array",
+            seed_with(
+                &seed,
+                &seed[seed.find(r#""trust":"#).expect("trust")
+                    ..seed.find(r#","writer""#).expect("writer")],
+                r#""trust":[]"#,
+            ),
+            Some("/trust"),
+            &set("/trust", "[]"),
+        ),
+        SeedRow::set(
+            "g-bundle",
+            seed_with(&seed, r#""bundle":"AAAA""#, r#""bundle":42"#),
+            Some("/bundle"),
+            &set("/bundle", "42"),
+        ),
+        SeedRow::set(
+            "g-writer",
+            seed_with(&seed, r#""writer":"w""#, r#""writer":true"#),
+            Some("/writer"),
+            &set("/writer", "true"),
+        ),
+        SeedRow::set(
+            "g-digest",
+            seed_with(
+                &seed,
+                &format!(r#""profile_sha384":"{profile}""#),
+                r#""profile_sha384":null"#,
+            ),
+            Some("/trust/profile_sha384"),
+            &set("/trust/profile_sha384", "null"),
+        ),
+        SeedRow::set(
+            "h-version",
+            seed_with(&seed, r#""profile_version":12"#, r#""profile_version":0"#),
+            Some("/trust/profile_version"),
+            &set("/trust/profile_version", "0"),
+        ),
+        SeedRow::set(
+            "h-uppercase",
+            seed_with(&seed, &three, &three.to_ascii_uppercase()),
+            Some("/bundle_sha384"),
+            &set(
+                "/bundle_sha384",
+                &format!("\"{}\"", three.to_ascii_uppercase()),
+            ),
+        ),
+        SeedRow::set(
+            "h-org",
+            seed_with(&seed, r#""org":"org-a""#, r#""org":"ORG-A""#),
+            Some("/org"),
+            &set("/org", "\"ORG-A\""),
+        ),
+        SeedRow::set(
+            "h-writer",
+            seed_with(
+                &seed,
+                r#""writer":"w""#,
+                &format!(r#""writer":"{}""#, "w".repeat(65)),
+            ),
+            Some("/writer"),
+            &set("/writer", &format!("\"{}\"", "w".repeat(65))),
+        ),
+        SeedRow::set(
+            "i-writer",
+            seed_with(
+                &seed,
+                r#""writer":"w""#,
+                &format!(r#""writer":"{}""#, "é".repeat(33)),
+            ),
+            None,
+            &set("/writer", &format!("\"{}\"", "é".repeat(33))),
+        ),
+        SeedRow::set(
+            "j-root",
+            seed_with(&seed, MINI_ROOT_SHA384, &second),
+            None,
+            &set("/root", &format!("\"{second}\"")),
+        ),
+        SeedRow::set(
+            "j-org",
+            seed_with(&seed, r#""org":"org-a""#, r#""org":"org-b""#),
+            None,
+            &set("/org", "\"org-b\""),
+        ),
+        SeedRow::set(
+            "l-digest",
+            seed_with(&seed, &three, &digest(&[0])),
+            None,
+            &set("/bundle_sha384", &format!("\"{}\"", digest(&[0]))),
+        ),
+    ];
+    for (position, (form, preimage)) in [
+        ("AA==", &[0u8][..]),
+        ("AA AA", &[0, 0, 0][..]),
+        ("AA\\nAA", &[0, 0, 0][..]),
+        ("fn5+", &[0x7e, 0x7e, 0x7e][..]),
+        ("AB", &[0][..]),
+        ("AAB", &[0, 0][..]),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let bytes = seed_with(
+            &seed,
+            r#""bundle":"AAAA""#,
+            &format!(r#""bundle":"{form}""#),
+        );
+        let bytes = seed_with(&bytes, &three, &digest(preimage));
+        rows.push(SeedRow::set(
+            &format!("k-form-{position}"),
+            bytes,
+            Some("/bundle"),
+            &set("/bundle", &format!("\"{form}\"")),
+        ));
+    }
+    rows
+}
+
+#[test]
+fn every_strict_file_row_is_a_seed_beside_its_assembled_twin() {
+    let mini = with_seeds("seed-rows");
+    let rows = strict_file_rows(&mini);
+    seed_negatives(&mini, &rows);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+/// The seed miniature with the one negative `row`; the finding lines of
+/// its check.
+fn seed_lines(name: &str, row: impl FnOnce(&Mini, &str) -> SeedRow) -> Vec<String> {
+    let mini = with_seeds(name);
+    let seed = seed_text(&mini);
+    let row = row(&mini, &seed);
+    seed_negatives(&mini, &[row]);
+    red(&mini.check())
+}
+
+/// The line of lint rule 8 or 4 on the seed of the negative `id`.
+fn seed_line(id: &str, rule: &str, detail: &str) -> String {
+    format!("{VECTOR_DIR}/{id}.json: {rule}: /tree/0/content: {detail}")
+}
+
+#[test]
+fn a_seed_leaf_outside_its_closed_source_is_red() {
+    // An ES384 signature segment, as the value of the unknown member, then
+    // as its name: neither is a closed source.
+    let segment = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../conformance/segments/org-a/delegation/signature.test-root-1-root-1.es384.b64u",
+    ))
+    .expect("a segment of the repository")
+    .trim()
+    .to_string();
+    let lines = seed_lines("seed-leaf-value", |_, seed| {
+        SeedRow::set(
+            "s",
+            format!("{},\"x-unknown\":\"{segment}\"}}", &seed[..seed.len() - 1]),
+            Some("/x-unknown"),
+            &format!(
+                r#"{{ "op": "member-added", "file": "SEED", "at": "/x-unknown", "value": "{segment}" }}"#
+            ),
+        )
+    });
+    let line = seed_line(
+        "s",
+        "lint-8",
+        "the seed `payloads/state/s.json` /x-unknown: the value is outside the closed source of the member: a seed holds a placeholder, a value its twin's recipe gives, a form of one, or a closed atom",
+    );
+    assert!(lines.contains(&line), "{lines:#?}");
+    let lines = seed_lines("seed-leaf-name", |_, seed| {
+        SeedRow::set(
+            "s",
+            format!("{},\"{segment}\":null}}", &seed[..seed.len() - 1]),
+            Some(&format!("/{segment}")),
+            &format!(
+                r#"{{ "op": "member-added", "file": "SEED", "at": "/{segment}", "value": null }}"#
+            ),
+        )
+    });
+    let line = seed_line(
+        "s",
+        "lint-8",
+        &format!(
+            "the seed `payloads/state/s.json` /{segment}: `{segment}` is no member of a generation file, and an unknown member is named `x-unknown`"
+        ),
+    );
+    assert!(lines.contains(&line), "{lines:#?}");
+}
+
+#[test]
+fn a_seed_not_in_canonical_form_is_red() {
+    let lines = seed_lines("seed-canonical", |_, seed| {
+        SeedRow::set(
+            "s",
+            seed_with(seed, r#""org":"org-a""#, r#""org": "org-b""#),
+            None,
+            r#"{ "op": "member-set", "file": "SEED", "at": "/org", "value": "org-b" }"#,
+        )
+    });
+    assert_eq!(
+        lines,
+        [seed_line(
+            "s",
+            "lint-8",
+            "the seed `payloads/state/s.json` is not in its canonical form: compact, members in the template's order and `x-unknown` last, no byte around the value"
+        )]
+    );
+}
+
+#[test]
+fn a_placeholder_outside_p_is_red() {
+    // Four zero bytes: no placeholder; the edit leaves the seed the view.
+    let lines = seed_lines("seed-placeholder", |mini, seed| {
+        let bytes = seed_with(seed, r#""bundle":"AAAA""#, r#""bundle":"AAAAAA""#);
+        let bytes = seed_with(
+            &bytes,
+            &sha384_hex(mini, &[0, 0, 0]),
+            &sha384_hex(mini, &[0, 0, 0, 0]),
+        );
+        SeedRow::edit("s", &bytes, "bom", None, 0, &[0xEF, 0xBB, 0xBF])
+    });
+    let line = seed_line(
+        "s",
+        "lint-8",
+        "the seed `payloads/state/s.json` /bundle: the value is outside the closed source of the member: a seed holds a placeholder, a value its twin's recipe gives, a form of one, or a closed atom",
+    );
+    assert!(lines.contains(&line), "{lines:#?}");
+}
+
+#[test]
+fn a_k_form_off_its_placeholder_is_red() {
+    // `AB` stands for one zero byte; the digest is that of three.
+    let lines = seed_lines("seed-k-form", |_, seed| {
+        SeedRow::set(
+            "s",
+            seed_with(seed, r#""bundle":"AAAA""#, r#""bundle":"AB""#),
+            Some("/bundle"),
+            r#"{ "op": "member-set", "file": "SEED", "at": "/bundle", "value": "AB" }"#,
+        )
+    });
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(
+        lines[0].starts_with(&format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: `payloads/state/s.json` /bundle_sha384: "
+        )),
+        "{lines:#?}"
+    );
+    assert!(
+        lines[0].ends_with("is not the digest of the placeholder its `bundle` stands for"),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn bundle_withheld_on_a_non_generation_entry_is_red() {
+    let mini = with_seeds("seed-empty-twin");
+    mini.write(
+        &format!("{VECTOR_DIR}/plain.json"),
+        &vector(
+            "plain",
+            "positive",
+            "semantic",
+            "null",
+            &format!(
+                "\"mutations\": [],\n  {}",
+                seed_members(r#"{ "empty": true }"#)
+            ),
+        ),
+    );
+    let seed = seed_text(&mini);
+    seed_negatives(
+        &mini,
+        &[SeedRow::edit(
+            "s",
+            &seed,
+            "bom",
+            None,
+            0,
+            &[0xEF, 0xBB, 0xBF],
+        )],
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/s.json"),
+        "\"of\": \"endpoint/basic/gen\"",
+        "\"of\": \"endpoint/basic/plain\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: `bundle-withheld`: `/tree/0/content` is no seed in the vector, or no assembled generation in the twin: the dependent stands between a seed and its assembled generation file"
+        )
+    );
+}
+
+#[test]
+fn an_edit_whose_bytes_are_not_its_class_is_red() {
+    // The witness repeats `org` with another value: `,"org":"org-b"` for
+    // `,"org":"org-a"`.
+    let mut end = 0;
+    let lines = seed_lines("seed-edit-bytes", |_, seed| {
+        end = seed.find(r#""org":"org-a""#).expect("org") + r#""org":"org-a""#.len();
+        SeedRow::edit(
+            "s",
+            seed,
+            "duplicate",
+            Some("/org"),
+            end,
+            br#","org":"org-b""#,
+        )
+    });
+    let insert: String = br#","org":"org-a""#.iter().map(|byte| format!("{byte:02x}")).collect();
+    assert_eq!(
+        lines,
+        [seed_line(
+            "s",
+            "lint-4",
+            &format!(
+                "/edit: `duplicate` inserts `{insert}` at {end}, removing 0 byte(s), in the canonical seed `payloads/state/s.json`: the edit declares other bytes"
+            )
+        )]
+    );
+}
+
+#[test]
+fn a_view_that_differs_twice_from_its_twin_is_red() {
+    let lines = seed_lines("seed-twice", |_, seed| {
+        let bytes = seed_with(seed, r#""org":"org-a""#, r#""org":"org-b""#);
+        SeedRow::set(
+            "s",
+            seed_with(&bytes, r#""writer":"w""#, r#""writer":"x""#),
+            None,
+            r#"{ "op": "member-set", "file": "SEED", "at": "/org", "value": "org-b" }"#,
+        )
+    });
+    assert_eq!(
+        lines,
+        [format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: `payloads/state/s.json` /writer: the seed differs from the clear view of `org-a/generation` outside the declared change, `bundle` and `bundle_sha384`: a second difference"
+        )]
+    );
+}
+
+/// The seed miniature with `generation-m` and its sibling, the generation
+/// of `org-a` with `member` of its fill set to `value`, and the negatives
+/// `m` and `m-reversed`, siblings in the other order, each the twin of
+/// `gen` or `gen-reversed` by a recipe member set at `at`.
+fn with_recipe_member_set(name: &str, from: &str, to: &str, at: &str, value: &str) -> Mini {
+    let mini = with_seeds(name);
+    let mut entries = Vec::new();
+    for (id, other, recipe, sibling, twin) in [
+        (
+            "m",
+            "m-reversed",
+            "generation",
+            "generation-reversed",
+            "gen",
+        ),
+        (
+            "m-reversed",
+            "m",
+            "generation-reversed",
+            "generation",
+            "gen-reversed",
+        ),
+    ] {
+        let text = mini.read(&format!("conformance/recipes/org-a/{recipe}.json"));
+        let text = text.replacen(from, to, 1).replacen(
+            &format!("\"permutation_of\": \"org-a/{sibling}\""),
+            &format!("\"permutation_of\": \"org-a/{sibling}-m\""),
+            1,
+        );
+        let path = format!("recipes/org-a/{recipe}-m.json");
+        mini.write(&format!("conformance/{path}"), &text);
+        let content = generation_content(&mini, &format!("org-a/{recipe}-m"));
+        let members = seed_members(&content).replace(
+            r#""expect": { "outcome": "accepted", "canonical": "https://a.example/v1" }"#,
+            r#""expect": { "outcome": "refused" }"#,
+        );
+        mini.write(
+            &format!("{VECTOR_DIR}/{id}.json"),
+            &vector(
+                id,
+                "negative",
+                "semantic",
+                "null",
+                &format!(
+                    "\"mutations\": [\"M-mini-{id}\"],\n  {members},\n  \"permutation_of\": \"endpoint/basic/{other}\",\n  \"twin\": {{ \"of\": \"endpoint/basic/{twin}\", \"change\": {{ \"op\": \"member-set\", \"file\": \"{path}\", \"at\": \"{at}\", \"value\": {value} }}, \"follows\": [\"digest-recomputed\"] }}"
+                ),
+            ),
+        );
+        entries.push(format!(
+            r#"  {{ "id": "M-mini-{id}", "record_mutation": null, "forbidden": "the trust of {id} read", "reddens": ["endpoint/basic/{id}"] }}"#
+        ));
+    }
+    mini.write(
+        MUTATION_SHARD,
+        &format!(
+            "{{ \"mutations_format\": 1, \"entries\": [\n  {{ \"id\": \"M-mini-dash-accepted\", \"record_mutation\": null, \"forbidden\": \"a dash accepted in a label\", \"reddens\": [\"endpoint/basic/bad-scheme\"] }},\n  {{ \"id\": \"M-mini-environment-ignored\", \"record_mutation\": null, \"forbidden\": \"the environment ignored\", \"reddens\": [\"endpoint/basic/semantic\"] }},\n{}\n] }}\n",
+            entries.join(",\n")
+        ),
+    );
+    mini
+}
+
+#[test]
+fn a_trust_refused_after_authentication_is_a_recipe_member_set() {
+    let mini = with_recipe_member_set(
+        "seed-row-m",
+        r#""profile_version": { "integer": 12 }"#,
+        r#""profile_version": { "integer": 13 }"#,
+        "/fill/trust/profile_version/integer",
+        "13",
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_recipe_member_set_off_an_integer_or_a_source_is_red() {
+    let mini = with_recipe_member_set(
+        "seed-row-m-text",
+        r#""writer": { "text": "w" }"#,
+        r#""writer": { "text": "x" }"#,
+        "/fill/writer/text",
+        "\"x\"",
+    );
+    let lines = red(&mini.check());
+    let line = |id: &str, recipe: &str| {
+        format!(
+            "{VECTOR_DIR}/{id}.json: lint-4: /twin: /change/at: `/fill/writer/text` names no `integer` of a version slot and no `source` of a trust digest of `org-a/{recipe}-m`: a member set in a generation recipe changes one of those"
+        )
+    };
+    assert_eq!(
+        lines,
+        [
+            line("m-reversed", "generation-reversed"),
+            line("m", "generation")
+        ]
+    );
+}

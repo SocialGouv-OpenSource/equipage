@@ -1256,7 +1256,7 @@ pub fn is_strict_b64u(bytes: &[u8]) -> bool {
 /// and `_`, and unused bits that are not zero allowed. `None` when what is
 /// left is no base64url the lint can read: such a segment holds no value to
 /// compare.
-fn value_of_form(bytes: &[u8]) -> Option<Vec<u8>> {
+pub(crate) fn value_of_form(bytes: &[u8]) -> Option<Vec<u8>> {
     let kept: Vec<u8> = bytes
         .iter()
         .copied()
@@ -3246,6 +3246,90 @@ fn twin_findings(
                     "/follows: {what} re-encodes no payload and makes no signature again"
                 ));
             }
+            return findings;
+        }
+        "member-set" if file.starts_with(RECIPES) => {
+            // A refusal after the bundle is authenticated keeps an assembled
+            // negative: one member of one slot of a generation recipe set,
+            // the integer of a version or the source of a trust digest
+            // (section 3, rule 2, row `twin`, as the owner's answer on the
+            // plan of #142 amends it).
+            if file != recipe_path(mine) {
+                findings.push(format!(
+                    "/change/file: a member set in a recipe is a change of the negative's recipe `{}`",
+                    recipe_path(mine)
+                ));
+            }
+            let generation = |id: &str| {
+                library
+                    .recipes
+                    .get(id)
+                    .is_some_and(|recipe| recipe.template() == "generation/1")
+            };
+            if !generation(mine) || !generation(theirs) {
+                findings.push(format!(
+                    "/change/file: `{mine}` and `{theirs}` are not both `generation/1` recipes: a member set in a recipe is a change of a generation file"
+                ));
+                return findings;
+            }
+            let target = at
+                .strip_prefix("/fill")
+                .and_then(|rest| rest.rsplit_once('/'));
+            let slot = target.and_then(|(place, member)| {
+                let x = mine_slots.get(place)?;
+                let fits = match member {
+                    "integer" => x.role == SlotRole::Integer,
+                    "source" => x.role == SlotRole::Digest && place.starts_with("/trust/"),
+                    _ => false,
+                };
+                fits.then_some((place, member, x))
+            });
+            let Some((place, member, x)) = slot else {
+                findings.push(format!(
+                    "/change/at: `{at}` names no `integer` of a version slot and no `source` of a trust digest of `{mine}`: a member set in a generation recipe changes one of those"
+                ));
+                return findings;
+            };
+            match their_slots.get(place) {
+                Some(y) => {
+                    // The fills differ at the member, and for a source at the
+                    // literal it computes, alone.
+                    let (left, right) = (declared(x), declared(y));
+                    let mut found = Vec::new();
+                    crate::relational::differences(&left, &right, &mut found);
+                    let allowed = |differs: &String| {
+                        differs == &format!("/{member}")
+                            || (member == "source" && differs == "/literal")
+                    };
+                    if !found.iter().any(|differs| differs == &format!("/{member}")) {
+                        findings.push(format!(
+                            "/change/at: the `{member}` of the slot `{place}` is the twin's"
+                        ));
+                    }
+                    for differs in found.iter().filter(|differs| !allowed(differs)) {
+                        findings.push(format!(
+                            "/change/at: the slot `{place}` differs from the twin's at `{differs}` too: a second difference"
+                        ));
+                    }
+                    if let Some(declared_value) = change.get("value")
+                        && !left.get(member).is_some_and(|held| held.same(declared_value))
+                    {
+                        findings.push(format!(
+                            "/change/value: the negative's recipe holds another value at `{at}`"
+                        ));
+                    }
+                }
+                None => findings.push(format!(
+                    "`{place}` is a slot of `{mine}` alone: a second difference"
+                )),
+            }
+            if reencoded || remade {
+                findings.push(
+                    "/follows: a member set in a recipe re-encodes no payload and makes no signature again"
+                        .to_string(),
+                );
+            }
+            compare(place, &|_| false, &mut findings);
             return findings;
         }
         "member-set" | "member-added" | "member-removed" | "item-added" | "item-removed"

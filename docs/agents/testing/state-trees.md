@@ -73,6 +73,65 @@ the vector's expected one and each step's:
   names; or `{ "empty": true }`, zero bytes, a lock file among them.
   `b64u` and `repeat` never stand there: the vector schema refuses them.
 
+## A seed and its assembled twin
+
+A refusal of record 0006 that reads the generation file alone, before its
+bundle is authenticated (section 3, point 2, first group), has a seed for
+its negative: a hand-written generation file under `payloads/state/`,
+named in `clear` with `urn:equipage:contract:generation-file:1` (and
+`fails_at` when that schema refuses it). `seeds.rs` holds its rules.
+
+- **Lint rule 8.** The seed is canonical: its bytes are the compact
+  serialization of its value, members in the template's order and
+  `x-unknown` last, text escaped as `generation/1` writes it, no byte
+  around the value; at most 4 096 bytes. Every leaf comes from a closed
+  source: `bundle` a placeholder (`AA`, `AAA`, `AAAA`, `fn5-`) or a K form
+  (`AA==`, `AA AA`, `AA⏎AA`, `fn5+`, `AB`, `AAB`), whose lenient reading
+  the lint checks against its placeholder; `bundle_sha384` the digest of a
+  placeholder or a digest form of it; `root` a fingerprint of `build.json`
+  or a form of it; `org` an identifier or its capitals; a trust digest the
+  SHA-384 of a payload file, or a form of it; a version an integer;
+  `writer` of `^[a-z0-9 .-]{0,64}$`, 65 `w` or 33 `é`; any of them a closed
+  atom (`null`, `true`, `0`, `42`, `""`, `"x"`, `[]`, `{}`). An unknown
+  member is `x-unknown`, at the top or in `trust`, holding an atom.
+- **Lint rule 4, `bundle-withheld`.** The negative's twin holds, at the
+  same key of its starting tree, `assemble` of a `generation/1` recipe;
+  `follows` is `["bundle-withheld"]` alone, and every other member a
+  runner hands the operation, and `clear` but the seed, is the twin's. The
+  seed equals the clear view of the twin's recipe (its fill and its
+  recomputed digests), but at `bundle` and `bundle_sha384`, which hold the
+  placeholder and its digest, and at the one change: a `member-set`,
+  `member-added` or `member-removed` of the seed (`file` the seed, `at` a
+  pointer of it, `""` for a seed that is an atom), whose value is an atom
+  or a closed form of the member the view holds (a digest form, another
+  build's fingerprint, another identifier or the capitals, a K form, the
+  digest of another placeholder, `0` for a version, the two overlong
+  writers, `2` or `"1"` for `state_format`). `bundle_sha384`, but where the
+  change is, is the digest of what `bundle` stands for.
+- **An edit.** `{ "file": …, "edit": { "class", "member"?, "at", "remove",
+  "insert" } }`: the lint recomputes the edit of its class from the
+  canonical seed (`insert` in lowercase hexadecimal) and the runner
+  writes it as declared. `bom` inserts `efbbbf` at 0; `invalid-utf8` `ff`,
+  and `lone-surrogate` `\ud800`, just before the closing quote of
+  `writer`; `trailing-null` ` null` at the seed's length; `duplicate`,
+  after the member `member` names, `,` and that member's exact span. The
+  twin's change is `member-added` at `/tree/<n>/content/edit`, and the seed
+  is then the view itself.
+- **After authentication.** A `trust` that does not describe the bundle
+  keeps an assembled negative: a recipe `member-set` at
+  `/fill/trust/<version>/integer` or at a trust digest's `source` of the
+  negative's own `generation/1` recipe, the slot differing there alone
+  (and at the literal a source computes), every other slot the twin's
+  (`recipes.rs`, the recipe share of rule 4).
+
+The miniatures are `with_seeds` of `tests/lint.rs`: `strict_file_rows`
+writes one negative per row of the plan of #142 (A to L and the lone
+surrogate), each beside `gen`, and `with_recipe_member_set` row M. Row N
+(a stored bundle altered, its digest recomputed) waits for the
+generator's variants: a `segment-replaced` names the slot of the top
+recipe, and the signature of a bundle a generation nests lies in an
+envelope recipe two levels down.
+
 ## The stored bundle's digest in an answer
 
 `bundle-sha384` of `format/derivations.json` takes one part, `{

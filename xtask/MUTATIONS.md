@@ -3066,3 +3066,26 @@ Same protocol as the sections of #142 above, the mutants `mutants-c11.json`, one
 | lint-4 | `relational.rs`: the fingerprints of the two entries not compared | `a_twin_under_the_same_root_is_red` |
 | lint-4 | `relational.rs`: the rest of the two vectors not compared | `a_twin_under_another_build_that_differs_elsewhere_is_red` |
 | lint-4 | `relational.rs`: a change of `/build` refused as no place of the input, as before the answer | `a_twin_under_another_build_of_the_same_floor_passes` (+3 more) |
+
+### A strict-file generation, hand-written or with one declared fault (#142), run inside the sandbox
+
+Same protocol as the sections of #142 above, the mutants `mutants-c8.json`, one exact replacement in `seeds.rs` or `recipes.rs`, compiled, restored byte for byte, the tests named run on the copy (`--test lint`, or `--lib` for the two unit tests of `seeds.rs`). The miniature is `with_seeds` of `tests/lint.rs`: `gen` and `gen-reversed` hold the generation of `org-a` and its sibling in their starting trees, and each negative a seed at the same key, through `bundle-withheld`; `strict_file_rows` writes one negative per row (A to L and the lone surrogate), `with_recipe_member_set` row M.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `seeds.rs`: `x-unknown` accepted whatever its value (M11) | `a_seed_leaf_outside_its_closed_source_is_red` |
+| lint-8 | `seeds.rs`: a member name off the generation file not refused (M11b) | `a_seed_leaf_outside_its_closed_source_is_red` |
+| lint-8 | `seeds.rs`: the canonical form not compared (M12) | `a_seed_not_in_canonical_form_is_red` |
+| lint-8 | `seeds.rs`: any string accepted as `bundle` (M13) | `a_placeholder_outside_p_is_red` |
+| lint-4 | `seeds.rs`: `bundle_sha384` not held to the placeholder its K form stands for (M14) | `a_k_form_off_its_placeholder_is_red` |
+| lint-8 | `recipes.rs` `value_of_form`: `=` kept (M14a, the padded form) | `every_strict_file_row_is_a_seed_beside_its_assembled_twin` (`k-form-0`), `each_k_form_reads_leniently_as_its_placeholder` |
+| lint-8 | `recipes.rs` `value_of_form`: a space kept (M14b) | `every_strict_file_row_is_a_seed_beside_its_assembled_twin` (`k-form-1`) |
+| lint-8 | `recipes.rs` `value_of_form`: a line break kept (M14c) | `every_strict_file_row_is_a_seed_beside_its_assembled_twin` (`k-form-2`) |
+| lint-8 | `recipes.rs` `value_of_form`: `+` not read as `-` (M14d) | `every_strict_file_row_is_a_seed_beside_its_assembled_twin` (`k-form-3`) |
+| lint-8 | `recipes.rs` `value_of_form`: unused bits refused (M14e) | `every_strict_file_row_is_a_seed_beside_its_assembled_twin` (`k-form-4`) |
+| lint-4 | `seeds.rs`: the finding of a twin whose entry is no assembled generation dropped (M15) | `bundle_withheld_on_a_non_generation_entry_is_red` |
+| lint-4 | `seeds.rs`: the inserted bytes of an edit not compared with its class's (M16) | `an_edit_whose_bytes_are_not_its_class_is_red` |
+| lint-4 | `seeds.rs`: the differences outside the declared change ignored (M17) | `a_view_that_differs_twice_from_its_twin_is_red` |
+| lint-4 | `recipes.rs`: a recipe member set accepted at any member of a slot (M18) | `a_recipe_member_set_off_an_integer_or_a_source_is_red` |
+| lint-4 | `recipes.rs`: a recipe member set at an integer read as one at a text slot | `a_trust_refused_after_authentication_is_a_recipe_member_set` |
+| lint-4 | `seeds.rs`: `trailing-null` inserting nothing | `every_class_inserts_within_the_seed_and_removes_nothing` |
