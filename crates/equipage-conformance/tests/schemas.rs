@@ -2383,7 +2383,7 @@ fn state_tree_pairs_each_form_of_its_input_with_the_answers_of_that_form() {
 /// of the vector outside its input, its steps and its tree, and names a
 /// path, never the bytes a runner hands an operation.
 const NOT_BYTE_INPUTS: [&str; 4] = [
-    "urn:equipage:conformance:vector:1/$defs/change",
+    "urn:equipage:conformance:vector:1/$defs/change/oneOf/0",
     "urn:equipage:conformance:vector:1/$defs/clear_file",
     "urn:equipage:conformance:vector:1/$defs/derived",
     "urn:equipage:conformance:vector:1/$defs/part_reference/oneOf/1",

@@ -2873,3 +2873,18 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | lint-5 | `vectors/cli.surface/descriptor/closed-unnamed.json`: `M-cli-org-status-refused` left out of its `mutations`, the index written again | `the_repository_tree_passes` |
 | lint-10 | `0007/52.json`: `0007#3.5` claimed whole by its guards again, the index written again | `the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned` |
 | lint-10 | `0001/52.json`: `0001#3.2` claimed whole by its vectors again, the index written again | `the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned` |
+| lint-4 | `relational.rs`: `option-added` applies nothing | `an_option_added_with_its_value_passes_as_one_field` (+1 more) |
+| lint-4 | `relational.rs`: `option-removed` applies nothing | `an_option_removed_with_its_value_passes_as_one_field` |
+| lint-4 | `relational.rs`: `option-set` applies nothing | `an_option_set_to_a_unit_of_another_length_passes_as_one_field` |
+| lint-4 | `relational.rs`: `option-moved` applies nothing | `an_option_moved_with_its_value_passes_as_one_field` |
+| lint-4 | `relational.rs`: the argument list of a step no place of an operation of a command line | `an_option_added_in_a_step_of_cli_surface_passes_as_one_field` |
+| lint-4 | `relational.rs`: the negative's argument list compared with the twin's changed one by its length alone | `an_option_declared_at_another_index_is_red` |
+| lint-4 | `relational.rs`: the unit `option-removed` and `option-moved` name taken as the twin's whatever it holds | `an_option_removed_that_the_twin_does_not_hold_there_is_red` |
+| lint-4 | `relational.rs`: a unit of more than two tokens accepted | `a_unit_of_three_tokens_is_red` |
+| lint-4 | `relational.rs`: a unit of no token accepted (the lint then panics on its first token) | `a_unit_of_three_tokens_is_red` |
+| lint-4 | `relational.rs`: a first token without `--` accepted | `a_unit_whose_first_token_is_no_option_is_red` (+1 more) |
+| lint-4 | `relational.rs`: a second token beginning with `--` accepted | `a_unit_of_two_options_is_red` |
+| lint-4 | `relational.rs`: an operation of a command line accepted at any array | `an_option_change_outside_the_arguments_of_cli_surface_is_red` |
+| lint-4 | `relational.rs`: the lengths of the two argument lists left uncompared | `two_differences_under_one_option_change_are_red` |
+| lint-4 | `relational.rs`: the old unit of `option-set` not judged as a unit | `an_option_set_over_a_token_that_is_no_option_is_red` |
+| lint-4 | `relational.rs`: an operation of a command line that leaves the argument list unchanged accepted | `an_option_moved_to_its_own_place_is_red` |

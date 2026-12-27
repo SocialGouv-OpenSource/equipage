@@ -11409,3 +11409,324 @@ fn a_descriptor_file_named_with_another_schema_is_red() {
         "{lines:#?}"
     );
 }
+
+// Lint rule 4 on the twins of a command line (#52): an option and its
+// value are one field.
+
+const CLI_NEGATIVE: &str = "conformance/vectors/cli.surface/version/option.json";
+const CLI_USAGE: &str = r#"{ "outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null }"#;
+
+/// A `cli_mini` whose positive holds the argument list `twin`, and a
+/// negative beside it holding `negative`, twinned with the positive by
+/// `change`.
+fn option_twins(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
+    let mini = cli_mini(name, CLI_VERSION, &format!(r#"{{ "arguments": {twin} }}"#));
+    mini.write(
+        CLI_NEGATIVE,
+        &format!(
+            "{{\n  \"vector_format\": 1, \"id\": \"cli.surface/version/option\", \"kind\": \"negative\",\n  \"operation\": \"cli.surface\", \"layer\": \"semantic\",\n  \"rules\": [\"0001#3.4\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"seen_red\": null, \"mutations\": [],\n  \"input\": {{ \"arguments\": {negative} }},\n  \"expect\": {CLI_USAGE},\n  \"twin\": {{ \"of\": \"cli.surface/version/test-root-1\", \"change\": {change}, \"follows\": [] }}\n}}\n"
+        ),
+    );
+    mini
+}
+
+/// The findings of lint rule 4 on the negative of an `option_twins`.
+fn option_findings(run: &Run) -> Vec<String> {
+    let prefix = format!("{CLI_NEGATIVE}: lint-4: ");
+    run.stdout
+        .lines()
+        .filter(|line| line.starts_with(&prefix))
+        .map(str::to_string)
+        .collect()
+}
+
+fn option_red(text: &str) -> String {
+    format!("{CLI_NEGATIVE}: lint-4: /twin: {text}")
+}
+
+fn option_not_it(op: &str, at: &str) -> String {
+    option_red(&format!(
+        "the declared change `{op}` at `{at}` is not what tells the vector from `cli.surface/version/test-root-1` there"
+    ))
+}
+
+const WITH_ROOT: &str = r#"["version", "--json", "--root", "r.json"]"#;
+const WITHOUT_ROOT: &str = r#"["version", "--json"]"#;
+
+#[test]
+fn an_option_added_with_its_value_passes_as_one_field() {
+    let run = option_twins(
+        "option-added",
+        WITHOUT_ROOT,
+        WITH_ROOT,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_option_removed_with_its_value_passes_as_one_field() {
+    let run = option_twins(
+        "option-removed",
+        WITH_ROOT,
+        WITHOUT_ROOT,
+        r#"{ "op": "option-removed", "at": "/input/arguments/2", "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_option_set_to_a_unit_of_another_length_passes_as_one_field() {
+    let run = option_twins(
+        "option-set",
+        WITH_ROOT,
+        r#"["version", "--json", "--root=r.json"]"#,
+        r#"{ "op": "option-set", "at": "/input/arguments/2", "value": ["--root=r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_option_moved_with_its_value_passes_as_one_field() {
+    let run = option_twins(
+        "option-moved",
+        WITH_ROOT,
+        r#"["version", "--root", "r.json", "--json"]"#,
+        r#"{ "op": "option-moved", "at": "/input/arguments/1", "from": 2, "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_option_added_in_a_step_of_cli_surface_passes_as_one_field() {
+    let mini = cli_mini("option-step", CLI_VERSION, CLI_INPUT);
+    cli_steps(
+        &mini,
+        &format!(
+            r#"[{{ "operation": "cli.surface", "input": {CLI_INPUT}, "expect": {CLI_VERSION} }}]"#
+        ),
+    );
+    mini.write(
+        CLI_NEGATIVE,
+        &format!(
+            "{{\n  \"vector_format\": 1, \"id\": \"cli.surface/version/option\", \"kind\": \"negative\",\n  \"operation\": \"cli.surface\", \"layer\": \"semantic\",\n  \"rules\": [\"0001#3.4\"], \"coverage\": [], \"provisional\": null, \"requires\": [],\n  \"build\": \"test-root-1\", \"seen_red\": null, \"mutations\": [],\n  \"steps\": [{{ \"operation\": \"cli.surface\", \"input\": {{ \"arguments\": {WITH_ROOT} }}, \"expect\": {CLI_USAGE} }}],\n  \"twin\": {{ \"of\": \"cli.surface/version/steps\", \"change\": {{ \"op\": \"option-added\", \"at\": \"/steps/0/input/arguments/2\", \"value\": [\"--root\", \"r.json\"] }}, \"follows\": [] }}\n}}\n"
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(
+        option_findings(&run),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_option_declared_at_another_index_is_red() {
+    let run = option_twins(
+        "option-wrong-index",
+        WITHOUT_ROOT,
+        WITH_ROOT,
+        r#"{ "op": "option-added", "at": "/input/arguments/1", "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_not_it("option-added", "/input/arguments/1")]
+    );
+}
+
+#[test]
+fn an_option_removed_that_the_twin_does_not_hold_there_is_red() {
+    let run = option_twins(
+        "option-wrong-unit",
+        WITH_ROOT,
+        WITHOUT_ROOT,
+        r#"{ "op": "option-removed", "at": "/input/arguments/2", "value": ["--root", "other.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_not_it("option-removed", "/input/arguments/2")]
+    );
+}
+
+#[test]
+fn a_unit_of_three_tokens_is_red() {
+    let run = option_twins(
+        "option-three-tokens",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "--root", "r.json", "x"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--root", "r.json", "x"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: a unit of 3 token(s): an option and its value are one or two"
+            ),
+            option_not_it("option-added", "/input/arguments/2"),
+        ]
+    );
+    let run = option_twins(
+        "option-no-token",
+        WITHOUT_ROOT,
+        WITH_ROOT,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": [] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: a unit of 0 token(s): an option and its value are one or two"
+            ),
+            option_not_it("option-added", "/input/arguments/2"),
+        ]
+    );
+}
+
+#[test]
+fn an_option_set_over_a_token_that_is_no_option_is_red() {
+    let run = option_twins(
+        "option-set-operand",
+        r#"["version", "--json", "x"]"#,
+        r#"["version", "--json", "--y"]"#,
+        r#"{ "op": "option-set", "at": "/input/arguments/2", "value": ["--y"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_not_it("option-set", "/input/arguments/2")]
+    );
+}
+
+#[test]
+fn an_option_moved_to_its_own_place_is_red() {
+    let run = option_twins(
+        "option-moved-nowhere",
+        WITH_ROOT,
+        WITH_ROOT,
+        r#"{ "op": "option-moved", "at": "/input/arguments/2", "from": 2, "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_not_it("option-moved", "/input/arguments/2")]
+    );
+}
+
+#[test]
+fn a_unit_whose_first_token_is_no_option_is_red() {
+    let run = option_twins(
+        "option-no-dashes",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "root", "r.json"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: the first token `root` does not begin with `--`: a unit is an option and its value"
+            ),
+            option_not_it("option-added", "/input/arguments/2"),
+        ]
+    );
+}
+
+#[test]
+fn a_unit_of_two_options_is_red() {
+    let run = option_twins(
+        "option-two-options",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "--root", "--key"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--root", "--key"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: the second token `--key` begins with `--`: two options are two fields"
+            ),
+            option_not_it("option-added", "/input/arguments/2"),
+        ]
+    );
+}
+
+#[test]
+fn an_option_change_outside_the_arguments_of_cli_surface_is_red() {
+    // A vector of another operation, at an array of its input: an option
+    // is a field of an argument list alone.
+    let run = item_twins(
+        "option-elsewhere",
+        r#"["a"]"#,
+        r#"["a", "--x"]"#,
+        r#"{ "op": "option-added", "at": "/input/table/signers/1", "value": ["--x"] }"#,
+    )
+    .check();
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: `/input/table/signers/1`: `option-added` changes the argument list of `cli.surface` alone, at `/input/arguments/<index>` of a vector or of a step of `cli.surface`"
+        )],
+        "{}",
+        run.stdout
+    );
+    // In a vector of cli.surface, at another place than its argument list.
+    let run = option_twins(
+        "option-off-the-list",
+        WITHOUT_ROOT,
+        WITHOUT_ROOT,
+        r#"{ "op": "option-added", "at": "/input/time/0", "value": ["--x"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_red(
+            "/change/at: `/input/time/0`: `option-added` changes the argument list of `cli.surface` alone, at `/input/arguments/<index>` of a vector or of a step of `cli.surface`"
+        )]
+    );
+}
+
+#[test]
+fn two_differences_under_one_option_change_are_red() {
+    let run = option_twins(
+        "option-two-differences",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "--root", "r.json", "--key"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_not_it("option-added", "/input/arguments/2")]
+    );
+}

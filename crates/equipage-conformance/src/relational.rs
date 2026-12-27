@@ -1542,6 +1542,14 @@ fn compare_twin(
     let change_at = change.get("at").and_then(Json::as_str).unwrap_or("");
     let change_file = change.get("file").and_then(Json::as_str);
     let follows = strings(twin, "follows");
+    let option = OPTION_OPS.contains(&op);
+    // The vector format gives an operation of a command line no `file`.
+    if option && option_list(change_at).is_none() {
+        findings.push(format!(
+            "/change/at: `{change_at}`: `{op}` changes the argument list of `cli.surface` alone, at `/input/arguments/<index>` of a vector or of a step of `cli.surface`"
+        ));
+        return findings;
+    }
     let assembled: Vec<String> = crate::recipes::assembled_inputs(inputs.registry, vector)
         .into_iter()
         .map(|(_, name)| name)
@@ -1620,7 +1628,11 @@ fn compare_twin(
     let mut differences: Vec<(String, String)> = Vec::new();
     let mut judged: Option<ClearChange> = None;
     if change_file.is_none() {
-        let result = clear_change(&subject_mine, &subject_theirs, op, change_at, declared);
+        let result = if option {
+            option_change(&subject_mine, &subject_theirs, &change)
+        } else {
+            clear_change(&subject_mine, &subject_theirs, op, change_at, declared)
+        };
         differences.extend(
             result
                 .outside
@@ -1837,6 +1849,172 @@ pub(crate) fn clear_change(
             ));
         }
     }
+    ClearChange {
+        real,
+        findings,
+        places,
+        outside,
+    }
+}
+
+/// The four operations of a command line (record 0007, section 3, rule 2,
+/// row `twin`): an option and its value are one field of a twin.
+const OPTION_OPS: [&str; 4] = [
+    "option-added",
+    "option-removed",
+    "option-set",
+    "option-moved",
+];
+
+/// The argument list an operation of a command line changes and the index
+/// it names, when `at` is `/input/arguments/<index>` of a vector or
+/// `/steps/<n>/input/arguments/<index>` of a step; none anywhere else.
+/// Lint rule 9 holds that only `cli.surface` holds an argument list, and
+/// rule 4 judges a vector that rule 9 passed: the place is enough.
+fn option_list(at: &str) -> Option<(String, usize)> {
+    let (list, last) = at.rsplit_once('/')?;
+    let index = last
+        .parse::<usize>()
+        .ok()
+        .filter(|index| index.to_string() == last)?;
+    let in_step = list
+        .strip_prefix("/steps/")
+        .and_then(|rest| rest.strip_suffix("/input/arguments"))
+        .is_some_and(|number| !number.is_empty() && number.bytes().all(|b| b.is_ascii_digit()));
+    (list == "/input/arguments" || in_step).then(|| (list.to_string(), index))
+}
+
+/// Whether `tokens` is a unit of a command line: an option and its value,
+/// one or two strings, the first beginning with `--`, the second not.
+fn unit_error(tokens: &[Json]) -> Option<String> {
+    if tokens.is_empty() || tokens.len() > 2 {
+        return Some(format!(
+            "a unit of {} token(s): an option and its value are one or two",
+            tokens.len()
+        ));
+    }
+    // The vector format makes every token a string.
+    let texts: Vec<&str> = tokens
+        .iter()
+        .map(|token| token.as_str().unwrap_or_default())
+        .collect();
+    if !texts[0].starts_with("--") {
+        return Some(format!(
+            "the first token `{}` does not begin with `--`: a unit is an option and its value",
+            texts[0]
+        ));
+    }
+    if texts.len() == 2 && texts[1].starts_with("--") {
+        return Some(format!(
+            "the second token `{}` begins with `--`: two options are two fields",
+            texts[1]
+        ));
+    }
+    None
+}
+
+/// The twin's argument list `theirs` with the unit `unit` of the operation
+/// `op` applied at `index` (and taken from `from` for `option-moved`), for
+/// a negative's list of `mine_len` tokens; none when the twin does not hold
+/// what the operation names.
+fn apply_option(
+    theirs: &[Json],
+    op: &str,
+    index: usize,
+    unit: &[Json],
+    from: Option<usize>,
+    mine_len: usize,
+) -> Option<Vec<Json>> {
+    let held_at = |start: usize| {
+        theirs
+            .get(start..start + unit.len())
+            .is_some_and(|held| held.iter().zip(unit).all(|(a, b)| a.same(b)))
+    };
+    let splice = |list: &[Json], at: usize, cut: usize, put: &[Json]| -> Option<Vec<Json>> {
+        let tail = list.get(at + cut..)?;
+        let mut out = list.get(..at)?.to_vec();
+        out.extend_from_slice(put);
+        out.extend_from_slice(tail);
+        Some(out)
+    };
+    match op {
+        "option-added" => splice(theirs, index, 0, unit),
+        "option-removed" => held_at(index).then(|| splice(theirs, index, unit.len(), &[]))?,
+        "option-set" => {
+            // The old unit's length follows from the two lists.
+            let old = (theirs.len() + unit.len()).checked_sub(mine_len)?;
+            let replaced = theirs.get(index..index + old)?;
+            if unit_error(replaced).is_some() {
+                return None;
+            }
+            splice(theirs, index, old, unit)
+        }
+        "option-moved" => {
+            let from = from?;
+            if !held_at(from) {
+                return None;
+            }
+            let taken = splice(theirs, from, unit.len(), &[])?;
+            splice(&taken, index, 0, unit)
+        }
+        _ => None,
+    }
+}
+
+/// The comparison of the subjects `mine` (the negative's) and `theirs` (its
+/// twin's) for a declared operation of a command line: the negative's
+/// argument list is the twin's with the operation applied, and nothing else
+/// of the list differs. Its scope is the argument list: every other
+/// differing place is outside.
+fn option_change(mine: &Json, theirs: &Json, change: &Json) -> ClearChange {
+    let mut findings = Vec::new();
+    let op = change.get("op").and_then(Json::as_str).unwrap_or("");
+    let at = change.get("at").and_then(Json::as_str).unwrap_or("");
+    let mut found = Vec::new();
+    diff(Some(mine), Some(theirs), "", &mut found);
+    let places: Vec<String> = found.into_iter().map(|(place, _)| place).collect();
+    let Some((list, index)) = option_list(at) else {
+        return ClearChange {
+            real: false,
+            findings,
+            outside: places.clone(),
+            places,
+        };
+    };
+    let outside = places
+        .iter()
+        .filter(|place| !under(place, &list))
+        .cloned()
+        .collect();
+    let unit = change
+        .get("value")
+        .and_then(Json::as_array)
+        .map(<[Json]>::to_vec)
+        .unwrap_or_default();
+    let real = if let Some(error) = unit_error(&unit) {
+        findings.push(format!("/change/value: {error}"));
+        false
+    } else {
+        let from = change
+            .get("from")
+            .and_then(Json::as_integer)
+            .and_then(|from| usize::try_from(from).ok());
+        match (
+            mine.pointer(&list).and_then(Json::as_array),
+            theirs.pointer(&list).and_then(Json::as_array),
+        ) {
+            (Some(mine_list), Some(their_list)) => {
+                apply_option(their_list, op, index, &unit, from, mine_list.len()).is_some_and(
+                    |expected| {
+                        expected.len() == mine_list.len()
+                            && expected.iter().zip(mine_list).all(|(a, b)| a.same(b))
+                            && places.iter().any(|place| under(place, &list))
+                    },
+                )
+            }
+            _ => false,
+        }
+    };
     ClearChange {
         real,
         findings,
