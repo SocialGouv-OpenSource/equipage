@@ -117,13 +117,12 @@ owner per contract").
   with one disposition. A `planned` entry lives in the shard of the
   ticket it names: that ticket rewrites its own file, and no other. A
   row the annex gives to a later lot is `not-data` with that lot; a
-  waived code's pairs are its waiver. A `guard` or `vectors` disposition
-  claims the whole entry: what holds part of a row is its `share`, a
-  list with one item per landed part, `{ guard, by }` or
+  waived code's pairs are its waiver. What holds part of a row is its
+  `share`, a list with one item per landed part, `{ guard, by }` or
   `{ vectors, by }` (the guards or the vectors, and the ticket that
   landed them), beside the `planned` ticket that owes the rest, or
   `not-data` when only a later lot does; it may stand beside any
-  disposition but `guard` and `vectors`. Several tickets may each hold
+  disposition but `guard` and `vectors`, which claim the whole. Several tickets may each hold
   a part of one row. A vector item is judged as a vector disposition
   is: the vector exists, is not blocked and names the entry. A line with
   no disposition (a deliverable, a code entry) carries no share, and nor
@@ -138,16 +137,14 @@ owner per contract").
   open" as blocking a freeze or the close (never one that blocks
   nothing), omits rules and steps its records write, leaves out an
   operation that is itself open or a member whose own `x-provisional`
-  is that gate, names only
-  blocked vectors, and one lot 2 ticket at least.
+  is that gate, names only blocked vectors, and one lot 2 ticket at least.
 - `tests/coverage.rs` pins the counts of the annex and of the shards.
 
 ## Traps
 
 - **A vector cannot land before its operation.** `bindings.json` holds
   the matrix record 0007, section 3, rule 6 fixes, and lint rule 9
-  compares every cell with the copy the lint holds (`MATRIX` in
-  `lint.rs`), whatever the vectors: an amendment of that rule changes
+  compares every cell with its copy, `MATRIX` in `lint.rs`, whatever the vectors: an amendment of that rule changes
   both in one change; lint rule 1 refuses a vector
   whose operation has no input or expect schema yet.
 - **A container fixture is of its class**: the reject fixture of the
@@ -158,7 +155,7 @@ owner per contract").
   field (rule 4).
 - **`index.json` and `records/lock.json` are regenerated, never
   merged**: after a rebase, run `task conformance:index` and
-  `conformance:lock` again.
+  `conformance:lock` again rather than resolving a conflict by hand.
 - **The miniature of `tests/lint.rs` holds no vector of the
   repository**: its copies of the shards read each vector disposition as
   planned, each vector item of a share as a guard.

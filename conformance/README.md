@@ -201,9 +201,9 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    every other difference is a derived value both declare, with
    `digest-recomputed` in `follows` (lint rule 4). An array changes by
    one item (`item-added`, `item-removed`, a `member-set` of one item).
-   A twin of a command line names its change by the option: in the
-   argument list of `cli.surface`, an option and its value are one field,
-   and the change is `option-added`, `option-removed`, `option-set` or
+   In the argument list of `cli.surface`, an option and its value are one
+   field: an option with its value changes by `option-added`,
+   `option-removed`, `option-set` or
    `option-moved` at `/input/arguments/<index>` (of the vector, or
    `/steps/<n>/input/arguments/<index>` of a step), its `value` the unit,
    one or two tokens, the first beginning with `--`, the second not:
@@ -211,7 +211,12 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    ["--root", "root.json"]}`. `option-removed` carries the unit as the
    twin holds it at that index, `option-set` the new unit, and
    `option-moved` the unit and `from`, its index in the twin, `at` being
-   its place in the negative. A negative cites one
+   its place in the negative. The unit is whole: a unit of one token is
+   never followed by a value, `--` alone is no option, and no unit is
+   taken from or put between an option and its value. A lone token, a
+   word or an option with no value after it, changes by an operation on
+   an item, which never takes or puts an option whose value follows
+   (record 0007, section 3, rule 2, row `twin`). A negative cites one
    mutation entry or more, and each entry names in `reddens` every vector
    that cites it, in the shard `mutations/<operation>/<group>.json` of
    their operation (lint rule 5). Siblings in the other order name each
