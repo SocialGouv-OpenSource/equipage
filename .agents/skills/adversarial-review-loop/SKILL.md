@@ -366,12 +366,19 @@ an unnamed journal is a discipline nobody can audit, and it is what a round
 count in a commit message is checked against.
 
 ```json
-{"ts":"…","repo":"…","cmd":"rva|loop","scope":"…","round":1,
- "budget_announced":3,"diff_files":6,"agents":2,"consolidation":false,
+{"ts":"…","repo":"…","scope":"…","round":1,"diff_files":6,"agents":2,
+ "efforts":["model:xhigh"],"tokens":null,"consolidation":false,
  "findings":{"crit":0,"high":1,"med":2,"low":3},"confirmed":4,
  "fixes_applied_prod":2,"refuted_findings":1,"refuted_fixes":2,
- "regressions_prev":0,"budget_exhausted":false,"variants":[],"lesson":null}
+ "regressions_prev":0,"highs_on_product":1,"highs_on_scaffolding":0,
+ "post_closure_highs":null,"questions_unexecuted":null,
+ "reviewer_route":"local","variants":[],"lesson":null}
 ```
+
+`efforts` names the model each reviewer was served and its effort.
+`highs_on_product` and `highs_on_scaffolding` split the high and critical
+findings between the delivered behaviour and what the loop built for itself;
+a bounded round with `highs_on_product` at 0 closes the loop.
 
 Three field rules that each cost a retrospective to learn: `round` orders the
 rounds of a loop, **never `ts`** (lines written after the fact, and backfilled

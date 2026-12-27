@@ -184,9 +184,13 @@ backs is the next round's finding.
 
 ## The journal
 
-The journal the skill asks for, one line per round, lives at
-`.private/rva/journal.jsonl` of the primary checkout. Git ignores `.private/`,
-so the journal is never committed, and one file serves every worktree:
+The journal the skill asks for, one line per round, is the one the
+reviewer's own review protocol keeps: one file per operator across every
+repository, with `repo` telling the lines apart, so that a retrospective
+reads every round in one place. A reviewer whose protocol keeps none writes
+to `.private/rva/journal.jsonl` of the primary checkout. Git ignores
+`.private/`, so that journal is never committed, and one file serves every
+worktree:
 
 ```sh
 primary=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
