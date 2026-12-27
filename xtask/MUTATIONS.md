@@ -2957,3 +2957,15 @@ The second review round of #121 ran each mutant below over the whole of `tests/l
 | lint-9 | `lint.rs`: a bound anywhere under `/steps/` accepted (G1) | `a_bound_at_a_step_member_that_is_no_input_is_red`, `a_bound_in_an_expectation_is_red`, `a_repeat_in_a_step_expectation_is_red` |
 | lint-9 | `lint.rs`: a bound whose pointer contains `/expect` refused (C2) | `a_bound_at_an_input_member_named_expect_passes` |
 | lint-3 | `lint.rs`: the fixture class reads `assemblies` (F1) | `a_container_vector_whose_recipe_is_in_its_expected_tree_alone_is_of_no_class`, `an_expected_tree_gives_a_container_vector_no_fixture_class` |
+
+### A record carried with JSON whitespace around it (#136), edited by hand
+
+Each mutation is one exact text replacement in `lint.rs` of the conformance crate, restored byte for byte after its run (the file's bytes compared with those saved before), and each mutant compiled: none starts a program, touches a path or reads a home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). Each row ran the five tests of a carried record in `tests/lint.rs` (filter `carried_as`); a row names every test that went red, each on its own assertion (the finding lines, with the case named). Lint rule 9 judges a record carried as `repeat` as one carried as `b64u`: its bytes and those of the file `clear` names, the JSON whitespace of RFC 8259 around each set aside, are the same (0002 rule 5.7 as #136 amends it).
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-9 | `lint.rs`: `without_json_whitespace_around` returns its bytes whole (M1) | `a_record_carried_as_repeat_names_its_clear_file_with_its_whitespace_set_aside` (`record-padded-after`), `a_record_carried_as_b64u_names_its_clear_file_with_its_whitespace_set_aside` (`record-crlf-after`) |
+| lint-9 | `lint.rs`: the leading whitespace kept, the trailing set aside (M2) | `a_record_carried_as_repeat_names_its_clear_file_with_its_whitespace_set_aside` (`record-padded-before`), `a_record_carried_as_b64u_names_its_clear_file_with_its_whitespace_set_aside` (`record-tab-space-before`) |
+| lint-9 | `lint.rs`: the space alone read as JSON whitespace (M3) | `a_record_carried_as_repeat_names_its_clear_file_with_its_whitespace_set_aside` (`record-padded-after-lf`), `a_record_carried_as_b64u_names_its_clear_file_with_its_whitespace_set_aside` (`record-crlf-after`) |
+| lint-9 | `lint.rs`: a `repeat` at a carrier role read as no record (M4) | `a_record_carried_as_repeat_one_byte_off_its_clear_file_is_red` |
+| lint-9 | `lint.rs`: the file `clear` names compared with its whitespace kept (M5) | `a_record_carried_as_repeat_names_its_clear_file_with_its_whitespace_set_aside` (`record-padded-after`), `a_record_carried_as_b64u_names_its_clear_file_with_its_whitespace_set_aside` (`record-crlf-after`), `a_record_carried_as_b64u_one_byte_off_its_clear_file_is_red` (`record-same-bytes`) |

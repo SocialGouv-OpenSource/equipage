@@ -42,11 +42,10 @@
 //!   at its root;
 //!   lint rule 3 then judges that file whatever the layer, `bytes`
 //!   included: a positive's validates, a negative's fails at its
-//!   `fails_at`; a `b64u` at such a role whose bytes are one JSON object
-//!   is a record, and is the exact bytes of a file `clear` names with
-//!   the role's schema, so that the schema judges it, and a `repeat` there
-//!   that expands to one JSON object is refused until #136 answers how a
-//!   padded record names its clear file;
+//!   `fails_at`; a `b64u` or a `repeat` at such a role whose bytes are
+//!   one JSON object is a record, and its bytes are those of a file
+//!   `clear` names with the role's schema, the JSON whitespace around
+//!   each set aside (0002 rule 5.7), so that the schema judges it;
 //!   on each operation a vector runs, its own and each step's
 //!   ([`parts`]): an `input` holds `arguments` in `cli.surface` alone, a
 //!   descriptor number of a `cli.surface` input is written once, and the
@@ -1080,11 +1079,13 @@ impl Judged<'_> {
                 ));
             }
         }
-        // A record a carrier role holds as `b64u` is judged by no schema
-        // unless it is the exact bytes of a file `clear` names with the
-        // role's pinned schema: bytes that are one JSON object at such a
-        // role are a record, and stand there only so; any other bytes are
-        // no record and need no schema.
+        // A record a carrier role holds as `b64u` or `repeat` is judged by
+        // no schema unless its bytes are those of a file `clear` names
+        // with the role's pinned schema, the JSON whitespace around each
+        // set aside: the reader reads one JSON text (0002 rule 5.7), so
+        // bytes that are one JSON object at such a role are a record,
+        // padded or not, and stand there only so; any other bytes are no
+        // record and need no schema.
         for at in places {
             let role = at.rsplit('/').next().unwrap_or("");
             let Some(pinned) = CARRIER_SCHEMAS
@@ -1095,31 +1096,22 @@ impl Judged<'_> {
                 continue;
             };
             let held = vector.pointer(at);
-            // A record carried as `repeat` (one JSON object padded with JSON
-            // whitespace) is refused, not skipped: how a padded record names
-            // its clear file waits for the owner's answer on #136.
-            if let Some(expanded) = held
+            let carried = if let Some(expanded) = held
                 .and_then(|value| value.get("repeat"))
                 .and_then(expand_repeat)
-                && matches!(
-                    reader::parse_bytes(&expanded, Role::Payload),
-                    Ok(Json::Object(_))
-                )
             {
-                add(format!(
-                    "{at}/repeat: the bytes expand to one JSON object, a record at `{role}`: a record carried as `repeat` names no clear file its schema judges, and is refused until #136 answers how a padded record names one"
-                ));
-                continue;
-            }
-            let Some(bytes) = held
-                .and_then(|value| value.get("b64u"))
-                .and_then(Json::as_str)
-                .and_then(|text| {
-                    base64::engine::general_purpose::URL_SAFE_NO_PAD
-                        .decode(text)
-                        .ok()
-                })
-            else {
+                Some(("repeat", expanded))
+            } else {
+                held.and_then(|value| value.get("b64u"))
+                    .and_then(Json::as_str)
+                    .and_then(|text| {
+                        base64::engine::general_purpose::URL_SAFE_NO_PAD
+                            .decode(text)
+                            .ok()
+                    })
+                    .map(|bytes| ("b64u", bytes))
+            };
+            let Some((form, bytes)) = carried else {
                 continue;
             };
             if !matches!(
@@ -1128,14 +1120,16 @@ impl Judged<'_> {
             ) {
                 continue;
             }
+            let record = without_json_whitespace_around(&bytes);
             let named = clear.iter().any(|(file, schema)| {
                 *schema == pinned
                     && self.in_roots.contains(*file)
-                    && std::fs::read(self.dir.join(file)).is_ok_and(|held| held == bytes)
+                    && std::fs::read(self.dir.join(file))
+                        .is_ok_and(|held| without_json_whitespace_around(&held) == record)
             });
             if !named {
                 add(format!(
-                    "{at}/b64u: the bytes are one JSON object, a record at `{role}`, and no file `clear` names with `{pinned}` holds them: a record stands at `{role}` as the exact bytes of a file its schema judges"
+                    "{at}/{form}: the bytes are one JSON object, a record at `{role}`, and no file `clear` names with `{pinned}` holds them, the JSON whitespace around each set aside: a record stands at `{role}` as the exact bytes of a file its schema judges"
                 ));
             }
         }
@@ -1548,6 +1542,22 @@ pub fn repeat_len(repeat: &Json) -> Option<i128> {
     part("head")?
         .checked_add(unit.checked_mul(count)?)?
         .checked_add(part("tail")?)
+}
+
+/// The bytes without the JSON whitespace (RFC 8259: space, tab, line
+/// feed, carriage return) that leads or trails them: the JSON value a
+/// reader of one JSON text reads.
+fn without_json_whitespace_around(bytes: &[u8]) -> &[u8] {
+    let json_whitespace = |byte: &u8| matches!(byte, b' ' | b'\t' | b'\n' | b'\r');
+    let start = bytes
+        .iter()
+        .position(|byte| !json_whitespace(byte))
+        .unwrap_or(bytes.len());
+    let end = bytes
+        .iter()
+        .rposition(|byte| !json_whitespace(byte))
+        .map_or(start, |last| last + 1);
+    &bytes[start..end]
 }
 
 /// The bytes a `repeat` expands to, when its parts are canonical
