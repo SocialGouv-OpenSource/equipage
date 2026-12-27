@@ -2880,29 +2880,23 @@ fn every_schema() -> Vec<(String, Json)> {
     found
 }
 
-/// The branches of every member `detail` that judge a word: a schema
-/// with a `pattern`, by the `$id` of its document and its pointer.
-fn detail_word_patterns<'a>(at: &str, schema: &'a Json, out: &mut Vec<(String, &'a Json)>) {
+/// Every member named `detail` of an object's `properties`, by its
+/// pointer, with its whole schema: its branches, a `pattern` written
+/// directly and a `$ref` are judged by the schema itself.
+fn detail_members<'a>(at: &str, schema: &'a Json, out: &mut Vec<(String, &'a Json)>) {
     match schema {
         Json::Object(members) => {
             for (name, value) in members {
                 let here = format!("{at}/{name}");
-                if name == "detail"
-                    && at.ends_with("/properties")
-                    && let Some(branches) = value.get("oneOf").and_then(Json::as_array)
-                {
-                    for (position, branch) in branches.iter().enumerate() {
-                        if branch.get("pattern").is_some() {
-                            out.push((format!("{here}/oneOf/{position}"), branch));
-                        }
-                    }
+                if name == "detail" && at.ends_with("/properties") {
+                    out.push((here.clone(), value));
                 }
-                detail_word_patterns(&here, value, out);
+                detail_members(&here, value, out);
             }
         }
         Json::Array(items) => {
             for (position, item) in items.iter().enumerate() {
-                detail_word_patterns(&format!("{at}/{position}"), item, out);
+                detail_members(&format!("{at}/{position}"), item, out);
             }
         }
         _ => {}
@@ -2910,14 +2904,21 @@ fn detail_word_patterns<'a>(at: &str, schema: &'a Json, out: &mut Vec<(String, &
 }
 
 /// Every word a refusal's detail can be, each word of each vocabulary a
-/// code's detail takes (`DetailShape::Word`), `x5t#S256` among them,
-/// matches the pattern of every detail word of the format and contract
-/// schemas, so that no expectation or document refuses a refusal the core
-/// writes. The sites are pinned: a schema that adds one is read here.
+/// code's detail takes (`DetailShape::Word`), `x5t#S256` among them, is
+/// admitted by the whole schema of every member `detail` of the format and
+/// contract schemas that holds a refusal's detail, whatever its shape (a
+/// `pattern` in a branch or written directly, or behind a `$ref`), so that
+/// no expectation or document refuses a refusal the core writes. Every
+/// member `detail` is pinned, those that hold no refusal's detail apart: a
+/// schema that adds one is read here.
 #[test]
 fn every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies() {
     use equipage_contract::code::ErrorCode;
     use equipage_contract::detail::DetailShape;
+    // The members `detail` that hold no refusal's detail: the consent a
+    // check of consent.cover answers.
+    const NO_REFUSAL: [&str; 1] =
+        ["urn:equipage:conformance:operation:consent.cover:expect#/oneOf/1/properties/detail"];
     let words: BTreeSet<&str> = ErrorCode::ALL
         .iter()
         .filter_map(|code| match code.entry().detail {
@@ -2933,36 +2934,42 @@ fn every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies() {
     let mut refused = Vec::new();
     for (id, document) in every_schema() {
         let mut found = Vec::new();
-        detail_word_patterns("", &document, &mut found);
-        for (at, branch) in found {
+        detail_members("", &document, &mut found);
+        for (at, member) in found {
+            let site = format!("{id}#{at}");
+            sites.push(site.clone());
+            if NO_REFUSAL.contains(&site.as_str()) {
+                continue;
+            }
             for word in &words {
                 let failures = registry
                     .validate_value(
                         &id,
-                        branch,
+                        member,
                         &Json::String((*word).to_string()),
                         Context::default(),
                     )
-                    .expect("the branch judges");
+                    .expect("the member judges");
                 if !failures.is_empty() {
-                    refused.push(format!("{id}#{at}: `{word}`"));
+                    refused.push(format!("{site}: `{word}`"));
                 }
             }
-            sites.push(format!("{id}#{at}"));
         }
     }
     assert!(refused.is_empty(), "{}", refused.join("\n"));
     assert_eq!(
         sites,
         [
-            "urn:equipage:conformance:host-operations:1#/$defs/refusal/properties/detail/oneOf/1",
-            "urn:equipage:conformance:host-operations:1#/$defs/state_refusal/properties/detail/oneOf/1",
-            "urn:equipage:conformance:host-operations:1#/$defs/publication_refusal/properties/detail/oneOf/1",
-            "urn:equipage:conformance:operation:cli.surface:expect#/oneOf/0/properties/detail/oneOf/1",
-            "urn:equipage:conformance:operation:resolve:expect#/oneOf/0/properties/detail/oneOf/1",
-            "urn:equipage:conformance:operation:verify/bundle:expect#/oneOf/0/properties/detail/oneOf/1",
-            "urn:equipage:conformance:operation:verify/table:expect#/oneOf/0/properties/detail/oneOf/1",
-            "urn:equipage:contract:cli:1#/oneOf/5/properties/detail/oneOf/1",
+            "urn:equipage:conformance:coverage:1#/$defs/pair/properties/detail",
+            "urn:equipage:conformance:host-operations:1#/$defs/refusal/properties/detail",
+            "urn:equipage:conformance:host-operations:1#/$defs/state_refusal/properties/detail",
+            "urn:equipage:conformance:host-operations:1#/$defs/publication_refusal/properties/detail",
+            "urn:equipage:conformance:operation:cli.surface:expect#/oneOf/0/properties/detail",
+            "urn:equipage:conformance:operation:consent.cover:expect#/oneOf/1/properties/detail",
+            "urn:equipage:conformance:operation:resolve:expect#/oneOf/0/properties/detail",
+            "urn:equipage:conformance:operation:verify/bundle:expect#/oneOf/0/properties/detail",
+            "urn:equipage:conformance:operation:verify/table:expect#/oneOf/0/properties/detail",
+            "urn:equipage:contract:cli:1#/oneOf/5/properties/detail",
         ]
     );
 }

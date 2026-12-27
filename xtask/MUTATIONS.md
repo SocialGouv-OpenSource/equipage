@@ -2888,3 +2888,28 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | lint-4 | `relational.rs`: the lengths of the two argument lists left uncompared | `two_differences_under_one_option_change_are_red` |
 | lint-4 | `relational.rs`: the old unit of `option-set` not judged as a unit | `an_option_set_over_a_token_that_is_no_option_is_red` |
 | lint-4 | `relational.rs`: an operation of a command line that leaves the argument list unchanged accepted | `an_option_moved_to_its_own_place_is_red` |
+| lint-4 | `relational.rs`: an `option-added` of one token followed by a value accepted | `an_option_added_alone_in_front_of_an_operand_is_red` |
+| lint-4 | `relational.rs`: an `option-added` put between an option and its value accepted | `a_unit_put_between_an_option_and_its_value_is_red` |
+| lint-4 | `relational.rs`: an `option-removed` of one token whose value follows in the twin accepted | `an_option_removed_without_the_value_that_follows_it_is_red` |
+| lint-4 | `relational.rs`: an `option-removed` taken from between an option and its value accepted | `a_unit_taken_from_between_an_option_and_its_value_is_red` |
+| lint-4 | `relational.rs`: the old unit of `option-set` of one token whose value follows accepted | `an_option_set_that_leaves_the_old_value_behind_is_red` |
+| lint-4 | `relational.rs`: the new unit of `option-set` of one token followed by a value accepted | `an_option_set_whose_new_unit_takes_a_value_is_red` |
+| lint-4 | `relational.rs`: an `option-moved` of one token off the value that follows it in the twin accepted | `an_option_moved_off_the_value_that_follows_it_is_red` |
+| lint-4 | `relational.rs`: an `option-moved` of one token put in front of a value accepted | `an_option_moved_in_front_of_a_value_is_red` |
+| lint-4 | `relational.rs`: an `option-moved` taken from between an option and its value accepted | `a_unit_moved_from_or_to_between_an_option_and_its_value_is_red` |
+| lint-4 | `relational.rs`: an `option-moved` put between an option and its value accepted | `a_unit_moved_from_or_to_between_an_option_and_its_value_is_red` |
+| lint-4 | `relational.rs`: a one-token unit always whole, whatever follows it | `an_option_removed_without_the_value_that_follows_it_is_red` (+5 more) |
+| lint-4 | `relational.rs`: `--` alone accepted as the first token of a unit | `a_double_dash_taken_for_an_option_is_red` |
+| lint-4 | `relational.rs`: `--` taken for an option whose value follows | `an_item_change_of_a_lone_token_or_of_a_value_passes` |
+| lint-4 | `relational.rs`: an `item-removed` of an option whose value follows accepted | `an_item_removed_that_is_an_option_with_its_value_is_red` |
+| lint-4 | `relational.rs`: an `item-added` of an option whose value follows accepted | `an_item_added_that_is_an_option_with_its_value_is_red` |
+| lint-4 | `relational.rs`: a `member-set` over an option whose value follows in the twin accepted | `an_item_set_over_or_to_an_option_with_its_value_is_red` |
+| lint-4 | `relational.rs`: a `member-set` to an option whose value follows in the negative accepted | `an_item_set_over_or_to_an_option_with_its_value_is_red` |
+| lint-4 | `relational.rs`: the unit `option-moved` names at `from` taken as the twin's whatever it holds | `an_option_moved_whose_value_changes_on_the_way_is_red` |
+| lint-4 | `relational.rs`: no place outside the argument list counted beside an operation of a command line | `an_option_change_beside_a_difference_outside_the_arguments_is_red` |
+| lint-4 | `relational.rs`: an index written with a leading zero accepted | `an_option_index_written_with_a_leading_zero_is_red` |
+| lint-4 | `relational.rs`: a first token beginning with one dash accepted | `a_unit_whose_first_token_has_one_dash_is_red` |
+| lint-4 | `relational.rs`: a second token beginning with one dash refused (stricter) | `a_value_that_is_one_dash_passes` |
+| lint-9 | `lint.rs`: a record carried as `b64u` compared with its clear file by length | `a_record_carried_as_b64u_one_byte_off_its_clear_file_is_red` |
+| lint-9 | `lint.rs`: a record carried as `repeat` at `applied` skipped | `a_record_carried_as_repeat_is_red_until_136_answers` |
+| schema | `host-operations.schema.json`: a later detail member that refuses `x5t#S256`, by a pattern in a branch, by a pattern written directly or by a `$ref` in a branch | `every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies` |

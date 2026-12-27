@@ -43,7 +43,9 @@
 //!   included: a positive's validates, a negative's fails at its
 //!   `fails_at`; a `b64u` at such a role whose bytes are one JSON object
 //!   is a record, and is the exact bytes of a file `clear` names with
-//!   the role's schema, so that the schema judges it;
+//!   the role's schema, so that the schema judges it, and a `repeat` there
+//!   that expands to one JSON object is refused until #136 answers how a
+//!   padded record names its clear file;
 //!   on each operation a vector runs, its own and each step's
 //!   ([`parts`]): an `input` holds `arguments` in `cli.surface` alone, a
 //!   descriptor number of a `cli.surface` input is written once, and the
@@ -1080,8 +1082,24 @@ impl Judged<'_> {
             else {
                 continue;
             };
-            let Some(bytes) = vector
-                .pointer(at)
+            let held = vector.pointer(at);
+            // A record carried as `repeat` (one JSON object padded with JSON
+            // whitespace) is refused, not skipped: how a padded record names
+            // its clear file waits for the owner's answer on #136.
+            if let Some(expanded) = held
+                .and_then(|value| value.get("repeat"))
+                .and_then(expand_repeat)
+                && matches!(
+                    reader::parse_bytes(&expanded, Role::Payload),
+                    Ok(Json::Object(_))
+                )
+            {
+                add(format!(
+                    "{at}/repeat: the bytes expand to one JSON object, a record at `{role}`: a record carried as `repeat` names no clear file its schema judges, and is refused until #136 answers how a padded record names one"
+                ));
+                continue;
+            }
+            let Some(bytes) = held
                 .and_then(|value| value.get("b64u"))
                 .and_then(Json::as_str)
                 .and_then(|text| {
@@ -1518,6 +1536,29 @@ pub fn repeat_len(repeat: &Json) -> Option<i128> {
     part("head")?
         .checked_add(unit.checked_mul(count)?)?
         .checked_add(part("tail")?)
+}
+
+/// The bytes a `repeat` expands to, when its parts are canonical
+/// base64url and it expands to at most [`REPEAT_MAX_BYTES`]; none
+/// otherwise, which lint rule 1 refuses on its own.
+fn expand_repeat(repeat: &Json) -> Option<Vec<u8>> {
+    if !repeat_len(repeat).is_some_and(|len| (0..=REPEAT_MAX_BYTES).contains(&len)) {
+        return None;
+    }
+    let part = |name: &str| -> Option<Vec<u8>> {
+        match repeat.get(name) {
+            None => Some(Vec::new()),
+            Some(Json::String(text)) => base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(text)
+                .ok(),
+            Some(_) => None,
+        }
+    };
+    let count = usize::try_from(repeat.get("count").and_then(Json::as_integer)?).ok()?;
+    let mut bytes = part("head")?;
+    bytes.extend(part("unit")?.repeat(count));
+    bytes.extend(part("tail")?);
+    Some(bytes)
 }
 
 /// Lint rule 1 on byte inputs, the places [`byte_inputs`] finds: each

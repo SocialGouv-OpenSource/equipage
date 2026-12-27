@@ -1628,11 +1628,14 @@ fn compare_twin(
     let mut differences: Vec<(String, String)> = Vec::new();
     let mut judged: Option<ClearChange> = None;
     if change_file.is_none() {
-        let result = if option {
+        let mut result = if option {
             option_change(&subject_mine, &subject_theirs, &change)
         } else {
             clear_change(&subject_mine, &subject_theirs, op, change_at, declared)
         };
+        if let Some(error) = item_unit_error(&subject_mine, &subject_theirs, op, change_at) {
+            result.findings.push(format!("/change: {error}"));
+        }
         differences.extend(
             result
                 .outside
@@ -1884,8 +1887,124 @@ fn option_list(at: &str) -> Option<(String, usize)> {
     (list == "/input/arguments" || in_step).then(|| (list.to_string(), index))
 }
 
+/// Whether the token at `at` of an argument list is a value: present and
+/// not beginning with `--`.
+fn is_value(list: &[Json], at: usize) -> bool {
+    list.get(at)
+        .and_then(Json::as_str)
+        .is_some_and(|token| !token.starts_with("--"))
+}
+
+/// Whether the token at `at` of an argument list is an option: it begins
+/// with `--` and is not `--` itself, which ends the options.
+fn is_option(list: &[Json], at: usize) -> bool {
+    list.get(at)
+        .and_then(Json::as_str)
+        .is_some_and(|token| token.starts_with("--") && token != "--")
+}
+
+/// Whether the unit of `len` tokens at `start` of `list` is whole there: a
+/// unit of one token is never followed by a value, which would be its own.
+fn is_whole(list: &[Json], start: usize, len: usize) -> bool {
+    len != 1 || !is_value(list, start + 1)
+}
+
+/// Whether the place before the token at `at` of `list` lies between an
+/// option and its value, where no unit is taken from or put.
+fn splits(list: &[Json], at: usize) -> bool {
+    at > 0 && is_option(list, at - 1) && is_value(list, at)
+}
+
+/// The finding of an operation on an item at an argument list (record
+/// 0007, section 3, rule 2, row `twin`): the item it takes from the twin
+/// or puts in the negative is never an option whose value follows, which
+/// changes with its value by an operation of a command line.
+fn item_unit_error(mine: &Json, theirs: &Json, op: &str, at: &str) -> Option<String> {
+    let sides: &[(&str, &Json)] = match op {
+        "item-added" => &[("the vector", mine)],
+        "item-removed" => &[("the twin", theirs)],
+        "member-set" => &[("the twin", theirs), ("the vector", mine)],
+        _ => return None,
+    };
+    let (list, index) = option_list(at)?;
+    sides.iter().find_map(|(side, subject)| {
+        let tokens = subject.pointer(&list).and_then(Json::as_array)?;
+        (is_option(tokens, index) && is_value(tokens, index + 1)).then(|| {
+            format!(
+                "`{op}` at `{at}`: {side} holds there the option `{}`, whose value follows: an option with its value changes by an operation of a command line",
+                tokens[index].as_str().unwrap_or_default()
+            )
+        })
+    })
+}
+
+/// Whether the unit `unit` of the operation `op` is whole where it stands
+/// (record 0007, section 3, rule 2, row `twin`): a unit of one token is not
+/// followed by a value, in the twin where it is taken and in the negative
+/// where it is put, and no unit is taken from or put between an option and
+/// its value. `theirs` and `mine` are the two lists the operation already
+/// tells apart.
+fn whole_unit_error(
+    theirs: &[Json],
+    mine: &[Json],
+    op: &str,
+    index: usize,
+    unit: &[Json],
+    from: Option<usize>,
+) -> Option<String> {
+    let len = unit.len();
+    let not_whole = |side: &str, start: usize| {
+        format!(
+            "the unit of one token at {start} of {side} is followed by a value: one field is a whole unit, an option with its value"
+        )
+    };
+    let split = |verb: &str, at: usize| {
+        format!(
+            "the unit is {verb} at {at}, between an option and its value: one field is a whole unit"
+        )
+    };
+    match op {
+        "option-added" => {
+            if !is_whole(mine, index, len) {
+                return Some(not_whole("the vector", index));
+            }
+            splits(theirs, index).then(|| split("put", index))
+        }
+        "option-removed" => {
+            if !is_whole(theirs, index, len) {
+                return Some(not_whole("the twin", index));
+            }
+            splits(mine, index).then(|| split("taken", index))
+        }
+        "option-set" => {
+            let old = (theirs.len() + len).checked_sub(mine.len())?;
+            if !is_whole(theirs, index, old) {
+                return Some(not_whole("the twin", index));
+            }
+            (!is_whole(mine, index, len)).then(|| not_whole("the vector", index))
+        }
+        "option-moved" => {
+            let from = from?;
+            if !is_whole(theirs, from, len) {
+                return Some(not_whole("the twin", from));
+            }
+            if !is_whole(mine, index, len) {
+                return Some(not_whole("the vector", index));
+            }
+            let mut taken = theirs.to_vec();
+            taken.drain(from..from + len);
+            if splits(&taken, from) {
+                return Some(split("taken", from));
+            }
+            splits(&taken, index).then(|| split("put", index))
+        }
+        _ => None,
+    }
+}
+
 /// Whether `tokens` is a unit of a command line: an option and its value,
-/// one or two strings, the first beginning with `--`, the second not.
+/// one or two strings, the first beginning with `--` and not `--` alone,
+/// the second not beginning with `--`.
 fn unit_error(tokens: &[Json]) -> Option<String> {
     if tokens.is_empty() || tokens.len() > 2 {
         return Some(format!(
@@ -1898,6 +2017,12 @@ fn unit_error(tokens: &[Json]) -> Option<String> {
         .iter()
         .map(|token| token.as_str().unwrap_or_default())
         .collect();
+    if texts[0] == "--" {
+        return Some(
+            "the first token is `--`, which ends the options: `--` alone is no option and begins no unit"
+                .to_string(),
+        );
+    }
     if !texts[0].starts_with("--") {
         return Some(format!(
             "the first token `{}` does not begin with `--`: a unit is an option and its value",
@@ -2004,13 +2129,21 @@ fn option_change(mine: &Json, theirs: &Json, change: &Json) -> ClearChange {
             theirs.pointer(&list).and_then(Json::as_array),
         ) {
             (Some(mine_list), Some(their_list)) => {
-                apply_option(their_list, op, index, &unit, from, mine_list.len()).is_some_and(
-                    |expected| {
+                let told = apply_option(their_list, op, index, &unit, from, mine_list.len())
+                    .is_some_and(|expected| {
                         expected.len() == mine_list.len()
                             && expected.iter().zip(mine_list).all(|(a, b)| a.same(b))
                             && places.iter().any(|place| under(place, &list))
-                    },
-                )
+                    });
+                // Only an operation that tells the two lists apart is judged
+                // whole: its places are known to lie within both.
+                let whole = told
+                    .then(|| whole_unit_error(their_list, mine_list, op, index, &unit, from))
+                    .flatten();
+                if let Some(error) = &whole {
+                    findings.push(format!("/change/value: {error}"));
+                }
+                told && whole.is_none()
             }
             _ => false,
         }

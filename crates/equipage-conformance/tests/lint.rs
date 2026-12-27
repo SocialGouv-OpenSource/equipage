@@ -11730,3 +11730,523 @@ fn two_differences_under_one_option_change_are_red() {
         [option_not_it("option-added", "/input/arguments/2")]
     );
 }
+
+// Lint rule 4 on the twins of a command line (#52): one field is a whole
+// unit (record 0007, section 3, rule 2, row `twin`).
+
+fn not_whole(start: usize, side: &str) -> String {
+    option_red(&format!(
+        "/change/value: the unit of one token at {start} of {side} is followed by a value: one field is a whole unit, an option with its value"
+    ))
+}
+
+fn item_holds_option(op: &str, at: &str, side: &str, option: &str) -> String {
+    option_red(&format!(
+        "/change: `{op}` at `{at}`: {side} holds there the option `{option}`, whose value follows: an option with its value changes by an operation of a command line"
+    ))
+}
+
+#[test]
+fn a_lone_option_at_the_end_removed_alone_passes() {
+    let run = option_twins(
+        "whole-lone-option",
+        r#"["version", "--json", "--root"]"#,
+        WITHOUT_ROOT,
+        r#"{ "op": "option-removed", "at": "/input/arguments/2", "value": ["--root"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_option_removed_without_the_value_that_follows_it_is_red() {
+    let run = option_twins(
+        "whole-removed-leaves-value",
+        WITH_ROOT,
+        r#"["version", "--json", "r.json"]"#,
+        r#"{ "op": "option-removed", "at": "/input/arguments/2", "value": ["--root"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            not_whole(2, "the twin"),
+            option_not_it("option-removed", "/input/arguments/2")
+        ]
+    );
+}
+
+#[test]
+fn an_option_moved_off_the_value_that_follows_it_is_red() {
+    let run = option_twins(
+        "whole-moved-off-value",
+        WITH_ROOT,
+        r#"["version", "--root", "--json", "r.json"]"#,
+        r#"{ "op": "option-moved", "at": "/input/arguments/1", "from": 2, "value": ["--root"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            not_whole(2, "the twin"),
+            option_not_it("option-moved", "/input/arguments/1")
+        ]
+    );
+}
+
+#[test]
+fn an_option_moved_in_front_of_a_value_is_red() {
+    let run = option_twins(
+        "whole-moved-onto-value",
+        r#"["version", "x", "--root"]"#,
+        r#"["version", "--root", "x"]"#,
+        r#"{ "op": "option-moved", "at": "/input/arguments/1", "from": 2, "value": ["--root"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            not_whole(1, "the vector"),
+            option_not_it("option-moved", "/input/arguments/1")
+        ]
+    );
+}
+
+#[test]
+fn an_option_set_that_leaves_the_old_value_behind_is_red() {
+    let run = option_twins(
+        "whole-set-leaves-value",
+        WITH_ROOT,
+        r#"["version", "--json", "--y", "r.json"]"#,
+        r#"{ "op": "option-set", "at": "/input/arguments/2", "value": ["--y"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            not_whole(2, "the twin"),
+            option_not_it("option-set", "/input/arguments/2")
+        ]
+    );
+}
+
+#[test]
+fn an_option_set_whose_new_unit_takes_a_value_is_red() {
+    let run = option_twins(
+        "whole-set-takes-value",
+        r#"["version", "--json", "--root", "r.json", "x"]"#,
+        r#"["version", "--json", "--y", "x"]"#,
+        r#"{ "op": "option-set", "at": "/input/arguments/2", "value": ["--y"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            not_whole(2, "the vector"),
+            option_not_it("option-set", "/input/arguments/2")
+        ]
+    );
+}
+
+#[test]
+fn a_double_dash_taken_for_an_option_is_red() {
+    let run = option_twins(
+        "whole-double-dash",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "--", "x"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--", "x"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: the first token is `--`, which ends the options: `--` alone is no option and begins no unit"
+            ),
+            option_not_it("option-added", "/input/arguments/2"),
+        ]
+    );
+}
+
+#[test]
+fn an_option_added_alone_in_front_of_an_operand_is_red() {
+    let run = option_twins(
+        "whole-added-swallows",
+        r#"["version", "--json", "x"]"#,
+        r#"["version", "--json", "--y", "x"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--y"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            not_whole(2, "the vector"),
+            option_not_it("option-added", "/input/arguments/2")
+        ]
+    );
+}
+
+#[test]
+fn a_unit_put_between_an_option_and_its_value_is_red() {
+    let run = option_twins(
+        "whole-put-between",
+        WITH_ROOT,
+        r#"["version", "--json", "--root", "--y", "1", "r.json"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/3", "value": ["--y", "1"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: the unit is put at 3, between an option and its value: one field is a whole unit"
+            ),
+            option_not_it("option-added", "/input/arguments/3"),
+        ]
+    );
+}
+
+#[test]
+fn a_unit_taken_from_between_an_option_and_its_value_is_red() {
+    let run = option_twins(
+        "whole-taken-between",
+        r#"["version", "--json", "--root", "--y", "1", "r.json"]"#,
+        WITH_ROOT,
+        r#"{ "op": "option-removed", "at": "/input/arguments/3", "value": ["--y", "1"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: the unit is taken at 3, between an option and its value: one field is a whole unit"
+            ),
+            option_not_it("option-removed", "/input/arguments/3"),
+        ]
+    );
+}
+
+#[test]
+fn a_unit_moved_from_or_to_between_an_option_and_its_value_is_red() {
+    for (name, twin, negative, at, from, verb, place) in [
+        (
+            "whole-moved-from-between",
+            r#"["version", "--root", "--y", "1", "r.json"]"#,
+            r#"["version", "--y", "1", "--root", "r.json"]"#,
+            1,
+            2,
+            "taken",
+            2,
+        ),
+        (
+            "whole-moved-to-between",
+            r#"["version", "--y", "1", "--root", "r.json"]"#,
+            r#"["version", "--root", "--y", "1", "r.json"]"#,
+            2,
+            1,
+            "put",
+            2,
+        ),
+    ] {
+        let run = option_twins(
+            name,
+            twin,
+            negative,
+            &format!(
+                r#"{{ "op": "option-moved", "at": "/input/arguments/{at}", "from": {from}, "value": ["--y", "1"] }}"#
+            ),
+        )
+        .check();
+        assert_eq!(
+            option_findings(&run),
+            [
+                option_red(&format!(
+                    "/change/value: the unit is {verb} at {place}, between an option and its value: one field is a whole unit"
+                )),
+                option_not_it("option-moved", &format!("/input/arguments/{at}")),
+            ],
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn an_item_removed_that_is_an_option_with_its_value_is_red() {
+    let run = option_twins(
+        "whole-item-removed",
+        WITH_ROOT,
+        r#"["version", "--json", "r.json"]"#,
+        r#"{ "op": "item-removed", "at": "/input/arguments/2" }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [item_holds_option(
+            "item-removed",
+            "/input/arguments/2",
+            "the twin",
+            "--root"
+        )]
+    );
+}
+
+#[test]
+fn an_item_added_that_is_an_option_with_its_value_is_red() {
+    let run = option_twins(
+        "whole-item-added",
+        r#"["version", "--json", "r.json"]"#,
+        WITH_ROOT,
+        r#"{ "op": "item-added", "at": "/input/arguments/2", "value": "--root" }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [item_holds_option(
+            "item-added",
+            "/input/arguments/2",
+            "the vector",
+            "--root"
+        )]
+    );
+}
+
+#[test]
+fn an_item_set_over_or_to_an_option_with_its_value_is_red() {
+    for (name, twin, negative, value, side, option) in [
+        (
+            "whole-item-set-from",
+            r#"["version", "--json", "--key", "r.json"]"#,
+            r#"["version", "--json", "x", "r.json"]"#,
+            "x",
+            "the twin",
+            "--key",
+        ),
+        (
+            "whole-item-set-to",
+            r#"["version", "--json", "x", "r.json"]"#,
+            WITH_ROOT,
+            "--root",
+            "the vector",
+            "--root",
+        ),
+    ] {
+        let run = option_twins(
+            name,
+            twin,
+            negative,
+            &format!(r#"{{ "op": "member-set", "at": "/input/arguments/2", "value": "{value}" }}"#),
+        )
+        .check();
+        assert_eq!(
+            option_findings(&run),
+            [item_holds_option(
+                "member-set",
+                "/input/arguments/2",
+                side,
+                option
+            )],
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn an_item_change_of_a_lone_token_or_of_a_value_passes() {
+    for (name, twin, negative, change) in [
+        (
+            "whole-item-lone",
+            r#"["version", "--json", "--x"]"#,
+            WITHOUT_ROOT,
+            r#"{ "op": "item-removed", "at": "/input/arguments/2" }"#,
+        ),
+        (
+            "whole-item-value",
+            WITH_ROOT,
+            r#"["version", "--json", "--root", "s.json"]"#,
+            r#"{ "op": "member-set", "at": "/input/arguments/3", "value": "s.json" }"#,
+        ),
+        (
+            "whole-item-double-dash",
+            r#"["version", "x"]"#,
+            r#"["version", "--", "x"]"#,
+            r#"{ "op": "item-added", "at": "/input/arguments/1", "value": "--" }"#,
+        ),
+    ] {
+        let run = option_twins(name, twin, negative, change).check();
+        assert_eq!(
+            option_findings(&run),
+            Vec::<String>::new(),
+            "{name}: {}",
+            run.stdout
+        );
+    }
+}
+
+#[test]
+fn an_option_moved_whose_value_changes_on_the_way_is_red() {
+    let run = option_twins(
+        "option-moved-new-value",
+        WITH_ROOT,
+        r#"["version", "--root", "s.json", "--json"]"#,
+        r#"{ "op": "option-moved", "at": "/input/arguments/1", "from": 2, "value": ["--root", "s.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_not_it("option-moved", "/input/arguments/1")]
+    );
+}
+
+#[test]
+fn an_option_change_beside_a_difference_outside_the_arguments_is_red() {
+    let run = option_twins(
+        "option-and-descriptor",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "--root", "r.json"], "descriptors": [{ "fd": 3, "closed": true }]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_red(
+            "/input/descriptors: a second difference from `cli.surface/version/test-root-1`, outside the declared change and its dependents"
+        )]
+    );
+}
+
+#[test]
+fn an_option_index_written_with_a_leading_zero_is_red() {
+    let run = option_twins(
+        "option-index-zero",
+        WITHOUT_ROOT,
+        WITH_ROOT,
+        r#"{ "op": "option-added", "at": "/input/arguments/02", "value": ["--root", "r.json"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [option_red(
+            "/change/at: `/input/arguments/02`: `option-added` changes the argument list of `cli.surface` alone, at `/input/arguments/<index>` of a vector or of a step of `cli.surface`"
+        )]
+    );
+}
+
+#[test]
+fn a_unit_whose_first_token_has_one_dash_is_red() {
+    let run = option_twins(
+        "option-one-dash",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "-k", "example"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["-k", "example"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        [
+            option_red(
+                "/change/value: the first token `-k` does not begin with `--`: a unit is an option and its value"
+            ),
+            option_not_it("option-added", "/input/arguments/2"),
+        ]
+    );
+}
+
+#[test]
+fn a_value_that_is_one_dash_passes() {
+    // `-` names standard input in a command line: a value, not an option.
+    let run = option_twins(
+        "option-dash-value",
+        WITHOUT_ROOT,
+        r#"["version", "--json", "--key", "-"]"#,
+        r#"{ "op": "option-added", "at": "/input/arguments/2", "value": ["--key", "-"] }"#,
+    )
+    .check();
+    assert_eq!(
+        option_findings(&run),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+// Lint rule 9 on a record a carrier role holds (#52).
+
+#[test]
+fn a_record_carried_as_b64u_one_byte_off_its_clear_file_is_red() {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let bytes = fs::read(repository.join("conformance/wire/fixtures/applied-record/accept.json"))
+        .expect("the applied-record fixture");
+    let text = String::from_utf8(bytes.clone()).expect("UTF-8");
+    let off = text.replacen("example-org", "example-orh", 1).into_bytes();
+    assert_eq!(off.len(), bytes.len(), "the same length");
+    for (name, held, findings) in [
+        ("record-same-bytes", &bytes, 0),
+        ("record-same-length", &off, 1),
+    ] {
+        let b64u = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(held);
+        let mini = cli_mini(
+            name,
+            CLI_VERSION,
+            &format!(
+                r#"{{ "arguments": ["version", "--json"], "descriptors": [{{ "fd": 3, "applied": {{ "b64u": "{b64u}" }} }}] }}"#
+            ),
+        );
+        with_applied_schemas(&mini);
+        mini.edit(
+            CLI_VECTOR,
+            "\"input\": ",
+            "\"clear\": [{ \"file\": \"payloads/applied.json\", \"schema\": \"urn:equipage:contract:applied-record:1\" }],\n  \"input\": ",
+        );
+        let run = mini.check();
+        let lines: Vec<String> = run
+            .stdout
+            .lines()
+            .filter(|line| line.contains(": lint-9: "))
+            .map(str::to_string)
+            .collect();
+        assert_eq!(
+            lines.len(),
+            findings,
+            "{name}: {}{}",
+            run.stdout,
+            run.stderr
+        );
+        if findings == 1 {
+            assert_eq!(
+                lines[0],
+                format!(
+                    "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/b64u: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them: a record stands at `applied` as the exact bytes of a file its schema judges"
+                )
+            );
+        }
+    }
+}
+
+#[test]
+fn a_record_carried_as_repeat_is_red_until_136_answers() {
+    // `eyJhIjoxfQ` is `{"a":1}` and `IA` a space: one JSON object padded
+    // with JSON whitespace up to the bound.
+    let mini = cli_mini(
+        "record-as-repeat",
+        CLI_VERSION,
+        r#"{ "arguments": ["version", "--json"], "descriptors": [{ "fd": 3, "applied": { "repeat": { "head": "eyJhIjoxfQ", "unit": "IA", "count": 262137 } } }] }"#,
+    );
+    mini.edit(
+        CLI_VECTOR,
+        "\"input\": ",
+        "\"bound\": { \"constant\": \"applied_record_descriptor_max_bytes\", \"offset\": 0, \"at\": \"/input/descriptors/0/applied\" },\n  \"input\": ",
+    );
+    let run = mini.check();
+    let lines: Vec<String> = red(&run);
+    assert!(
+        lines.contains(&format!(
+            "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/repeat: the bytes expand to one JSON object, a record at `applied`: a record carried as `repeat` names no clear file its schema judges, and is refused until #136 answers how a padded record names one"
+        )),
+        "{lines:#?}"
+    );
+}
