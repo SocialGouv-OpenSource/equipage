@@ -199,7 +199,19 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    twins: `change` is one operation at one place of the vector's input,
    steps' input, tree or environment, or of one clear file of `clear`;
    every other difference is a derived value both declare, with
-   `digest-recomputed` in `follows` (lint rule 4). A negative cites one
+   `digest-recomputed` in `follows` (lint rule 4). An array changes by
+   one item (`item-added`, `item-removed`, a `member-set` of one item).
+   A twin of a command line names its change by the option: in the
+   argument list of `cli.surface`, an option and its value are one field,
+   and the change is `option-added`, `option-removed`, `option-set` or
+   `option-moved` at `/input/arguments/<index>` (of the vector, or
+   `/steps/<n>/input/arguments/<index>` of a step), its `value` the unit,
+   one or two tokens, the first beginning with `--`, the second not:
+   `{"op": "option-added", "at": "/input/arguments/3", "value":
+   ["--root", "root.json"]}`. `option-removed` carries the unit as the
+   twin holds it at that index, `option-set` the new unit, and
+   `option-moved` the unit and `from`, its index in the twin, `at` being
+   its place in the negative. A negative cites one
    mutation entry or more, and each entry names in `reddens` every vector
    that cites it, in the shard `mutations/<operation>/<group>.json` of
    their operation (lint rule 5). Siblings in the other order name each

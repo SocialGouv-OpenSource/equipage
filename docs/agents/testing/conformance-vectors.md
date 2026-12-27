@@ -123,7 +123,7 @@ owner per contract").
   `{ vectors, by }` (the guards or the vectors, and the ticket that
   landed them), beside the `planned` ticket that owes the rest, or
   `not-data` when only a later lot does; it may stand beside any
-  disposition but `guard` and `vectors`, which claim the whole. Several tickets may each hold
+  disposition but `guard` and `vectors`. Several tickets may each hold
   a part of one row. A vector item is judged as a vector disposition
   is: the vector exists, is not blocked and names the entry. A line with
   no disposition (a deliverable, a code entry) carries no share, and nor
@@ -153,18 +153,18 @@ owner per contract").
 - **A container fixture is of its class**: the reject fixture of the
   free-shape recipe the vector assembles, or the accept fixture of its
   standard recipe's template.
-- **Lint rule 9 on `cli.surface`**: `arguments` stand there alone, and a
-  version expectation holds its build's fingerprint and floor.
-- **`index.json` is regenerated, never merged**: after a rebase, run
-  `task conformance:index` again rather than resolving a conflict by hand;
-  so is `records/lock.json`, by `task conformance:lock`.
-- **The miniature of `tests/lint.rs` copies the shards** of the
-  repository, each vector disposition rewritten as its shard's planned
-  entry and each vector item of a share as a guard item: it holds none
-  of the repository's vectors.
+- **`cli.surface`** alone holds `arguments`, a version its build's
+  fingerprint and floor (rule 9); an option with its value is one twin
+  field (rule 4).
+- **`index.json` and `records/lock.json` are regenerated, never
+  merged**: after a rebase, run `task conformance:index` and
+  `conformance:lock` again.
+- **The miniature of `tests/lint.rs` holds no vector of the
+  repository**: its copies of the shards read each vector disposition as
+  planned, each vector item of a share as a guard.
 - **The lint walks the file system**, not the files git lists: an
-  untracked file left under `conformance/` turns it red locally, where CI,
-  which sees only the commit, stays green. Remove the file or commit it.
+  untracked file left under `conformance/` turns it red locally, not in
+  CI, which sees only the commit. Remove the file or commit it.
 - **A provisional vector writes `"unset"`** in each member whose property
   carries `x-provisional` with its decision; the validator accepts it there
   alone, and the lint reports the vector as blocked.
@@ -183,7 +183,7 @@ owner per contract").
   clear payload, `payload-reencoded` and `signatures-remade` are judged
   there ([recipes.md](recipes.md)); a differing `sha384` or `len`
   of an `assemble` input under any other change is a second difference.
-  Item changes and table keys: `relational.rs`
+  Item and option changes, table keys: `relational.rs`
   ([test-keys.md](test-keys.md)).
 
 ## Mutating the crate
