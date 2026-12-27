@@ -2913,3 +2913,4 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | lint-9 | `lint.rs`: a record carried as `b64u` compared with its clear file by length | `a_record_carried_as_b64u_one_byte_off_its_clear_file_is_red` |
 | lint-9 | `lint.rs`: a record carried as `repeat` at `applied` skipped | `a_record_carried_as_repeat_is_red_until_136_answers` |
 | schema | `host-operations.schema.json`: a later detail member that refuses `x5t#S256`, by a pattern in a branch, by a pattern written directly or by a `$ref` in a branch | `every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies` |
+| lint-5 | `mutations/cli.surface/surface.json`: the entry of `grammar/operand-in-verb-position` reddening the id it held before its rename, the index written again | `the_repository_tree_passes` |

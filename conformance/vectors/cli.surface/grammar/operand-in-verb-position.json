@@ -1,6 +1,6 @@
 {
   "vector_format": 1,
-  "id": "cli.surface/grammar/verb-word-missing",
+  "id": "cli.surface/grammar/operand-in-verb-position",
   "kind": "negative",
   "operation": "cli.surface",
   "layer": "semantic",
@@ -13,6 +13,6 @@
   "input": {"arguments": ["org", "example-org"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
   "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "item-removed", "at": "/input/arguments/1"}, "follows": []},
-  "mutations": ["M-cli-verb-word-missing-accepted"],
+  "mutations": ["M-cli-operand-in-verb-position-accepted"],
   "seen_red": null
 }
