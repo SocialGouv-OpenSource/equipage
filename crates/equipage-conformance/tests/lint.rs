@@ -13053,9 +13053,10 @@ fn the_clear_file_of_a_carried_record_is_judged_at_every_layer() {
 
 #[test]
 fn the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative() {
-    // A negative whose carried record names a clear file that fails at its
-    // declared `fails_at`, the rejected fixture failing at `/root`: lint
-    // rule 3 accepts it at every layer, as it accepts a `file` input.
+    // A negative or an order vector whose carried record names a clear
+    // file that fails at its declared `fails_at`, the rejected fixture
+    // failing at `/root`: lint rule 3 accepts it at every layer, as it
+    // accepts a `file` input.
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let record = fs::read(
         repository.join("conformance/wire/fixtures/applied-record/reject-root-short.json"),
@@ -13067,8 +13068,12 @@ fn the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative() {
         ("b64u", format!(r#"{{ "b64u": "{b64u}" }}"#)),
         ("repeat", padded(&record, " ", false)),
     ] {
-        for layer in ["bytes", "semantic"] {
-            let name = format!("record-negative-{form}-{layer}");
+        for (kind, layer) in [
+            ("negative", "bytes"),
+            ("negative", "semantic"),
+            ("order", "semantic"),
+        ] {
+            let name = format!("record-{kind}-{form}-{layer}");
             let mini = cli_mini(
                 &name,
                 refusal,
@@ -13080,7 +13085,7 @@ fn the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative() {
             mini.edit(
                 CLI_VECTOR,
                 "\"kind\": \"positive\"",
-                "\"kind\": \"negative\"",
+                &format!("\"kind\": \"{kind}\""),
             );
             mini.edit(
                 CLI_VECTOR,
@@ -13100,6 +13105,12 @@ fn the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative() {
                 ),
             );
             let run = mini.check();
+            assert!(
+                run.code == Some(0) || run.code == Some(1),
+                "{name}: {}{}",
+                run.stdout,
+                run.stderr
+            );
             let judged: Vec<&str> = run
                 .stdout
                 .lines()

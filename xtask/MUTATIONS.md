@@ -2987,3 +2987,5 @@ The bounded round found that lint rule 3 accepted, since the first round, a nega
 | rule | mutation applied | test that went red |
 | --- | --- | --- |
 | lint-3 | `lint.rs`: a file a carried record names no longer read as carried when lint rule 3 decides whether it may fail (M9) | `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative` (`record-negative-b64u-semantic`), `the_clear_file_of_a_carried_record_is_judged_at_every_layer` |
+| lint-3 | `lint.rs`: a carried record's clear file may fail in a negative at every layer but `bytes` (M10, round 3 of #136) | `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative` (`record-negative-b64u-bytes`) |
+| lint-3 | `lint.rs`: a carried record's clear file may fail in a negative alone, not in an order vector (M11, round 3 of #136) | `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative` (`record-order-b64u-semantic`) |
