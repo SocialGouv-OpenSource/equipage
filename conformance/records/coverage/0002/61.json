@@ -1,7 +1,7 @@
 {
   "coverage_format": 1, "record": "0002", "ticket": "#61",
   "lines": [
-    {"line": "0002-V18", "ticket": "#61", "disposition": {"planned": "#61"}, "share": [{"vectors": ["cli.surface/descriptor/empty", "cli.surface/descriptor/closed", "cli.surface/descriptor/not-json", "cli.surface/descriptor/two-values"], "by": "#52"}], "note": "Landed: through the binary, a descriptor named but empty, closed, not JSON or holding two JSON values is applied_record_invalid (#52); owed: the descriptor one byte over its bound, document_too_large, and the record at the bound, which wait for a byte form that repeats bytes (8 MB budget of 0007#6.9), and the rest of the row (#61)"},
+    {"line": "0002-V18", "ticket": "#61", "disposition": {"planned": "#61"}, "share": [{"vectors": ["cli.surface/descriptor/empty", "cli.surface/descriptor/closed", "cli.surface/descriptor/not-json", "cli.surface/descriptor/two-values"], "by": "#52"}], "note": "Landed: through the binary, a descriptor named but empty, closed, not JSON or holding two JSON values is applied_record_invalid (#52); owed: the descriptor one byte over its bound, document_too_large, and the record at the bound, which wait for the owner's answer on whitespace around the record the descriptor reader accepts (#136), and the rest of the row (#61)"},
     {"line": "0002-V26", "ticket": "#61", "disposition": {"planned": "#61"}}
   ],
   "pairs": [

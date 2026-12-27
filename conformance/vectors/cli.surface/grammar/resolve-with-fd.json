@@ -10,10 +10,9 @@
   "requires": [],
   "build": "test-root-1",
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
-  "input": {"arguments": ["resolve", "example-org", "--applied-record-fd", "3"], "descriptors": [{"fd": 3, "applied": {"file": "payloads/applied/foreign-root.json"}}]},
+  "input": {"arguments": ["resolve", "Example-Org", "--applied-record-fd", "3"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
-  "clear": [{"file": "payloads/applied/foreign-root.json", "schema": "urn:equipage:contract:applied-record:1"}],
-  "twin": {"of": "cli.surface/accepted/org-status-applied-record", "change": {"op": "member-set", "at": "/input/arguments", "value": ["resolve", "example-org", "--applied-record-fd", "3"]}, "follows": []},
+  "twin": {"of": "cli.surface/accepted/resolve", "change": {"op": "option-added", "at": "/input/arguments/2", "value": ["--applied-record-fd", "3"]}, "follows": []},
   "mutations": ["M-cli-resolve-with-fd-accepted"],
   "seen_red": null
 }

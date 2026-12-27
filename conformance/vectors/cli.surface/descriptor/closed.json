@@ -12,7 +12,7 @@
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
   "input": {"arguments": ["org", "status", "example-org", "--applied-record-fd", "3"], "descriptors": [{"fd": 3, "closed": true}]},
   "expect": {"outcome": "refused", "code": "applied_record_invalid", "document": null, "signer": null, "detail": null},
-  "twin": {"of": "cli.surface/descriptor/closed-unnamed", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "example-org", "--applied-record-fd", "3"]}, "follows": []},
+  "twin": {"of": "cli.surface/descriptor/closed-unnamed", "change": {"op": "option-added", "at": "/input/arguments/3", "value": ["--applied-record-fd", "3"]}, "follows": []},
   "mutations": ["M-cli-descriptor-closed-as-none", "M-cli-org-status-descriptor-refused"],
   "seen_red": null
 }

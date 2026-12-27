@@ -12,7 +12,7 @@
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
   "input": {"arguments": ["org", "status"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
-  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status"]}, "follows": []},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": { "op": "item-removed", "at": "/input/arguments/2" }, "follows": []},
   "mutations": ["M-cli-operand-missing-accepted"],
   "seen_red": null
 }

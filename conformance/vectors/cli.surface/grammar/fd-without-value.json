@@ -13,7 +13,7 @@
   "input": {"arguments": ["org", "status", "example-org", "--applied-record-fd"], "descriptors": [{"fd": 3, "applied": {"file": "payloads/applied/foreign-root.json"}}]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
   "clear": [{"file": "payloads/applied/foreign-root.json", "schema": "urn:equipage:contract:applied-record:1"}],
-  "twin": {"of": "cli.surface/accepted/org-status-applied-record", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "example-org", "--applied-record-fd"]}, "follows": []},
+  "twin": {"of": "cli.surface/accepted/org-status-applied-record", "change": { "op": "item-removed", "at": "/input/arguments/4" }, "follows": []},
   "mutations": ["M-cli-fd-without-value-accepted"],
   "seen_red": null
 }

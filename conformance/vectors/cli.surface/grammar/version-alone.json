@@ -12,7 +12,7 @@
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
   "input": {"arguments": ["version"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
-  "twin": {"of": "cli.surface/version/test-root-1", "change": {"op": "member-set", "at": "/input/arguments", "value": ["version"]}, "follows": []},
+  "twin": {"of": "cli.surface/version/test-root-1", "change": { "op": "item-removed", "at": "/input/arguments/1" }, "follows": []},
   "mutations": ["M-cli-version-alone-accepted"],
   "seen_red": null
 }

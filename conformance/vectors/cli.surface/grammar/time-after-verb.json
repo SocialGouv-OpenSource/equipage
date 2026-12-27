@@ -12,7 +12,7 @@
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
   "input": {"arguments": ["version", "--json", "--test-time", "2026-11-15T00:00:00Z"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
-  "twin": {"of": "cli.surface/version/test-root-1", "change": {"op": "member-set", "at": "/input/arguments", "value": ["version", "--json", "--test-time", "2026-11-15T00:00:00Z"]}, "follows": []},
+  "twin": {"of": "cli.surface/version/test-root-1", "change": {"op": "option-added", "at": "/input/arguments/2", "value": ["--test-time", "2026-11-15T00:00:00Z"]}, "follows": []},
   "mutations": ["M-cli-time-after-verb-accepted"],
   "seen_red": null
 }

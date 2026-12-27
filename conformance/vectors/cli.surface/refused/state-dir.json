@@ -12,7 +12,7 @@
   "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
   "input": {"arguments": ["org", "status", "example-org", "--state-dir", "state"]},
   "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
-  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "member-set", "at": "/input/arguments", "value": ["org", "status", "example-org", "--state-dir", "state"]}, "follows": []},
+  "twin": {"of": "cli.surface/accepted/org-status", "change": {"op": "option-added", "at": "/input/arguments/3", "value": ["--state-dir", "state"]}, "follows": []},
   "mutations": ["M-cli-refused-state-dir-accepted"],
   "seen_red": null
 }
