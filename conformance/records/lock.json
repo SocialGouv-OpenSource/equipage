@@ -2,13 +2,13 @@
   "lock_format": 1,
   "records": [
     { "path": "0001-shape-and-scope.md", "sha384": "45306996c01390506ee92bbea67eaea8bf571e18f10862c14883e7161a1f17610987f41fb61d32e008d415874403c8b8", "len": 39073 },
-    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "d66f260edb67af2dd3155a83a67b52425f17fc7d4b9d559009a7a67335d350b93e27a0c5bcca9cd2553b437b094907a9", "len": 95116 },
+    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "de150e234085f9895e8dfd2ce17fa83fd5480d56ed406b25001be1ebf7fc58d0617918fdba863f713c8d85a0fddd9cc8", "len": 96565 },
     { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "85b5d7ef016bae6dff22e6148fbbc17051319065ad2f8d0a9888083e3730b29ffce4d0aecf27fa52cd9bd52b4012737b", "len": 67496 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
     { "path": "0005-threat-model.md", "sha384": "ceb27bf987e3bba5009c4cf80f934957b905bc52d897a1d295319a12ad74ad39c117ee7e67ac83505e7b2bf7be174be7", "len": 55792 },
-    { "path": "0006-shared-state-protocol.md", "sha384": "b5e88525c42b411aefe2457d92627cd5409add9b6cc114cad4370d9412dc54944568afc3efc5308f5107372a9214d4ec", "len": 62949 },
+    { "path": "0006-shared-state-protocol.md", "sha384": "c0311897a534e9e71c26b7891f76f6e6e24ffebb502fc58c3ef78ce8d8d61035f207b313f7cce2b6c24b27e66c93bd33", "len": 64387 },
     { "path": "0007-annex-traceability.md", "sha384": "77ae7fa90a305575a711f4ecc74062c42b6266ea86f709cf9504d67141105d1537185af66409ceea1687f758323fc918", "len": 52773 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "5e5c8ed774701a584b46db381b6f945cc21c49e1e2c6f3bf6c3e34f4ac677326f5de30cebb677bfdb1842ef9a4eb5b60", "len": 128770 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "4e99ab44e1043cd2aea42b4e6f88f1d71b6dbfd57c303db54b5fef87855a62d2d6a56bea4c96cbefb34c338f1273c92b", "len": 140841 },
     { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 }
   ]
 }
