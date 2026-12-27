@@ -90,8 +90,9 @@ do not match where you are, you are in someone else's work.
   task says so, because every other session reads the same clone.
 - **Private local material lives in the primary checkout only**, under
   `.private/`, which git ignores: the deny-list
-  ([the guards](public-repository.md#the-three-guards)) and the journal of
-  the review loop ([the journal](adversarial-review-loop.md#the-journal)).
+  ([the guards](public-repository.md#the-three-guards)) and, when the
+  reviewer's own review protocol keeps no journal, the journal of the
+  review loop ([the journal](adversarial-review-loop.md#the-journal)).
   A session passes the path of the first to the guard and appends to the
   second, nothing else.
 - **Nothing else is shared.** A file a session needs from another branch is

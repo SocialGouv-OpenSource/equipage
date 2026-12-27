@@ -378,7 +378,7 @@ count in a commit message is checked against.
 `efforts` names the model each reviewer was served and its effort.
 `highs_on_product` and `highs_on_scaffolding` split the high and critical
 findings between the delivered behaviour and what the loop built for itself;
-a bounded round with `highs_on_product` at 0 closes the loop.
+the stop criterion above is unchanged.
 
 Three field rules that each cost a retrospective to learn: `round` orders the
 rounds of a loop, **never `ts`** (lines written after the fact, and backfilled
