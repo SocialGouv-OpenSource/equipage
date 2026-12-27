@@ -588,15 +588,28 @@ the rule are therefore fixed here:
    order: it has no sibling, `permutation_of` is absent and lint rule 7 asks
    none; two entries that differ in anything do.
 
-   *Amended on 2026-12-27 by the owner's answer on #52, recorded under
+   *Amended on 2026-12-27 by the owner's answers on #52, recorded under
    "What stays open":* the closed list of changes of a twin gains four
    operations of a command line, each one field: in the argument list of
-   `cli.surface`, an option and its value are one field, as a signer's two
-   entries are one (rule 2.4 f of 0002, the operation `signer-removed`).
+   `cli.surface`, an option and its value are one field, as removing both
+   entries of one signer is one field (`signer-removed`, 0002 rule 9.3 as
+   A7 amends it).
    Each is at `/input/arguments/<index>` of a vector of `cli.surface`, or
    of a step of `cli.surface`, and nowhere else. Its unit is a list of one
    or two strings, the first beginning with `--`, the second, when there is
-   one, not: an option and its value.
+   one, not: an option and its value. One field means a whole unit. A
+   unit of one token is never followed, in the list it stands in, by a
+   token that does not begin with `--`: in the twin for `option-removed`,
+   for the place `option-moved` takes it from and for the old unit of
+   `option-set`; in the negative for `option-added`, for the place
+   `option-moved` puts it and for the new unit of `option-set`. A unit is
+   never taken from or put between an option and its value. `--` alone is
+   no option and begins no unit. An `item-added`, `item-removed` or
+   `member-set` at `/input/arguments/<index>` never takes or puts a token
+   that begins with `--`, `--` itself excepted, whose next token is a
+   value, one that does not begin with `--`. An option with its value
+   changes by an operation of a command line; a lone token, a word or an
+   option with no value after it, by an operation on an item.
    - `option-added`: `value` is the unit; the negative's arguments are the
      twin's with the unit inserted at the index.
    - `option-removed`: `value` is the unit as it stands in the twin; the
@@ -1454,14 +1467,19 @@ rows of lint rules 4, 7 and 8.
 2026-12-27, on #52, after #126 made lint rule 4 judge an array by its
 items: thirty vectors of `cli.surface` differ from their twin by an option
 and its value, two tokens. In the argument list of `cli.surface`, an option
-and its value are one field of a twin, as a signer's two entries are one
-field (0002 rule 2.4 f; the operation `signer-removed`). The closed list of
-twin changes gains `option-added`, `option-removed` and `option-set`, which
-the owner named, and `option-moved`, which completes the family: a field
-moved is one field changed. Each stands at `/input/arguments` of
-`cli.surface` alone, carries its unit of one or two tokens whose first
-begins with `--`, and is exactly one difference (section 3, rule 2, row
-`twin`; section 6, the row of lint rule 4).
+and its value are one field of a twin, as removing both entries of one
+signer is one field (`signer-removed`, 0002 rule 9.3 as A7 amends it). The
+closed list of twin changes gains `option-added`, `option-removed` and
+`option-set`. The same day the owner kept two points the implementation
+raised: `option-moved`, a field moved being one field changed, which
+witnesses an option out of order; and the rule that a unit's second token
+does not begin with `--`, so that one operation never changes two options
+(no value of the release grammar begins with `--`). One field is a whole
+unit: an operation never leaves an option's value behind, takes it off its
+option or gives an option a value it did not have. Each operation stands
+at `/input/arguments` of `cli.surface` alone, carries its unit of one or
+two tokens whose first begins with `--`, and is exactly one difference
+(section 3, rule 2, row `twin`; section 6, the row of lint rule 4).
 
 *These block a freeze or the close of the lot.*
 
