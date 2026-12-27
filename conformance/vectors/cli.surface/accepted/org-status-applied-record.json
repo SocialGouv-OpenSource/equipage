@@ -13,6 +13,6 @@
   "input": {"arguments": ["org", "status", "example-org", "--applied-record-fd", "3"], "descriptors": [{"fd": 3, "applied": {"file": "payloads/applied/foreign-root.json"}}]},
   "expect": {"outcome": "refused", "code": "root_mismatch", "document": null, "signer": null, "detail": null},
   "clear": [{"file": "payloads/applied/foreign-root.json", "schema": "urn:equipage:contract:applied-record:1"}],
-  "mutations": ["M-cli-org-status-descriptor-refused"],
+  "mutations": ["M-cli-descriptor-record-refused", "M-cli-org-status-descriptor-refused"],
   "seen_red": null
 }

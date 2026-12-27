@@ -118,8 +118,12 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
   handed on an inherited descriptor `n` of 3 or more, named by
   `--applied-record-fd n`: a pipe the runner fills with the exact bytes
   and closes, so that the end of the stream follows them; every other
-  descriptor of 3 or more is closed in the child. `applied: null` names
-  no descriptor.
+  descriptor of 3 or more is closed in the child. A descriptor may hold
+  more than a pipe buffers (a boundary vector holds 262 145 bytes), so
+  the runner writes while the binary runs, and a binary that exits
+  before reading them all, a refusal for instance, ends that write
+  without failing the run: its answer is what is compared. `applied:
+  null` names no descriptor.
 - **The identity.** The binary has none and always states its absence:
   a vector's stated absence passes nothing, no argument, no stream and
   no variable.

@@ -34,7 +34,7 @@
           "required": ["fd", "applied"],
           "properties": {
             "fd": { "$comment": "0002#5.7 The descriptor number, 3 or more.", "type": "integer", "minimum": 3 },
-            "applied": { "$comment": "0002#5.7 The bytes the descriptor holds: an applied record, file under payloads/ named in clear with urn:equipage:contract:applied-record:1 (and fails_at for one it refuses), or b64u for bytes that are no record.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }
+            "applied": { "$comment": "0002#5.7 The bytes the descriptor holds: an applied record, a file under payloads/ named in clear with urn:equipage:contract:applied-record:1 (and fails_at for one it refuses), or b64u or repeat whose bytes are those of such a file, the JSON whitespace around each set aside (lint rule 9); b64u for bytes that are no record.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }
           }
         },
         {
