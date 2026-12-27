@@ -713,6 +713,7 @@ impl Judged<'_> {
         }
         let places = byte_inputs(self.registry, vector);
         byte_forms(vector, &places, path, out);
+        crate::trees::tree_rules(self.library, self.dir, vector, path, out);
         let provisional = vector.get("provisional").and_then(Json::as_str);
         let contested = RefCell::new(Vec::new());
         let context = Context {
@@ -1057,12 +1058,29 @@ impl Judged<'_> {
             // ticket that writes its vectors pins one. The pinned schema
             // must itself judge an object at its root, so that a pinned
             // schema rewritten into one of definitions only is refused too.
-            let role = at.rsplit('/').next().unwrap_or("");
-            let Some(pinned) = CARRIER_SCHEMAS
-                .iter()
-                .find(|(member, _)| *member == role)
-                .map(|(_, schema)| *schema)
-            else {
+            // The role of a file in a tree is its key's: a seed at a
+            // generation or orphan key is a generation file, and a file at
+            // any other key is red by lint rule 1 ([`crate::trees`]).
+            let tree_key = crate::trees::content_key(vector, &at);
+            if let Some((_, _, kind)) = &tree_key
+                && *kind == crate::trees::KeyKind::Other
+            {
+                continue;
+            }
+            let role = if tree_key.is_some() {
+                "generation"
+            } else {
+                at.rsplit('/').next().unwrap_or("")
+            };
+            let pinned = if tree_key.is_some() {
+                Some(crate::trees::GENERATION_FILE_SCHEMA)
+            } else {
+                CARRIER_SCHEMAS
+                    .iter()
+                    .find(|(member, _)| *member == role)
+                    .map(|(_, schema)| *schema)
+            };
+            let Some(pinned) = pinned else {
                 add(format!(
                     "{at}/file: `{file}` stands at `{role}`, a role with no pinned schema in `CARRIER_SCHEMAS`: a carried file is accepted only where the contract schema of its document is pinned"
                 ));
@@ -1190,8 +1208,9 @@ impl Judged<'_> {
 /// assembled form alone, which a signed container takes; and the repeated
 /// form alone. Every definition of the format that holds a byte form is
 /// one of these or refers to one (`tests/schemas.rs` holds it).
-pub const BYTES_DEFINITIONS: [&str; 4] = [
+pub const BYTES_DEFINITIONS: [&str; 5] = [
     "urn:equipage:conformance:vector:1#/$defs/bytes",
+    "urn:equipage:conformance:vector:1#/$defs/tree_content",
     "urn:equipage:conformance:vector:1#/$defs/b64u",
     "urn:equipage:conformance:vector:1#/$defs/assembled",
     "urn:equipage:conformance:vector:1#/$defs/repeated",

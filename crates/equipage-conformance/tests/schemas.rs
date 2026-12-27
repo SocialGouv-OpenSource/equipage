@@ -1765,7 +1765,8 @@ const IDENTITY: &str = r#"{ "kind": "matrix_server", "value": "matrix.example.or
 const BUNDLE: &str = r#"{ "assemble": "org-a/bundle", "sha384": "306b40d5f9eba06e46dbc3fc1bc3037744690de0c5c42119fdbe072d0eff50602f57a3d0a4f1d521314d0892741e7e67", "len": 51886 }"#;
 const APPLIED_FILE: &str = r#"{ "file": "payloads/applied/example-org.json" }"#;
 const POSITION: &str = r#"{ "delegation_version": 4, "profile_version": 12, "snapshot_version": 9, "delegation_sha384": "24ee8acf185308fbf21d2057fed602c7c65ce3b4f78a4f679090f2bc3a01b390b35dbe243d82021faa198f57f2e36d93", "profile_sha384": "071a5b10d12b77f319fe0fad6eff2d1514d4c3176453fed626b1890ce22382810550b739c5564c188e04a5d0727aa8a4", "snapshot_sha384": "126e77b1906108df2b057cf95730291e6ef3615d41cb4db36cb1118045e388e6545a8bf10851339bc6dc0a0270da7eb6" }"#;
-const TREE: &str = r#"[{ "path": "equipage", "type": "directory", "mode": "0700" }]"#;
+const TREE: &str =
+    r#"[{ "root": "XDG_STATE_HOME", "path": "equipage", "type": "directory", "mode": "0700" }]"#;
 
 fn import_input() -> Vec<(&'static str, &'static str)> {
     vec![
@@ -2464,6 +2465,7 @@ fn every_definition_that_holds_a_byte_form_is_one_the_lint_marks() {
             "urn:equipage:conformance:vector:1/$defs/b64u",
             "urn:equipage:conformance:vector:1/$defs/bytes/oneOf/3",
             "urn:equipage:conformance:vector:1/$defs/repeated",
+            "urn:equipage:conformance:vector:1/$defs/tree_content/oneOf/1",
         ],
         "a definition holds a byte form outside the marked definitions"
     );

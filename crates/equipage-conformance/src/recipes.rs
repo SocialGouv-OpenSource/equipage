@@ -53,6 +53,9 @@ pub const RECIPES: &str = "recipes/";
 pub const SEGMENTS: &str = "segments/";
 pub const TEMPLATE_SCHEMA: &str = "urn:equipage:conformance:template:1";
 pub const RECIPE_SCHEMA: &str = "urn:equipage:conformance:recipe:1";
+/// The one recipe whose assembled bytes are committed whole, the golden
+/// envelope of #53 (record 0007, section 2, rule 3).
+pub const PINNED_RECIPE: &str = "golden/envelope";
 
 /// The role of a slot of a template.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -1865,6 +1868,15 @@ fn free_shape_rules(library: &Library, inputs: &Inputs<'_>, recipe: &Recipe, out
                 ));
             }
         }
+    }
+    // The golden envelope is the one container committed whole (record
+    // 0007, section 2, rule 3): no other recipe pins bytes.
+    if !recipe.is_free_shape() && recipe.pinned().is_some() && recipe.id != PINNED_RECIPE {
+        out.violations.push(Violation::new(
+            &path,
+            RULE_ASSEMBLY,
+            format!("/pinned: `{PINNED_RECIPE}` is the one recipe that pins its bytes"),
+        ));
     }
     if recipe.is_free_shape() && recipe.pinned().is_some() {
         out.violations.push(Violation::new(

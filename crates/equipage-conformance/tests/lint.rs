@@ -769,23 +769,32 @@ fn a_file_byte_input_in_a_role_with_no_pinned_schema_is_red() {
             "{name}: {lines:#?}"
         );
     }
-    // The content of an entry of the starting tree.
+    // The content of an entry of the starting tree: a seed at a generation
+    // key is a generation file, whatever schema `clear` names.
     let mini = Mini::new("unpinned-tree");
+    copy_into(
+        &mini,
+        "crates/equipage-contract/schemas/generation-file.schema.json",
+    );
+    mini.write(
+        "conformance/payloads/state/seed.json",
+        "{ \"endpoint\": \"a.example\" }\n",
+    );
     with_member(
         &mini,
         "label",
         r#""a""#,
-        "payloads/endpoint-good.json",
+        "payloads/state/seed.json",
         "urn:equipage:contract:endpoint-output:1",
     );
     mini.edit(
         &format!("{VECTOR_DIR}/provisional.json"),
         "\"input\": {",
-        "\"tree\": [{ \"path\": \"state.json\", \"type\": \"file\", \"mode\": \"0600\", \"content\": { \"file\": \"payloads/endpoint-good.json\" } }],\n  \"input\": {",
+        &format!("\"environment\": {{ \"XDG_STATE_HOME\": \"scratch\" }},\n  \"tree\": [{{ \"root\": \"XDG_STATE_HOME\", \"path\": \"{}\", \"type\": \"file\", \"mode\": \"0600\", \"content\": {{ \"file\": \"payloads/state/seed.json\" }} }}],\n  \"input\": {{", generation_path("XDG_STATE_HOME", "org-a")),
     );
     let lines = red(&mini.check());
     assert!(
-        lines.contains(&format!("conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /tree/0/content/file: `payloads/endpoint-good.json` stands at `content`, {UNPINNED}")),
+        lines.contains(&"conformance/vectors/endpoint.canonical/basic/provisional.json: lint-9: /tree/0/content/file: `payloads/state/seed.json` is the `generation` a tool hands back, which `clear` names with `urn:equipage:contract:endpoint-output:1`: it is judged by `urn:equipage:contract:generation-file:1`".to_string()),
         "{lines:#?}"
     );
 }
@@ -2791,7 +2800,7 @@ fn a_repeat_above_its_ceiling_is_red() {
 
 /// The projection of `endpoint.canonical` in the miniature, with the tree a
 /// step leaves, as the expectation of a state operation gives it.
-const EXPECT_WITH_TREE: &str = r#"{
+const EXPECT_WITH_BYTES: &str = r#"{
   "$id": "urn:mini:operation:endpoint.canonical:expect",
   "$comment": "0007#3.1 The projection of endpoint.canonical in the miniature.",
   "type": "object",
@@ -2800,7 +2809,8 @@ const EXPECT_WITH_TREE: &str = r#"{
   "properties": {
     "outcome": { "$comment": "0007#3.2 Accepted or refused.", "enum": ["accepted", "refused"] },
     "canonical": { "$comment": "0003#19 The canonical form.", "type": "string", "x-provisional": "B1" },
-    "tree": { "$comment": "0007#3.2 The tree left.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+    "tree": { "$comment": "0007#3.2 The tree left.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" },
+    "held": { "$comment": "0007#3.2 Bytes the expectation compares, which no runner builds.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }
   }
 }
 "#;
@@ -2810,7 +2820,7 @@ fn a_repeat_in_a_step_expectation_is_red() {
     let mini = Mini::new("repeat-step-expect");
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     mini.write(
         &format!("{VECTOR_DIR}/steps.json"),
@@ -2820,16 +2830,16 @@ fn a_repeat_in_a_step_expectation_is_red() {
             "semantic",
             "null",
             r#""mutations": [],
-  "bound": { "constant": "bundle_max_bytes", "offset": 0, "at": "/steps/0/expect/tree/0/content" },
-  "steps": [ { "operation": "endpoint.canonical", "input": { "endpoint": "https://a.example/v1" }, "expect": { "outcome": "accepted", "tree": [ { "path": "a", "type": "file", "mode": "0644", "content": { "repeat": { "unit": "AA", "count": 131072 } } } ] } } ]"#,
+  "bound": { "constant": "bundle_max_bytes", "offset": 0, "at": "/steps/0/expect/held" },
+  "steps": [ { "operation": "endpoint.canonical", "input": { "endpoint": "https://a.example/v1" }, "expect": { "outcome": "accepted", "held": { "repeat": { "unit": "AA", "count": 131072 } } } } ]"#,
         ),
     );
     // The bound there is red too: a bound measures an input.
     assert_eq!(
         red(&mini.check()),
         [
-            "conformance/vectors/endpoint.canonical/basic/steps.json: lint-1: /steps/0/expect/tree/0/content: a `repeat` never stands in an expectation, which no runner expands",
-            "conformance/vectors/endpoint.canonical/basic/steps.json: lint-9: /bound/at: `/steps/0/expect/tree/0/content` is no place of the input of the vector or of a step",
+            "conformance/vectors/endpoint.canonical/basic/steps.json: lint-1: /steps/0/expect/held: a `repeat` never stands in an expectation, which no runner expands",
+            "conformance/vectors/endpoint.canonical/basic/steps.json: lint-9: /bound/at: `/steps/0/expect/held` is no place of the input of the vector or of a step",
         ]
     );
 }
@@ -2839,7 +2849,7 @@ fn a_repeat_in_a_vector_expectation_is_red_once() {
     let mini = Mini::new("repeat-vector-expect");
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     mini.write(
         &format!("{VECTOR_DIR}/expect-tree.json"),
@@ -2850,18 +2860,18 @@ fn a_repeat_in_a_vector_expectation_is_red_once() {
             "null",
             r#""mutations": [],
   "input": { "endpoint": "https://a.example/v1" },
-  "expect": { "outcome": "accepted", "tree": [ { "path": "a", "type": "file", "mode": "0644", "content": { "repeat": { "unit": "AA", "count": 3 } } } ] }"#,
+  "expect": { "outcome": "accepted", "held": { "repeat": { "unit": "AA", "count": 3 } } }"#,
         ),
     );
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/expect-tree.json: lint-1: /expect/tree/0/content: a `repeat` never stands in an expectation, which no runner expands"
+        "conformance/vectors/endpoint.canonical/basic/expect-tree.json: lint-1: /expect/held: a `repeat` never stands in an expectation, which no runner expands"
     );
 }
 
 /// The two forms of a vector whose expectation holds a tree: the vector's
-/// own (`/expect/tree/0/content`) and a step's
-/// (`/steps/0/expect/tree/0/content`).
+/// own (`/expect/held`) and a step's
+/// (`/steps/0/expect/held`).
 const EXPECT_TREE_FORMS: [(&str, &str); 2] = [("expect", ""), ("steps", "/steps/0")];
 
 /// Writes `<form>.json`, a vector of the miniature whose expected tree
@@ -2870,11 +2880,9 @@ const EXPECT_TREE_FORMS: [(&str, &str); 2] = [("expect", ""), ("steps", "/steps/
 fn expect_tree_vector(mini: &Mini, form: &str, content: &str, extra: &str) {
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
-    let expect = format!(
-        r#"{{ "outcome": "accepted", "tree": [ {{ "path": "a", "type": "file", "mode": "0644", "content": {content} }} ] }}"#
-    );
+    let expect = format!(r#"{{ "outcome": "accepted", "held": {content} }}"#);
     let operation = if form == "steps" {
         format!(
             r#""steps": [ {{ "operation": "endpoint.canonical", "input": {{ "endpoint": "https://a.example/v1" }}, "expect": {expect} }} ]"#
@@ -2923,7 +2931,7 @@ fn an_expected_tree_that_names_no_recipe_is_red() {
         assert_eq!(
             one(&mini.check()),
             format!(
-                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/assemble: `no-such-recipe` is no recipe"
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/held/assemble: `no-such-recipe` is no recipe"
             )
         );
     }
@@ -2938,7 +2946,7 @@ fn an_expected_tree_off_its_recipe_length_is_red() {
         assert_eq!(
             one(&mini.check()),
             format!(
-                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/len: `carrier` assembles 60 bytes"
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/held/len: `carrier` assembles 60 bytes"
             )
         );
     }
@@ -2960,7 +2968,7 @@ fn an_expected_tree_off_its_recipe_digest_is_red() {
         assert_eq!(
             one(&mini.check()),
             format!(
-                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/sha384: `carrier` assembles bytes of SHA-384 `{digest}`"
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/held/sha384: `carrier` assembles bytes of SHA-384 `{digest}`"
             )
         );
     }
@@ -2996,7 +3004,7 @@ fn a_recipe_of_two_entries_in_an_expected_tree_asks_for_no_sibling() {
 fn expect_tree_siblings(mini: &Mini, form: &str, mine: &str, theirs: &str) {
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     let golden = golden_content(mini);
     let reversed = reversed_golden_key(mini);
@@ -3005,9 +3013,7 @@ fn expect_tree_siblings(mini: &Mini, form: &str, mine: &str, theirs: &str) {
         ("pair-reversed", "pair", &reversed, theirs),
     ] {
         let input = format!(r#"{{ "endpoint": "https://a.example/v1", "key": {key} }}"#);
-        let expect = format!(
-            r#"{{ "outcome": "accepted", "tree": [ {{ "path": "a", "type": "file", "mode": "0644", "content": {content} }} ] }}"#
-        );
+        let expect = format!(r#"{{ "outcome": "accepted", "held": {content} }}"#);
         let operation = if form == "steps" {
             format!(
                 r#""steps": [ {{ "operation": "endpoint.canonical", "input": {input}, "expect": {expect} }} ]"#
@@ -3042,7 +3048,7 @@ fn siblings_that_expect_the_same_recipe_in_their_tree_are_red() {
         assert_eq!(
             red(&mini.check()),
             ["pair-reversed", "pair"].map(|name| format!(
-                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: at `{prefix}/expect/tree/0/content`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
+                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: at `{prefix}/expect/held`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
             )),
             "{form}"
         );
@@ -3112,23 +3118,39 @@ fn lone_vector(mini: &Mini, members: &str) {
 fn a_recipe_of_two_entries_in_a_step_input_or_a_starting_tree_asks_for_a_sibling() {
     // Inputs outside `/input`, a step's and the tree a runner writes before
     // the operation, ask for the sibling in the other order.
-    let forms = [
-        r#""steps": [ { "operation": "endpoint.canonical", "input": { "endpoint": "https://a.example/v1", "key": GOLDEN }, "expect": { "outcome": "accepted" } } ]"#,
-        r#""tree": [ { "path": "a", "type": "file", "mode": "0644", "content": GOLDEN } ],
-  "input": { "endpoint": "https://a.example/v1" }, "expect": { "outcome": "accepted" }"#,
-    ];
-    for (index, members) in forms.into_iter().enumerate() {
-        let mini = with_recipes(&format!("input-two-entries-{index}"));
-        let golden = golden_content(&mini);
-        lone_vector(&mini, &members.replace("GOLDEN", &golden));
-        assert_eq!(
-            one(&mini.check()),
-            format!(
-                "{VECTOR_DIR}/p.json: lint-7: an assembled input holds 2 signature entries and it names no `permutation_of`: every fixture of two entries or more has its sibling in the other order"
-            ),
-            "{members}"
-        );
-    }
+    let mini = with_recipes("input-two-entries-step");
+    let golden = golden_content(&mini);
+    lone_vector(
+        &mini,
+        &format!(
+            r#""steps": [ {{ "operation": "endpoint.canonical", "input": {{ "endpoint": "https://a.example/v1", "key": {golden} }}, "expect": {{ "outcome": "accepted" }} }} ]"#
+        ),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{VECTOR_DIR}/p.json: lint-7: an assembled input holds 2 signature entries and it names no `permutation_of`: every fixture of two entries or more has its sibling in the other order"
+        )
+    );
+    // A starting tree holds a generation file, whose bundle's entries ask
+    // for the sibling.
+    let mini = with_generation("input-two-entries-tree", "w");
+    let generation = generation_content(&mini, "org-a/generation");
+    lone_vector(
+        &mini,
+        &format!(
+            r#""environment": {{ "HOME": "scratch" }},
+  "tree": [ {{ "root": "HOME", "path": "{}", "type": "file", "mode": "0600", "content": {generation} }} ],
+  "input": {{ "endpoint": "https://a.example/v1" }}, "expect": {{ "outcome": "accepted" }}"#,
+            generation_path("HOME", "org-a")
+        ),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{VECTOR_DIR}/p.json: lint-7: an assembled input holds 10 signature entries and it names no `permutation_of`: every fixture of two entries or more has its sibling in the other order"
+        )
+    );
 }
 
 #[test]
@@ -3144,7 +3166,7 @@ fn an_expected_tree_gives_a_container_vector_no_fixture_class() {
         let broken = recipe_of(&mini, "broken", 26, true);
         mini.write(
             "conformance/format/operations/endpoint.canonical/expect.schema.json",
-            EXPECT_WITH_TREE,
+            EXPECT_WITH_BYTES,
         );
         for file in [SEMANTIC_FILE, ACCEPTED_FILE, BAD_FILE] {
             mini.edit(
@@ -3163,7 +3185,7 @@ fn an_expected_tree_gives_a_container_vector_no_fixture_class() {
         mini.edit(
             SEMANTIC_FILE,
             "\"expect\": { \"outcome\": \"refused\" }",
-            &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {broken} }} ] }}"),
+            &format!("\"expect\": {{ \"outcome\": \"refused\", \"held\": {broken} }}"),
         );
         let run = mini.check();
         if red {
@@ -3189,7 +3211,7 @@ fn a_recipe_in_an_expected_tree_routes_no_twin() {
         let _ = recipe_of(&mini, "carrier", 16, false);
         mini.write(
             "conformance/format/operations/endpoint.canonical/expect.schema.json",
-            EXPECT_WITH_TREE,
+            EXPECT_WITH_BYTES,
         );
         let clear = mini.read("conformance/payloads/endpoint-bad.json");
         let segment = b64u(clear.as_bytes());
@@ -3204,17 +3226,15 @@ fn a_recipe_in_an_expected_tree_routes_no_twin() {
             sha384_hex(&mini, assembled.as_bytes()),
             assembled.len()
         );
-        let tree = if with_recipe {
-            format!(
-                r#"[ {{ "path": "a", "type": "file", "mode": "0644", "content": {content} }} ]"#
-            )
+        let held = if with_recipe {
+            format!(", \"held\": {content}")
         } else {
-            "[]".to_string()
+            String::new()
         };
         mini.edit(
             BAD_FILE,
             "\"expect\": { \"outcome\": \"refused\" }",
-            &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": {tree} }}"),
+            &format!("\"expect\": {{ \"outcome\": \"refused\"{held} }}"),
         );
         let run = mini.check();
         assert_eq!(
@@ -3248,13 +3268,13 @@ fn a_held_key_in_the_expected_tree_of_its_negative_alone_is_red() {
     let mini = with_recipes("held-key-expect-tree");
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     let golden = golden_content(&mini);
     mini.edit(
         SEMANTIC_FILE,
         "\"expect\": { \"outcome\": \"refused\" }",
-        &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {golden} }} ] }}"),
+        &format!("\"expect\": {{ \"outcome\": \"refused\", \"held\": {golden} }}"),
     );
     assert_eq!(
         held_key_lines(&mini),
@@ -3271,7 +3291,7 @@ fn a_held_key_in_the_expected_tree_of_another_vector_is_red() {
     let mini = with_recipes("held-key-foreign-tree");
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     let golden = golden_content(&mini);
     mini.edit(
@@ -3282,7 +3302,7 @@ fn a_held_key_in_the_expected_tree_of_another_vector_is_red() {
     mini.edit(
         ACCEPTED_FILE,
         "\"expect\": { \"outcome\": \"accepted\", \"canonical\": \"https://a.example/v1\" }",
-        &format!("\"expect\": {{ \"outcome\": \"accepted\", \"canonical\": \"https://a.example/v1\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {golden} }} ] }}"),
+        &format!("\"expect\": {{ \"outcome\": \"accepted\", \"canonical\": \"https://a.example/v1\", \"held\": {golden} }}"),
     );
     assert_eq!(
         held_key_lines(&mini),
@@ -3300,7 +3320,7 @@ fn a_container_vector_whose_recipe_is_in_its_expected_tree_alone_is_of_no_class(
     let broken = recipe_of(&mini, "broken", 26, true);
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     mini.edit(
         SEMANTIC_FILE,
@@ -3310,7 +3330,7 @@ fn a_container_vector_whose_recipe_is_in_its_expected_tree_alone_is_of_no_class(
     mini.edit(
         SEMANTIC_FILE,
         "\"expect\": { \"outcome\": \"refused\" }",
-        &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {broken} }} ] }}"),
+        &format!("\"expect\": {{ \"outcome\": \"refused\", \"held\": {broken} }}"),
     );
     assert_eq!(
         one(&mini.check()),
@@ -3325,12 +3345,10 @@ fn a_held_key_in_the_expected_trees_of_its_negative_and_its_sibling_alone_is_red
     let mini = with_recipes("held-key-sibling-trees");
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     let golden = golden_content(&mini);
-    let tree = format!(
-        "\"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {golden} }} ]"
-    );
+    let tree = format!("\"held\": {golden}");
     mini.edit(
         SEMANTIC_FILE,
         "\"expect\": { \"outcome\": \"refused\" }",
@@ -3389,11 +3407,9 @@ fn a_bound_in_an_expectation_is_red() {
         let mini = Mini::new(&format!("bound-expect-tree-{form}"));
         mini.write(
             "conformance/format/operations/endpoint.canonical/expect.schema.json",
-            EXPECT_WITH_TREE,
+            EXPECT_WITH_BYTES,
         );
-        let expect = format!(
-            r#"{{ "outcome": "accepted", "tree": [ {{ "path": "a", "type": "file", "mode": "0644", "content": {content} }} ] }}"#
-        );
+        let expect = format!(r#"{{ "outcome": "accepted", "held": {content} }}"#);
         let operation = if form == "steps" {
             format!(
                 r#""steps": [ {{ "operation": "endpoint.canonical", "input": {{ "endpoint": "https://a.example/v1" }}, "expect": {expect} }} ]"#
@@ -3401,7 +3417,7 @@ fn a_bound_in_an_expectation_is_red() {
         } else {
             format!(r#""input": {{ "endpoint": "https://a.example/v1" }}, "expect": {expect}"#)
         };
-        let at = format!("{prefix}/expect/tree/0/content");
+        let at = format!("{prefix}/expect/held");
         mini.write(
             &format!("{VECTOR_DIR}/{form}.json"),
             &vector(
@@ -9159,7 +9175,7 @@ fn a_kept_signature_recipe_in_the_expected_tree_of_another_vector_is_red() {
     let mini = kept_twins("kept-foreign-tree", &typ_snapshot, "\"fails\"", None);
     mini.write(
         "conformance/format/operations/endpoint.canonical/expect.schema.json",
-        EXPECT_WITH_TREE,
+        EXPECT_WITH_BYTES,
     );
     let semantic = mini.read(SEMANTIC_FILE);
     let start = semantic
@@ -9170,7 +9186,7 @@ fn a_kept_signature_recipe_in_the_expected_tree_of_another_vector_is_red() {
     mini.edit(
         BAD_FILE,
         "\"expect\": { \"outcome\": \"refused\" }",
-        &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {content} }} ] }}"),
+        &format!("\"expect\": {{ \"outcome\": \"refused\", \"held\": {content} }}"),
     );
     let run = mini.check();
     assert_eq!(
@@ -13285,6 +13301,24 @@ fn with_generation(name: &str, writer: &str) -> Mini {
     mini
 }
 
+/// The path of the generation of `org` under the first test root, from
+/// the scratch directory of `root`.
+fn generation_path(root: &str, org: &str) -> String {
+    let prefix = if root == "HOME" { ".local/state/" } else { "" };
+    format!("{prefix}equipage/roots/{MINI_ROOT_SHA384}/orgs/{org}/generation.json")
+}
+
+/// The byte input that assembles the recipe `id`, its digest and length
+/// computed from the bytes the library assembles.
+fn generation_content(mini: &Mini, id: &str) -> String {
+    let bytes = assembled_bytes(mini, id);
+    format!(
+        r#"{{ "assemble": "{id}", "sha384": "{}", "len": {} }}"#,
+        sha384_hex(mini, &bytes),
+        bytes.len()
+    )
+}
+
 #[test]
 fn a_generation_recipe_reproduces_its_fixture_and_its_digests_pass() {
     let run = with_generation("generation", "equipage-host-std 0.0.0").check();
@@ -13453,5 +13487,264 @@ fn a_generation_view_outside_its_schema_is_red() {
             format!("{GENERATION_REVERSED}: {detail}"),
             format!("{GENERATION}: {detail}")
         ]
+    );
+}
+
+// The content of a tree entry by its form, and its key (record 0007,
+// section 3, rule 2, rows "Bytes" and "Tree and environment", as the owner's
+// answer on the plan of #142 amends them): lint rule 1.
+
+const LONE: &str = "conformance/vectors/endpoint.canonical/basic/p.json";
+
+/// A lone vector whose environment is `environment` and whose starting
+/// tree holds `entries`.
+fn tree_vector(mini: &Mini, environment: &str, entries: &str) {
+    lone_vector(
+        mini,
+        &format!(
+            r#""environment": {environment},
+  "tree": [ {entries} ],
+  "input": {{ "endpoint": "https://a.example/v1" }}, "expect": {{ "outcome": "accepted" }}"#
+        ),
+    );
+}
+
+#[test]
+fn a_tree_of_empty_files_and_directories_under_the_base_passes() {
+    let mini = Mini::new("tree-clean");
+    let lock = generation_path("HOME", "org-a").replace("generation.json", "lock");
+    tree_vector(
+        &mini,
+        r#"{ "HOME": "scratch", "XDG_STATE_HOME": "unset" }"#,
+        &format!(
+            r#"{{ "root": "HOME", "path": ".", "type": "directory", "mode": "0770" }}, {{ "root": "HOME", "path": ".local", "type": "directory", "mode": "0700" }}, {{ "root": "HOME", "path": "{lock}", "type": "file", "mode": "0600", "content": {{ "empty": true }} }}"#
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn b64u_in_a_tree_entry_of_an_ignored_name_is_red() {
+    let mini = Mini::new("tree-b64u");
+    tree_vector(
+        &mini,
+        r#"{ "HOME": "scratch" }"#,
+        r#"{ "root": "HOME", "path": "notes.txt", "type": "file", "mode": "0600", "content": { "b64u": "AAAA" } }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{LONE}: lint-1: /tree/0: `oneOf`: the value matches 0 of the 3 branches, not one (0 more through `unset`)"
+        )
+    );
+}
+
+#[test]
+fn a_file_at_a_lock_key_is_red() {
+    let mini = Mini::new("tree-file-lock");
+    copy_into(
+        &mini,
+        "crates/equipage-contract/schemas/generation-file.schema.json",
+    );
+    mini.write("conformance/payloads/state/seed.json", "{}\n");
+    let lock = generation_path("HOME", "org-a").replace("generation.json", "lock");
+    tree_vector(
+        &mini,
+        r#"{ "HOME": "scratch" }"#,
+        &format!(
+            r#"{{ "root": "HOME", "path": "{lock}", "type": "file", "mode": "0600", "content": {{ "file": "payloads/state/seed.json" }} }}"#
+        ),
+    );
+    mini.edit(
+        LONE,
+        "\"mutations\": [],",
+        "\"mutations\": [], \"clear\": [{ \"file\": \"payloads/state/seed.json\", \"schema\": \"urn:equipage:contract:generation-file:1\" }],",
+    );
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!(
+            "{LONE}: lint-1: /tree/0/content/file: `HOME` and `{lock}` are no generation or orphan key under the base: a seed stands there alone, and any other file is `empty`"
+        )),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn two_entries_of_one_key_are_red() {
+    let mini = Mini::new("tree-one-key");
+    tree_vector(
+        &mini,
+        r#"{ "HOME": "scratch", "XDG_STATE_HOME": "scratch" }"#,
+        r#"{ "root": "HOME", "path": "equipage", "type": "directory", "mode": "0700" }, { "root": "XDG_STATE_HOME", "path": "equipage", "type": "directory", "mode": "0700" }, { "root": "HOME", "path": "equipage", "type": "file", "mode": "0600", "content": { "empty": true } }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{LONE}: lint-1: /tree/2/path: `HOME` and `equipage` are the key of an entry before it: two entries of one tree never name one file"
+        )
+    );
+}
+
+#[test]
+fn an_entry_under_a_variable_that_is_not_scratch_is_red() {
+    let mini = Mini::new("tree-root-scratch");
+    tree_vector(
+        &mini,
+        r#"{ "HOME": "scratch", "XDG_STATE_HOME": "relative" }"#,
+        r#"{ "root": "XDG_STATE_HOME", "path": "equipage", "type": "directory", "mode": "0700" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{LONE}: lint-1: /tree/0/root: `XDG_STATE_HOME` is `relative` in the environment: an entry lies under a variable whose value is `scratch`"
+        )
+    );
+}
+
+#[test]
+fn an_entry_below_a_file_is_red() {
+    let mini = Mini::new("tree-below-file");
+    tree_vector(
+        &mini,
+        r#"{ "HOME": "scratch" }"#,
+        r#"{ "root": "HOME", "path": "a", "type": "file", "mode": "0600", "content": { "empty": true } }, { "root": "HOME", "path": "a/b", "type": "directory", "mode": "0700" }"#,
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!("{LONE}: lint-1: /tree/1/path: `a/b` lies below `a`, a file of the same root")
+    );
+}
+
+/// The recipe miniature with the generation of `org-a`, whose expected
+/// tree, the output of a lone vector, holds `content` at its generation
+/// key.
+fn expected_generation(mini: &Mini, content: &str) {
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_BYTES,
+    );
+    lone_vector(
+        mini,
+        &format!(
+            r#""environment": {{ "HOME": "scratch" }},
+  "input": {{ "endpoint": "https://a.example/v1" }}, "expect": {{ "outcome": "accepted", "tree": [ {{ "root": "HOME", "path": "{}", "type": "file", "mode": "0600", "content": {content} }} ] }}"#,
+            generation_path("HOME", "org-a")
+        ),
+    );
+}
+
+#[test]
+fn a_generation_recipe_in_an_expected_tree_passes() {
+    let mini = with_generation("tree-generation", "w");
+    let content = generation_content(&mini, "org-a/generation");
+    expected_generation(&mini, &content);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_recipe_of_another_template_in_a_tree_is_red() {
+    let mini = with_generation("tree-envelope", "w");
+    let golden = golden_content(&mini);
+    expected_generation(&mini, &golden);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{LONE}: lint-1: /expect/tree/0/content/assemble: `golden/envelope` fills `envelope/1`: a tree holds a generation file assembled from `generation/1` alone"
+        )
+    );
+}
+
+#[test]
+fn a_pinned_generation_recipe_is_red() {
+    // Pinned outside any tree: the golden envelope alone pins its bytes.
+    let mini = with_generation("pinned-generation", "w");
+    let bytes = assembled_bytes(&mini, "org-a/generation");
+    mini.write(
+        "conformance/keys/test/golden/generation.bytes",
+        std::str::from_utf8(&bytes).expect("UTF-8"),
+    );
+    mini.edit(
+        GENERATION,
+        "\"template\": \"generation/1\",",
+        "\"template\": \"generation/1\", \"pinned\": \"keys/test/golden/generation.bytes\",",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{GENERATION}: lint-8: /pinned: `golden/envelope` is the one recipe that pins its bytes"
+        )
+    );
+}
+
+#[test]
+fn a_pinned_envelope_nested_in_a_tree_is_red() {
+    // The golden envelope, pinned by right, reached by a generation in a
+    // tree through the bundle it fills.
+    let mini = with_generation("pinned-nested", "w");
+    for (bundle, profile, sibling) in [
+        ("bundle", "golden/envelope", "bundle-golden-reversed"),
+        (
+            "bundle-reversed",
+            "golden/envelope-reversed",
+            "bundle-golden",
+        ),
+    ] {
+        let text = mini.read(&format!("conformance/recipes/org-a/{bundle}.json"));
+        let profile_at = text.find("\"profile\"").expect("the profile");
+        let start = profile_at
+            + text[profile_at..]
+                .find("\"recipe\": \"")
+                .expect("its recipe")
+            + 11;
+        let end = start + text[start..].find('"').expect("its end");
+        let text = format!("{}{profile}{}", &text[..start], &text[end..]);
+        let text = text.replacen(
+            &format!(
+                "\"permutation_of\": \"org-a/{}\"",
+                if bundle == "bundle" {
+                    "bundle-reversed"
+                } else {
+                    "bundle"
+                }
+            ),
+            &format!("\"permutation_of\": \"org-a/{sibling}\""),
+            1,
+        );
+        mini.write(
+            &format!(
+                "conformance/recipes/org-a/{}.json",
+                bundle.replace("bundle", "bundle-golden")
+            ),
+            &text,
+        );
+    }
+    let trust = generation_trust(&mini);
+    for (name, sibling, bundle) in [
+        (
+            "generation-golden",
+            "org-a/generation-golden-reversed",
+            "org-a/bundle-golden",
+        ),
+        (
+            "generation-golden-reversed",
+            "org-a/generation-golden",
+            "org-a/bundle-golden-reversed",
+        ),
+    ] {
+        let digest = sha384_hex(&mini, &assembled_bytes(&mini, bundle));
+        mini.write(
+            &format!("conformance/recipes/org-a/{name}.json"),
+            &generation_recipe(sibling, bundle, &digest, &trust, "w")
+                .replace("\"source\": \"own\" }, \"snapshot_sha384\"", "\"source\": { \"payload\": \"payloads/golden/envelope.json\" } }, \"snapshot_sha384\""),
+        );
+    }
+    let content = generation_content(&mini, "org-a/generation-golden");
+    expected_generation(&mini, &content);
+    let lines = red(&mini.check());
+    assert!(
+        lines.contains(&format!("{LONE}: lint-1: /expect/tree/0/content/assemble: `org-a/generation-golden` reaches `golden/envelope`, which holds `pinned`: every recipe a tree reaches is standard and unpinned")),
+        "{lines:#?}"
     );
 }

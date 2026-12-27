@@ -279,25 +279,34 @@
       "type": "string",
       "pattern": "^0[0-7]{3}$"
     },
+    "tree_root": {
+      "$comment": "0007#3.2 The variable whose scratch directory holds the entry, its value scratch in the environment (row Tree and environment, as the owner's answer on the plan of #142 amends it).",
+      "enum": ["XDG_STATE_HOME", "HOME"]
+    },
     "tree_entry": {
       "oneOf": [
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["path", "type", "mode", "content"],
+          "required": ["root", "path", "type", "mode", "content"],
           "properties": {
+            "root": { "$comment": "0007#3.2 The variable whose scratch directory holds the entry.", "$ref": "#/$defs/tree_root" },
             "path": { "$comment": "0007#3.2 The relative path of the entry.", "$ref": "#/$defs/relative_path" },
             "type": { "$comment": "0007#3.2 A regular file.", "const": "file" },
             "mode": { "$comment": "0007#3.2 The mode, four octal digits.", "$ref": "#/$defs/mode" },
-            "content": { "$comment": "0007#3.2 The content of the file, a byte input.", "$ref": "#/$defs/bytes" }
+            "content": { "$comment": "0007#3.2 The content of the file, by its form (row Bytes, as the owner's answer on the plan of #142 amends it).", "$ref": "#/$defs/tree_content" }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["path", "type", "mode"],
+          "required": ["root", "path", "type", "mode"],
           "properties": {
-            "path": { "$comment": "0007#3.2 The relative path of the entry.", "$ref": "#/$defs/relative_path" },
+            "root": { "$comment": "0007#3.2 The variable whose scratch directory holds the entry.", "$ref": "#/$defs/tree_root" },
+            "path": {
+              "$comment": "0007#3.2 The relative path of the entry, or . for the scratch directory itself, whose mode the runner sets after creating it.",
+              "oneOf": [{ "$ref": "#/$defs/relative_path" }, { "const": "." }]
+            },
             "type": { "$comment": "0007#3.2 A directory.", "const": "directory" },
             "mode": { "$comment": "0007#3.2 The mode, four octal digits.", "$ref": "#/$defs/mode" }
           }
@@ -305,11 +314,38 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["path", "type", "target"],
+          "required": ["root", "path", "type", "target"],
           "properties": {
+            "root": { "$comment": "0007#3.2 The variable whose scratch directory holds the entry.", "$ref": "#/$defs/tree_root" },
             "path": { "$comment": "0007#3.2 The relative path of the entry.", "$ref": "#/$defs/relative_path" },
             "type": { "$comment": "0007#3.2 A symbolic link.", "const": "symlink" },
             "target": { "$comment": "0007#3.2 The link target, as written.", "type": "string", "minLength": 1 }
+          }
+        }
+      ]
+    },
+    "tree_content": {
+      "$comment": "0007#3.2 The content of a tree entry, whatever its path: a standard generation recipe a runner assembles; a seed, a hand-written generation file under payloads/state/; or empty, zero bytes. Never b64u nor repeat (row Bytes, as the owner's answer on the plan of #142 amends it).",
+      "oneOf": [
+        { "$ref": "#/$defs/assembled" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["file"],
+          "properties": {
+            "file": {
+              "$comment": "0007#2.7 A seed: a hand-written generation file under payloads/state/, at a generation or orphan key alone.",
+              "type": "string",
+              "pattern": "^payloads/state/[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["empty"],
+          "properties": {
+            "empty": { "$comment": "0007#3.2 A file of zero bytes, a lock file among them; in tree content alone.", "const": true }
           }
         }
       ]

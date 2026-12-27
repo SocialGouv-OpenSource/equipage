@@ -147,7 +147,10 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
   its number: `applied` a pipe holding those bytes, `closed: true` a
   number it makes sure is closed; sets the vector's environment (each
   value `unset`, `empty`, `relative` or `scratch`) and builds its tree
-  there. A `scratch` value is a fresh directory the runner creates for the
+  there: each entry under the scratch directory of the variable its
+  `root` names, an entry `.` giving the mode the runner sets on that
+  directory after creating it, a content `empty` a file of zero bytes,
+  an `assemble` the bytes its recipe assembles. A `scratch` value is a fresh directory the runner creates for the
   vector under its own temporary directory, mode 0700, owned by the
   effective user that runs the binary, whatever the runner's umask: a
   base the group or others may write is `state_dir_untrusted` (record

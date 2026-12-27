@@ -48,3 +48,27 @@ Lint rule 8 (`recipes.rs`, `view_rules` and `digest_rules`):
 The tests are the `generation` miniatures of `tests/lint.rs`
 (`with_generation`), and their mutations the section "(#142)" of
 [MUTATIONS.md](../../../xtask/MUTATIONS.md).
+
+## A tree entry: its root, its key, its content
+
+Lint rule 1 (`trees.rs`) judges every tree of a vector, the starting one,
+the vector's expected one and each step's:
+
+- each entry names its `root`, `XDG_STATE_HOME` or `HOME`, a variable
+  whose value in `environment` is `scratch`; its key is that root and its
+  path. Two entries of one key, or an entry below a file of the same
+  root, are red. One directory entry per root may be `.`, the mode the
+  runner gives that scratch directory;
+- the base is computed as 0006 section 2.1 does: the `XDG_STATE_HOME`
+  scratch when that value is `scratch`, else `<HOME>/.local/state` when
+  `HOME` is `scratch` and `XDG_STATE_HOME` is `unset`, `empty` or
+  `relative`. A generation key is the base followed by
+  `equipage/roots/<96 hex>/orgs/<identifier>/generation.json`, an orphan
+  key the same with `.tmp`;
+- the content of a file is one of three forms, whatever its path:
+  `assemble` of a `generation/1` recipe, every recipe it reaches standard
+  and unpinned (only `golden/envelope` pins its bytes, and no tree reaches
+  it); `{ "file": "payloads/state/…" }`, a seed, at a generation or orphan
+  key alone, judged by the generation file's schema whatever `clear`
+  names; or `{ "empty": true }`, zero bytes, a lock file among them.
+  `b64u` and `repeat` never stand there: the vector schema refuses them.

@@ -3004,3 +3004,20 @@ The rows ran on the code as it stands, inside `task -x sandbox:run`, on one copy
 | lint-8 | `recipes.rs`: a text slot written as it stands, with no JSON escape (M9) | `a_writer_with_a_quote_is_escaped` |
 | lint-8 | `recipes.rs`: a trust digest without `source` read as `own` (M10) | `a_trust_digest_without_source_is_red` |
 | lint-8 | `recipes.rs`: the view a generation recipe writes no longer validated against the schema of its template (M10v) | `a_generation_view_outside_its_schema_is_red` |
+
+### The content of a tree entry by its form, and its key (#142), run inside the sandbox
+
+Same protocol as the section above, the mutants `mutants-c6.json`: one exact text replacement in `trees.rs`, `recipes.rs` or `lint.rs` of the conformance crate, or in `conformance/format/vector.schema.json`, which the miniatures copy from the workspace; the whole `--test lint` target run (490 tests), the row M31 the library's unit tests (filter `trees`). The miniatures are `tree_vector` (a lone vector of the miniature with an environment and a starting tree) and `expected_generation` (the generation of `org-a` in an expected tree) of `tests/lint.rs`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-1 | `vector.schema.json`: `b64u` admitted as the content of a tree entry (M1) | `b64u_in_a_tree_entry_of_an_ignored_name_is_red` (+1 more) |
+| lint-8 | `recipes.rs`: a recipe other than `golden/envelope` may pin its bytes (M2) | `a_pinned_generation_recipe_is_red` |
+| lint-1 | `trees.rs`: only the recipe a tree names is held to no operation and no pin, not every recipe it reaches (M3) | `a_pinned_envelope_nested_in_a_tree_is_red` |
+| lint-1 | `trees.rs`: a seed accepted at any key, not at a generation or orphan key alone (M4) | `a_file_at_a_lock_key_is_red` |
+| lint-1 | `trees.rs`: an entry under a variable whose value is not `scratch` accepted | `an_entry_under_a_variable_that_is_not_scratch_is_red` |
+| lint-1 | `trees.rs`: an entry below a file of the same root accepted | `an_entry_below_a_file_is_red` |
+| lint-1 | `trees.rs`: a recipe of another template than `generation/1` accepted in a tree | `a_recipe_of_another_template_in_a_tree_is_red` |
+| lint-9 | `lint.rs`: a seed at a generation key given no pinned schema, the generation file's | `a_file_byte_input_in_a_role_with_no_pinned_schema_is_red` |
+| lint-1 | `trees.rs`: two entries of one key accepted (M32) | `two_entries_of_one_key_are_red` |
+| lint-1 | `trees.rs`: the base of the `HOME` route ignored (M31) | `trees::tests::the_base_follows_the_environment` |
