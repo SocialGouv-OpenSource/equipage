@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -224,6 +224,18 @@ the binary and for one made in process.
    that decodes to a surrogate not part of a pair is refused as the row of
    decision record 0003, rule 9 refuses such a JSON text: it is
    `state_corrupt`.
+
+   *Amended on 2026-12-27 by the owner's answer on the plan of #142,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The checks of this point run in two groups. First,
+   those that read the file alone: it is one JSON object; its members,
+   their names, types and values; `root` and `org` against the
+   directories; `bundle` decodes; the digest of the decoded bytes. Then,
+   after the bundle is authenticated (section 6, point 4), the comparison
+   of `trust` with what the core computes from that authenticated bundle.
+   A refusal of the first group is `state_corrupt` before any byte of the
+   bundle is interpreted.
 3. There is no member a reader may ignore. Any change to the members of the
    file, the members of `trust` included, is a new format.
 4. The **identity** of a generation is its position, the six members of
@@ -365,6 +377,16 @@ the binary and for one made in process.
    (a requirement of the profile it does not know) is refused by the rules
    of decision record 0003, even though a newer core published it: the
    state format and the profile schema are two axes.
+
+   *Amended on 2026-12-27 by the owner's answer on the plan of #142,
+   recorded in decision record 0007:* the first sentence of this point
+   reads: After the checks of section 3 that read the file alone (point 2,
+   first group), the reader authenticates the stored bundle with its own
+   core and its own pinned root, exactly as it authenticates an imported
+   one (decision record 0002, rule 3.9: sizes, envelopes, signatures,
+   chain), and a refusal carries the verification's own code; only then
+   does it compare `trust` with what the core computes from that bundle
+   (point 2, second group).
 5. A tool that reads in order to apply records the position it read, and
    hands it to the apply entry point (`org apply` through the binary),
    which reads again immediately before the tool's own writes: when the
