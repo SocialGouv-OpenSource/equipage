@@ -6699,12 +6699,14 @@ fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
 // the bundle of `org-a` under the first test root.
 
 /// What the recipe miniatures copy from the repository, files or trees.
-const RECIPE_COPIES: [&str; 14] = [
+const RECIPE_COPIES: [&str; 16] = [
     "conformance/format/templates",
     "conformance/format/fixtures/envelope",
     "conformance/format/fixtures/bundle",
+    "conformance/format/fixtures/generation-file",
     "crates/equipage-contract/schemas/envelope.schema.json",
     "crates/equipage-contract/schemas/bundle.schema.json",
+    "crates/equipage-contract/schemas/generation-file.schema.json",
     "conformance/recipes/golden",
     "conformance/recipes/org-a",
     "conformance/segments/golden",
@@ -6810,7 +6812,7 @@ fn the_recipes_of_the_repository_pass_and_the_lint_says_what_it_judged() {
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert!(
         run.stderr.contains(
-            "; 2 template(s), 10 recipe(s), 24 signature entr(y/ies), 10 sibling(s) in the other order, 0 assembled place(s), the largest bundle `org-a/bundle` of 51886 bytes against the bound of 131 072; "
+            "; 3 template(s), 10 recipe(s), 24 signature entr(y/ies), 10 sibling(s) in the other order, 0 assembled place(s), the largest bundle `org-a/bundle` of 51886 bytes against the bound of 131 072; "
         ),
         "{}",
         run.stderr
@@ -13157,4 +13159,299 @@ fn a_record_carried_as_b64u_names_its_clear_file_with_its_whitespace_set_aside()
         let found = carried_record_findings(name, &format!(r#"{{ "b64u": "{}" }}"#, b64u(&held)));
         assert_eq!(found.len(), findings, "{name}: {found:#?}");
     }
+}
+
+// The template of a generation file (record 0007, section 2, rules 1 and
+// 6, as the owner's answer on the plan of #142 amends them): `generation/1`
+// nests a bundle as the strict base64url of its assembled bytes, derives
+// `bundle_sha384` from those bytes and each trust digest from its source.
+
+const GENERATION: &str = "conformance/recipes/org-a/generation.json";
+const GENERATION_REVERSED: &str = "conformance/recipes/org-a/generation-reversed.json";
+
+/// The library of a miniature, as the lint loads it: its format and
+/// contract schemas, its templates and recipes.
+fn library_of(mini: &Mini) -> equipage_conformance::recipes::Library {
+    use equipage_conformance::reader::{Role, read_file};
+    let conformance = mini.root.join("conformance");
+    let mut documents = Vec::new();
+    for folder in [
+        mini.root.join("conformance/format"),
+        mini.root.join("crates/equipage-contract/schemas"),
+    ] {
+        for entry in fs::read_dir(&folder).expect("a schema folder") {
+            let path = entry.expect("an entry").path();
+            if path.to_string_lossy().ends_with(".schema.json") {
+                let document = read_file(&path, Role::Schema).expect("a schema that reads");
+                documents.push((path.to_string_lossy().into_owned(), document));
+            }
+        }
+    }
+    let (registry, _) = equipage_conformance::schema::Registry::load(documents);
+    let mut found = std::collections::BTreeSet::new();
+    let mut pending = vec![conformance.clone()];
+    while let Some(folder) = pending.pop() {
+        for entry in fs::read_dir(&folder).expect("a folder") {
+            let path = entry.expect("an entry").path();
+            if path.is_dir() {
+                pending.push(path);
+            } else {
+                let relative = path
+                    .strip_prefix(&conformance)
+                    .expect("under conformance/")
+                    .to_string_lossy()
+                    .into_owned();
+                found.insert(relative);
+            }
+        }
+    }
+    let mut violations = Vec::new();
+    let library =
+        equipage_conformance::recipes::load(&conformance, &found, &registry, &mut violations);
+    assert!(violations.is_empty(), "{violations:#?}");
+    library
+}
+
+/// The bytes the recipe `id` of a miniature assembles.
+fn assembled_bytes(mini: &Mini, id: &str) -> Vec<u8> {
+    let built = library_of(mini).build(&mini.root.join("conformance"), id);
+    assert!(built.findings.is_empty(), "{:#?}", built.findings);
+    built
+        .assembled()
+        .expect("a recipe that assembles")
+        .as_bytes()
+        .to_vec()
+}
+
+/// The fill of a generation of `org-a` over `bundle`, its digest `digest`,
+/// `writer` its writer and `trust` the members of its trust object.
+fn generation_recipe(
+    sibling: &str,
+    bundle: &str,
+    digest: &str,
+    trust: &str,
+    writer: &str,
+) -> String {
+    format!(
+        r#"{{ "recipe_format": 1, "template": "generation/1", "permutation_of": "{sibling}", "fill": {{
+  "root": {{ "literal": "{MINI_ROOT_SHA384}", "derivation": "root-fingerprint", "parts": [{{ "file": "payloads/roots/test-root-1.json" }}] }},
+  "org": {{ "text": "org-a" }},
+  "bundle": {{ "recipe": "{bundle}" }},
+  "bundle_sha384": {{ "literal": "{digest}" }},
+  "trust": {{ {trust} }},
+  "writer": {{ "text": "{writer}" }}
+}} }}
+"#
+    )
+}
+
+/// The trust members of `org-a`'s generation, each digest from its own
+/// payload.
+fn generation_trust(mini: &Mini) -> String {
+    let digest = |kind: &str| {
+        sha384_hex(
+            mini,
+            mini.read(&format!("conformance/payloads/org-a/{kind}.json"))
+                .as_bytes(),
+        )
+    };
+    format!(
+        r#""delegation_version": {{ "integer": 4 }}, "profile_version": {{ "integer": 12 }}, "snapshot_version": {{ "integer": 9 }}, "delegation_sha384": {{ "literal": "{}", "source": "own" }}, "profile_sha384": {{ "literal": "{}", "source": "own" }}, "snapshot_sha384": {{ "literal": "{}", "source": "own" }}"#,
+        digest("delegation"),
+        digest("profile"),
+        digest("snapshot")
+    )
+}
+
+/// The recipe miniature with the generation of `org-a` and its sibling,
+/// `writer` their writer, every digest computed from its source.
+fn with_generation(name: &str, writer: &str) -> Mini {
+    let mini = with_recipes(name);
+    let trust = generation_trust(&mini);
+    for (path, sibling, bundle) in [
+        (GENERATION, "org-a/generation-reversed", "org-a/bundle"),
+        (
+            GENERATION_REVERSED,
+            "org-a/generation",
+            "org-a/bundle-reversed",
+        ),
+    ] {
+        let digest = sha384_hex(&mini, &assembled_bytes(&mini, bundle));
+        mini.write(
+            path,
+            &generation_recipe(sibling, bundle, &digest, &trust, writer),
+        );
+    }
+    mini
+}
+
+#[test]
+fn a_generation_recipe_reproduces_its_fixture_and_its_digests_pass() {
+    let run = with_generation("generation", "equipage-host-std 0.0.0").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains("; 3 template(s), 12 recipe(s), 24 signature entr(y/ies), 12 sibling(s) in the other order, "),
+        "{}",
+        run.stderr
+    );
+}
+
+#[test]
+fn a_generation_nests_its_bundle_bytes_and_their_digest() {
+    let mini = with_generation("generation-nests", "equipage-host-std 0.0.0");
+    let bundle = assembled_bytes(&mini, "org-a/bundle");
+    let generation = String::from_utf8(assembled_bytes(&mini, "org-a/generation")).expect("UTF-8");
+    let member = format!(r#","bundle":"{}","bundle_sha384":""#, b64u(&bundle));
+    assert!(generation.contains(&member), "{generation}");
+    let decoded = base64::engine::general_purpose::URL_SAFE_NO_PAD
+        .decode(
+            generation
+                .split(r#""bundle":""#)
+                .nth(1)
+                .and_then(|rest| rest.split('"').next())
+                .expect("the bundle member"),
+        )
+        .expect("strict base64url");
+    assert_eq!(decoded, bundle);
+    assert!(generation.contains(&format!(
+        r#""bundle_sha384":"{}""#,
+        sha384_hex(&mini, &bundle)
+    )));
+}
+
+#[test]
+fn a_bundle_sha384_off_the_nested_bytes_is_red() {
+    let mini = with_generation("generation-bundle-digest", "w");
+    let text = mini.read("conformance/recipes/org-a/bundle.json");
+    let over_text = sha384_hex(&mini, text.as_bytes());
+    let held = sha384_hex(&mini, &assembled_bytes(&mini, "org-a/bundle"));
+    mini.edit(GENERATION, &held, &over_text);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{GENERATION}: lint-8: /fill/bundle_sha384: the digest `{over_text}` is not the SHA-384 `{held}` of the bytes `org-a/bundle` assembles (record 0007, section 2, rule 6)"
+        )
+    );
+}
+
+#[test]
+fn a_trust_digest_off_its_source_is_red() {
+    let mini = with_generation("generation-trust-digest", "w");
+    let delegation = sha384_hex(
+        &mini,
+        mini.read("conformance/payloads/org-a/delegation.json")
+            .as_bytes(),
+    );
+    let profile = sha384_hex(
+        &mini,
+        mini.read("conformance/payloads/org-a/profile.json")
+            .as_bytes(),
+    );
+    for path in [GENERATION, GENERATION_REVERSED] {
+        mini.edit(
+            path,
+            &format!(r#""profile_sha384": {{ "literal": "{profile}""#),
+            &format!(r#""profile_sha384": {{ "literal": "{delegation}""#),
+        );
+    }
+    let detail = format!(
+        "lint-8: /fill/trust/profile_sha384: the digest `{delegation}` is not the SHA-384 `{profile}` of the profile payload `payloads/org-a/profile.json` (record 0007, section 2, rule 6)"
+    );
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!("{GENERATION_REVERSED}: {detail}"),
+            format!("{GENERATION}: {detail}")
+        ]
+    );
+}
+
+#[test]
+fn a_payload_source_that_equals_the_own_is_red() {
+    let mini = with_generation("generation-source-own", "w");
+    for path in [GENERATION, GENERATION_REVERSED] {
+        mini.edit(
+            path,
+            r#""source": "own" }, "snapshot_sha384""#,
+            r#""source": { "payload": "payloads/org-a/profile.json" } }, "snapshot_sha384""#,
+        );
+    }
+    let detail = "lint-8: /fill/trust/profile_sha384: the payload `payloads/org-a/profile.json` is the profile payload of the encoded bundle: that source is `own`";
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!("{GENERATION_REVERSED}: {detail}"),
+            format!("{GENERATION}: {detail}")
+        ]
+    );
+}
+
+#[test]
+fn a_trust_digest_without_source_is_red() {
+    let mini = with_generation("generation-source-absent", "w");
+    let text = mini.read(GENERATION);
+    let at = text
+        .find(r#""snapshot_sha384""#)
+        .expect("the snapshot digest");
+    let source = text[at..].find(r#", "source": "own""#).expect("its source") + at;
+    mini.write(
+        GENERATION,
+        &format!(
+            "{}{}",
+            &text[..source],
+            &text[source + r#", "source": "own""#.len()..]
+        ),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{GENERATION}: lint-8: /fill/trust/snapshot_sha384: the digest of the snapshot payload names no `source`: it is written, `own` or a payload file, never implicit"
+        )
+    );
+}
+
+#[test]
+fn a_writer_of_65_bytes_in_33_scalars_is_red() {
+    let writer = "é".repeat(33);
+    let mini = with_generation("generation-writer-bytes", &writer);
+    let detail = "lint-8: /fill/writer: the text is written in 66 bytes, over its bound of 64 (record 0006, section 3)";
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!("{GENERATION_REVERSED}: {detail}"),
+            format!("{GENERATION}: {detail}")
+        ]
+    );
+}
+
+#[test]
+fn a_writer_with_a_quote_is_escaped() {
+    let mini = with_generation("generation-writer-escaped", r#"a\"b\\c\u0001"#);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    let generation = String::from_utf8(assembled_bytes(&mini, "org-a/generation")).expect("UTF-8");
+    assert!(
+        generation.ends_with(r#","writer":"a\"b\\c\u0001"}"#),
+        "{generation}"
+    );
+}
+
+#[test]
+fn a_generation_view_outside_its_schema_is_red() {
+    let mini = with_generation("generation-view", "w");
+    for path in [GENERATION, GENERATION_REVERSED] {
+        mini.edit(
+            path,
+            r#""org": { "text": "org-a" }"#,
+            r#""org": { "text": "Org-A" }"#,
+        );
+    }
+    let detail = "lint-8: the document the recipe writes fails `urn:equipage:contract:generation-file:1` at `/org`: `pattern`: the string does not match `^[a-z0-9]([a-z0-9-]*[a-z0-9])?$`";
+    assert_eq!(
+        red(&mini.check()),
+        [
+            format!("{GENERATION_REVERSED}: {detail}"),
+            format!("{GENERATION}: {detail}")
+        ]
+    );
 }

@@ -79,7 +79,7 @@ const WIRE_FIXTURES: &str = "conformance/wire/fixtures";
 
 /// The schemas whose fixtures are containers, and those whose fixtures are
 /// wire documents; every other schema's lie under [`DOCUMENT_FIXTURES`].
-const CONTAINERS: [&str; 3] = ["envelope", "protected-header", "bundle"];
+const CONTAINERS: [&str; 4] = ["envelope", "protected-header", "bundle", "generation-file"];
 const WIRES: [&str; 11] = [
     "resolved",
     "consent",
@@ -345,35 +345,35 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     // The generation file (record 0006, section 3; record 0002, rule 5.3;
     // the owner's answer R6).
     (
-        "conformance/payloads/fixtures/generation-file/accept.json",
+        "conformance/format/fixtures/generation-file/accept.json",
         &[],
     ),
     (
-        "conformance/payloads/fixtures/generation-file/reject-member-added.json",
+        "conformance/format/fixtures/generation-file/reject-member-added.json",
         &[("/verdict", "additionalProperties")],
     ),
     (
-        "conformance/payloads/fixtures/generation-file/reject-trust-member-added.json",
+        "conformance/format/fixtures/generation-file/reject-trust-member-added.json",
         &[("/trust/floor", "additionalProperties")],
     ),
     (
-        "conformance/payloads/fixtures/generation-file/reject-trust-member-removed.json",
+        "conformance/format/fixtures/generation-file/reject-trust-member-removed.json",
         &[("/trust", "required")],
     ),
     (
-        "conformance/payloads/fixtures/generation-file/reject-member-removed.json",
+        "conformance/format/fixtures/generation-file/reject-member-removed.json",
         &[("", "required")],
     ),
     (
-        "conformance/payloads/fixtures/generation-file/reject-state-format.json",
+        "conformance/format/fixtures/generation-file/reject-state-format.json",
         &[("/state_format", "const")],
     ),
     (
-        "conformance/payloads/fixtures/generation-file/reject-bundle-unused-bits.json",
+        "conformance/format/fixtures/generation-file/reject-bundle-unused-bits.json",
         &[("/bundle", "pattern")],
     ),
     (
-        "conformance/payloads/fixtures/generation-file/reject-writer-65.json",
+        "conformance/format/fixtures/generation-file/reject-writer-65.json",
         &[("/writer", "maxLength")],
     ),
     // The resolved view (record 0003, rules 34 and 35 to 38, 42; the owner's answers B2, R4, R5 and on the consent entry; record 0002, rules 5.3 and 6.2; record 0006, section 10).

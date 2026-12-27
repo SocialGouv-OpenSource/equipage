@@ -41,7 +41,7 @@
     },
     "fill_object": {
       "type": "object",
-      "propertyNames": { "pattern": "^[a-z][a-z_]*$" },
+      "propertyNames": { "pattern": "^[a-z][a-z0-9_]*$" },
       "additionalProperties": { "$ref": "#/$defs/fill" }
     },
     "fill": {
@@ -98,6 +98,45 @@
         {
           "type": "array",
           "items": { "$ref": "#/$defs/fill_object" }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": { "$comment": "0007#2.1 The string a text slot holds, as the document reads it: the assembly writes it with the JSON escapes of the quote, the reverse solidus and U+0000 to U+001F, and no other.", "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["integer"],
+          "properties": {
+            "integer": { "$comment": "0007#2.1 The integer an integer slot holds, written by hand (0007#2.7) and written bare.", "type": "integer" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["literal"],
+          "properties": {
+            "literal": { "$comment": "0007#2.6 The digest the author wrote, which lint rule 8 recomputes from its source.", "type": "string", "minLength": 1 },
+            "source": { "$comment": "0007#2.6 For a digest of a payload, its source, always written: own, the clear payload of the envelope of the encoded bundle; or a payload file of the same kind under payloads/.", "$ref": "#/$defs/digest_source" }
+          }
+        },
+        { "$ref": "#/$defs/fill_object" }
+      ]
+    },
+    "digest_source": {
+      "oneOf": [
+        { "const": "own" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["payload"],
+          "properties": {
+            "payload": { "$comment": "0007#2.6 A payload file under payloads/, of the kind of the envelope's own.", "$ref": "urn:equipage:conformance:vector:1#/$defs/path" }
+          }
         }
       ]
     },

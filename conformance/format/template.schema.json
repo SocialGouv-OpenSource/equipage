@@ -100,12 +100,39 @@
             "member": { "$comment": "0007#2.1 The member name of a fixed string.", "$ref": "#/$defs/member_name" },
             "literal": { "$comment": "0007#2.1 The fixed string value, written between string_open and string_close.", "$ref": "#/$defs/literal" }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["member", "bare"],
+          "properties": {
+            "member": { "$comment": "0007#2.1 The member name of a fixed value that is no string.", "$ref": "#/$defs/member_name" },
+            "bare": { "$comment": "0007#2.1 The fixed JSON number written as it stands, between no quotes: the state format of a generation file (0006#3.1).", "type": "string", "pattern": "^[1-9][0-9]*$" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["member", "encoded"],
+          "properties": {
+            "member": { "$comment": "0007#2.1 The member name of a nested container written as a string.", "$ref": "#/$defs/member_name" },
+            "encoded": { "$comment": "0007#2.1 The template of the nested container, filled by the recipe this member names, whose assembled bytes are written in strict base64url between string_open and string_close (0006#3, the member bundle).", "$ref": "#/$defs/template_id" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["member", "object"],
+          "properties": {
+            "member": { "$comment": "0007#2.1 The member name of a nested object of the same template.", "$ref": "#/$defs/member_name" },
+            "object": { "$comment": "0007#2.1 The members of the nested object, in their order (0006#3, the member trust).", "$ref": "#/$defs/members" }
+          }
         }
       ]
     },
     "member_name": {
       "type": "string",
-      "pattern": "^[a-z][a-z_]*$"
+      "pattern": "^[a-z][a-z0-9_]*$"
     },
     "slot": {
       "type": "object",
@@ -113,8 +140,17 @@
       "required": ["role"],
       "properties": {
         "role": {
-          "$comment": "0007#2.1 The role of the segment: payload, protected and signature are base64url (0002#1.3); root is the root fingerprint in 96 lowercase hexadecimal characters (0002#3.6).",
-          "enum": ["payload", "protected", "signature", "root"]
+          "$comment": "0007#2.1 The role of the segment: payload, protected and signature are base64url (0002#1.3); root is the root fingerprint in 96 lowercase hexadecimal characters (0002#3.6); text is a string the recipe writes, JSON-escaped, judged against the property of the template's schema; integer a JSON integer written bare; digest a SHA-384 in 96 lowercase hexadecimal characters derived from the member or payload `of` names (0007#2.6).",
+          "enum": ["payload", "protected", "signature", "root", "text", "integer", "digest"]
+        },
+        "of": {
+          "$comment": "0007#2.6 For a digest slot, what it is the digest of: bundle, the bytes of the encoded member of that name beside it; delegation, profile or snapshot, the clear payload of that envelope of the encoded bundle, or the payload file its fill names.",
+          "enum": ["bundle", "delegation", "profile", "snapshot"]
+        },
+        "max_bytes": {
+          "$comment": "0006#3 For a text slot, the bound of its bytes as the file writes them, which no keyword of a schema measures: the writer of a generation file, 64 bytes at most.",
+          "type": "integer",
+          "minimum": 1
         },
         "signs": {
           "$comment": "0002#1.9 For a signature slot, its signing input: protected, the byte 0x2E, payload, of the same entry.",

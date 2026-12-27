@@ -2989,3 +2989,18 @@ The bounded round found that lint rule 3 accepted, since the first round, a nega
 | lint-3 | `lint.rs`: a file a carried record names no longer read as carried when lint rule 3 decides whether it may fail (M9) | `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative` (`record-negative-b64u-semantic`), `the_clear_file_of_a_carried_record_is_judged_at_every_layer` |
 | lint-3 | `lint.rs`: a carried record's clear file may fail in a negative at every layer but `bytes` (M10, round 3 of #136) | `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative` (`record-negative-b64u-bytes`) |
 | lint-3 | `lint.rs`: a carried record's clear file may fail in a negative alone, not in an order vector (M11, round 3 of #136) | `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative` (`record-order-b64u-semantic`) |
+
+### The template of a generation file (#142), run inside the sandbox
+
+The rows ran on the code as it stands, inside `task -x sandbox:run`, on one copy of the workspace (`Cargo.toml`, `Cargo.lock`, `Taskfile.yml`, `xtask`, `.github`, `crates`, `conformance`, `docs`) under the scratch, its crates.io packages read from a vendored directory (`cargo vendor --locked --versioned-dirs target/vendor`, made outside the sandbox) and one cargo target directory shared by the rows; one exact text replacement in `recipes.rs` of the conformance crate per row, the file restored after it and its bytes compared with those saved before, each mutant compiled, and the whole `--test lint` target run (480 tests): a row names the test that went red on its own assertion, and its "+N more" counts within that target. The driver is `target/lot1-run/142/mutate.py`, the mutants `mutants-c5.json` beside it. An unmutated copy passed the 480 tests. The miniature is `with_generation` of `tests/lint.rs`: the recipe miniature with the generation of `org-a` over its bundle and the sibling over the sibling bundle.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `recipes.rs`: the digest of an encoded bundle taken over the text of its nested recipe, not over the bytes it assembles (M5) | `a_bundle_sha384_off_the_nested_bytes_is_red` (+7 more) |
+| lint-8 | `recipes.rs`: the encoded member written from the text of the nested recipe, not from its assembled bytes (M5b) | `a_generation_nests_its_bundle_bytes_and_their_digest` (+8 more) |
+| lint-8 | `recipes.rs`: the own source of every trust digest read from the delegation payload (M6) | `a_trust_digest_off_its_source_is_red` (+7 more) |
+| lint-8 | `recipes.rs`: a payload source that is the own payload no longer refused (M7) | `a_payload_source_that_equals_the_own_is_red` |
+| lint-8 | `recipes.rs`: the bound of a text slot's bytes as written no longer checked, `maxLength` alone left (M8) | `a_writer_of_65_bytes_in_33_scalars_is_red` |
+| lint-8 | `recipes.rs`: a text slot written as it stands, with no JSON escape (M9) | `a_writer_with_a_quote_is_escaped` |
+| lint-8 | `recipes.rs`: a trust digest without `source` read as `own` (M10) | `a_trust_digest_without_source_is_red` |
+| lint-8 | `recipes.rs`: the view a generation recipe writes no longer validated against the schema of its template (M10v) | `a_generation_view_outside_its_schema_is_red` |

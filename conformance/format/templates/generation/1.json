@@ -1,0 +1,27 @@
+{
+  "template_format": 1,
+  "template": "generation/1",
+  "rule": "0006#3",
+  "schema": "urn:equipage:contract:generation-file:1",
+  "fixture": "format/fixtures/generation-file/accept.json",
+  "text": {
+    "object_open": "{", "object_close": "}", "array_open": "[", "array_close": "]", "separator": ",",
+    "name_open": "\"", "name_close": "\":", "string_open": "\"", "string_close": "\""
+  },
+  "skeleton": [
+    { "member": "state_format", "bare": "1" },
+    { "member": "root", "slot": { "role": "root" } },
+    { "member": "org", "slot": { "role": "text" } },
+    { "member": "bundle", "encoded": "bundle/1" },
+    { "member": "bundle_sha384", "slot": { "role": "digest", "of": "bundle" } },
+    { "member": "trust", "object": [
+      { "member": "delegation_version", "slot": { "role": "integer" } },
+      { "member": "profile_version", "slot": { "role": "integer" } },
+      { "member": "snapshot_version", "slot": { "role": "integer" } },
+      { "member": "delegation_sha384", "slot": { "role": "digest", "of": "delegation" } },
+      { "member": "profile_sha384", "slot": { "role": "digest", "of": "profile" } },
+      { "member": "snapshot_sha384", "slot": { "role": "digest", "of": "snapshot" } }
+    ] },
+    { "member": "writer", "slot": { "role": "text", "max_bytes": 64 } }
+  ]
+}

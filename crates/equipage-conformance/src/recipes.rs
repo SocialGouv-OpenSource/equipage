@@ -61,6 +61,12 @@ pub enum SlotRole {
     Protected,
     Signature,
     Root,
+    /// A string the recipe writes, JSON-escaped.
+    Text,
+    /// An integer written bare.
+    Integer,
+    /// A SHA-384 derived from the member or the payload `of` names.
+    Digest,
 }
 
 impl SlotRole {
@@ -70,6 +76,9 @@ impl SlotRole {
             "protected" => SlotRole::Protected,
             "signature" => SlotRole::Signature,
             "root" => SlotRole::Root,
+            "text" => SlotRole::Text,
+            "integer" => SlotRole::Integer,
+            "digest" => SlotRole::Digest,
             _ => return None,
         })
     }
@@ -80,7 +89,18 @@ impl SlotRole {
             SlotRole::Protected => "protected",
             SlotRole::Signature => "signature",
             SlotRole::Root => "root",
+            SlotRole::Text => "text",
+            SlotRole::Integer => "integer",
+            SlotRole::Digest => "digest",
         }
+    }
+
+    /// Whether the slot holds a segment file under `segments/`.
+    fn is_segment(self) -> bool {
+        matches!(
+            self,
+            SlotRole::Payload | SlotRole::Protected | SlotRole::Signature
+        )
     }
 }
 
@@ -111,6 +131,10 @@ pub enum Node {
     Slot {
         role: SlotRole,
         signs: Option<Vec<SignPart>>,
+        /// For a digest slot, what it is the digest of.
+        of: Option<String>,
+        /// For a text slot, the bound of its bytes as written.
+        max_bytes: Option<usize>,
     },
     Entries {
         min: usize,
@@ -118,6 +142,13 @@ pub enum Node {
     },
     Template(String),
     Literal(String),
+    /// A fixed value written as it stands, between no quotes.
+    Bare(String),
+    /// A nested container of the template named, written as the strict
+    /// base64url of its assembled bytes.
+    Encoded(String),
+    /// A nested object of the same template.
+    Object(Vec<Member>),
 }
 
 #[derive(Debug, Clone)]
@@ -345,6 +376,11 @@ fn members_of(value: Option<&Json>) -> Vec<Member> {
                     .and_then(SlotRole::from_word)
                     .unwrap_or(SlotRole::Payload),
                 signs: sign_parts(slot.get("signs")),
+                of: slot.get("of").and_then(Json::as_str).map(str::to_string),
+                max_bytes: slot
+                    .get("max_bytes")
+                    .and_then(Json::as_integer)
+                    .and_then(|bound| usize::try_from(bound).ok()),
             }
         } else if let Some(entries) = item.get("entries") {
             Node::Entries {
@@ -357,6 +393,12 @@ fn members_of(value: Option<&Json>) -> Vec<Member> {
             }
         } else if let Some(template) = item.get("template").and_then(Json::as_str) {
             Node::Template(template.to_string())
+        } else if let Some(bare) = item.get("bare").and_then(Json::as_str) {
+            Node::Bare(bare.to_string())
+        } else if let Some(template) = item.get("encoded").and_then(Json::as_str) {
+            Node::Encoded(template.to_string())
+        } else if item.get("object").is_some() {
+            Node::Object(members_of(item.get("object")))
         } else {
             Node::Literal(
                 item.get("literal")
@@ -381,6 +423,10 @@ pub struct Slot {
     pub role: SlotRole,
     pub bytes: Vec<u8>,
     pub fill: Json,
+    /// For a digest slot, what the template says it is the digest of.
+    pub of: Option<String>,
+    /// For a text slot, the bound of its bytes as written, if any.
+    pub max_bytes: Option<usize>,
 }
 
 /// One signature entry, as the oracle receives it.
@@ -446,6 +492,21 @@ pub struct Built {
     pub operations: Vec<PlacedOperation>,
     /// Each finding with the recipe it belongs to.
     pub findings: Vec<(String, String)>,
+    /// Each nested container written encoded, with its assembled bytes.
+    pub encoded: Vec<EncodedMember>,
+}
+
+/// A member of a template written as the strict base64url of a nested
+/// container's assembled bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EncodedMember {
+    /// Its place from the top recipe, the recipe that names the nested one,
+    /// and the nested recipe.
+    pub pointer: String,
+    pub recipe: String,
+    pub nested: String,
+    /// The bytes it encodes, measured and hashed only.
+    pub bytes: Vec<u8>,
 }
 
 /// The structural operation of a recipe, with the recipe that holds it and
@@ -747,12 +808,78 @@ impl Builder<'_> {
                     }
                     Out::Str(text.clone(), literal.as_bytes().to_vec())
                 }
-                Node::Slot { role, signs } => {
+                Node::Bare(bare) => {
+                    if value.is_some() {
+                        self.finding(
+                            id,
+                            format!(
+                                "{}: a member whose value is a literal of the template, which no recipe fills",
+                                place(&here_at)
+                            ),
+                        );
+                    }
+                    Out::Raw(bare.as_bytes().to_vec())
+                }
+                Node::Object(inner) => {
+                    let Some(value) = value else {
+                        self.finding(id, format!("{}: the object is not filled", place(&here_at)));
+                        continue;
+                    };
+                    self.object(template, inner, value, &here, &here_at, id, free)?
+                        .out
+                }
+                Node::Encoded(nested) => {
+                    let Some(name) = value
+                        .and_then(|value| value.get("recipe"))
+                        .and_then(Json::as_str)
+                    else {
+                        self.finding(
+                            id,
+                            format!(
+                                "{}: an encoded container is filled by a recipe (`recipe`)",
+                                place(&here_at)
+                            ),
+                        );
+                        continue;
+                    };
+                    let name = name.to_string();
+                    if let Some(recipe) = self.library.recipes.get(&name)
+                        && recipe.template() != nested
+                    {
+                        let detail = format!(
+                            "{}: `{name}` fills `{}`, and the member is a `{nested}`",
+                            place(&here_at),
+                            recipe.template()
+                        );
+                        self.finding(id, detail);
+                        continue;
+                    }
+                    let inner = self.recipe(&name, &here, id)?;
+                    let bytes = assembled::fill(&inner).as_bytes().to_vec();
+                    let encoded = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(&bytes);
+                    self.built.encoded.push(EncodedMember {
+                        pointer: here.clone(),
+                        recipe: id.to_string(),
+                        nested: name,
+                        bytes,
+                    });
+                    Out::Str(text.clone(), encoded.into_bytes())
+                }
+                Node::Slot {
+                    role,
+                    signs,
+                    of,
+                    max_bytes,
+                } => {
                     let Some(value) = value else {
                         self.finding(id, format!("{}: the slot is not filled", place(&here_at)));
                         continue;
                     };
                     let bytes = self.slot(*role, value, &here, &here_at, id)?;
+                    if let Some(slot) = self.built.slots.last_mut() {
+                        slot.of.clone_from(of);
+                        slot.max_bytes = *max_bytes;
+                    }
                     level.scope.insert(member.name.clone(), bytes.clone());
                     if *role == SlotRole::Signature {
                         level.signatures.push(Entry {
@@ -768,7 +895,11 @@ impl Builder<'_> {
                             template_signs: signs.clone(),
                         });
                     }
-                    Out::Str(text.clone(), bytes)
+                    if *role == SlotRole::Integer {
+                        Out::Raw(bytes)
+                    } else {
+                        Out::Str(text.clone(), bytes)
+                    }
                 }
                 Node::Entries { min, members } => {
                     let Some(items) = value.and_then(Json::as_array) else {
@@ -868,7 +999,9 @@ impl Builder<'_> {
             SlotRole::Payload => "clear",
             SlotRole::Protected => "header",
             SlotRole::Signature => "alg",
-            SlotRole::Root => "literal",
+            SlotRole::Root | SlotRole::Digest => "literal",
+            SlotRole::Text => "text",
+            SlotRole::Integer => "integer",
         };
         if value.get(shape).is_none() {
             self.finding(
@@ -880,8 +1013,12 @@ impl Builder<'_> {
             );
             return None;
         }
-        let bytes = if role == SlotRole::Root {
+        let bytes = if matches!(role, SlotRole::Root | SlotRole::Digest) {
             value.get("literal")?.as_str()?.as_bytes().to_vec()
+        } else if role == SlotRole::Text {
+            json_escaped(value.get("text")?.as_str()?)
+        } else if role == SlotRole::Integer {
+            value.get("integer")?.as_integer()?.to_string().into_bytes()
         } else {
             let segment = value.get("segment")?.as_str()?;
             if !segment.starts_with(SEGMENTS) || !self.library.found.contains(segment) {
@@ -909,9 +1046,34 @@ impl Builder<'_> {
             role,
             bytes: bytes.clone(),
             fill: value.clone(),
+            of: None,
+            max_bytes: None,
         });
         Some(bytes)
     }
+}
+
+/// The bytes of a JSON string's content: `"`, `\\` and U+0000 to U+001F
+/// escaped as a core's JSON writer escapes them, every other character as
+/// it stands (record 0007, section 2, rule 1).
+pub fn json_escaped(text: &str) -> Vec<u8> {
+    let mut out = String::with_capacity(text.len());
+    for character in text.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{8}' => out.push_str("\\b"),
+            '\u{c}' => out.push_str("\\f"),
+            control if u32::from(control) < 0x20 => {
+                out.push_str(&format!("\\u{:04x}", u32::from(control)));
+            }
+            other => out.push(other),
+        }
+    }
+    out.into_bytes()
 }
 
 /// The skeleton of `template` filled with the string values of `fixture`,
@@ -940,11 +1102,45 @@ fn fixture_object(
         let here = child(at, &member.name);
         let node = match &member.node {
             Node::Literal(literal) => Out::Str(text.clone(), literal.as_bytes().to_vec()),
-            Node::Slot { .. } => {
+            Node::Bare(bare) => Out::Raw(bare.as_bytes().to_vec()),
+            Node::Slot {
+                role: SlotRole::Integer,
+                ..
+            } => {
+                let Some(integer) = value.get(&member.name).and_then(Json::as_integer) else {
+                    return Err(format!("{here}: no integer for the slot"));
+                };
+                Out::Raw(integer.to_string().into_bytes())
+            }
+            Node::Slot { role, .. } => {
                 let Some(string) = value.get(&member.name).and_then(Json::as_str) else {
                     return Err(format!("{here}: no string for the slot"));
                 };
+                if *role == SlotRole::Text {
+                    Out::Str(text.clone(), json_escaped(string))
+                } else {
+                    Out::Str(text.clone(), string.as_bytes().to_vec())
+                }
+            }
+            Node::Encoded(_) => {
+                // The fixture holds the encoded member as a slot of strict
+                // base64url: that it encodes the bytes of its nested
+                // recipe is the builder's, which a miniature witnesses.
+                let Some(string) = value.get(&member.name).and_then(Json::as_str) else {
+                    return Err(format!("{here}: no string for the encoded container"));
+                };
+                if !is_strict_b64u(string.as_bytes()) {
+                    return Err(format!(
+                        "{here}: the encoded container is no strict base64url"
+                    ));
+                }
                 Out::Str(text.clone(), string.as_bytes().to_vec())
+            }
+            Node::Object(inner) => {
+                let Some(object) = value.get(&member.name) else {
+                    return Err(format!("{here}: no member for the nested object"));
+                };
+                fixture_object(library, template, inner, object, &here, depth + 1)?
             }
             Node::Entries { members, .. } => {
                 let Some(items) = value.get(&member.name).and_then(Json::as_array) else {
@@ -1202,7 +1398,7 @@ pub fn check(
     for recipe in library.recipes.values() {
         let built = library.build(inputs.dir, &recipe.id);
         for slot in &built.slots {
-            if slot.role != SlotRole::Root
+            if slot.role.is_segment()
                 && let Some(segment) = slot.fill.get("segment").and_then(Json::as_str)
             {
                 named_segments.insert(segment.to_string());
@@ -1211,6 +1407,7 @@ pub fn check(
         builds.insert(recipe.id.clone(), built);
     }
     let mut root_preimages: Vec<RootPreimage> = Vec::new();
+    let mut digest_checks: Vec<DigestCheck> = Vec::new();
     for recipe in library.recipes.values() {
         judged.recipes += 1;
         let built = &builds[&recipe.id];
@@ -1238,6 +1435,10 @@ pub fn check(
         {
             judged.entries += 1;
             entry_rules(library, inputs, recipe, entry, out);
+        }
+        if built.findings.is_empty() {
+            view_rules(library, inputs, recipe, built, out);
+            digest_rules(inputs, recipe, built, out, &mut digest_checks)?;
         }
         if let (Some(pinned), Some(assembled)) = (recipe.pinned(), built.assembled()) {
             if !library.found.contains(pinned) {
@@ -1311,6 +1512,27 @@ pub fn check(
             }
         }
     }
+    // The digest slots: each literal is the SHA-384 of its source.
+    if !digest_checks.is_empty() {
+        let preimages: Vec<Vec<u8>> = digest_checks
+            .iter()
+            .map(|check| check.preimage.clone())
+            .collect();
+        let digests = digester.sha384_of(&preimages)?;
+        for (check, digest) in digest_checks.iter().zip(digests) {
+            if digest != check.literal {
+                finding(
+                    out,
+                    &check.path,
+                    RULE_ASSEMBLY,
+                    format!(
+                        "/fill{}: the digest `{}` is not the SHA-384 `{digest}` of {} (record 0007, section 2, rule 6)",
+                        check.at, check.literal, check.what
+                    ),
+                );
+            }
+        }
+    }
     for file in library
         .found
         .iter()
@@ -1326,6 +1548,244 @@ pub fn check(
         }
     }
     Ok(judged)
+}
+
+/// A digest slot read: the recipe it is in, its place, the literal written,
+/// what it is the digest of and the bytes of that source.
+struct DigestCheck {
+    path: String,
+    at: String,
+    literal: String,
+    what: String,
+    preimage: Vec<u8>,
+}
+
+/// The clear view of what a recipe writes, the value a reader of the
+/// document would read, built from its fill and never from the assembled
+/// bytes: `None` for a template that holds segments, entries or nested
+/// templates, which a schema fixture judges instead.
+pub fn clear_view(members: &[Member], fill: &Json, built: &Built, pointer: &str) -> Option<Json> {
+    let mut view = Vec::new();
+    for member in members {
+        let here = child(pointer, &member.name);
+        let value = fill.get(&member.name);
+        let node = match &member.node {
+            Node::Literal(literal) => Json::String(literal.clone()),
+            Node::Bare(bare) => Json::Integer(bare.parse().ok()?),
+            Node::Slot { role, .. } => {
+                let value = value?;
+                match role {
+                    SlotRole::Text => Json::String(value.get("text")?.as_str()?.to_string()),
+                    SlotRole::Integer => Json::Integer(value.get("integer")?.as_integer()?),
+                    SlotRole::Root | SlotRole::Digest => {
+                        Json::String(value.get("literal")?.as_str()?.to_string())
+                    }
+                    SlotRole::Payload | SlotRole::Protected | SlotRole::Signature => return None,
+                }
+            }
+            Node::Encoded(_) => {
+                let encoded = built.encoded.iter().find(|held| held.pointer == here)?;
+                Json::String(
+                    base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(&encoded.bytes),
+                )
+            }
+            Node::Object(inner) => clear_view(inner, value?, built, &here)?,
+            Node::Entries { .. } | Node::Template(_) => return None,
+        };
+        view.push((member.name.clone(), node));
+    }
+    Some(Json::Object(view))
+}
+
+/// A template whose document a recipe writes in clear: one of text,
+/// integer or digest slots.
+fn writes_in_clear(members: &[Member]) -> bool {
+    members.iter().any(|member| match &member.node {
+        Node::Slot { role, .. } => {
+            matches!(role, SlotRole::Text | SlotRole::Integer | SlotRole::Digest)
+        }
+        Node::Object(inner) => writes_in_clear(inner),
+        _ => false,
+    })
+}
+
+/// A recipe that writes a document in clear: its view validates against
+/// the template's schema, and each text slot keeps the bound of its bytes
+/// as written (record 0007, section 2, rule 1).
+fn view_rules(
+    library: &Library,
+    inputs: &Inputs<'_>,
+    recipe: &Recipe,
+    built: &Built,
+    out: &mut Outcome,
+) {
+    let Some(template) = library.templates.get(recipe.template()) else {
+        return;
+    };
+    if !writes_in_clear(&template.members) {
+        return;
+    }
+    let path = shown(&recipe.path);
+    for slot in built
+        .slots
+        .iter()
+        .filter(|slot| slot.recipe == recipe.id && slot.role == SlotRole::Text)
+    {
+        if let Some(bound) = slot.max_bytes
+            && slot.bytes.len() > bound
+        {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                format!(
+                    "/fill{}: the text is written in {} bytes, over its bound of {bound} (record 0006, section 3)",
+                    slot.at,
+                    slot.bytes.len()
+                ),
+            ));
+        }
+    }
+    let fill = recipe.document.get("fill").unwrap_or(&Json::Null);
+    let Some(view) = clear_view(&template.members, fill, built, "") else {
+        return;
+    };
+    match inputs
+        .registry
+        .validate(&template.schema, &view, Context::default())
+    {
+        Ok(failures) => {
+            for failure in failures {
+                out.violations.push(Violation::new(
+                    &path,
+                    RULE_ASSEMBLY,
+                    format!(
+                        "the document the recipe writes fails `{}` at `{}`: `{}`: {}",
+                        template.schema, failure.at, failure.keyword, failure.detail
+                    ),
+                ));
+            }
+        }
+        Err(error) => out.violations.push(Violation::new(
+            &path,
+            RULE_ASSEMBLY,
+            format!(
+                "`{}` cannot judge the document the recipe writes: {error}",
+                template.schema
+            ),
+        )),
+    }
+}
+
+/// The source of each digest slot of `recipe`: the bytes of the encoded
+/// member `of` names, or the payload of the envelope of that kind, its own
+/// or a payload file of the same kind, which the slot always names
+/// (record 0007, section 2, rule 6).
+fn digest_rules(
+    inputs: &Inputs<'_>,
+    recipe: &Recipe,
+    built: &Built,
+    out: &mut Outcome,
+    checks: &mut Vec<DigestCheck>,
+) -> Result<(), String> {
+    let path = shown(&recipe.path);
+    for slot in built
+        .slots
+        .iter()
+        .filter(|slot| slot.recipe == recipe.id && slot.role == SlotRole::Digest)
+    {
+        let mut finding = |detail: String| {
+            out.violations.push(Violation::new(
+                &path,
+                RULE_ASSEMBLY,
+                format!("/fill{}: {detail}", slot.at),
+            ));
+        };
+        let of = slot.of.as_deref().unwrap_or("");
+        let source = slot.fill.get("source");
+        let literal = String::from_utf8_lossy(&slot.bytes).into_owned();
+        if of == "bundle" {
+            if source.is_some() {
+                finding("a digest of the bundle names no `source`: it is always the bytes of the encoded member beside it".to_string());
+                continue;
+            }
+            let place = beside(&slot.pointer, of);
+            let Some(encoded) = built.encoded.iter().find(|held| held.pointer == place) else {
+                finding(format!("no encoded member `{of}` beside the digest"));
+                continue;
+            };
+            checks.push(DigestCheck {
+                path: recipe.path.clone(),
+                at: slot.at.clone(),
+                literal,
+                what: format!("the bytes `{}` assembles", encoded.nested),
+                preimage: encoded.bytes.clone(),
+            });
+            continue;
+        }
+        let Some(source) = source else {
+            finding(format!(
+                "the digest of the {of} payload names no `source`: it is written, `own` or a payload file, never implicit"
+            ));
+            continue;
+        };
+        let own = built
+            .encoded
+            .iter()
+            .find(|held| held.recipe == recipe.id)
+            .and_then(|encoded| {
+                let place = format!("{}/{of}/payload", encoded.pointer);
+                built.slots.iter().find(|held| held.pointer == place)
+            })
+            .and_then(|payload| payload.fill.get("clear").and_then(Json::as_str));
+        let Some(own) = own else {
+            finding(format!("no {of} payload in the encoded bundle"));
+            continue;
+        };
+        let own_bytes = std::fs::read(inputs.dir.join(own))
+            .map_err(|error| format!("cannot read {}: {error}", shown(own)))?;
+        let (file, preimage) = if source.as_str() == Some("own") {
+            (own.to_string(), own_bytes)
+        } else {
+            let file = source.get("payload").and_then(Json::as_str).unwrap_or("");
+            if !file.starts_with("payloads/") || !inputs.dir.join(file).is_file() {
+                finding(format!("`{file}` is no payload file under payloads/"));
+                continue;
+            }
+            let bytes = std::fs::read(inputs.dir.join(file))
+                .map_err(|error| format!("cannot read {}: {error}", shown(file)))?;
+            if bytes == own_bytes {
+                finding(format!(
+                    "the payload `{file}` is the {of} payload of the encoded bundle: that source is `own`"
+                ));
+                continue;
+            }
+            let kind = |bytes: &[u8]| {
+                reader::parse_bytes(bytes, Role::Payload)
+                    .ok()
+                    .and_then(|document| {
+                        document
+                            .get("schema")
+                            .and_then(Json::as_str)
+                            .map(str::to_string)
+                    })
+            };
+            if kind(&bytes).is_none() || kind(&bytes) != kind(&own_bytes) {
+                finding(format!(
+                    "the payload `{file}` is not of the kind of the {of} payload `{own}`"
+                ));
+                continue;
+            }
+            (file.to_string(), bytes)
+        };
+        checks.push(DigestCheck {
+            path: recipe.path.clone(),
+            at: slot.at.clone(),
+            literal,
+            what: format!("the {of} payload `{file}`"),
+            preimage,
+        });
+    }
+    Ok(())
 }
 
 /// The schema of a root document.
@@ -1598,6 +2058,21 @@ fn slot_rules(
             format!("/fill{}: {detail}", slot.at),
         ));
     };
+    // A text or an integer slot is judged with its document's view
+    // ([`view_rules`]); a digest slot by its source ([`digest_rules`]).
+    match slot.role {
+        SlotRole::Text | SlotRole::Integer => return Ok(()),
+        SlotRole::Digest => {
+            if !is_root_literal(&slot.bytes) || waived {
+                finding(
+                    "the digest is not of its form, 96 lowercase hexadecimal characters"
+                        .to_string(),
+                );
+            }
+            return Ok(());
+        }
+        _ => {}
+    }
     let form = if slot.role == SlotRole::Root {
         is_root_literal(&slot.bytes)
     } else {
@@ -1654,7 +2129,7 @@ fn slot_rules(
                 );
             }
         }
-        SlotRole::Signature => {}
+        SlotRole::Signature | SlotRole::Text | SlotRole::Integer | SlotRole::Digest => {}
         SlotRole::Root => {
             let part = slot
                 .fill
@@ -2093,10 +2568,13 @@ fn sibling_rules(
         built
             .slots
             .iter()
+            // The digest of an encoded bundle follows the bytes of its
+            // sibling, and rule 8 recomputes it in each recipe.
             .filter(|slot| {
                 !envelopes
                     .iter()
                     .any(|envelope| slot.pointer.starts_with(&format!("{envelope}/")))
+                    && !(slot.role == SlotRole::Digest && slot.of.as_deref() == Some("bundle"))
             })
             .map(|slot| (slot.pointer.clone(), slot.bytes.clone()))
             .collect::<Vec<_>>()
