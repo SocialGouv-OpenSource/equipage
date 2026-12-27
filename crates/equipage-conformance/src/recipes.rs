@@ -1103,9 +1103,22 @@ pub struct Inputs<'a> {
     pub dir: &'a Path,
     pub registry: &'a Registry,
     pub signers: Option<&'a BTreeMap<String, Signer>>,
-    /// Each vector by identifier: its kind, the recipes its byte inputs
-    /// name, and its sibling in the other order.
-    pub vectors: &'a BTreeMap<String, (String, Vec<String>, Option<String>)>,
+    /// Each vector by identifier, as the rules on recipes see it.
+    pub vectors: &'a BTreeMap<String, VectorRecipes>,
+}
+
+/// A vector as the rules on recipes see it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct VectorRecipes {
+    /// Its `kind`.
+    pub kind: String,
+    /// The recipes its byte places name, expected trees too ([`assemblies`]).
+    pub assembled: Vec<String>,
+    /// The recipes its byte inputs name, those a runner builds before the
+    /// operation runs ([`assembled_inputs`]).
+    pub inputs: Vec<String>,
+    /// Its sibling in the other order, the `permutation_of` it names.
+    pub sibling: Option<String>,
 }
 
 /// What the rules judged.
@@ -1749,20 +1762,30 @@ fn entry_rules(
             None => finding(format!(
                 "`{signer_id}` is held for `{vector}`, which is no vector"
             )),
-            Some((kind, _, _)) if kind != "negative" => finding(format!(
-                "`{signer_id}` is held for `{vector}`, a {kind} vector: a key is held for one negative alone"
+            Some(held) if held.kind != "negative" => finding(format!(
+                "`{signer_id}` is held for `{vector}`, a {} vector: a key is held for one negative alone",
+                held.kind
             )),
-            Some((_, _, sibling)) => {
+            Some(held) => {
                 // Every vector that assembles the recipe, directly or
                 // through a recipe that names it, is the one it is held for
                 // or that vector's sibling in the other order, the same
-                // fixture, which rule 7 requires.
-                let allowed: BTreeSet<&String> =
-                    std::iter::once(vector).chain(sibling.as_ref()).collect();
+                // fixture, which rule 7 requires. The held-for vector and
+                // its sibling assemble it as an input, the key signing what
+                // the negative feeds the core; any other vector reaches it
+                // anywhere, an expected tree too.
+                let allowed: BTreeSet<&String> = std::iter::once(vector)
+                    .chain(held.sibling.as_ref())
+                    .collect();
                 let reaching: BTreeSet<&String> = inputs
                     .vectors
                     .iter()
-                    .filter(|(_, (_, names, _))| {
+                    .filter(|(id, other)| {
+                        let names = if allowed.contains(id) {
+                            &other.inputs
+                        } else {
+                            &other.assembled
+                        };
                         names.iter().any(|name| {
                             library.build(inputs.dir, name).reached.contains(&recipe.id)
                         })
@@ -1809,15 +1832,16 @@ fn entry_rules(
                 inputs
                     .vectors
                     .get(*owner)
-                    .and_then(|vector| vector.2.as_ref())
+                    .and_then(|vector| vector.sibling.as_ref())
             }))
             .collect();
         let foreign: BTreeSet<&String> = inputs
             .vectors
             .iter()
-            .filter(|(id, (_, names, _))| {
+            .filter(|(id, other)| {
                 !allowed.contains(id)
-                    && names
+                    && other
+                        .assembled
                         .iter()
                         .any(|name| library.build(inputs.dir, name).reached.contains(&recipe.id))
             })
@@ -2125,8 +2149,10 @@ pub fn assemblies(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
 /// The recipes a runner builds before the operation runs, with the place
 /// of each: the [`assemblies`] of `vector` outside its expectations. A
 /// recipe in an expected tree is an output the runner compares, never an
-/// input: the sibling in the other order (lint rule 7) holds it the same,
-/// as it holds the same `expect`.
+/// input: it asks for no sibling in the other order (lint rule 7), and the
+/// sibling holds there the sibling recipe, the stored bundle the core
+/// writes in its own input's order (record 0007, section 3, rule 2, row
+/// `permutation_of`).
 pub fn assembled_inputs(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
     assemblies(registry, vector)
         .into_iter()

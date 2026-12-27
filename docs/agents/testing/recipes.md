@@ -40,7 +40,7 @@ segment encodes; a root slot its literal and the derivation
   the root and the delegations, a snapshot key the snapshots, an
   organisation key its profiles), unless the manifest holds it
   (`held_for`) for one negative vector, which alone may assemble it with
-  its sibling in the other order, the same fixture;
+  its sibling in the other order, the same fixture, as an input;
 - a root literal is the fingerprint of a root of kind `test`, and so is
   each root of `build.json`; a pinned recipe gives its pinned bytes. A
   malformed root is a `form` of the root slot (`uppercase`, `one-short`,
@@ -56,7 +56,8 @@ segment encodes; a root slot its literal and the derivation
   has a vector whose assembled inputs hold two entries or more: its
   sibling assembles, place by place, the same recipe or its sibling, one
   place at least in the other order. A recipe in an expectation is an
-  output, no input: it asks no sibling, the sibling holds it the same;
+  output: it asks no sibling, and the sibling vector holds there its
+  sibling (#59);
 - rule 4: a twin's recipe differs from its twin's by one segment replaced,
   one signer removed, one entry removed or repeated (`entry-removed`,
   `entry-repeated`, at the entry in the twin's recipe; the other entries,

@@ -612,15 +612,21 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
         ));
     }
     // Recipe share: at each place, the sibling assembles the same recipe or
-    // its sibling, and one place at least holds the other order.
+    // its sibling, and one place at least holds the other order. The places
+    // of an expected tree count: the core stores a bundle in its input's
+    // order, so the sibling expects the sibling recipe there, never the same
+    // one. Their `expect` then differs by that stored bundle and its digest,
+    // which the comparison above does not yet set apart (#59).
     let theirs: BTreeMap<String, String> =
-        crate::recipes::assembled_inputs(inputs.registry, &sibling.vector)
+        crate::recipes::assemblies(inputs.registry, &sibling.vector)
             .into_iter()
             .collect();
-    let mine: BTreeMap<String, String> = assembled.into_iter().collect();
+    let mine: BTreeMap<String, String> = crate::recipes::assemblies(inputs.registry, &read.vector)
+        .into_iter()
+        .collect();
     if mine.keys().ne(theirs.keys()) {
         add(format!(
-            "/permutation_of: `{sibling_id}` assembles its inputs at other places: a sibling holds the same inputs in the other order"
+            "/permutation_of: `{sibling_id}` assembles its recipes at other places: a sibling assembles at the same places"
         ));
         return;
     }
@@ -1550,7 +1556,8 @@ fn compare_twin(
         ));
         return findings;
     }
-    let assembled: Vec<String> = crate::recipes::assemblies(inputs.registry, vector)
+    // `recipe_twin` compares the inputs alone: an expected tree routes no twin.
+    let assembled: Vec<String> = crate::recipes::assembled_inputs(inputs.registry, vector)
         .into_iter()
         .map(|(_, name)| name)
         .collect();

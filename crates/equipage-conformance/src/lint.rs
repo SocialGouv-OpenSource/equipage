@@ -336,17 +336,24 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
     let mut assembling = Vec::new();
     for read in &read_vectors {
         let id = read.vector.get("id").and_then(Json::as_str).unwrap_or("");
-        let kind = read.vector.get("kind").and_then(Json::as_str).unwrap_or("");
-        let names = crate::recipes::assemblies(&registry, &read.vector)
-            .into_iter()
-            .map(|(_, name)| name)
-            .collect();
-        let sibling = read
-            .vector
-            .get("permutation_of")
-            .and_then(Json::as_str)
-            .map(str::to_string);
-        by_id.insert(id.to_string(), (kind.to_string(), names, sibling));
+        let names = |places: Vec<(String, String)>| {
+            places.into_iter().map(|(_, name)| name).collect::<Vec<_>>()
+        };
+        let field = |name: &str| {
+            read.vector
+                .get(name)
+                .and_then(Json::as_str)
+                .map(str::to_string)
+        };
+        by_id.insert(
+            id.to_string(),
+            crate::recipes::VectorRecipes {
+                kind: field("kind").unwrap_or_default(),
+                assembled: names(crate::recipes::assemblies(&registry, &read.vector)),
+                inputs: names(crate::recipes::assembled_inputs(&registry, &read.vector)),
+                sibling: field("permutation_of"),
+            },
+        );
         if read.format_clean {
             assembling.push((read.path.clone(), read.vector.clone()));
         }
@@ -788,18 +795,20 @@ impl Judged<'_> {
                     out.violations.push(Violation::new(path, RULE_ORACLE, format!("/fixture: `{fixture}` is no file under format/fixtures/ the index holds")));
                 } else {
                     // Its class: the fixture of the recipe it assembles.
-                    let classes: Vec<String> = crate::recipes::assemblies(self.registry, vector)
-                        .into_iter()
-                        .filter_map(|(_, name)| self.library.recipes.get(&name))
-                        .filter_map(|recipe| match recipe.fixture() {
-                            Some(reject) => Some(reject.to_string()),
-                            None => self
-                                .library
-                                .templates
-                                .get(recipe.template())
-                                .map(|template| template.fixture.clone()),
-                        })
-                        .collect();
+                    // An expected tree is an output: the inputs alone class it.
+                    let classes: Vec<String> =
+                        crate::recipes::assembled_inputs(self.registry, vector)
+                            .into_iter()
+                            .filter_map(|(_, name)| self.library.recipes.get(&name))
+                            .filter_map(|recipe| match recipe.fixture() {
+                                Some(reject) => Some(reject.to_string()),
+                                None => self
+                                    .library
+                                    .templates
+                                    .get(recipe.template())
+                                    .map(|template| template.fixture.clone()),
+                            })
+                            .collect();
                     if classes.iter().any(|class| class == fixture) {
                         out.summary.fixtures_classed += 1;
                     } else {
@@ -997,10 +1006,12 @@ impl Judged<'_> {
             .and_then(|bound| bound.get("at"))
             .and_then(Json::as_str)
         {
-            let inside = at.starts_with("/input/") || at.starts_with("/steps/");
+            // A bound measures an input; an expectation is compared, never built.
+            let inside =
+                (at.starts_with("/input/") || at.starts_with("/steps/")) && !in_expectation(at);
             if !inside || vector.pointer(at).is_none() {
                 add(format!(
-                    "/bound/at: `{at}` is no place of the vector's input or steps"
+                    "/bound/at: `{at}` is no place of the input of the vector or of a step"
                 ));
             }
         }

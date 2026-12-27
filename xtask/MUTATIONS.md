@@ -2921,10 +2921,27 @@ Each mutation is one exact text replacement in `recipes.rs` or `lint.rs` of the 
 
 | rule | mutation applied | test that went red |
 | --- | --- | --- |
-| lint-7 | `recipes.rs`: `assembled_inputs` keeps a place in an expectation (M1) | `a_recipe_of_two_entries_in_an_expected_tree_asks_for_no_sibling`, `siblings_hold_the_recipe_of_their_expected_tree_the_same` |
+| lint-7 | `recipes.rs`: `assembled_inputs` keeps a place in an expectation (M1) | `a_recipe_of_two_entries_in_an_expected_tree_asks_for_no_sibling`; run again over the whole of `tests/lint.rs` after the first review round, also `an_expected_tree_gives_a_container_vector_no_fixture_class`, `a_recipe_in_an_expected_tree_routes_no_twin` and `a_held_key_in_the_expected_tree_of_its_negative_alone_is_red` |
 | lint-7 | `lint.rs`: a step's expectation no longer one in `in_expectation` (M2) | `a_recipe_of_two_entries_in_an_expected_tree_asks_for_no_sibling` (step form) |
 | lint-8 | `recipes.rs`: a recipe that does not exist not reported in an expectation (M3) | `an_expected_tree_that_names_no_recipe_is_red` |
 | lint-8 | `recipes.rs`: a recipe that does not exist not reported under a step (M4) | `an_expected_tree_that_names_no_recipe_is_red` (step form) |
 | lint-8 | `recipes.rs`: the length not compared in an expectation (M5) | `an_expected_tree_off_its_recipe_length_is_red` |
 | lint-8 | `recipes.rs`: the digest not compared in an expectation (M6) | `an_expected_tree_off_its_recipe_digest_is_red` |
 | lint-8 | `recipes.rs`: `vector_assemblies` reads `assembled_inputs`, the inputs alone (M7) | `an_expected_tree_that_names_no_recipe_is_red`, `an_expected_tree_off_its_recipe_length_is_red`, `an_expected_tree_off_its_recipe_digest_is_red` |
+
+The first review round of #121 ran each mutant below over the whole of `tests/lint.rs`, same protocol (one exact replacement, compiled, restored byte for byte, none under `sandbox:run` for the same reason). Lint rule 7 compares the places of an expected tree too, where the sibling expects the sibling recipe; the fixture class, the routing of a twin and the held-for vector of a key read the inputs alone; a bound never lies in an expectation. Mutant A3 is the comparison as it stood before the round, both sides on the inputs.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-7 | `relational.rs`: rule 7 reads the vector's own places from `assembled_inputs` (A1) | `siblings_that_expect_the_same_recipe_in_their_tree_are_red`, `siblings_that_expect_the_sibling_recipe_in_their_tree_differ_in_expect_until_59` |
+| lint-7 | `relational.rs`: rule 7 reads the sibling's places from `assembled_inputs` (A2) | `siblings_that_expect_the_same_recipe_in_their_tree_are_red`, `siblings_that_expect_the_sibling_recipe_in_their_tree_differ_in_expect_until_59` |
+| lint-7 | `relational.rs`: both sides from `assembled_inputs`, two replacements (A3) | `siblings_that_expect_the_same_recipe_in_their_tree_are_red` |
+| lint-7 | `recipes.rs`: `assembled_inputs` keeps `/input/` alone (N1) | `a_recipe_of_two_entries_in_a_step_input_or_a_starting_tree_asks_for_a_sibling` |
+| lint-7 | `recipes.rs`: `assembled_inputs` drops `/tree/` (N1b) | `a_recipe_of_two_entries_in_a_step_input_or_a_starting_tree_asks_for_a_sibling` (tree form) |
+| lint-7 | `recipes.rs`: `assembled_inputs` drops `/steps/` (N1c) | `a_recipe_of_two_entries_in_a_step_input_or_a_starting_tree_asks_for_a_sibling` (step form) |
+| lint-3 | `lint.rs`: the fixture class reads `assemblies` (B1) | `an_expected_tree_gives_a_container_vector_no_fixture_class` |
+| lint-4 | `relational.rs`: the routing of a twin reads `assemblies` (B2) | `a_recipe_in_an_expected_tree_routes_no_twin` |
+| lint-8 | `recipes.rs`: the held-for vector of a key reaches it through `assembled` (B3) | `a_held_key_in_the_expected_tree_of_its_negative_alone_is_red` |
+| lint-8 | `recipes.rs`: another vector reaches a held key through `inputs` (B4) | `a_held_key_in_the_expected_tree_of_another_vector_is_red` |
+| lint-9 | `lint.rs`: a bound in an expectation not refused (C1) | `a_bound_in_an_expectation_is_red`, `a_repeat_in_a_step_expectation_is_red` |
+| summary | `main.rs`: the count of `vector_assemblies` named `assembled input(s)` again (D1) | `the_miniature_as_built_passes_and_names_what_it_judged`, `siblings_that_assemble_two_recipes_in_the_other_order_pass`, `the_recipes_of_the_repository_pass_and_the_lint_says_what_it_judged` |

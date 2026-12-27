@@ -237,7 +237,7 @@ fn scope(summary: &Summary) -> String {
         .filter(|(_, reasons)| reasons.is_empty())
         .count();
     format!(
-        "{} indexed file(s), {} schema(s), {} vector(s) of which {} blocked, {} container fixture(s) of their class, {} scalar table(s): {} row(s) judged, {} with no lot 1 oracle; {} registry entries compared both ways, {} host table(s), {} bound(s) measured; {} twin pair(s) compared, {} mutation entr(y/ies), {} derived value(s) recomputed; {} template(s), {} recipe(s), {} signature entr(y/ies), {} sibling(s) in the other order, {} assembled input(s), {}; {} record(s) locked, {} annex line(s) in {} shard(s), {} row(s), {} (code, detail) pair(s) and {} cited rule(s) with one disposition each, {} of them by vectors; {} contract(s) of which {} frozen, {} reduction(s)",
+        "{} indexed file(s), {} schema(s), {} vector(s) of which {} blocked, {} container fixture(s) of their class, {} scalar table(s): {} row(s) judged, {} with no lot 1 oracle; {} registry entries compared both ways, {} host table(s), {} bound(s) measured; {} twin pair(s) compared, {} mutation entr(y/ies), {} derived value(s) recomputed; {} template(s), {} recipe(s), {} signature entr(y/ies), {} sibling(s) in the other order, {} assembled place(s), {}; {} record(s) locked, {} annex line(s) in {} shard(s), {} row(s), {} (code, detail) pair(s) and {} cited rule(s) with one disposition each, {} of them by vectors; {} contract(s) of which {} frozen, {} reduction(s)",
         summary.indexed,
         summary.schemas,
         summary.vectors,
