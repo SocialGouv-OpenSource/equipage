@@ -1500,9 +1500,9 @@ lot 1, which leaves a refusal without its witness. The same day, on the
 review of that change, the owner closed what RFC 8259 leaves to a reader:
 the record is read under the rows of 0003 rule 9 that judge a JSON text,
 so a byte order mark, bytes that are not UTF-8, an escape that decodes to
-a lone surrogate, or two members of one object with equal names, is
-refused with `applied_record_invalid` (0002 rule 5.7), four vectors
-witnessing it. The owner chose it over the latitude of the RFC, under
+a lone surrogate, or two members of one object whose names are equal
+once escapes are decoded, is refused with `applied_record_invalid` (0002
+rule 5.7), four vectors witnessing it. The owner chose it over the latitude of the RFC, under
 which two readers could disagree on the `root` of a record.
 
 *These block a freeze or the close of the lot.*
