@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record. Answered on 2026-12-26: the plan of #126, by the owner on #126, which amends section 2 rules 2 and 6, section 3 rule 2 (the rows `twin` and `permutation_of`), section 4 rule 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record. Answered on 2026-12-26: the plan of #126, by the owner on #126, which amends section 2 rules 2 and 6, section 3 rule 2 (the rows `twin` and `permutation_of`), section 4 rule 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record. Answered on 2026-12-27: the twins of a command line, by the owner on #52, which amends section 3 rule 2 (the row `twin`) and section 6 (the row of lint rule 4) of this record.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -588,6 +588,32 @@ the rule are therefore fixed here:
    order: it has no sibling, `permutation_of` is absent and lint rule 7 asks
    none; two entries that differ in anything do.
 
+   *Amended on 2026-12-27 by the owner's answer on #52, recorded under
+   "What stays open":* the closed list of changes of a twin gains four
+   operations of a command line, each one field: in the argument list of
+   `cli.surface`, an option and its value are one field, as a signer's two
+   entries are one (rule 2.4 f of 0002, the operation `signer-removed`).
+   Each is at `/input/arguments/<index>` of a vector of `cli.surface`, or
+   of a step of `cli.surface`, and nowhere else. Its unit is a list of one
+   or two strings, the first beginning with `--`, the second, when there is
+   one, not: an option and its value.
+   - `option-added`: `value` is the unit; the negative's arguments are the
+     twin's with the unit inserted at the index.
+   - `option-removed`: `value` is the unit as it stands in the twin; the
+     negative's arguments are the twin's with that unit, found at the
+     index, removed. The operation carries its unit, so that its length is
+     stated.
+   - `option-set`: `value` is the new unit; the negative's arguments are
+     the twin's with the unit at the index (one or two tokens, the first
+     beginning with `--`) replaced by `value`. The length of the old unit
+     follows from the two arrays.
+   - `option-moved`: `from` is the unit's index in the twin and `value` the
+     unit; the negative's arguments are the twin's with that unit taken
+     from `from` and put back at the index, which is its place in the
+     negative.
+   Each is exactly one difference: every other token, and every other
+   member of the two vectors, is equal.
+
 3. **Operations, closed.** Fifteen host operations: `verify/bundle`,
    `resolve`, `endpoint.canonical`, `endpoint.equal`, `id.slug`, `bind`,
    `admit`, `consent.cover`, `state/apply`, `state/import`, `state/read`,
@@ -1001,6 +1027,13 @@ negative, or is exempted for one violation as section 4, rule 9 (a), says,
 and a root slot's form is recomputed as section 2, rule 6, says. A mutation
 of any of these runs under `sandbox:run` when it builds a recipe or reads a
 segment (rule 7 of this section).
+
+*Amended on 2026-12-27 by the owner's answer on #52, recorded under "What
+stays open":* rule 4 judges the four operations of a command line of
+section 3, rule 2, row `twin`, each as it defines it, and refuses one
+outside `/input/arguments` of `cli.surface`, a unit whose first token does
+not begin with `--` or whose second does, and a unit of more than two
+tokens.
 
    `conformance:crypto` applies section 4 to every declared triple, and
    from #54 on to the triples recipes declare.
@@ -1416,6 +1449,19 @@ its own signer, but at the place the twin changes (section 4, rule 9). A new
 operation, `literal-replaced`, gives the negative that changes the literal
 `bundle` its one-change twin (section 2, rule 2). Section 6 follows in the
 rows of lint rules 4, 7 and 8.
+
+**The twins of a command line are answered.** The owner answered on
+2026-12-27, on #52, after #126 made lint rule 4 judge an array by its
+items: thirty vectors of `cli.surface` differ from their twin by an option
+and its value, two tokens. In the argument list of `cli.surface`, an option
+and its value are one field of a twin, as a signer's two entries are one
+field (0002 rule 2.4 f; the operation `signer-removed`). The closed list of
+twin changes gains `option-added`, `option-removed` and `option-set`, which
+the owner named, and `option-moved`, which completes the family: a field
+moved is one field changed. Each stands at `/input/arguments` of
+`cli.surface` alone, carries its unit of one or two tokens whose first
+begins with `--`, and is exactly one difference (section 3, rule 2, row
+`twin`; section 6, the row of lint rule 4).
 
 *These block a freeze or the close of the lot.*
 
