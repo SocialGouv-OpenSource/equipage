@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -810,6 +810,14 @@ one on another server: the next admission is refused".
    it `expired` or `revoked`, else null; `valid_until`. The core is the only
    code that computes it. With no verdict there is no view: the answer is
    the code of the cause.
+
+   *Amended on 2026-12-27 by the owner's answers on the plan review of #59
+   and on the plan of #142, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A `revoked` verdict has `cause` `snapshot`. An
+   `expired` verdict names in `cause` the first document, in the order
+   root, delegation, profile, snapshot, that makes it expired: `snapshot`
+   when the compiled floor or the compiled maximum does.
 3. **The table.** Apply: taking the values of the current generation into a
    tool, judged by the candidate verdict. Keep: leaving in place what a tool
    already applied. Send: choosing the organisation's destination for a new
@@ -957,6 +965,20 @@ one on another server: the next admission is refused".
    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
    "What stays open":* The kind of the document is one of `root`,
    `delegation`, `profile`, `snapshot`, `release` and `bundle`.
+
+   *Amended on 2026-12-27 by the owner's answer on the plan review of #59,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A refusal of a date check of rule 5.4 or of rule
+   6.1, `not_yet_valid`, `expired` or `clock_regressed`, names the first
+   document that fails it in the order of the chain: `root`, `delegation`,
+   `profile`, `snapshot`. The checks of rule 5.4 on the snapshot,
+   `below_root_floor` and `lifetime_exceeded`, name `snapshot`; the
+   lifetime of a delegation or a profile stays named by rule 1.11.
+   `version_fork` names the first document, in that order, whose digest
+   differs from that of the document of the same version it is compared
+   with. `rollback` names `bundle`. `revoked` names `snapshot`, whose floor
+   refuses the pair.
 
 ### 8. Leaving the pilot
 
