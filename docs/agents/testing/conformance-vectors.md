@@ -155,25 +155,24 @@ owner per contract").
   field (rule 4).
 - **`index.json` and `records/lock.json` are regenerated, never
   merged**: after a rebase, run `task conformance:index` and
-  `conformance:lock` again rather than resolving a conflict by hand.
+  `conformance:lock` again.
 - **The miniature of `tests/lint.rs` holds no vector of the
   repository**: its copies of the shards read each vector disposition as
   planned, each vector item of a share as a guard.
 - **The lint walks the file system**, not the files git lists: an
   untracked file left under `conformance/` turns it red locally, not in
-  CI, which sees only the commit. Remove the file or commit it.
+  CI. Remove the file or commit it.
 - **A provisional vector writes `"unset"`** in each member whose property
   carries `x-provisional` with its decision; the validator accepts it there
   alone, and the lint reports the vector as blocked.
 - **Clear files only.** `clear` names files under `payloads/`, `recipes/`,
   `hosts/`, `keys/`, `vectors/`, `scalars/` or `format/`; a file under
-  `segments/` or `corpora/` is no clear file (`task conformance:corpora` reads `corpora/`), and the lint never opens the
+  `segments/` or `corpora/` is no clear file, and the lint never opens the
   bytes of an assembled container (record 0007, section 2, rule 9).
-
 - **Rules 4 and 8 skip a vector another rule turned red**, and rules 5
   and 7 one that fails the vector format: fix the first finding, then
-  read the run again. A vector file that cannot be read silences "no
-  vector" findings until it can.
+  read the run again. An unreadable vector file silences "no
+  vector" findings.
 - **The recipe share is in `recipes.rs`.** A slot or entry change
   (`segment-replaced`, `signer-removed`, `entry-*`, `slot-form`), a
   free-shape recipe's operation, a change in `recipes/` or a recipe's
@@ -182,10 +181,13 @@ owner per contract").
   of an `assemble` input under any other change is a second difference.
   Item and option changes, table keys: `relational.rs`
   ([test-keys.md](test-keys.md)).
+- **A tree is left as it was until #144** (rule 9): an expected
+  generation is in the starting tree too; seeds, edits:
+  [state-trees.md](state-trees.md).
 
 ## Mutating the crate
 
-The crate needs `serde_json`, `base64` and `regex`, which the sandbox's
-empty cargo home cannot fetch: a mutation of the crate runs on a vendored
-copy, by the recipe of
+The sandbox's empty cargo home cannot fetch the crate's dependencies
+(`serde_json`, `base64`, `regex`): a mutation runs on a vendored copy, by
+the recipe of
 [xtask/MUTATIONS.md](../../../xtask/MUTATIONS.md#redo-a-row-by-hand).

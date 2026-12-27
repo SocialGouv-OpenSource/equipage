@@ -212,7 +212,15 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    expectation, the vector's or a step's, which no runner expands. The twins of a boundary
    vector hold the same form, so that their change is one place of the
    `repeat` (its `count`, its `head`): a twin in `b64u` against one in
-   `repeat` differs at two places.
+   `repeat` differs at two places. A tree entry names its `root`
+   (`XDG_STATE_HOME` or `HOME`, `scratch` in `environment`), and its
+   `content` is `assemble` of a `generation/1` recipe that holds no
+   operation and no pin, a seed `{"file": "payloads/state/…"}` at a
+   generation or orphan key, with at most one `edit` of a closed class
+   (`bom`, `invalid-utf8`, `lone-surrogate`, `trailing-null`,
+   `duplicate`, its bytes recomputed by the lint), or `{"empty": true}`.
+   Until #144 an expected tree is the tree before its operation (lint
+   rule 9).
 3. Name the clear files a schema judges under `clear`, each with its
    schema; a `schema` positive or limit names one at least, and a
    `schema` negative declares the place it fails at (`fails_at`). A `container` vector names the fixture of its class under
@@ -242,10 +250,17 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    (record 0007, section 3, rule 2, row `twin`). A negative cites one
    mutation entry or more, and each entry names in `reddens` every vector
    that cites it, in the shard `mutations/<operation>/<group>.json` of
-   their operation (lint rule 5). Siblings in the other order name each
-   other in `permutation_of` and hold the same `expect`, but the members
-   the exact bytes give (a stored bundle, its digest), which each declares
-   as derived from its own input; a vector whose
+   their operation (lint rule 5). A seed's twin assembles the generation
+   at the same key and declares `follows: ["bundle-withheld"]`: the seed
+   is the clear view of that recipe but at `bundle`, `bundle_sha384` and
+   one change of a closed value of the seed, `file` the seed (or
+   `member-added` at `/tree/<n>/content/edit` for an edit). A twin under
+   another build is a `member-set` of `/build`. Siblings in the other
+   order name each other in `permutation_of` and hold the same `expect`,
+   but the members the exact bytes give: a carrier of the stored bundle's
+   digest, derived from the generation of the tree before at its target,
+   and a generation each leaves in place, entries matched by key; a
+   vector whose
    assembled inputs hold two signature entries or more has one, which
    assembles the recipes' siblings (lint rule 7). The twin of a free-shape
    recipe is its operation: the change names the recipe that holds it and
