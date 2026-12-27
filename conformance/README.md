@@ -173,11 +173,11 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    (record 0007, section 3, rule 9), each byte input as exactly one of
    `b64u`, `assemble`, `file` or `repeat`, a time only in `input.time` with
    `requires: ["time"]`, an argument list only in `cli.surface`. A
-   record at `applied`, written as `b64u` or as `repeat`, is the exact
-   bytes of a file `clear` names with its schema, the JSON whitespace
-   around each set aside (the binary reads one JSON text, record 0002
-   rule 5.7), so that the schema judges it; any other bytes there are no
-   record (lint rule 9). `file` gives the exact bytes of a hand-written
+   record at `applied`, written as `b64u` or as `repeat`, holds the bytes
+   of a file `clear` names with its schema, the JSON whitespace around
+   each set aside (the binary reads one JSON text, record 0002 rule 5.7),
+   so that the schema judges it, at every layer; any other bytes there are
+   no record (lint rules 3 and 9). `file` gives the exact bytes of a hand-written
    output of the core under `payloads/`, an applied record a tool hands
    back for instance: name that file under `clear` with its contract
    schema (`urn:equipage:contract:applied-record:1` for an applied
