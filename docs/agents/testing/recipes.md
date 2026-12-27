@@ -50,11 +50,13 @@ segment encodes; a root slot its literal and the derivation
   twin differs by the `form` and that literal alone, `parts` and
   `derivation` the twin's, the fixture `bundle/reject-root.json`;
 - every file under `segments/` is a segment some recipe names; each
-  `assemble` of a vector has the digest and length of its recipe;
+  `assemble` of a vector, expected trees too, has the digest and length of
+  its recipe;
 - rule 7: a recipe of two entries or more has its sibling, as above, and so
   has a vector whose assembled inputs hold two entries or more: its
   sibling assembles, place by place, the same recipe or its sibling, one
-  place at least in the other order;
+  place at least in the other order. A recipe in an expectation is an
+  output, no input: it asks no sibling, the sibling holds it the same;
 - rule 4: a twin's recipe differs from its twin's by one segment replaced,
   one signer removed, one entry removed or repeated (`entry-removed`,
   `entry-repeated`, at the entry in the twin's recipe; the other entries,

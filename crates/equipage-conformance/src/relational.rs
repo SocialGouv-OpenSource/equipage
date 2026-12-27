@@ -1550,7 +1550,7 @@ fn compare_twin(
         ));
         return findings;
     }
-    let assembled: Vec<String> = crate::recipes::assembled_inputs(inputs.registry, vector)
+    let assembled: Vec<String> = crate::recipes::assemblies(inputs.registry, vector)
         .into_iter()
         .map(|(_, name)| name)
         .collect();

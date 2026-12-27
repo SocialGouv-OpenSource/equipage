@@ -2914,3 +2914,17 @@ Each mutation is an edit of the contract crate (a registry list, a vocabulary wo
 | lint-9 | `lint.rs`: a record carried as `repeat` at `applied` skipped | `a_record_carried_as_repeat_is_red_until_136_answers` |
 | schema | `host-operations.schema.json`: a later detail member that refuses `x5t#S256`, by a pattern in a branch, by a pattern written directly or by a `$ref` in a branch | `every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies` |
 | lint-5 | `mutations/cli.surface/surface.json`: the entry of `grammar/operand-in-verb-position` reddening the id it held before its rename, the index written again | `the_repository_tree_passes` |
+
+### The recipe material of an expected tree (#121), edited by hand
+
+Each mutation is one exact text replacement in `recipes.rs` or `lint.rs` of the conformance crate, restored byte for byte after its run (the file's bytes compared with those saved before), and each mutant compiled: none starts a program, touches a path or reads a home directory, so none runs under `sandbox:run` (record 0007, section 6, rule 7, last sentence). Each row ran the six tests of the expected tree in `tests/lint.rs` (filters `expected_tree`, `expect_tree`); a row names every test that went red, each on its own `assert_eq!` (the run's exit code in `red`, or the finding lines). Mutant M1 is the code as it stood before this change: the permutation processing read the recipe of an expected tree as an input.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-7 | `recipes.rs`: `assembled_inputs` keeps a place in an expectation (M1) | `a_recipe_of_two_entries_in_an_expected_tree_asks_for_no_sibling`, `siblings_hold_the_recipe_of_their_expected_tree_the_same` |
+| lint-7 | `lint.rs`: a step's expectation no longer one in `in_expectation` (M2) | `a_recipe_of_two_entries_in_an_expected_tree_asks_for_no_sibling` (step form) |
+| lint-8 | `recipes.rs`: a recipe that does not exist not reported in an expectation (M3) | `an_expected_tree_that_names_no_recipe_is_red` |
+| lint-8 | `recipes.rs`: a recipe that does not exist not reported under a step (M4) | `an_expected_tree_that_names_no_recipe_is_red` (step form) |
+| lint-8 | `recipes.rs`: the length not compared in an expectation (M5) | `an_expected_tree_off_its_recipe_length_is_red` |
+| lint-8 | `recipes.rs`: the digest not compared in an expectation (M6) | `an_expected_tree_off_its_recipe_digest_is_red` |
+| lint-8 | `recipes.rs`: `vector_assemblies` reads `assembled_inputs`, the inputs alone (M7) | `an_expected_tree_that_names_no_recipe_is_red`, `an_expected_tree_off_its_recipe_length_is_red`, `an_expected_tree_off_its_recipe_digest_is_red` |

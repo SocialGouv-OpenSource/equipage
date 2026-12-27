@@ -2855,6 +2855,166 @@ fn a_repeat_in_a_vector_expectation_is_red_once() {
     );
 }
 
+/// The two forms of a vector whose expectation holds a tree: the vector's
+/// own (`/expect/tree/0/content`) and a step's
+/// (`/steps/0/expect/tree/0/content`).
+const EXPECT_TREE_FORMS: [(&str, &str); 2] = [("expect", ""), ("steps", "/steps/0")];
+
+/// Writes `<form>.json`, a vector of the miniature whose expected tree
+/// holds one file of content `content`, in the form `form` of
+/// [`EXPECT_TREE_FORMS`]; `extra` adds members to the vector.
+fn expect_tree_vector(mini: &Mini, form: &str, content: &str, extra: &str) {
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_TREE,
+    );
+    let expect = format!(
+        r#"{{ "outcome": "accepted", "tree": [ {{ "path": "a", "type": "file", "mode": "0644", "content": {content} }} ] }}"#
+    );
+    let operation = if form == "steps" {
+        format!(
+            r#""steps": [ {{ "operation": "endpoint.canonical", "input": {{ "endpoint": "https://a.example/v1" }}, "expect": {expect} }} ]"#
+        )
+    } else {
+        format!(
+            r#""input": {{ "endpoint": "https://a.example/v1" }},
+  "expect": {expect}"#
+        )
+    };
+    mini.write(
+        &format!("{VECTOR_DIR}/{form}.json"),
+        &vector(
+            form,
+            "positive",
+            "semantic",
+            "null",
+            &format!("\"mutations\": [],\n  {operation}{extra}"),
+        ),
+    );
+}
+
+#[test]
+fn a_recipe_in_an_expected_tree_held_to_its_bytes_passes() {
+    // The valid twin of the three findings below, in both forms.
+    for (form, _) in EXPECT_TREE_FORMS {
+        let mini = Mini::new(&format!("expect-tree-recipe-{form}"));
+        let real = recipe_of(&mini, "carrier", 60, false);
+        expect_tree_vector(&mini, form, &real, "");
+        let run = mini.check();
+        assert_eq!(run.code, Some(0), "{form}: {}{}", run.stdout, run.stderr);
+    }
+}
+
+#[test]
+fn an_expected_tree_that_names_no_recipe_is_red() {
+    let zeros = "0".repeat(96);
+    for (form, prefix) in EXPECT_TREE_FORMS {
+        let mini = Mini::new(&format!("expect-tree-no-recipe-{form}"));
+        expect_tree_vector(
+            &mini,
+            form,
+            &format!(r#"{{ "assemble": "no-such-recipe", "sha384": "{zeros}", "len": 60 }}"#),
+            "",
+        );
+        assert_eq!(
+            one(&mini.check()),
+            format!(
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/assemble: `no-such-recipe` is no recipe"
+            )
+        );
+    }
+}
+
+#[test]
+fn an_expected_tree_off_its_recipe_length_is_red() {
+    for (form, prefix) in EXPECT_TREE_FORMS {
+        let mini = Mini::new(&format!("expect-tree-length-{form}"));
+        let real = recipe_of(&mini, "carrier", 60, false);
+        expect_tree_vector(&mini, form, &real.replace("\"len\": 60", "\"len\": 61"), "");
+        assert_eq!(
+            one(&mini.check()),
+            format!(
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/len: `carrier` assembles 60 bytes"
+            )
+        );
+    }
+}
+
+#[test]
+fn an_expected_tree_off_its_recipe_digest_is_red() {
+    let zeros = "0".repeat(96);
+    for (form, prefix) in EXPECT_TREE_FORMS {
+        let mini = Mini::new(&format!("expect-tree-digest-{form}"));
+        let real = recipe_of(&mini, "carrier", 60, false);
+        let digest = real
+            .split("\"sha384\": \"")
+            .nth(1)
+            .and_then(|rest| rest.get(..96))
+            .expect("a digest")
+            .to_string();
+        expect_tree_vector(&mini, form, &real.replace(&digest, &zeros), "");
+        assert_eq!(
+            one(&mini.check()),
+            format!(
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/sha384: `carrier` assembles bytes of SHA-384 `{digest}`"
+            )
+        );
+    }
+}
+
+/// The byte input of `golden/envelope`, the recipe of two signature
+/// entries of the miniature with its recipes.
+fn golden_content(mini: &Mini) -> String {
+    let golden = mini.read("conformance/keys/test/golden/envelope.bytes");
+    format!(
+        "{{ \"assemble\": \"golden/envelope\", \"sha384\": \"{}\", \"len\": {} }}",
+        sha384_hex(mini, golden.as_bytes()),
+        golden.len()
+    )
+}
+
+#[test]
+fn a_recipe_of_two_entries_in_an_expected_tree_asks_for_no_sibling() {
+    // An output the runner compares is no input of two entries: lint rule 7
+    // asks for no sibling in the other order, in either form.
+    for (form, _) in EXPECT_TREE_FORMS {
+        let mini = with_recipes(&format!("expect-tree-no-sibling-{form}"));
+        let golden = golden_content(&mini);
+        expect_tree_vector(&mini, form, &golden, "");
+        let run = mini.check();
+        assert_eq!(run.code, Some(0), "{form}: {}{}", run.stdout, run.stderr);
+    }
+}
+
+#[test]
+fn siblings_hold_the_recipe_of_their_expected_tree_the_same() {
+    // Two siblings in the other order hold the same `expect`, so the same
+    // recipe in their expected tree; only their inputs are in the other
+    // order.
+    let mini = with_recipes("expect-tree-siblings");
+    assembling_vector(&mini, "pair", "golden/envelope", Some("pair-reversed"));
+    assembling_vector(
+        &mini,
+        "pair-reversed",
+        "golden/envelope-reversed",
+        Some("pair"),
+    );
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_TREE,
+    );
+    let golden = golden_content(&mini);
+    for name in ["pair", "pair-reversed"] {
+        mini.edit(
+            &format!("{VECTOR_DIR}/{name}.json"),
+            "\"expect\": { \"outcome\": \"accepted\", \"canonical\": \"https://a.example/v1\" }",
+            &format!("\"expect\": {{ \"outcome\": \"accepted\", \"canonical\": \"https://a.example/v1\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {golden} }} ] }}"),
+        );
+    }
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
 #[test]
 fn a_repeat_at_the_bound_of_a_step_input_passes() {
     let mini = Mini::new("repeat-step-input");

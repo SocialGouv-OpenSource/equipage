@@ -2108,16 +2108,29 @@ fn sibling_rules(
     true
 }
 
-/// The recipes the byte inputs of `vector` name, with the place of each
-/// input: every `assemble` among the byte inputs [`crate::lint::byte_inputs`]
-/// finds, in its input, its expectation, its steps and its tree.
-pub fn assembled_inputs(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
+/// The recipes the byte places of `vector` name, with the place of each:
+/// every `assemble` among the byte inputs [`crate::lint::byte_inputs`]
+/// finds, in its input, its expectation, its steps and its tree. Each is
+/// held to its recipe, its length and its digest ([`vector_assemblies`]).
+pub fn assemblies(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
     crate::lint::byte_inputs(registry, vector)
         .into_iter()
         .filter_map(|at| {
             let name = vector.pointer(&at)?.get("assemble")?.as_str()?;
             Some((at, name.to_string()))
         })
+        .collect()
+}
+
+/// The recipes a runner builds before the operation runs, with the place
+/// of each: the [`assemblies`] of `vector` outside its expectations. A
+/// recipe in an expected tree is an output the runner compares, never an
+/// input: the sibling in the other order (lint rule 7) holds it the same,
+/// as it holds the same `expect`.
+pub fn assembled_inputs(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
+    assemblies(registry, vector)
+        .into_iter()
+        .filter(|(at, _)| !crate::lint::in_expectation(at))
         .collect()
 }
 
@@ -2133,7 +2146,7 @@ pub fn vector_assemblies(
 ) -> Result<usize, String> {
     let mut pending = Vec::new();
     for (path, vector) in vectors {
-        for (at, name) in assembled_inputs(registry, vector) {
+        for (at, name) in assemblies(registry, vector) {
             if !library.recipes.contains_key(&name) {
                 if !library.broken.contains(&name) {
                     out.violations.push(Violation::new(
