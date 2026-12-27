@@ -3044,3 +3044,14 @@ Same protocol as the section above, the mutants `mutants-c6.json`: one exact tex
 | lint-4 | `relational.rs`: the routing of a twin reads `assemblies` (B2) | on `held` alone: `a_recipe_in_an_expected_tree_routes_no_twin`. Its recipe wraps the clear file the twin changes, an endpoint payload no generation reaches |
 | lint-8 | `recipes.rs`: another vector voids a kept exemption through its inputs alone (K1) | on `held` alone: `a_kept_signature_recipe_in_the_expected_tree_of_another_vector_is_red`. Its recipe is an envelope declared `fails`, which no tree holds since #142 |
 | lint-8, lint-9, summary | `lint.rs`: every kind read as `negative` (L2); a bound whose pointer holds `/expect` refused (C2); `main.rs`: "assembled input(s)" (D1) | as in #121, no tree involved: `a_key_held_for_a_positive_vector_is_red`; `a_bound_at_an_input_member_named_expect_passes`; the three summary pins |
+
+### A bundle digest derived from the bytes a recipe assembles (#142), run inside the sandbox
+
+Same protocol as the sections of #142 above, the mutants `mutants-c7.json`, one exact replacement in `relational.rs`, the whole `--test lint` target run (505 tests). The miniature is `with_read` of `tests/lint.rs`: a vector of `state/read` whose expected tree holds the generation of `org-a`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `relational.rs`: the part `assembled` read as the text of the nested recipe (M19) | `a_bundle_digest_over_the_recipe_text_is_red` (+1 more) |
+| lint-8 | `relational.rs`: a part that resolves to another template than `bundle/1` accepted (M20) | `an_assembled_part_off_a_bundle_is_red` |
+| lint-8 | `relational.rs`: the carriers of `bundle-sha384` not enforced (M21) | `a_read_that_types_its_digest_is_red` |
+| lint-8 | `relational.rs`: a carrier enforced where it holds no string (M22) | `a_refusal_needs_no_digest` (+5 more) |

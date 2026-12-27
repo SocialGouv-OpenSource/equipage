@@ -14077,3 +14077,142 @@ fn a_bound_at_an_expected_tree_is_red() {
         assert!(lines.contains(&line), "{lines:#?}");
     }
 }
+
+// `bundle_sha384` derived from the bytes a recipe assembles (record 0007,
+// section 2, rule 6, as the owner's answer on the plan of #142 amends it):
+// a read carries the stored bundle's digest at `/expect/generation`.
+
+const READ_FILE: &str = "conformance/vectors/state.read/digest/read.json";
+
+/// The recipe miniature with the generation of `org-a`, the schemas a
+/// vector of `state/read` reaches, and `read.json`, a read whose expected
+/// tree holds that generation and whose expectation is `expect` (with
+/// `TREE` for that tree) besides `members`.
+fn with_read(name: &str, expect: &str, members: &str) -> Mini {
+    let mini = with_generation(name, "w");
+    copy_into(&mini, "conformance/format/host-operations.schema.json");
+    copy_into(&mini, "conformance/format/operations/state/read");
+    copy_into(&mini, "crates/equipage-contract/schemas");
+    let tree = generation_tree(&generation_content(&mini, "org-a/generation"));
+    let expect = expect.replace("TREE", &tree);
+    mini.write(
+        READ_FILE,
+        &format!(
+            r#"{{
+  "vector_format": 1, "id": "state.read/digest/read", "kind": "positive",
+  "operation": "state/read", "layer": "state",
+  "rules": ["0006#6.2"], "coverage": [], "provisional": null, "requires": ["time"],
+  "build": "test-root-1", "seen_red": null, "mutations": [],
+  "environment": {{ "HOME": "scratch" }},
+  "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }},
+  "expect": {expect}{members}
+}}
+"#
+        ),
+    );
+    mini
+}
+
+/// The expectation of a read of the generation of `org-a`, its hint
+/// `digest`.
+fn read_expect(mini: &Mini, digest: &str) -> String {
+    let payload = |kind: &str| {
+        sha384_hex(
+            mini,
+            mini.read(&format!("conformance/payloads/org-a/{kind}.json"))
+                .as_bytes(),
+        )
+    };
+    format!(
+        r#"{{ "outcome": "read", "read": "present", "generation": {{ "bundle_sha384": "{digest}", "position": {{ "delegation_version": 4, "profile_version": 12, "snapshot_version": 9, "delegation_sha384": "{}", "profile_sha384": "{}", "snapshot_sha384": "{}" }} }}, "tree": TREE }}"#,
+        payload("delegation"),
+        payload("profile"),
+        payload("snapshot")
+    )
+}
+
+const DERIVED_NESTED: &str = r#",
+  "derived": [{ "derivation": "bundle-sha384", "at": "/expect/generation/bundle_sha384", "parts": [{ "assembled": "/expect/tree/0/content", "nested": "/bundle" }] }]"#;
+
+/// The SHA-384 of the bundle the generation of `org-a` nests.
+fn nested_digest(name: &str) -> String {
+    let mini = with_generation(name, "w");
+    sha384_hex(&mini, &assembled_bytes(&mini, "org-a/bundle"))
+}
+
+#[test]
+fn a_bundle_digest_derived_from_a_nested_bundle_passes() {
+    let digest = nested_digest("read-digest-scratch");
+    let probe = with_generation("read-digest-probe", "w");
+    let expect = read_expect(&probe, &digest);
+    let mini = with_read("read-digest", &expect, DERIVED_NESTED);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_bundle_digest_over_the_recipe_text_is_red() {
+    let probe = with_generation("read-digest-text-probe", "w");
+    let text = sha384_hex(
+        &probe,
+        probe
+            .read("conformance/recipes/org-a/bundle.json")
+            .as_bytes(),
+    );
+    let held = sha384_hex(&probe, &assembled_bytes(&probe, "org-a/bundle"));
+    let mini = with_read(
+        "read-digest-text",
+        &read_expect(&probe, &text),
+        DERIVED_NESTED,
+    );
+    let lines = red(&mini.check());
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(
+        lines[0].starts_with(&format!(
+            "{READ_FILE}: lint-8: /expect/generation/bundle_sha384: "
+        )),
+        "{lines:#?}"
+    );
+    assert!(lines[0].contains(&held), "{lines:#?}");
+}
+
+#[test]
+fn an_assembled_part_off_a_bundle_is_red() {
+    let digest = nested_digest("read-digest-off-scratch");
+    let probe = with_generation("read-digest-off-probe", "w");
+    let mini = with_read(
+        "read-digest-off",
+        &read_expect(&probe, &digest),
+        &DERIVED_NESTED.replace(r#", "nested": "/bundle""#, ""),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{READ_FILE}: lint-8: /derived/0: /parts/0: `org-a/generation` fills `generation/1`: the digest of a bundle is taken over a `bundle/1`"
+        )
+    );
+}
+
+#[test]
+fn a_read_that_types_its_digest_is_red() {
+    let digest = nested_digest("read-typed-scratch");
+    let probe = with_generation("read-typed-probe", "w");
+    let mini = with_read("read-typed", &read_expect(&probe, &digest), "");
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{READ_FILE}: lint-8: a vector of `state/read` declares the derivation `bundle-sha384` of its literal at `/expect/generation/bundle_sha384`"
+        )
+    );
+}
+
+#[test]
+fn a_refusal_needs_no_digest() {
+    let mini = with_read(
+        "read-refused",
+        r#"{ "outcome": "refused", "code": "state_corrupt", "document": null, "signer": null, "detail": null, "tree": TREE }"#,
+        "",
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}

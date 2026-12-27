@@ -139,7 +139,18 @@ pub const SHAPES: [FixedShape; 5] = [
         hash: "sha384",
         encoding: "hex",
         keep: 96,
-        carried_by: &[],
+        // The members that carry the stored bundle's digest (record 0007,
+        // section 2, rule 6, as the owner's answer on the plan of #142
+        // amends it): the generation an answer reads, the hint of an
+        // applied record.
+        carried_by: &[
+            ("state/import", "/expect/generation/bundle_sha384"),
+            ("state/read", "/expect/generation/bundle_sha384"),
+            ("state/tree", "/expect/generation/bundle_sha384"),
+            ("state/apply", "/expect/applied/bundle_sha384"),
+            ("state/verdict", "/expect/applied/bundle_sha384"),
+            ("admit", "/expect/applied/bundle_sha384"),
+        ],
     },
     FixedShape {
         name: "slug",
@@ -892,7 +903,10 @@ fn derived_values(
                     && value.get("file").is_none()
                     && value.get("at").and_then(Json::as_str) == Some(at)
             });
-            if carrier == operation && !carried {
+            // A carrier is declared where it holds a string: a refusal
+            // holds none, and has nothing to derive.
+            let holds = vector.pointer(at).and_then(Json::as_str).is_some();
+            if carrier == operation && holds && !carried {
                 out.violations.push(Violation::new(
                     &read.path,
                     RULE_ASSEMBLY,
@@ -984,13 +998,11 @@ fn derived_values(
                         )),
                     }
                 }
+                ShapePart::Reference(kind) if kind == "assembled" => {
+                    assembled_part(inputs, vector, part, &part_at)
+                }
                 ShapePart::Reference(kind) => Err(format!(
-                    "{part_at}: the reference `{kind}` of `{derivation}` is {}, which no tree holds yet: no vector carries this derivation before it",
-                    if kind == "assembled" {
-                        "the bytes a recipe assembles (#54)"
-                    } else {
-                        "of a manifest entry (#53)"
-                    }
+                    "{part_at}: the reference `{kind}` of `{derivation}` is of a manifest entry (#53), which no tree holds yet: no vector carries this derivation before it"
                 )),
                 ShapePart::Separator(_) => unreachable!("separators are filtered out"),
             };
@@ -1032,6 +1044,67 @@ fn derived_values(
         out.violations
             .push(Violation::new(&read.path, RULE_ASSEMBLY, detail));
     }
+}
+
+/// The bytes of a bundle an `assembled` part names: the place of the
+/// vector that holds `assemble`, and with `nested: "/bundle"` the bundle a
+/// generation file nests. The bytes are those the build of the recipe
+/// gives, never its text, and a build with findings resolves nothing
+/// (record 0007, section 2, rule 6, as the owner's answer on the plan of
+/// #142 amends it).
+fn assembled_part(
+    inputs: &Inputs<'_>,
+    vector: &Json,
+    part: &Json,
+    part_at: &str,
+) -> Result<Vec<u8>, String> {
+    let Some(place) = part.get("assembled").and_then(Json::as_str) else {
+        return Err(format!(
+            "{part_at}: the part names no place that assembles a recipe (`assembled`)"
+        ));
+    };
+    let Some(name) = vector
+        .pointer(place)
+        .and_then(|held| held.get("assemble"))
+        .and_then(Json::as_str)
+    else {
+        return Err(format!("{part_at}: `{place}` holds no `assemble`"));
+    };
+    let built = inputs.library.build(inputs.dir, name);
+    if !built.findings.is_empty() {
+        return Err(format!(
+            "{part_at}: `{name}` does not build: no digest is taken over it"
+        ));
+    }
+    let (recipe, bytes) = match part.get("nested").and_then(Json::as_str) {
+        Some(nested) => {
+            let Some(encoded) = built.encoded.iter().find(|held| held.pointer == nested) else {
+                return Err(format!(
+                    "{part_at}: `{name}` nests no container at `{nested}`"
+                ));
+            };
+            (encoded.nested.clone(), encoded.bytes.clone())
+        }
+        None => (
+            name.to_string(),
+            built
+                .assembled()
+                .map(|bytes| bytes.as_bytes().to_vec())
+                .unwrap_or_default(),
+        ),
+    };
+    let template = inputs
+        .library
+        .recipes
+        .get(&recipe)
+        .map(crate::recipes::Recipe::template)
+        .unwrap_or("");
+    if template != "bundle/1" {
+        return Err(format!(
+            "{part_at}: `{recipe}` fills `{template}`: the digest of a bundle is taken over a `bundle/1`"
+        ));
+    }
+    Ok(bytes)
 }
 
 /// Whether `file` is a clear file lint rule 3 judged valid for `vector`:

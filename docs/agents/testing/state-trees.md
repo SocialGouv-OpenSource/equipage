@@ -72,3 +72,16 @@ the vector's expected one and each step's:
   key alone, judged by the generation file's schema whatever `clear`
   names; or `{ "empty": true }`, zero bytes, a lock file among them.
   `b64u` and `repeat` never stand there: the vector schema refuses them.
+
+## The stored bundle's digest in an answer
+
+`bundle-sha384` of `format/derivations.json` takes one part, `{
+"assembled": <pointer>, "nested"?: "/bundle" }`: the place of the vector
+that holds `assemble`, and for a generation file the bundle it nests. The
+lint builds the recipe, never reads its text, and refuses a part that does
+not resolve to a `bundle/1` or a recipe that does not build. Its carriers
+are `/expect/generation/bundle_sha384` of `state/import`, `state/read` and
+`state/tree`, and `/expect/applied/bundle_sha384` of `state/apply`,
+`state/verdict` and `admit`: a vector that holds a string there declares
+it derived; a refusal holds none and declares nothing (`with_read` of
+`tests/lint.rs`).

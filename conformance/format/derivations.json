@@ -19,7 +19,8 @@
     "bundle-sha384": {
       "rule": "0006#3",
       "parts": [{ "reference": "assembled" }],
-      "hash": "sha384", "encoding": "hex", "keep": 96, "carried_by": []
+      "hash": "sha384", "encoding": "hex", "keep": 96,
+      "carried_by": [{ "operation": "state/import", "at": "/expect/generation/bundle_sha384" }, { "operation": "state/read", "at": "/expect/generation/bundle_sha384" }, { "operation": "state/tree", "at": "/expect/generation/bundle_sha384" }, { "operation": "state/apply", "at": "/expect/applied/bundle_sha384" }, { "operation": "state/verdict", "at": "/expect/applied/bundle_sha384" }, { "operation": "admit", "at": "/expect/applied/bundle_sha384" }]
     },
     "slug": {
       "rule": "0003#17",

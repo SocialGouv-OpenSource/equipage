@@ -543,6 +543,21 @@
               "$ref": "#/$defs/path"
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["assembled"],
+          "properties": {
+            "assembled": {
+              "$comment": "0007#2.6 A place of the vector that holds assemble, whose bytes the lint builds from its recipe (the part assembled, as the owner's answer on the plan of #142 amends the rule).",
+              "$ref": "#/$defs/pointer"
+            },
+            "nested": {
+              "$comment": "0007#2.6 For a generation file, its member that nests the bundle, whose bytes are the part.",
+              "const": "/bundle"
+            }
+          }
         }
       ]
     }
