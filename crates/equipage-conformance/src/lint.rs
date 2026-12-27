@@ -34,7 +34,8 @@
 //! - **lint-9** Consistency: a vector holds `input` and `expect`, or
 //!   `steps`; a time in an input forces `requires: ["time"]` and the
 //!   reverse; `build` names an entry of `build.json`; `bound` names a place
-//!   of the vector's input or steps; a byte input `file` names a file under
+//!   under the vector's input or a step's input, never an expectation nor
+//!   another member of a step; a byte input `file` names a file under
 //!   `payloads/` the index holds, in a role pinned in [`CARRIER_SCHEMAS`]
 //!   (today `applied`), which `clear` names with that role's schema
 //!   (`urn:equipage:contract:applied-record:1`), itself judging an object
@@ -815,7 +816,7 @@ impl Judged<'_> {
                         out.violations.push(Violation::new(
                             path,
                             RULE_ORACLE,
-                            format!("/fixture: `{fixture}` is not of the vector's class: the reject fixture of the free-shape recipe it assembles, or the accept fixture of its standard recipe's template ({})", if classes.is_empty() { "it assembles no recipe".to_string() } else { classes.join(", ") }),
+                            format!("/fixture: `{fixture}` is not of the vector's class: the reject fixture of the free-shape recipe it assembles, or the accept fixture of its standard recipe's template ({})", if classes.is_empty() { "it assembles no recipe as an input".to_string() } else { classes.join(", ") }),
                         ));
                     }
                 }
@@ -1006,9 +1007,10 @@ impl Judged<'_> {
             .and_then(|bound| bound.get("at"))
             .and_then(Json::as_str)
         {
-            // A bound measures an input; an expectation is compared, never built.
-            let inside =
-                (at.starts_with("/input/") || at.starts_with("/steps/")) && !in_expectation(at);
+            // A bound measures an input, the vector's or a step's: an
+            // expectation is compared, never built, and a step's other
+            // members are no input.
+            let inside = at.starts_with("/input/") || crate::relational::is_step_input(at);
             if !inside || vector.pointer(at).is_none() {
                 add(format!(
                     "/bound/at: `{at}` is no place of the input of the vector or of a step"

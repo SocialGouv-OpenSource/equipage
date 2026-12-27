@@ -2945,3 +2945,15 @@ The first review round of #121 ran each mutant below over the whole of `tests/li
 | lint-8 | `recipes.rs`: another vector reaches a held key through `inputs` (B4) | `a_held_key_in_the_expected_tree_of_another_vector_is_red` |
 | lint-9 | `lint.rs`: a bound in an expectation not refused (C1) | `a_bound_in_an_expectation_is_red`, `a_repeat_in_a_step_expectation_is_red` |
 | summary | `main.rs`: the count of `vector_assemblies` named `assembled input(s)` again (D1) | `the_miniature_as_built_passes_and_names_what_it_judged`, `siblings_that_assemble_two_recipes_in_the_other_order_pass`, `the_recipes_of_the_repository_pass_and_the_lint_says_what_it_judged` |
+
+The second review round of #121 ran each mutant below over the whole of `tests/lint.rs`, same protocol (one exact replacement, compiled, restored byte for byte, none under `sandbox:run` for the same reason). Lint rule 7 reports places that differ, an expected tree's too, as a finding, never a lookup that panics; the held-for negative and its sibling reach a held key through their inputs alone, any other vector through any place; a bound lies under the vector's input or a step's input alone. Mutant C2 is the name test an earlier round used, `/expect` anywhere in the pointer.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-7 | `relational.rs`: the comparison of the two place sets disabled (R1) | `siblings_whose_expected_trees_assemble_at_other_places_are_red` |
+| lint-8 | `recipes.rs`: the sibling of the held-for negative reaches a held key through any place, its negative alone through its inputs (H3) | `a_held_key_in_the_expected_trees_of_its_negative_and_its_sibling_alone_is_red` |
+| lint-8 | `recipes.rs`: another vector voids the exemption of a kept signature through its inputs alone (K1) | `a_kept_signature_recipe_in_the_expected_tree_of_another_vector_is_red` |
+| lint-8 | `lint.rs`: the kind of every vector read as `negative` (L2) | `a_key_held_for_a_positive_vector_is_red` |
+| lint-9 | `lint.rs`: a bound anywhere under `/steps/` accepted (G1) | `a_bound_at_a_step_member_that_is_no_input_is_red`, `a_bound_in_an_expectation_is_red`, `a_repeat_in_a_step_expectation_is_red` |
+| lint-9 | `lint.rs`: a bound whose pointer contains `/expect` refused (C2) | `a_bound_at_an_input_member_named_expect_passes` |
+| lint-3 | `lint.rs`: the fixture class reads `assemblies` (F1) | `a_container_vector_whose_recipe_is_in_its_expected_tree_alone_is_of_no_class`, `an_expected_tree_gives_a_container_vector_no_fixture_class` |

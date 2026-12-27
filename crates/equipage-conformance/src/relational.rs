@@ -614,9 +614,11 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     // Recipe share: at each place, the sibling assembles the same recipe or
     // its sibling, and one place at least holds the other order. The places
     // of an expected tree count: the core stores a bundle in its input's
-    // order, so the sibling expects the sibling recipe there, never the same
-    // one. Their `expect` then differs by that stored bundle and its digest,
-    // which the comparison above does not yet set apart (#59).
+    // order, so the sibling vector holds there its sibling recipe when it
+    // has two entries or more, the same recipe otherwise (record 0007,
+    // section 3, rule 2, row `permutation_of`). Their `expect` then differ
+    // there by that stored bundle and its digest, which the comparison
+    // above does not yet set apart (#59).
     let theirs: BTreeMap<String, String> =
         crate::recipes::assemblies(inputs.registry, &sibling.vector)
             .into_iter()
@@ -633,7 +635,12 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     // Each input of two entries or more is in the other order, every other
     // input the same.
     for (place, name) in &mine {
-        let other = &theirs[place];
+        let Some(other) = theirs.get(place) else {
+            add(format!(
+                "/permutation_of: at `{place}`, `{sibling_id}` assembles no recipe: a sibling assembles at the same places"
+            ));
+            continue;
+        };
         let entries = held(name);
         if entries >= 2 {
             let paired = inputs
@@ -2261,7 +2268,8 @@ fn recipe_twin(
     findings
 }
 
-fn is_step_input(at: &str) -> bool {
+/// Whether `at` is the `input` of a step, `/steps/<n>/input`, or lies under it.
+pub(crate) fn is_step_input(at: &str) -> bool {
     let Some(rest) = at.strip_prefix("/steps/") else {
         return false;
     };

@@ -52,12 +52,12 @@ segment encodes; a root slot its literal and the derivation
 - every file under `segments/` is a segment some recipe names; each
   `assemble` of a vector, expected trees too, has the digest and length of
   its recipe;
-- rule 7: a recipe of two entries or more has its sibling, as above, and so
-  has a vector whose assembled inputs hold two entries or more: its
-  sibling assembles, place by place, the same recipe or its sibling, one
-  place at least in the other order. A recipe in an expectation is an
-  output: it asks no sibling, and the sibling vector holds there its
-  sibling (#59);
+- rule 7: a recipe of two entries or more has its sibling, and so has a
+  vector whose assembled inputs do: its sibling assembles, place by place,
+  the same recipe or its sibling, one place at least in the other order.
+  A recipe in an expectation asks none; the sibling vector holds
+  there its sibling recipe from two entries, the same below, so their
+  `expect` differ until #59;
 - rule 4: a twin's recipe differs from its twin's by one segment replaced,
   one signer removed, one entry removed or repeated (`entry-removed`,
   `entry-repeated`, at the entry in the twin's recipe; the other entries,

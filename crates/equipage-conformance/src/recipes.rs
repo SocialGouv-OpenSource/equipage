@@ -2149,10 +2149,11 @@ pub fn assemblies(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
 /// The recipes a runner builds before the operation runs, with the place
 /// of each: the [`assemblies`] of `vector` outside its expectations. A
 /// recipe in an expected tree is an output the runner compares, never an
-/// input: it asks for no sibling in the other order (lint rule 7), and the
-/// sibling holds there the sibling recipe, the stored bundle the core
-/// writes in its own input's order (record 0007, section 3, rule 2, row
-/// `permutation_of`).
+/// input: it asks for no sibling in the other order (lint rule 7). The
+/// sibling vector holds there its sibling recipe when it has two entries
+/// or more, the same recipe otherwise: the core stores a bundle in its own
+/// input's order, so their `expect` differ there until #59 (record 0007,
+/// section 3, rule 2, row `permutation_of`).
 pub fn assembled_inputs(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
     assemblies(registry, vector)
         .into_iter()

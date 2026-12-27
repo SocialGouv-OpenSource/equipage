@@ -3032,9 +3032,9 @@ fn expect_tree_siblings(mini: &Mini, form: &str, mine: &str, theirs: &str) {
 
 #[test]
 fn siblings_that_expect_the_same_recipe_in_their_tree_are_red() {
-    // The core stores a bundle in its input's order: a sibling expects the
-    // sibling recipe in its tree, never the same one (record 0007,
-    // section 3, rule 2, row `permutation_of`).
+    // The core stores a bundle in its input's order: a sibling expects in
+    // its tree the sibling recipe of one of two entries or more, never the
+    // same one (record 0007, section 3, rule 2, row `permutation_of`).
     for (form, prefix) in EXPECT_TREE_FORMS {
         let mini = with_recipes(&format!("expect-tree-same-{form}"));
         let golden = golden_content(&mini);
@@ -3063,6 +3063,30 @@ fn siblings_that_expect_the_sibling_recipe_in_their_tree_differ_in_expect_until_
             red(&mini.check()),
             [("pair-reversed", "pair"), ("pair", "pair-reversed")].map(|(name, other)| format!(
                 "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` holds another `expect`: two siblings in the other order hold the same"
+            )),
+            "{form}"
+        );
+    }
+}
+
+#[test]
+fn siblings_whose_expected_trees_assemble_at_other_places_are_red() {
+    // One sibling expects a recipe in its tree, the other raw bytes: the
+    // places differ, which is a finding, never a lookup that fails.
+    for (form, _) in EXPECT_TREE_FORMS {
+        let mini = with_recipes(&format!("expect-tree-places-{form}"));
+        let golden = golden_content(&mini);
+        expect_tree_siblings(&mini, form, &golden, r#"{ "b64u": "AAAA" }"#);
+        let run = mini.check();
+        assert_eq!(run.code, Some(1), "{form}: {}{}", run.stdout, run.stderr);
+        let places: Vec<String> = red(&run)
+            .into_iter()
+            .filter(|line| line.contains("at other places"))
+            .collect();
+        assert_eq!(
+            places,
+            [("pair-reversed", "pair"), ("pair", "pair-reversed")].map(|(name, other)| format!(
+                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` assembles its recipes at other places: a sibling assembles at the same places"
             )),
             "{form}"
         );
@@ -3269,6 +3293,95 @@ fn a_held_key_in_the_expected_tree_of_another_vector_is_red() {
 }
 
 #[test]
+fn a_container_vector_whose_recipe_is_in_its_expected_tree_alone_is_of_no_class() {
+    // An expected tree is an output: the inputs alone class the fixture.
+    let mini = Mini::new("fixture-class-expect-tree");
+    recipe_of(&mini, "carrier", 16, false);
+    let broken = recipe_of(&mini, "broken", 26, true);
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_TREE,
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"layer\": \"semantic\",",
+        "\"layer\": \"container\", \"fixture\": \"format/fixtures/mini/reject-member-added.json\",",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"expect\": { \"outcome\": \"refused\" }",
+        &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {broken} }} ] }}"),
+    );
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-3: /fixture: `format/fixtures/mini/reject-member-added.json` is not of the vector's class: the reject fixture of the free-shape recipe it assembles, or the accept fixture of its standard recipe's template (it assembles no recipe as an input)"
+    );
+}
+
+#[test]
+fn a_held_key_in_the_expected_trees_of_its_negative_and_its_sibling_alone_is_red() {
+    // The negative and its sibling in the other order hold the recipe in
+    // their expected trees alone: neither assembles it as an input.
+    let mini = with_recipes("held-key-sibling-trees");
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_TREE,
+    );
+    let golden = golden_content(&mini);
+    let tree = format!(
+        "\"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {golden} }} ]"
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"expect\": { \"outcome\": \"refused\" }",
+        &format!("\"expect\": {{ \"outcome\": \"refused\", {tree} }}"),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"seen_red\": null,",
+        "\"seen_red\": null, \"permutation_of\": \"endpoint/basic/pair-reversed\",",
+    );
+    mini.write(
+        &format!("{VECTOR_DIR}/pair-reversed.json"),
+        &vector(
+            "pair-reversed",
+            "positive",
+            "semantic",
+            "null",
+            &format!(
+                "\"mutations\": [],\n  \"input\": {{ \"endpoint\": \"https://a.example/v1\" }},\n  \"expect\": {{ \"outcome\": \"accepted\", {tree} }},\n  \"permutation_of\": \"endpoint/basic/semantic\""
+            ),
+        ),
+    );
+    assert_eq!(
+        held_key_lines(&mini),
+        [0, 1].map(|entry| format!(
+            "conformance/recipes/golden/envelope.json: lint-8: /fill/signatures/{entry}/signature: `org-a-signer-1` is held for `endpoint/basic/semantic` alone, and `golden/envelope` is no recipe that vector or its sibling in the other order assembles"
+        ))
+    );
+}
+
+#[test]
+fn a_key_held_for_a_positive_vector_is_red() {
+    let mini = with_recipes("held-for-positive");
+    mini.edit(
+        "conformance/keys/test/manifest.json",
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": null,"#,
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": "endpoint/basic/accepted","#,
+    );
+    let lines: Vec<String> = red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with("conformance/recipes/golden/envelope.json: "))
+        .collect();
+    assert_eq!(
+        lines,
+        [0, 1].map(|entry| format!(
+            "conformance/recipes/golden/envelope.json: lint-8: /fill/signatures/{entry}/signature: `org-a-signer-1` is held for `endpoint/basic/accepted`, a positive vector: a key is held for one negative alone"
+        ))
+    );
+}
+
+#[test]
 fn a_bound_in_an_expectation_is_red() {
     // A bound measures an input: an expected tree is compared, never built.
     let content = format!(r#"{{ "b64u": "{}" }}"#, b64u(&[0x41u8; 64]));
@@ -3308,6 +3421,77 @@ fn a_bound_in_an_expectation_is_red() {
             )
         );
     }
+}
+
+/// Writes `steps.json`, a limit vector of one step whose input holds a
+/// key of 64 bytes, its bound at `at` with `offset`.
+fn bound_step_vector(mini: &Mini, at: &str, offset: i64) {
+    let content = format!(r#"{{ "b64u": "{}" }}"#, b64u(&[0x41u8; 64]));
+    mini.write(
+        &format!("{VECTOR_DIR}/steps.json"),
+        &vector(
+            "steps",
+            "limit",
+            "semantic",
+            "null",
+            &format!(
+                r#""mutations": [],
+  "bound": {{ "constant": "generation_writer_max_bytes", "offset": {offset}, "at": "{at}" }},
+  "steps": [ {{ "operation": "endpoint.canonical", "input": {{ "endpoint": "https://a.example/v1", "key": {content} }}, "expect": {{ "outcome": "accepted" }} }} ]"#
+            ),
+        ),
+    );
+}
+
+#[test]
+fn a_bound_at_a_step_member_that_is_no_input_is_red() {
+    // `endpoint.canonical` is 18 bytes, the constant 64: a step's
+    // `operation` holds bytes to measure, but it is no input.
+    let mini = Mini::new("bound-step-operation");
+    bound_step_vector(&mini, "/steps/0/operation", -46);
+    assert_eq!(
+        one(&mini.check()),
+        "conformance/vectors/endpoint.canonical/basic/steps.json: lint-9: /bound/at: `/steps/0/operation` is no place of the input of the vector or of a step"
+    );
+    let mini = Mini::new("bound-step-input");
+    bound_step_vector(&mini, "/steps/0/input/key", 0);
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_bound_at_an_input_member_named_expect_passes() {
+    // An input member may be named `expect`: it is an input, no
+    // expectation.
+    const KEY_EXPECT: &str = r#""expect": { "$comment": "0007#3.2 Bytes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/bytes" }, "bundle": {"#;
+    let mini = Mini::new("bound-input-expect");
+    mini.edit(
+        "conformance/format/operations/endpoint.canonical/input.schema.json",
+        r#""bundle": {"#,
+        KEY_EXPECT,
+    );
+    let content = format!(r#"{{ "b64u": "{}" }}"#, b64u(&[0x41u8; 64]));
+    mini.write(
+        &format!("{VECTOR_DIR}/steps.json"),
+        &vector(
+            "steps",
+            "limit",
+            "semantic",
+            "null",
+            &format!(
+                r#""mutations": [],
+  "bound": {{ "constant": "generation_writer_max_bytes", "offset": 0, "at": "/input/expect" }},
+  "input": {{ "endpoint": "https://a.example/v1", "expect": {content} }}, "expect": {{ "outcome": "accepted" }}"#
+            ),
+        ),
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(
+        run.stderr.contains(", 1 bound(s) measured"),
+        "{}",
+        run.stderr
+    );
 }
 
 #[test]
@@ -8960,6 +9144,39 @@ fn the_sibling_of_the_negative_may_assemble_the_recipe_of_a_kept_signature() {
     assert_eq!(
         rule8_of(&run, NEG_FILE),
         Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn a_kept_signature_recipe_in_the_expected_tree_of_another_vector_is_red() {
+    // The exemption of section 4, rule 9 (a) serves the negative and its
+    // sibling: another vector that holds the recipe, an expected tree too,
+    // voids it.
+    let mini = kept_twins("kept-foreign-tree", &typ_snapshot, "\"fails\"", None);
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_TREE,
+    );
+    let semantic = mini.read(SEMANTIC_FILE);
+    let start = semantic
+        .find("{ \"assemble\": \"golden/neg\"")
+        .expect("the negative's input");
+    let end = start + semantic[start..].find('}').expect("its end") + 1;
+    let content = semantic[start..end].to_string();
+    mini.edit(
+        BAD_FILE,
+        "\"expect\": { \"outcome\": \"refused\" }",
+        &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": [ {{ \"path\": \"a\", \"type\": \"file\", \"mode\": \"0644\", \"content\": {content} }} ] }}"),
+    );
+    let run = mini.check();
+    assert_eq!(
+        rule8_of(&run, NEG_FILE),
+        [
+            "conformance/recipes/golden/neg.json: lint-8: /fill/signatures/0/signature: a signature of `org-a-signer-1` is kept over an input its negative's twin changes, and `endpoint/basic/bad-scheme` assembles `golden/neg` too: the exemption of section 4, rule 9 (a) serves that negative and its sibling alone",
+            TYP_VIOLATION,
+        ],
         "{}",
         run.stdout
     );

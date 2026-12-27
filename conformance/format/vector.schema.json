@@ -334,7 +334,7 @@
           "type": "integer"
         },
         "at": {
-          "$comment": "0007#3.2 The place measured: a JSON pointer from the root of the vector, into its input or its steps.",
+          "$comment": "0007#3.2 The place measured: a JSON pointer from the root of the vector, under its input or a step's input, never an expectation.",
           "$ref": "#/$defs/pointer"
         }
       }
