@@ -2979,3 +2979,11 @@ The first review round found that lint rule 3 never judged the clear file a carr
 | lint-3 | `lint.rs`: the files a carried record names left out of the files lint rule 3 judges at the `bytes` layer (M6) | `the_clear_file_of_a_carried_record_is_judged_at_every_layer` (`record-failing-b64u-bytes`, the first case of the loop) |
 | lint-9 | `lint.rs`: the head of a `repeat` read as its whole record (M7) | `a_record_carried_as_repeat_one_byte_off_its_clear_file_is_red` (`record-off-padded-before`, the record as the tail) |
 | lint-9 | `lint.rs`: the clear file read with its trailing whitespace set aside, its leading whitespace kept (M8) | `the_clear_file_of_a_carried_record_is_read_with_its_whitespace_set_aside` (`file-padded-before`) |
+
+### The bounded review round of #136, edited by hand
+
+The bounded round found that lint rule 3 accepted, since the first round, a negative whose carried record names a clear file failing at its declared `fails_at`, as it accepts a `file` input, and that no test witnessed it. Same protocol as the sections above, filter `carried` (eight tests).
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-3 | `lint.rs`: a file a carried record names no longer read as carried when lint rule 3 decides whether it may fail (M9) | `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative` (`record-negative-b64u-semantic`), `the_clear_file_of_a_carried_record_is_judged_at_every_layer` |

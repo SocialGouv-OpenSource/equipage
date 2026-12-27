@@ -13052,6 +13052,65 @@ fn the_clear_file_of_a_carried_record_is_judged_at_every_layer() {
 }
 
 #[test]
+fn the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative() {
+    // A negative whose carried record names a clear file that fails at its
+    // declared `fails_at`, the rejected fixture failing at `/root`: lint
+    // rule 3 accepts it at every layer, as it accepts a `file` input.
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let record = fs::read(
+        repository.join("conformance/wire/fixtures/applied-record/reject-root-short.json"),
+    )
+    .expect("the rejected applied-record fixture");
+    let b64u = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(&record);
+    let refusal = r#"{ "outcome": "refused", "code": "applied_record_invalid", "document": null, "signer": null, "detail": null }"#;
+    for (form, applied) in [
+        ("b64u", format!(r#"{{ "b64u": "{b64u}" }}"#)),
+        ("repeat", padded(&record, " ", false)),
+    ] {
+        for layer in ["bytes", "semantic"] {
+            let name = format!("record-negative-{form}-{layer}");
+            let mini = cli_mini(
+                &name,
+                refusal,
+                &format!(
+                    r#"{{ "arguments": ["version", "--json"], "descriptors": [{{ "fd": 3, "applied": {applied} }}] }}"#
+                ),
+            );
+            with_applied_schemas(&mini);
+            mini.edit(
+                CLI_VECTOR,
+                "\"kind\": \"positive\"",
+                "\"kind\": \"negative\"",
+            );
+            mini.edit(
+                CLI_VECTOR,
+                "\"layer\": \"semantic\"",
+                &format!("\"layer\": \"{layer}\""),
+            );
+            let bound = if form == "repeat" {
+                "\"bound\": { \"constant\": \"applied_record_descriptor_max_bytes\", \"offset\": 0, \"at\": \"/input/descriptors/0/applied\" },\n  "
+            } else {
+                ""
+            };
+            mini.edit(
+                CLI_VECTOR,
+                "\"input\": ",
+                &format!(
+                    "{bound}\"clear\": [{{ \"file\": \"payloads/applied-root-short.json\", \"schema\": \"urn:equipage:contract:applied-record:1\", \"fails_at\": \"/root\" }}],\n  \"input\": "
+                ),
+            );
+            let run = mini.check();
+            let judged: Vec<&str> = run
+                .stdout
+                .lines()
+                .filter(|line| line.contains(": lint-3: ") || line.contains(": lint-9: "))
+                .collect();
+            assert!(judged.is_empty(), "{name}: {}{}", run.stdout, run.stderr);
+        }
+    }
+}
+
+#[test]
 fn the_clear_file_of_a_carried_record_is_read_with_its_whitespace_set_aside() {
     let b64u = |bytes: &[u8]| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes);
     let record = String::from_utf8(applied_record_bytes()).expect("UTF-8");
