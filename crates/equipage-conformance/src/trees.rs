@@ -231,6 +231,197 @@ pub fn tree_rules(library: &Library, dir: &Path, vector: &Json, path: &str, out:
     }
 }
 
+pub const RULE_CONSISTENCY: &str = "lint-9";
+
+/// An operation that projects no tree and writes none (record 0002, rule
+/// 7.1): the tree before the step after it is the tree before it.
+pub const TREELESS: &str = "admit";
+
+/// The operations of a command outside the state layer that a sequence of
+/// state operations holds only once #144 judges what they publish.
+const PUBLISHING_STEPS: [&str; 3] = ["bind", "cli.surface", "consent.cover"];
+
+/// Whether the operation `operation` on `input` with the expectation
+/// `expect` publishes: an import, or `state/tree` on an import's input,
+/// whose outcome is `published`, or `state_io` at step 8.
+pub fn publishes(operation: &str, input: Option<&Json>, expect: Option<&Json>) -> bool {
+    let import = operation == "state/import"
+        || (operation == "state/tree" && input.is_some_and(|input| input.get("bundle").is_some()));
+    let Some(expect) = expect else {
+        return false;
+    };
+    import
+        && (expect.get("outcome").and_then(Json::as_str) == Some("published")
+            || (expect.get("code").and_then(Json::as_str) == Some("state_io")
+                && expect
+                    .get("detail")
+                    .and_then(|detail| detail.get("step"))
+                    .and_then(Json::as_integer)
+                    == Some(8)))
+}
+
+/// The entries of a tree by key, root and path.
+fn by_key(entries: &[Json]) -> Vec<((String, String), &Json)> {
+    entries
+        .iter()
+        .filter_map(|entry| {
+            Some((
+                (
+                    entry.get("root")?.as_str()?.to_string(),
+                    entry.get("path")?.as_str()?.to_string(),
+                ),
+                entry,
+            ))
+        })
+        .collect()
+}
+
+/// The place of the tree before each operation of a vector that expects
+/// a tree: `(the place of the expected tree, the place of the tree before
+/// it)`, `None` for an empty tree; or the finding of a step whose tree
+/// before cannot be told.
+pub fn before_trees(vector: &Json) -> Vec<(String, Result<Option<String>, String>)> {
+    let mut out = Vec::new();
+    let starting = vector.get("tree").map(|_| "/tree".to_string());
+    if vector
+        .get("expect")
+        .and_then(|expect| expect.get("tree"))
+        .is_some()
+    {
+        out.push(("/expect/tree".to_string(), Ok(starting.clone())));
+    }
+    let steps = vector.get("steps").and_then(Json::as_array).unwrap_or(&[]);
+    for (position, step) in steps.iter().enumerate() {
+        if step
+            .get("expect")
+            .and_then(|expect| expect.get("tree"))
+            .is_none()
+        {
+            continue;
+        }
+        let mut before: Result<Option<String>, String> = Ok(starting.clone());
+        for back in (0..position).rev() {
+            let previous = &steps[back];
+            if previous
+                .get("expect")
+                .and_then(|expect| expect.get("tree"))
+                .is_some()
+            {
+                before = Ok(Some(format!("/steps/{back}/expect/tree")));
+                break;
+            }
+            let operation = previous
+                .get("operation")
+                .and_then(Json::as_str)
+                .unwrap_or("");
+            if operation != TREELESS {
+                before = Err(format!(
+                    "/steps/{back}: `{operation}` projects no tree, and a later step expects one: the tree before a step is the tree the step before it leaves, or, after `{TREELESS}`, the tree before `{TREELESS}`"
+                ));
+                break;
+            }
+        }
+        out.push((format!("/steps/{position}/expect/tree"), before));
+    }
+    out
+}
+
+/// Lint rule 9 over the trees of one vector: until #144, every
+/// expectation leaves its tree as it was (the rewrite guard,
+/// [`generation_rewrites`]), and no vector or step publishes.
+pub fn carry_rules(vector: &Json, path: &str, out: &mut Outcome) {
+    let mut add = |detail: String| {
+        out.violations
+            .push(Violation::new(path, RULE_CONSISTENCY, detail))
+    };
+    for detail in generation_rewrites(vector) {
+        add(detail);
+    }
+    let steps = vector.get("steps").and_then(Json::as_array).unwrap_or(&[]);
+    let mut parts: Vec<(String, &Json)> = vec![(String::new(), vector)];
+    parts.extend(
+        steps
+            .iter()
+            .enumerate()
+            .map(|(position, step)| (format!("/steps/{position}"), step)),
+    );
+    let in_state = vector
+        .get("operation")
+        .and_then(Json::as_str)
+        .is_some_and(|operation| operation.starts_with("state/"))
+        || steps.iter().any(|step| {
+            step.get("operation")
+                .and_then(Json::as_str)
+                .is_some_and(|operation| operation.starts_with("state/"))
+        });
+    for (at, part) in parts {
+        let operation = part.get("operation").and_then(Json::as_str).unwrap_or("");
+        if publishes(operation, part.get("input"), part.get("expect")) {
+            add(format!(
+                "{}: a publication's tree is judged by #144",
+                if at.is_empty() {
+                    "/expect"
+                } else {
+                    at.as_str()
+                }
+            ));
+        } else if !at.is_empty() && in_state && PUBLISHING_STEPS.contains(&operation) {
+            add(format!(
+                "{at}: `{operation}` in a sequence of state operations: a publication's tree is judged by #144"
+            ));
+        }
+    }
+}
+
+/// The rewrite guard: each expected entry equals the entry of the same
+/// key in the tree before the operation, and exists if and only if that
+/// one does.
+pub fn generation_rewrites(vector: &Json) -> Vec<String> {
+    let mut findings = Vec::new();
+    for (expected_at, before) in before_trees(vector) {
+        let before_at = match before {
+            Ok(before_at) => before_at,
+            Err(detail) => {
+                findings.push(detail);
+                continue;
+            }
+        };
+        let expected = vector
+            .pointer(&expected_at)
+            .and_then(Json::as_array)
+            .unwrap_or(&[]);
+        let before_entries = before_at
+            .as_deref()
+            .and_then(|at| vector.pointer(at))
+            .and_then(Json::as_array)
+            .unwrap_or(&[]);
+        let (mine, theirs) = (by_key(expected), by_key(before_entries));
+        let shown = before_at.as_deref().unwrap_or("the empty tree");
+        for (key, entry) in &mine {
+            match theirs.iter().find(|(held, _)| held == key) {
+                Some((_, held)) if held.same(entry) => {}
+                Some(_) => findings.push(format!(
+                    "{expected_at}: the entry `{}` `{}` is not the entry of the same key in {shown}: until #144, an expectation leaves its tree as it was",
+                    key.0, key.1
+                )),
+                None => findings.push(format!(
+                    "{expected_at}: the entry `{}` `{}` is in no entry of {shown}: until #144, an expectation leaves its tree as it was",
+                    key.0, key.1
+                )),
+            }
+        }
+        for (key, _) in &theirs {
+            if !mine.iter().any(|(held, _)| held == key) {
+                findings.push(format!(
+                    "{expected_at}: the entry `{}` `{}` of {shown} is missing: until #144, an expectation leaves its tree as it was",
+                    key.0, key.1
+                ));
+            }
+        }
+    }
+    findings
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -242,6 +433,93 @@ mod tests {
                 .map(|(name, value)| (name.to_string(), Json::String(value.to_string())))
                 .collect(),
         )
+    }
+
+    fn parsed(text: &str) -> Json {
+        crate::reader::parse_bytes(text.as_bytes(), crate::reader::Role::Vector).expect("JSON")
+    }
+
+    #[test]
+    fn a_read_after_admit_uses_the_tree_before_admit() {
+        let vector = parsed(
+            r#"{ "tree": [], "steps": [
+                { "operation": "state/read", "expect": { "tree": [] } },
+                { "operation": "admit", "expect": { "outcome": "refused" } },
+                { "operation": "state/read", "expect": { "tree": [] } } ] }"#,
+        );
+        assert_eq!(
+            before_trees(&vector),
+            vec![
+                (
+                    "/steps/0/expect/tree".to_string(),
+                    Ok(Some("/tree".to_string()))
+                ),
+                (
+                    "/steps/2/expect/tree".to_string(),
+                    Ok(Some("/steps/0/expect/tree".to_string()))
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_step_after_another_tree_less_step_is_red() {
+        let vector = parsed(
+            r#"{ "tree": [], "steps": [
+                { "operation": "bind", "expect": { "outcome": "bound" } },
+                { "operation": "state/read", "expect": { "tree": [] } } ] }"#,
+        );
+        let found = before_trees(&vector);
+        assert_eq!(found.len(), 1);
+        assert!(
+            found[0]
+                .1
+                .as_ref()
+                .is_err_and(|detail| detail.starts_with("/steps/0: `bind` projects no tree")),
+            "{found:?}"
+        );
+    }
+
+    #[test]
+    fn a_publication_is_red_until_144() {
+        let red = |text: &str| {
+            let mut out = Outcome::default();
+            carry_rules(&parsed(text), "v.json", &mut out);
+            out.violations
+                .iter()
+                .map(|violation| format!("{violation}"))
+                .collect::<Vec<_>>()
+        };
+        for (vector, at) in [
+            (
+                r#"{ "operation": "state/import", "input": { "bundle": {} }, "expect": { "outcome": "published" } }"#,
+                "/expect",
+            ),
+            (
+                r#"{ "operation": "state/tree", "input": { "bundle": {} }, "expect": { "outcome": "refused", "code": "state_io", "detail": { "step": 8, "uncertain": false } } }"#,
+                "/expect",
+            ),
+            (
+                r#"{ "steps": [ { "operation": "state/read", "input": {}, "expect": { "outcome": "read" } }, { "operation": "bind", "input": {}, "expect": {} } ] }"#,
+                "/steps/1",
+            ),
+        ] {
+            let lines = red(vector);
+            assert_eq!(lines.len(), 1, "{vector}: {lines:?}");
+            assert!(
+                lines[0].contains(&format!("{at}: "))
+                    && lines[0].contains("a publication's tree is judged by #144"),
+                "{lines:?}"
+            );
+        }
+        for vector in [
+            r#"{ "operation": "state/import", "input": { "bundle": {} }, "expect": { "outcome": "unchanged" } }"#,
+            r#"{ "operation": "state/tree", "input": { "organisation": "org-a" }, "expect": { "outcome": "published" } }"#,
+            r#"{ "operation": "state/import", "input": { "bundle": {} }, "expect": { "outcome": "refused", "code": "state_io", "detail": { "step": 7, "uncertain": false } } }"#,
+            r#"{ "steps": [ { "operation": "cli.surface", "input": {}, "expect": {} }, { "operation": "bind", "input": {}, "expect": {} } ] }"#,
+        ] {
+            assert_eq!(red(vector), Vec::<String>::new(), "{vector}");
+        }
     }
 
     #[test]

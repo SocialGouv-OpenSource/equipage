@@ -18,7 +18,12 @@
 //!   cites it; a negative or order vector cites one entry or more; an entry
 //!   identifier is unique across the shards.
 //! - **lint-7** Order, vector share: `permutation_of` names another vector,
-//!   which names this one back, and both hold the same `expect`.
+//!   which names this one back, and both hold the same `expect`, but at a
+//!   carrier of the stored bundle's digest and at the content of a
+//!   generation each leaves in place from its own tree, entries matched by
+//!   key, their type, mode and link target equal; one input at least is in
+//!   the other order; every carrier is derived from the generation of the
+//!   tree before the operation at its target.
 //! - **lint-8** Derivations: `format/derivations.json` holds the five shapes
 //!   of section 2, rule 6, member by member as [`SHAPES`] fixes them: the
 //!   rule each cites, its parts and separators in order, its encoding, the
@@ -336,6 +341,7 @@ pub fn check(
     mutation_rules(inputs, vectors, &known, out);
     for read in vectors.iter().filter(|read| read.format_clean) {
         permutation_rule(inputs, read, &known, out);
+        carrier_provenance(inputs, read, out);
     }
     let shapes = derivation_shapes(inputs, out);
     let signers = crate::recipes::signers(inputs.dir);
@@ -624,9 +630,9 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
             .unwrap_or(Json::Null)
     };
     if !expect(&read.vector).same(&expect(&sibling.vector)) {
-        add(format!(
-            "/permutation_of: `{sibling_id}` holds another `expect`: two siblings in the other order hold the same"
-        ));
+        for detail in expectation_differences(inputs, &read.vector, &sibling.vector) {
+            add(format!("/permutation_of: `{sibling_id}` {detail}"));
+        }
     }
     // Recipe share: at each place, the sibling assembles the same recipe or
     // its sibling, and one place at least holds the other order. The places
@@ -635,7 +641,7 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     // has two entries or more, the same recipe otherwise (record 0007,
     // section 3, rule 2, row `permutation_of`). Their `expect` then differ
     // there by that stored bundle and its digest, which the comparison
-    // above does not yet set apart (#59).
+    // above sets apart ([`expectation_differences`]).
     let theirs: BTreeMap<String, String> =
         crate::recipes::assemblies(inputs.registry, &sibling.vector)
             .into_iter()
@@ -650,7 +656,8 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
         return;
     }
     // Each input of two entries or more is in the other order, every other
-    // input the same.
+    // input the same; one input at least is in the other order.
+    let mut reversed = 0;
     for (place, name) in &mine {
         let Some(other) = theirs.get(place) else {
             add(format!(
@@ -670,6 +677,8 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
                 add(format!(
                     "/permutation_of: at `{place}`, `{name}` holds {entries} signature entries, and the sibling's `{other}` is not its sibling in the other order"
                 ));
+            } else if !crate::lint::in_expectation(place) {
+                reversed += 1;
             }
         } else if other != name {
             add(format!(
@@ -677,6 +686,315 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
             ));
         }
     }
+    if reversed == 0 {
+        add(format!(
+            "/permutation_of: no input of `{sibling_id}` holds the sibling in the other order of a recipe of two signature entries or more: two siblings differ by the order of one input at least"
+        ));
+    }
+}
+
+/// The carrier of the stored bundle's digest an operation answers, under
+/// its expectation.
+fn carrier_of(operation: &str) -> Option<&'static str> {
+    match operation {
+        "state/import" | "state/read" | "state/tree" => Some("/generation/bundle_sha384"),
+        "state/apply" | "state/verdict" | "admit" => Some("/applied/bundle_sha384"),
+        _ => None,
+    }
+}
+
+/// Each part of a vector that runs an operation: its place (`""` for the
+/// vector), its operation, input and expectation.
+fn operation_parts(vector: &Json) -> Vec<(String, &str, Option<&Json>, Option<&Json>)> {
+    let mut parts = Vec::new();
+    if let Some(operation) = vector.get("operation").and_then(Json::as_str) {
+        parts.push((
+            String::new(),
+            operation,
+            vector.get("input"),
+            vector.get("expect"),
+        ));
+    }
+    for (position, step) in vector
+        .get("steps")
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .enumerate()
+    {
+        parts.push((
+            format!("/steps/{position}"),
+            step.get("operation").and_then(Json::as_str).unwrap_or(""),
+            step.get("input"),
+            step.get("expect"),
+        ));
+    }
+    parts
+}
+
+/// The place of the content of the entry the carrier of the part at
+/// `prefix` answers for: the generation of the build's root and the
+/// input's organisation in the tree before the operation, or the one
+/// generation of that root there when the input names no organisation.
+fn carrier_target(
+    inputs: &Inputs<'_>,
+    vector: &Json,
+    prefix: &str,
+    input: Option<&Json>,
+) -> Result<String, String> {
+    let before = crate::trees::before_trees(vector)
+        .into_iter()
+        .find(|(at, _)| *at == format!("{prefix}/expect/tree"))
+        .map(|(_, before)| before);
+    let before = match before {
+        Some(Ok(Some(before))) => before,
+        Some(Err(detail)) => return Err(detail),
+        _ => return Err("the tree before the operation holds no generation".to_string()),
+    };
+    let fingerprint = vector
+        .get("build")
+        .and_then(Json::as_str)
+        .and_then(|build| inputs.builds?.get(build))
+        .map(|entry| entry.fingerprint.clone())
+        .unwrap_or_default();
+    let org = input
+        .and_then(|input| input.get("organisation"))
+        .and_then(Json::as_str)
+        .map(str::to_string);
+    let environment = vector.get("environment");
+    let entries = vector
+        .pointer(&before)
+        .and_then(Json::as_array)
+        .unwrap_or(&[]);
+    let found: Vec<usize> = entries
+        .iter()
+        .enumerate()
+        .filter(|(_, entry)| {
+            let (Some(root), Some(path)) = (
+                entry.get("root").and_then(Json::as_str),
+                entry.get("path").and_then(Json::as_str),
+            ) else {
+                return false;
+            };
+            match crate::trees::key_kind(environment, root, path) {
+                crate::trees::KeyKind::Generation {
+                    root: held,
+                    org: named,
+                } => held == fingerprint && org.as_ref().is_none_or(|org| *org == named),
+                _ => false,
+            }
+        })
+        .map(|(position, _)| position)
+        .collect();
+    match found.as_slice() {
+        [position] => Ok(format!("{before}/{position}/content")),
+        _ => Err(format!(
+            "`{before}` holds {} generation(s) of the root of the build{}: the target of the carrier is one",
+            found.len(),
+            org.map(|org| format!(" for `{org}`")).unwrap_or_default()
+        )),
+    }
+}
+
+/// Lint rule 7: every carrier of the stored bundle's digest a vector
+/// holds, equal to its sibling's or not, is derived from the entry of the
+/// tree before the operation at its target (record 0007, section 3, rule
+/// 2, row `permutation_of`, as the owner's answer on the plan of #142
+/// amends it).
+fn carrier_provenance(inputs: &Inputs<'_>, read: &ReadVector, out: &mut Outcome) {
+    let vector = &read.vector;
+    for (prefix, operation, input, expect) in operation_parts(vector) {
+        let Some(carrier) = carrier_of(operation) else {
+            continue;
+        };
+        if expect
+            .and_then(|expect| expect.pointer(carrier))
+            .and_then(Json::as_str)
+            .is_none()
+        {
+            continue;
+        }
+        let place = format!("{prefix}/expect{carrier}");
+        let detail = match carrier_target(inputs, vector, &prefix, input) {
+            Err(detail) => format!(
+                "{place}: the target of the stored bundle's digest cannot be told: {detail}"
+            ),
+            Ok(target) => {
+                // A carrier declared derived from no part is lint rule 8's
+                // finding, and a part that is no bundle too.
+                let declared: Vec<&Json> = vector
+                    .get("derived")
+                    .and_then(Json::as_array)
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter(|derived| {
+                        derived.get("at").and_then(Json::as_str) == Some(place.as_str())
+                            && derived.get("file").is_none()
+                    })
+                    .collect();
+                let from_target = declared.iter().all(|derived| {
+                    derived
+                        .get("parts")
+                        .and_then(Json::as_array)
+                        .is_some_and(|parts| {
+                            matches!(parts, [part] if part.get("assembled").and_then(Json::as_str) == Some(target.as_str()))
+                        })
+                });
+                if from_target {
+                    continue;
+                }
+                format!(
+                    "{place}: the stored bundle's digest is derived from `{target}`, the generation of the tree before the operation at its target, nested at `/bundle`"
+                )
+            }
+        };
+        out.violations
+            .push(Violation::new(&read.path, RULE_ORDER, detail));
+    }
+}
+
+/// The differences of the expectations of two siblings in the other
+/// order outside what the order of their inputs may change: a carrier of
+/// the stored bundle's digest, and the content of an entry that is, in
+/// both, an assembled generation left in place from its own tree before.
+/// Entries are matched by key, their type, mode and link target first.
+fn expectation_differences(inputs: &Inputs<'_>, mine: &Json, theirs: &Json) -> Vec<String> {
+    let mut findings = Vec::new();
+    let (left, right) = (operation_parts(mine), operation_parts(theirs));
+    if left.len() != right.len() {
+        return vec![
+            "holds another `expect`: two siblings in the other order hold the same".to_string(),
+        ];
+    }
+    let without_tree = |expect: Option<&Json>| match expect {
+        Some(Json::Object(members)) => Json::Object(
+            members
+                .iter()
+                .filter(|(name, _)| name != "tree")
+                .cloned()
+                .collect(),
+        ),
+        other => other.cloned().unwrap_or(Json::Null),
+    };
+    for ((prefix, operation, _, expect), (_, _, _, twin_expect)) in left.iter().zip(&right) {
+        let mut found = Vec::new();
+        differences(
+            &without_tree(*expect),
+            &without_tree(*twin_expect),
+            &mut found,
+        );
+        for place in found {
+            if carrier_of(operation) == Some(place.as_str()) {
+                continue;
+            }
+            findings.push(format!(
+                "holds another `expect` at `{prefix}/expect{place}`: two siblings in the other order hold the same, but at the stored bundle's digest and at a generation each leaves in place"
+            ));
+        }
+        let tree_at = format!("{prefix}/expect/tree");
+        let tree = |expect: Option<&Json>| {
+            expect
+                .and_then(|expect| expect.get("tree"))
+                .and_then(Json::as_array)
+                .map(<[Json]>::to_vec)
+        };
+        let (Some(mine_tree), Some(their_tree)) = (tree(*expect), tree(*twin_expect)) else {
+            if tree(*expect).is_some() != tree(*twin_expect).is_some() {
+                findings.push(format!(
+                    "holds another `expect` at `{tree_at}`: one sibling expects a tree, the other none"
+                ));
+            }
+            continue;
+        };
+        let key = |entry: &Json| {
+            (
+                entry
+                    .get("root")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+                entry
+                    .get("path")
+                    .and_then(Json::as_str)
+                    .unwrap_or("")
+                    .to_string(),
+            )
+        };
+        let metadata = |entry: &Json| match entry {
+            Json::Object(members) => Json::Object(
+                members
+                    .iter()
+                    .filter(|(name, _)| name != "content")
+                    .cloned()
+                    .collect(),
+            ),
+            other => other.clone(),
+        };
+        // The content of the entry of the same key in a vector's own tree
+        // before the operation.
+        let before_content = |vector: &Json, wanted: &(String, String)| -> Option<Json> {
+            let before = crate::trees::before_trees(vector)
+                .into_iter()
+                .find(|(at, _)| *at == tree_at)?
+                .1
+                .ok()??;
+            vector
+                .pointer(&before)?
+                .as_array()?
+                .iter()
+                .find(|entry| key(entry) == *wanted)?
+                .get("content")
+                .cloned()
+        };
+        let generation = |content: Option<&Json>| {
+            content
+                .and_then(|content| content.get("assemble"))
+                .and_then(Json::as_str)
+                .and_then(|name| inputs.library.recipes.get(name))
+                .is_some_and(|recipe| recipe.template() == crate::trees::GENERATION_TEMPLATE)
+        };
+        for entry in &mine_tree {
+            let wanted = key(entry);
+            let Some(other) = their_tree.iter().find(|held| key(held) == wanted) else {
+                findings.push(format!(
+                    "holds another `expect` at `{tree_at}`: the entry `{}` `{}` is in one sibling's tree alone",
+                    wanted.0, wanted.1
+                ));
+                continue;
+            };
+            if !metadata(entry).same(&metadata(other)) {
+                findings.push(format!(
+                    "holds another `expect` at `{tree_at}`: the entry `{}` `{}` differs in its type, mode or link target",
+                    wanted.0, wanted.1
+                ));
+                continue;
+            }
+            let (content, other_content) = (entry.get("content"), other.get("content"));
+            if content == other_content {
+                continue;
+            }
+            let preserved = generation(content)
+                && generation(other_content)
+                && before_content(mine, &wanted).as_ref() == content
+                && before_content(theirs, &wanted).as_ref() == other_content;
+            if !preserved {
+                findings.push(format!(
+                    "holds another `expect` at `{tree_at}`: the content of `{}` `{}` differs, and it is not, in both, an assembled generation left in place from its own tree",
+                    wanted.0, wanted.1
+                ));
+            }
+        }
+        for entry in &their_tree {
+            let wanted = key(entry);
+            if !mine_tree.iter().any(|held| key(held) == wanted) {
+                findings.push(format!(
+                    "holds another `expect` at `{tree_at}`: the entry `{}` `{}` is in one sibling's tree alone",
+                    wanted.0, wanted.1
+                ));
+            }
+        }
+    }
+    findings
 }
 
 // Lint rule 8.

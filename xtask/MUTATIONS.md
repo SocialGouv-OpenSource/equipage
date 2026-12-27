@@ -3089,3 +3089,26 @@ Same protocol as the sections of #142 above, the mutants `mutants-c8.json`, one 
 | lint-4 | `recipes.rs`: a recipe member set accepted at any member of a slot (M18) | `a_recipe_member_set_off_an_integer_or_a_source_is_red` |
 | lint-4 | `recipes.rs`: a recipe member set at an integer read as one at a text slot | `a_trust_refused_after_authentication_is_a_recipe_member_set` |
 | lint-4 | `seeds.rs`: `trailing-null` inserting nothing | `every_class_inserts_within_the_seed_and_removes_nothing` |
+
+### Files left in place, and the stored bundle of two siblings in the other order (#142), run inside the sandbox
+
+Same protocol as the section above, the mutants `mutants-c9.json` and `mutants-c9b.json`, one exact replacement in `trees.rs`, `relational.rs`, `recipes.rs` or `lint.rs`, the tests named run on the copy (`--test lint`, or `--lib` for the unit tests of `trees.rs`). The miniatures: `tree_operation` (a generation in the starting and the expected tree), `with_read` (`read` and `read-reversed`, siblings that each leave their own generation in place), `profile_siblings`-like recipes for the descriptor. M28 is not run: every step of stage 1 preserves, so the chain it guarded is #144's. M29 is witnessed on the miniature's operation, not on an import: the guard reads no outcome.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-9 | `trees.rs`: an expected entry other than the one before accepted (M29) | `an_expectation_that_rewrites_or_drops_an_entry_is_red` |
+| lint-9 | `trees.rs`: the finding of an expected entry with none before dropped | `an_expected_generation_the_tree_before_does_not_hold_is_red` |
+| lint-9 | `trees.rs`: an entry of the tree before missing from the expectation accepted | `an_expectation_that_rewrites_or_drops_an_entry_is_red` |
+| lint-9 | `lint.rs`: the carry rules not called | `an_expected_generation_the_tree_before_does_not_hold_is_red` |
+| lint-9 | `trees.rs`: `admit` taken as an empty tree (M30) | `a_read_after_admit_uses_the_tree_before_admit` |
+| lint-9 | `trees.rs`: a tree-less step other than `admit` accepted | `a_step_after_another_tree_less_step_is_red` |
+| lint-9 | `trees.rs`: a publication not refused (M33) | `a_publication_is_red_until_144` |
+| lint-9 | `trees.rs`: `bind` in a state sequence not refused | `a_publication_is_red_until_144` |
+| lint-9 | `trees.rs`: `state_io` read at step 7 | `a_publication_is_red_until_144` |
+| lint-7 | `relational.rs`: the count of inputs in the other order dropped (M23) | `reciprocal_siblings_with_no_input_in_the_other_order_are_red` |
+| lint-7 | `relational.rs`: the provenance of a carrier not compared (M24) | `a_hint_derived_from_another_place_than_the_tree_before_is_red` |
+| lint-7 | `relational.rs`: the input's organisation ignored in the target (M25) | `a_hint_derived_from_another_organisations_generation_is_red` |
+| lint-7 | `relational.rs`: the entries' type, mode and link target not compared (M26) | `siblings_whose_generations_differ_in_mode_are_red` |
+| lint-7 | `recipes.rs`: the operation's members dropped from the descriptor (M27) | `siblings_whose_operations_differ_in_a_member_are_red` |
+| lint-7 | `relational.rs`: a carrier no longer set apart | `a_bundle_digest_derived_from_a_nested_bundle_passes` |
+| lint-7 | `relational.rs`: a generation left in place no longer set apart | `a_generation_left_in_place_is_held_to_its_bytes_beside_its_sibling` |

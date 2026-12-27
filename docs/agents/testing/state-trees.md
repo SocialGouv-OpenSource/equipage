@@ -145,6 +145,36 @@ are `/expect/generation/bundle_sha384` of `state/import`, `state/read` and
 it derived; a refusal holds none and declares nothing (`with_read` of
 `tests/lint.rs`).
 
+## The tree carried, left as it was
+
+Lint rule 9 (`trees.rs`, `carry_rules`): the tree before the vector's
+operation is its starting tree; before step *i*, the expected tree of
+step *i−1*, or, when that step is `admit`, which projects no tree, the
+tree before it; any other tree-less step before a step that expects a
+tree is red. Until #144 every expected entry equals the entry of the
+same key before (`generation_rewrites`), and exists if and only if it
+did. A vector or step that publishes (`state/import`, or `state/tree` on
+an import's input, `published` or `state_io` at step 8; `bind`,
+`cli.surface` or `consent.cover` in a state sequence) is red: "a
+publication's tree is judged by #144". Clause 4 of the README says what
+the runner compares: the whole actual tree after every operation, with
+the one before it.
+
+## Two siblings and their stored bundles
+
+Lint rule 7 (`relational.rs`): two siblings in the other order hold the
+same `expect` but at a carrier of the stored bundle's digest and at the
+content of an entry that is, in both, an assembled generation left in
+place from its own tree before. Entries are matched by key, and their
+type, mode and link target compared first. One input at least holds the
+sibling recipe in the other order. Every carrier present, equal to the
+sibling's or not, is derived from the generation of the tree before the
+operation at its target: the root of the build and the input's
+`organisation`, or the one generation of that root when the input names
+none (`carrier_provenance`). The operations of two sibling recipes are
+compared by their complete descriptor: the place, every member but `at`,
+and the fixture.
+
 ## A twin under another build
 
 A negative whose twin runs under another entry of `build.json` declares

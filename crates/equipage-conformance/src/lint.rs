@@ -715,6 +715,7 @@ impl Judged<'_> {
         let places = byte_inputs(self.registry, vector);
         byte_forms(vector, &places, path, out);
         crate::trees::tree_rules(self.library, self.dir, vector, path, out);
+        crate::trees::carry_rules(vector, path, out);
         let provisional = vector.get("provisional").and_then(Json::as_str);
         let contested = RefCell::new(Vec::new());
         let context = Context {

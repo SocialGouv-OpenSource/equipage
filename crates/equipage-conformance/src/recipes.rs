@@ -2545,19 +2545,20 @@ fn sibling_rules(
                 } else {
                     held.place()
                 };
-                let member = |name: &str| {
-                    held.operation
-                        .get(name)
-                        .and_then(Json::as_str)
-                        .unwrap_or("")
-                        .to_string()
-                };
+                // The complete descriptor: the place, every member of the
+                // operation but its place, and the fixture.
+                let mut members: Vec<String> = held
+                    .operation
+                    .as_object()
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter(|(name, _)| name != "at")
+                    .map(|(name, value)| format!("{name}={value:?}"))
+                    .collect();
+                members.sort();
                 format!(
-                    "{}\u{0}{place}\u{0}{}\u{0}{}\u{0}{}\u{0}{}",
-                    held.word(),
-                    member("name"),
-                    member("value"),
-                    member("text"),
+                    "{place}\u{0}{}\u{0}{}",
+                    members.join("\u{0}"),
                     held.fixture.as_deref().unwrap_or("")
                 )
             })
@@ -2642,8 +2643,9 @@ pub fn assemblies(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
 /// input: it asks for no sibling in the other order (lint rule 7). The
 /// sibling vector holds there its sibling recipe when it has two entries
 /// or more, the same recipe otherwise: the core stores a bundle in its own
-/// input's order, so their `expect` differ there until #59 (record 0007,
-/// section 3, rule 2, row `permutation_of`).
+/// input's order, so their `expect` differ there, which lint rule 7 allows
+/// for a generation each leaves in place (record 0007, section 3, rule 2,
+/// row `permutation_of`).
 pub fn assembled_inputs(registry: &Registry, vector: &Json) -> Vec<(String, String)> {
     assemblies(registry, vector)
         .into_iter()

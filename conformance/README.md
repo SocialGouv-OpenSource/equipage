@@ -74,7 +74,15 @@ and one that counts a double. A runner:
    operation and each of its steps, it compares the tree it leaves, entries and
    modes, byte for byte, with the tree its `expect` gives, refusals
    included: a refusal that changed its starting tree beyond what record
-   0006 section 7 lets a refused writer leave fails.
+   0006 section 7 lets a refused writer leave fails. It keeps the actual
+   tree before each operation and each step, a step that projects no tree
+   (`admit`) included, and compares the whole actual tree after it with
+   that one: until #144 every expectation leaves its tree as it was. A
+   file the expectation leaves in place, a generation file among them, is
+   compared byte for byte, `writer` included, with the file the actual
+   tree held before the operation, never with how a vector assembles it.
+   A newly published generation, compared member for member, `writer`
+   excepted, enters with #144.
 5. **MUST, in a paired run, compare byte for byte the two views of each
    `resolve` positive.** No view is pinned as a file. A release whose matrix
    assigns `resolve` to both bindings is not conformant until a paired run

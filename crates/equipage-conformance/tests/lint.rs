@@ -3056,22 +3056,26 @@ fn siblings_that_expect_the_same_recipe_in_their_tree_are_red() {
 }
 
 #[test]
-fn siblings_that_expect_the_sibling_recipe_in_their_tree_differ_in_expect_until_59() {
+fn siblings_that_expect_the_sibling_recipe_outside_a_carrier_differ_in_expect() {
     // The place-by-place comparison takes the sibling recipe of an expected
-    // tree. Its stored bundle and digest still make the two `expect`
-    // differ: the exception record 0007 grants those members is #59's.
-    for (form, _) in EXPECT_TREE_FORMS {
+    // byte place. Outside a carrier of the stored bundle's digest and the
+    // content of a generation each sibling leaves in place, the two
+    // `expect` still differ there (record 0007, section 3, rule 2, row
+    // `permutation_of`).
+    for (form, prefix) in EXPECT_TREE_FORMS {
         let mini = with_recipes(&format!("expect-tree-paired-{form}"));
         let golden = golden_content(&mini);
         let reversed = reversed_golden_key(&mini);
         expect_tree_siblings(&mini, form, &golden, &reversed);
-        assert_eq!(
-            red(&mini.check()),
-            [("pair-reversed", "pair"), ("pair", "pair-reversed")].map(|(name, other)| format!(
-                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` holds another `expect`: two siblings in the other order hold the same"
-            )),
-            "{form}"
-        );
+        let mut lines = Vec::new();
+        for (name, other) in [("pair-reversed", "pair"), ("pair", "pair-reversed")] {
+            for member in ["assemble", "sha384"] {
+                lines.push(format!(
+                    "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` holds another `expect` at `{prefix}/expect/held/{member}`: two siblings in the other order hold the same, but at the stored bundle's digest and at a generation each leaves in place"
+                ));
+            }
+        }
+        assert_eq!(red(&mini.check()), lines, "{form}");
     }
 }
 
@@ -4313,12 +4317,27 @@ fn with_sibling(mini: &Mini) {
     );
 }
 
+/// The line of rule 7 on siblings neither of which holds an input in the
+/// other order.
+fn no_reversed_input(file: &str, sibling: &str) -> String {
+    format!(
+        "{file}: lint-7: /permutation_of: no input of `{sibling}` holds the sibling in the other order of a recipe of two signature entries or more: two siblings differ by the order of one input at least"
+    )
+}
+
 #[test]
-fn reciprocal_siblings_of_one_expect_pass() {
+fn reciprocal_siblings_with_no_input_in_the_other_order_are_red() {
+    // One expect, reciprocal, and no input of two entries in the other
+    // order: nothing tells the two apart (the #121 condition).
     let mini = Mini::new("siblings");
     with_sibling(&mini);
-    let run = mini.check();
-    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        red(&mini.check()),
+        [
+            no_reversed_input(SIBLING_FILE, "endpoint/basic/accepted"),
+            no_reversed_input(ACCEPTED_FILE, "endpoint/basic/accepted-sibling"),
+        ]
+    );
 }
 
 #[test]
@@ -4331,10 +4350,13 @@ fn a_permutation_that_is_not_reciprocal_is_red() {
         "",
     );
     assert_eq!(
-        one(&mini.check()),
-        format!(
-            "{SIBLING_FILE}: lint-7: /permutation_of: `endpoint/basic/accepted` does not name this vector back: `permutation_of` is reciprocal"
-        )
+        red(&mini.check()),
+        [
+            format!(
+                "{SIBLING_FILE}: lint-7: /permutation_of: `endpoint/basic/accepted` does not name this vector back: `permutation_of` is reciprocal"
+            ),
+            no_reversed_input(SIBLING_FILE, "endpoint/basic/accepted"),
+        ]
     );
 }
 
@@ -4348,9 +4370,9 @@ fn siblings_of_two_expects_are_red() {
         "\"canonical\": \"https://a.example/v2\"",
     );
     let lines = red(&mini.check());
-    assert_eq!(lines.len(), 2, "{lines:#?}");
+    assert_eq!(lines.len(), 4, "{lines:#?}");
     assert!(
-        lines.contains(&format!("{SIBLING_FILE}: lint-7: /permutation_of: `endpoint/basic/accepted` holds another `expect`: two siblings in the other order hold the same")),
+        lines.contains(&format!("{SIBLING_FILE}: lint-7: /permutation_of: `endpoint/basic/accepted` holds another `expect` at `/expect/canonical`: two siblings in the other order hold the same, but at the stored bundle's digest and at a generation each leaves in place")),
         "{lines:#?}"
     );
 }
@@ -8314,8 +8336,16 @@ fn siblings_that_assemble_the_same_recipe_are_red() {
             format!(
                 "{VECTOR_DIR}/pair-again.json: lint-7: /permutation_of: at `/input/key`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
             ),
+            no_reversed_input(
+                &format!("{VECTOR_DIR}/pair-again.json"),
+                "endpoint/basic/pair"
+            ),
             format!(
                 "{VECTOR_DIR}/pair.json: lint-7: /permutation_of: at `/input/key`, `golden/envelope` holds 2 signature entries, and the sibling's `golden/envelope` is not its sibling in the other order"
+            ),
+            no_reversed_input(
+                &format!("{VECTOR_DIR}/pair.json"),
+                "endpoint/basic/pair-again"
             ),
         ]
     );
@@ -13635,12 +13665,19 @@ fn expected_generation(mini: &Mini, content: &str) {
 }
 
 #[test]
-fn a_generation_recipe_in_an_expected_tree_passes() {
+fn an_expected_generation_the_tree_before_does_not_hold_is_red() {
+    // Until #144 an expectation leaves its tree as it was: a generation
+    // expected over an empty starting tree is a publication.
     let mini = with_generation("tree-generation", "w");
     let content = generation_content(&mini, "org-a/generation");
     expected_generation(&mini, &content);
-    let run = mini.check();
-    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{}` is in no entry of the empty tree: until #144, an expectation leaves its tree as it was",
+            generation_path("HOME", "org-a")
+        )
+    );
 }
 
 #[test]
@@ -13648,12 +13685,11 @@ fn a_recipe_of_another_template_in_a_tree_is_red() {
     let mini = with_generation("tree-envelope", "w");
     let golden = golden_content(&mini);
     expected_generation(&mini, &golden);
-    assert_eq!(
-        one(&mini.check()),
-        format!(
-            "{LONE}: lint-1: /expect/tree/0/content/assemble: `golden/envelope` fills `envelope/1`: a tree holds a generation file assembled from `generation/1` alone"
-        )
+    let lines = red(&mini.check());
+    let line = format!(
+        "{LONE}: lint-1: /expect/tree/0/content/assemble: `golden/envelope` fills `envelope/1`: a tree holds a generation file assembled from `generation/1` alone"
     );
+    assert!(lines.contains(&line), "{lines:#?}");
 }
 
 #[test]
@@ -13763,7 +13799,8 @@ fn generation_tree(content: &str) -> String {
 }
 
 /// The members of a vector of `form` ([`EXPECT_TREE_FORMS`]) whose input
-/// is `input` and whose expected tree holds `content`.
+/// is `input` and whose starting and expected trees hold `content`: until
+/// #144, an expectation leaves its tree as it was.
 fn tree_operation(form: &str, input: &str, outcome: &str, content: &str) -> String {
     let expect = format!(
         r#"{{ "outcome": "{outcome}", "tree": {} }}"#,
@@ -13776,7 +13813,10 @@ fn tree_operation(form: &str, input: &str, outcome: &str, content: &str) -> Stri
     } else {
         format!("\"input\": {input},\n  \"expect\": {expect}")
     };
-    format!("\"environment\": {{ \"HOME\": \"scratch\" }},\n  {operation}")
+    format!(
+        "\"environment\": {{ \"HOME\": \"scratch\" }},\n  \"tree\": {},\n  {operation}",
+        generation_tree(content)
+    )
 }
 
 /// Writes `<form>.json`, a positive vector whose expected tree holds
@@ -13807,13 +13847,15 @@ fn generation_tree_vector(mini: &Mini, form: &str, content: &str) {
 }
 
 #[test]
-fn a_generation_in_an_expected_tree_is_held_to_its_bytes_and_asks_for_no_sibling() {
-    // Ten signature entries in an output: no sibling is asked, in either
-    // form, and the digest and length hold.
+fn a_generation_left_in_place_is_held_to_its_bytes_beside_its_sibling() {
+    // Ten signature entries in the starting tree: the sibling holds the
+    // sibling generation, before and after, in either form; the digest and
+    // length hold, and the two `expect` differ at that content alone.
     for (form, _) in EXPECT_TREE_FORMS {
         let mini = with_generation(&format!("tree-121-valid-{form}"), "w");
-        let content = generation_content(&mini, "org-a/generation");
-        generation_tree_vector(&mini, form, &content);
+        let mine = generation_content(&mini, "org-a/generation");
+        let theirs = generation_content(&mini, "org-a/generation-reversed");
+        generation_tree_siblings(&mini, form, &mine, &theirs);
         let run = mini.check();
         assert_eq!(run.code, Some(0), "{form}: {}{}", run.stdout, run.stderr);
     }
@@ -13829,12 +13871,11 @@ fn an_expected_tree_that_names_no_generation_recipe_is_red() {
             form,
             &format!(r#"{{ "assemble": "no-such-recipe", "sha384": "{zeros}", "len": 60 }}"#),
         );
-        assert_eq!(
-            one(&mini.check()),
-            format!(
-                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/assemble: `no-such-recipe` is no recipe"
-            )
+        let lines = red(&mini.check());
+        let line = format!(
+            "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/assemble: `no-such-recipe` is no recipe"
         );
+        assert!(lines.contains(&line), "{lines:#?}");
     }
 }
 
@@ -13850,21 +13891,19 @@ fn an_expected_tree_off_its_generation_length_or_digest_is_red() {
             form,
             &content.replace(&format!("\"len\": {len}"), &format!("\"len\": {}", len + 1)),
         );
-        assert_eq!(
-            one(&mini.check()),
-            format!(
-                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/len: `org-a/generation` assembles {len} bytes"
-            )
+        let lines = red(&mini.check());
+        let line = format!(
+            "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/len: `org-a/generation` assembles {len} bytes"
         );
+        assert!(lines.contains(&line), "{lines:#?}");
         let mini = with_generation(&format!("tree-121-digest-{form}"), "w");
         let digest = sha384_hex(&mini, &assembled_bytes(&mini, "org-a/generation"));
         generation_tree_vector(&mini, form, &content.replace(&digest, &zeros));
-        assert_eq!(
-            one(&mini.check()),
-            format!(
-                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/sha384: `org-a/generation` assembles bytes of SHA-384 `{digest}`"
-            )
+        let lines = red(&mini.check());
+        let line = format!(
+            "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/sha384: `org-a/generation` assembles bytes of SHA-384 `{digest}`"
         );
+        assert!(lines.contains(&line), "{lines:#?}");
     }
 }
 
@@ -13904,27 +13943,37 @@ fn siblings_that_expect_the_same_generation_in_their_tree_are_red() {
         let mini = with_generation(&format!("tree-121-same-{form}"), "w");
         let content = generation_content(&mini, "org-a/generation");
         generation_tree_siblings(&mini, form, &content, &content);
-        assert_eq!(
-            red(&mini.check()),
-            ["pair-reversed", "pair"].map(|name| format!(
+        let lines = red(&mini.check());
+        for name in ["pair-reversed", "pair"] {
+            let line = format!(
                 "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: at `{prefix}/expect/tree/0/content`, `org-a/generation` holds 10 signature entries, and the sibling's `org-a/generation` is not its sibling in the other order"
-            )),
-            "{form}"
-        );
+            );
+            assert!(lines.contains(&line), "{form}: {lines:#?}");
+        }
     }
 }
 
 #[test]
-fn siblings_that_expect_the_sibling_generation_in_their_tree_differ_in_expect_until_59() {
-    for (form, _) in EXPECT_TREE_FORMS {
+fn siblings_whose_generations_differ_in_mode_are_red() {
+    // Each leaves its own generation in place, in the other order; the
+    // entries' modes differ, which no order of an input changes.
+    for (form, prefix) in EXPECT_TREE_FORMS {
         let mini = with_generation(&format!("tree-121-paired-{form}"), "w");
         let mine = generation_content(&mini, "org-a/generation");
         let theirs = generation_content(&mini, "org-a/generation-reversed");
         generation_tree_siblings(&mini, form, &mine, &theirs);
+        let file = format!("{VECTOR_DIR}/pair-reversed.json");
+        mini.write(
+            &file,
+            &mini
+                .read(&file)
+                .replace("\"mode\": \"0600\"", "\"mode\": \"0666\""),
+        );
+        let key = generation_path("HOME", "org-a");
         assert_eq!(
             red(&mini.check()),
             [("pair-reversed", "pair"), ("pair", "pair-reversed")].map(|(name, other)| format!(
-                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` holds another `expect`: two siblings in the other order hold the same"
+                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` holds another `expect` at `{prefix}/expect/tree`: the entry `HOME` `{key}` differs in its type, mode or link target"
             )),
             "{form}"
         );
@@ -14084,32 +14133,54 @@ fn a_bound_at_an_expected_tree_is_red() {
 
 const READ_FILE: &str = "conformance/vectors/state.read/digest/read.json";
 
+const READ_REVERSED: &str = "conformance/vectors/state.read/digest/read-reversed.json";
+
 /// The recipe miniature with the generation of `org-a`, the schemas a
-/// vector of `state/read` reaches, and `read.json`, a read whose expected
-/// tree holds that generation and whose expectation is `expect` (with
-/// `TREE` for that tree) besides `members`.
+/// vector of `state/read` reaches, and `read.json`, a read whose starting
+/// and expected trees hold that generation and whose expectation is
+/// `expect` (with `TREE` for that tree) besides `members`; and
+/// `read-reversed.json`, its sibling in the other order, which holds the
+/// sibling generation and the digest of its bundle where `read` holds the
+/// digest of the generation's.
 fn with_read(name: &str, expect: &str, members: &str) -> Mini {
     let mini = with_generation(name, "w");
     copy_into(&mini, "conformance/format/host-operations.schema.json");
     copy_into(&mini, "conformance/format/operations/state/read");
     copy_into(&mini, "crates/equipage-contract/schemas");
-    let tree = generation_tree(&generation_content(&mini, "org-a/generation"));
-    let expect = expect.replace("TREE", &tree);
-    mini.write(
-        READ_FILE,
-        &format!(
-            r#"{{
-  "vector_format": 1, "id": "state.read/digest/read", "kind": "positive",
+    let forward = sha384_hex(&mini, &assembled_bytes(&mini, "org-a/bundle"));
+    let backward = sha384_hex(&mini, &assembled_bytes(&mini, "org-a/bundle-reversed"));
+    for (file, id, other, recipe) in [
+        (READ_FILE, "read", "read-reversed", "org-a/generation"),
+        (
+            READ_REVERSED,
+            "read-reversed",
+            "read",
+            "org-a/generation-reversed",
+        ),
+    ] {
+        let tree = generation_tree(&generation_content(&mini, recipe));
+        let mut expect = expect.replace("TREE", &tree);
+        if id == "read-reversed" {
+            expect = expect.replace(&forward, &backward);
+        }
+        mini.write(
+            file,
+            &format!(
+                r#"{{
+  "vector_format": 1, "id": "state.read/digest/{id}", "kind": "positive",
   "operation": "state/read", "layer": "state",
   "rules": ["0006#6.2"], "coverage": [], "provisional": null, "requires": ["time"],
   "build": "test-root-1", "seen_red": null, "mutations": [],
   "environment": {{ "HOME": "scratch" }},
+  "tree": {tree},
   "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }},
-  "expect": {expect}{members}
+  "expect": {expect},
+  "permutation_of": "state.read/digest/{other}"{members}
 }}
 "#
-        ),
-    );
+            ),
+        );
+    }
     mini
 }
 
@@ -14132,7 +14203,18 @@ fn read_expect(mini: &Mini, digest: &str) -> String {
 }
 
 const DERIVED_NESTED: &str = r#",
-  "derived": [{ "derivation": "bundle-sha384", "at": "/expect/generation/bundle_sha384", "parts": [{ "assembled": "/expect/tree/0/content", "nested": "/bundle" }] }]"#;
+  "derived": [{ "derivation": "bundle-sha384", "at": "/expect/generation/bundle_sha384", "parts": [{ "assembled": "/tree/0/content", "nested": "/bundle" }] }]"#;
+
+/// The one finding on `read.json`; its sibling `read-reversed.json` holds
+/// the same fault.
+fn one_of_read(mini: &Mini) -> String {
+    let lines: Vec<String> = red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with(READ_FILE))
+        .collect();
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    lines[0].clone()
+}
 
 /// The SHA-384 of the bundle the generation of `org-a` nests.
 fn nested_digest(name: &str) -> String {
@@ -14165,7 +14247,10 @@ fn a_bundle_digest_over_the_recipe_text_is_red() {
         &read_expect(&probe, &text),
         DERIVED_NESTED,
     );
-    let lines = red(&mini.check());
+    let lines: Vec<String> = red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with(READ_FILE))
+        .collect();
     assert_eq!(lines.len(), 1, "{lines:#?}");
     assert!(
         lines[0].starts_with(&format!(
@@ -14186,7 +14271,7 @@ fn an_assembled_part_off_a_bundle_is_red() {
         &DERIVED_NESTED.replace(r#", "nested": "/bundle""#, ""),
     );
     assert_eq!(
-        one(&mini.check()),
+        one_of_read(&mini),
         format!(
             "{READ_FILE}: lint-8: /derived/0: /parts/0: `org-a/generation` fills `generation/1`: the digest of a bundle is taken over a `bundle/1`"
         )
@@ -14199,7 +14284,7 @@ fn a_read_that_types_its_digest_is_red() {
     let probe = with_generation("read-typed-probe", "w");
     let mini = with_read("read-typed", &read_expect(&probe, &digest), "");
     assert_eq!(
-        one(&mini.check()),
+        one_of_read(&mini),
         format!(
             "{READ_FILE}: lint-8: a vector of `state/read` declares the derivation `bundle-sha384` of its literal at `/expect/generation/bundle_sha384`"
         )
@@ -15038,5 +15123,122 @@ fn a_recipe_member_set_off_an_integer_or_a_source_is_red() {
             line("m-reversed", "generation-reversed"),
             line("m", "generation")
         ]
+    );
+}
+
+// Files left in place, the tree carried across steps (record 0007, section
+// 3, rule 2, row "Tree and environment", as the owner's answer on the plan
+// of #142 amends it): lint rule 9's rewrite guard.
+
+#[test]
+fn an_expectation_that_rewrites_or_drops_an_entry_is_red() {
+    // The tree before holds the generation of `org-a` at mode 0600 and a
+    // lock; the expected tree holds it at 0640 and drops the lock.
+    let mini = with_generation("rewrite-guard", "w");
+    let content = generation_content(&mini, "org-a/generation");
+    let key = generation_path("HOME", "org-a");
+    let lock = key.replace("generation.json", "lock");
+    let entry = |mode: &str| {
+        format!(
+            r#"{{ "root": "HOME", "path": "{key}", "type": "file", "mode": "{mode}", "content": {content} }}"#
+        )
+    };
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_BYTES,
+    );
+    lone_vector(
+        &mini,
+        &format!(
+            r#""environment": {{ "HOME": "scratch" }},
+  "tree": [ {}, {{ "root": "HOME", "path": "{lock}", "type": "file", "mode": "0600", "content": {{ "empty": true }} }} ],
+  "input": {{ "endpoint": "https://a.example/v1" }}, "expect": {{ "outcome": "accepted", "tree": [ {} ] }}"#,
+            entry("0600"),
+            entry("0640")
+        ),
+    );
+    let lines = red(&mini.check());
+    for line in [
+        format!(
+            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{key}` is not the entry of the same key in /tree: until #144, an expectation leaves its tree as it was"
+        ),
+        format!(
+            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{lock}` of /tree is missing: until #144, an expectation leaves its tree as it was"
+        ),
+    ] {
+        assert!(lines.contains(&line), "{lines:#?}");
+    }
+}
+
+// The stored bundle of two siblings in the other order (record 0007,
+// section 3, rule 2, row `permutation_of`, as the owner's answer on the
+// plan of #142 amends it): lint rule 7.
+
+#[test]
+fn a_hint_derived_from_another_place_than_the_tree_before_is_red() {
+    // The expected tree holds the same bytes as the tree before: the value
+    // is right, the place is not.
+    let digest = nested_digest("read-provenance-scratch");
+    let probe = with_generation("read-provenance-probe", "w");
+    let mini = with_read(
+        "read-provenance",
+        &read_expect(&probe, &digest),
+        &DERIVED_NESTED.replace("\"/tree/0/content\"", "\"/expect/tree/0/content\""),
+    );
+    assert_eq!(
+        one_of_read(&mini),
+        format!(
+            "{READ_FILE}: lint-7: /expect/generation/bundle_sha384: the stored bundle's digest is derived from `/tree/0/content`, the generation of the tree before the operation at its target, nested at `/bundle`"
+        )
+    );
+}
+
+#[test]
+fn a_hint_derived_from_another_organisations_generation_is_red() {
+    // `org-b`'s key holds the same generation, first in the tree: equal
+    // values, another target.
+    let digest = nested_digest("read-org-scratch");
+    let probe = with_generation("read-org-probe", "w");
+    let mini = with_read("read-org", &read_expect(&probe, &digest), DERIVED_NESTED);
+    for file in [READ_FILE, READ_REVERSED] {
+        let text = mini.read(file);
+        let entry_start = text.find("[ { \"root\": \"HOME\"").expect("a tree") + 2;
+        let entry_end = entry_start + text[entry_start..].find(" } ]").expect("its end") + 2;
+        let entry = text[entry_start..entry_end].to_string();
+        let other = entry.replace("/orgs/org-a/", "/orgs/org-b/");
+        mini.write(
+            file,
+            &text.replace(&format!("[ {entry} ]"), &format!("[ {other}, {entry} ]")),
+        );
+    }
+    assert_eq!(
+        one_of_read(&mini),
+        format!(
+            "{READ_FILE}: lint-7: /expect/generation/bundle_sha384: the stored bundle's digest is derived from `/tree/1/content`, the generation of the tree before the operation at its target, nested at `/bundle`"
+        )
+    );
+}
+
+#[test]
+fn siblings_whose_operations_differ_in_a_member_are_red() {
+    // Two member-added at the top of the envelope, whose values differ:
+    // the complete descriptor tells them apart.
+    let mini = with_recipes("sibling-op-name");
+    for (file, at, value) in [(PROFILE, "", "1"), (PROFILE_REVERSED, "", "2")] {
+        mini.edit(
+            file,
+            "  \"template\": \"envelope/1\",\n",
+            &format!(
+                "  \"template\": \"envelope/1\",\n  \"operation\": {{ \"op\": \"member-added\", \"at\": \"{at}\", \"name\": \"header\", \"value\": \"{value}\" }},\n  \"fixture\": \"format/fixtures/envelope/reject-member-added.json\",\n"
+            ),
+        );
+    }
+    let run = mini.check();
+    assert!(
+        rule7_of(&run, PROFILE).contains(&format!(
+            "{PROFILE}: lint-7: /permutation_of: the operations of `org-a/profile-reversed`, with those of the recipes it reaches, are not those of `org-a/profile` with each entry they name in its new place, and the same fixtures"
+        )),
+        "{}",
+        run.stdout
     );
 }
