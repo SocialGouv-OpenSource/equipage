@@ -832,12 +832,18 @@ impl Judged<'_> {
             )),
             (_, None) => {}
         }
-        // A clear file a byte input `file` carries is judged whatever the
+        // A clear file a byte input `file` carries, or that a record
+        // carried as `b64u` or `repeat` names, is judged whatever the
         // layer, the `bytes` layer included: a positive's validates, a
         // negative's fails at its declared place alone.
         let carried: BTreeSet<String> = file_inputs(vector, places)
             .into_iter()
             .map(|(_, file)| file)
+            .chain(
+                self.carried_records(vector, places)
+                    .into_iter()
+                    .flat_map(|record| record.named),
+            )
             .collect();
         if layer == "bytes" && carried.is_empty() {
             return;
@@ -1082,54 +1088,19 @@ impl Judged<'_> {
         // A record a carrier role holds as `b64u` or `repeat` is judged by
         // no schema unless its bytes are those of a file `clear` names
         // with the role's pinned schema, the JSON whitespace around each
-        // set aside: the reader reads one JSON text (0002 rule 5.7), so
-        // bytes that are one JSON object at such a role are a record,
-        // padded or not, and stand there only so; any other bytes are no
+        // set aside ([`Judged::carried_records`]); any other bytes are no
         // record and need no schema.
-        for at in places {
-            let role = at.rsplit('/').next().unwrap_or("");
-            let Some(pinned) = CARRIER_SCHEMAS
-                .iter()
-                .find(|(member, _)| *member == role)
-                .map(|(_, schema)| *schema)
-            else {
-                continue;
-            };
-            let held = vector.pointer(at);
-            let carried = if let Some(expanded) = held
-                .and_then(|value| value.get("repeat"))
-                .and_then(expand_repeat)
-            {
-                Some(("repeat", expanded))
-            } else {
-                held.and_then(|value| value.get("b64u"))
-                    .and_then(Json::as_str)
-                    .and_then(|text| {
-                        base64::engine::general_purpose::URL_SAFE_NO_PAD
-                            .decode(text)
-                            .ok()
-                    })
-                    .map(|bytes| ("b64u", bytes))
-            };
-            let Some((form, bytes)) = carried else {
-                continue;
-            };
-            if !matches!(
-                reader::parse_bytes(&bytes, Role::Payload),
-                Ok(Json::Object(_))
-            ) {
-                continue;
-            }
-            let record = without_json_whitespace_around(&bytes);
-            let named = clear.iter().any(|(file, schema)| {
-                *schema == pinned
-                    && self.in_roots.contains(*file)
-                    && std::fs::read(self.dir.join(file))
-                        .is_ok_and(|held| without_json_whitespace_around(&held) == record)
-            });
-            if !named {
+        for record in self.carried_records(vector, places) {
+            if record.named.is_empty() {
+                let CarriedRecord {
+                    at,
+                    form,
+                    role,
+                    pinned,
+                    ..
+                } = record;
                 add(format!(
-                    "{at}/{form}: the bytes are one JSON object, a record at `{role}`, and no file `clear` names with `{pinned}` holds them, the JSON whitespace around each set aside: a record stands at `{role}` as the exact bytes of a file its schema judges"
+                    "{at}/{form}: the bytes are one JSON object, a record at `{role}`, and no file `clear` names with `{pinned}` holds them, the JSON whitespace around each set aside: a record stands at `{role}` as the bytes of a file its schema judges"
                 ));
             }
         }
@@ -1542,6 +1513,99 @@ pub fn repeat_len(repeat: &Json) -> Option<i128> {
     part("head")?
         .checked_add(unit.checked_mul(count)?)?
         .checked_add(part("tail")?)
+}
+
+/// A record a carrier role holds as `b64u` or `repeat`: bytes that are
+/// one JSON object at a role [`CARRIER_SCHEMAS`] pins.
+struct CarriedRecord {
+    /// The place of the byte input.
+    at: String,
+    /// `b64u` or `repeat`.
+    form: &'static str,
+    /// The member that names the role, `applied` today.
+    role: String,
+    /// The contract schema pinned to the role.
+    pinned: &'static str,
+    /// The files `clear` names with that schema whose bytes are the
+    /// record's, the JSON whitespace around each set aside.
+    named: Vec<String>,
+}
+
+impl Judged<'_> {
+    /// The records the vector carries at a carrier role, each with the
+    /// clear files that hold it. The reader reads one JSON text (0002
+    /// rule 5.7), so bytes that are one JSON object at such a role are a
+    /// record, padded or not, and name their clear file by their bytes
+    /// with the JSON whitespace around them set aside, the file's alike.
+    fn carried_records(&self, vector: &Json, places: &[String]) -> Vec<CarriedRecord> {
+        let clear: Vec<(&str, &str)> = vector
+            .get("clear")
+            .and_then(Json::as_array)
+            .unwrap_or(&[])
+            .iter()
+            .filter_map(|entry| {
+                Some((
+                    entry.get("file").and_then(Json::as_str)?,
+                    entry.get("schema").and_then(Json::as_str)?,
+                ))
+            })
+            .collect();
+        let mut records = Vec::new();
+        for at in places {
+            let role = at.rsplit('/').next().unwrap_or("");
+            let Some(pinned) = CARRIER_SCHEMAS
+                .iter()
+                .find(|(member, _)| *member == role)
+                .map(|(_, schema)| *schema)
+            else {
+                continue;
+            };
+            let held = vector.pointer(at);
+            let carried = if let Some(expanded) = held
+                .and_then(|value| value.get("repeat"))
+                .and_then(expand_repeat)
+            {
+                Some(("repeat", expanded))
+            } else {
+                held.and_then(|value| value.get("b64u"))
+                    .and_then(Json::as_str)
+                    .and_then(|text| {
+                        base64::engine::general_purpose::URL_SAFE_NO_PAD
+                            .decode(text)
+                            .ok()
+                    })
+                    .map(|bytes| ("b64u", bytes))
+            };
+            let Some((form, bytes)) = carried else {
+                continue;
+            };
+            if !matches!(
+                reader::parse_bytes(&bytes, Role::Payload),
+                Ok(Json::Object(_))
+            ) {
+                continue;
+            }
+            let record = without_json_whitespace_around(&bytes);
+            let named = clear
+                .iter()
+                .filter(|(file, schema)| {
+                    *schema == pinned
+                        && self.in_roots.contains(*file)
+                        && std::fs::read(self.dir.join(file))
+                            .is_ok_and(|held| without_json_whitespace_around(&held) == record)
+                })
+                .map(|(file, _)| (*file).to_string())
+                .collect();
+            records.push(CarriedRecord {
+                at: at.clone(),
+                form,
+                role: role.to_string(),
+                pinned,
+                named,
+            });
+        }
+        records
+    }
 }
 
 /// The bytes without the JSON whitespace (RFC 8259: space, tab, line

@@ -12040,7 +12040,7 @@ fn a_record_carried_as_b64u_that_no_clear_file_holds_is_red() {
     assert_eq!(
         one(&mini.check()),
         format!(
-            "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/b64u: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them, the JSON whitespace around each set aside: a record stands at `applied` as the exact bytes of a file its schema judges"
+            "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/b64u: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them, the JSON whitespace around each set aside: a record stands at `applied` as the bytes of a file its schema judges"
         )
     );
 }
@@ -12892,7 +12892,7 @@ fn a_record_carried_as_b64u_one_byte_off_its_clear_file_is_red() {
             assert_eq!(
                 lines[0],
                 format!(
-                    "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/b64u: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them, the JSON whitespace around each set aside: a record stands at `applied` as the exact bytes of a file its schema judges"
+                    "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/b64u: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them, the JSON whitespace around each set aside: a record stands at `applied` as the bytes of a file its schema judges"
                 )
             );
         }
@@ -12915,6 +12915,18 @@ fn applied_record_bytes() -> Vec<u8> {
 /// `payloads/applied.json` named in `clear`, measured at the bound of
 /// the descriptor when `applied` is a `repeat`; its lint findings.
 fn carried_record_findings(name: &str, applied: &str) -> Vec<String> {
+    carried_record_findings_at(name, applied, "payloads/applied.json", "semantic", None)
+}
+
+/// The same miniature with `file` named in `clear`, the vector at
+/// `layer`, and `payloads/applied.json` rewritten as `payload` when given.
+fn carried_record_findings_at(
+    name: &str,
+    applied: &str,
+    file: &str,
+    layer: &str,
+    payload: Option<&str>,
+) -> Vec<String> {
     let mini = cli_mini(
         name,
         CLI_VERSION,
@@ -12923,6 +12935,14 @@ fn carried_record_findings(name: &str, applied: &str) -> Vec<String> {
         ),
     );
     with_applied_schemas(&mini);
+    if let Some(payload) = payload {
+        mini.write("conformance/payloads/applied.json", payload);
+    }
+    mini.edit(
+        CLI_VECTOR,
+        "\"layer\": \"semantic\"",
+        &format!("\"layer\": \"{layer}\""),
+    );
     let bound = if applied.contains("\"repeat\"") {
         "\"bound\": { \"constant\": \"applied_record_descriptor_max_bytes\", \"offset\": 0, \"at\": \"/input/descriptors/0/applied\" },\n  "
     } else {
@@ -12932,7 +12952,7 @@ fn carried_record_findings(name: &str, applied: &str) -> Vec<String> {
         CLI_VECTOR,
         "\"input\": ",
         &format!(
-            "{bound}\"clear\": [{{ \"file\": \"payloads/applied.json\", \"schema\": \"urn:equipage:contract:applied-record:1\" }}],\n  \"input\": "
+            "{bound}\"clear\": [{{ \"file\": \"{file}\", \"schema\": \"urn:equipage:contract:applied-record:1\" }}],\n  \"input\": "
         ),
     );
     let run = mini.check();
@@ -12979,13 +12999,77 @@ fn a_record_carried_as_repeat_names_its_clear_file_with_its_whitespace_set_aside
 fn a_record_carried_as_repeat_one_byte_off_its_clear_file_is_red() {
     let text = String::from_utf8(applied_record_bytes()).expect("UTF-8");
     let off = text.replacen("example-org", "example-orh", 1).into_bytes();
-    let findings = carried_record_findings("record-off-padded", &padded(&off, " ", false));
-    assert_eq!(
-        findings,
-        [format!(
-            "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/repeat: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them, the JSON whitespace around each set aside: a record stands at `applied` as the exact bytes of a file its schema judges"
-        )]
-    );
+    // The record as the head, then as the tail of the repeat.
+    for (name, leading) in [
+        ("record-off-padded-after", false),
+        ("record-off-padded-before", true),
+    ] {
+        let findings = carried_record_findings(name, &padded(&off, " ", leading));
+        assert_eq!(
+            findings,
+            [format!(
+                "{CLI_VECTOR}: lint-9: /input/descriptors/0/applied/repeat: the bytes are one JSON object, a record at `applied`, and no file `clear` names with `urn:equipage:contract:applied-record:1` holds them, the JSON whitespace around each set aside: a record stands at `applied` as the bytes of a file its schema judges"
+            )],
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn the_clear_file_of_a_carried_record_is_judged_at_every_layer() {
+    // The rejected fixture fails the applied-record schema at `/root`.
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let record = fs::read(
+        repository.join("conformance/wire/fixtures/applied-record/reject-root-short.json"),
+    )
+    .expect("the rejected applied-record fixture");
+    let b64u = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(&record);
+    for (form, applied) in [
+        ("b64u", format!(r#"{{ "b64u": "{b64u}" }}"#)),
+        ("repeat", padded(&record, " ", false)),
+    ] {
+        for layer in ["bytes", "semantic"] {
+            let name = format!("record-failing-{form}-{layer}");
+            let findings = carried_record_findings_at(
+                &name,
+                &applied,
+                "payloads/applied-root-short.json",
+                layer,
+                None,
+            );
+            assert!(
+                findings.iter().any(|line| line.starts_with(&format!(
+                    "{CLI_VECTOR}: lint-3: /clear/0: `payloads/applied-root-short.json` fails `urn:equipage:contract:applied-record:1`"
+                ))),
+                "{name}: {findings:#?}"
+            );
+            assert!(
+                !findings.iter().any(|line| line.contains(": lint-9: ")),
+                "{name}: {findings:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_clear_file_of_a_carried_record_is_read_with_its_whitespace_set_aside() {
+    let b64u = |bytes: &[u8]| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes);
+    let record = String::from_utf8(applied_record_bytes()).expect("UTF-8");
+    let compact = record.trim_end_matches(['\n', '\r', '\t', ' ']);
+    for (name, payload) in [
+        ("file-padded-before", format!(" \t{compact}")),
+        ("file-tab-after", format!("{compact}\t")),
+        ("file-all-around", format!("\r\n {compact} \t\r\n")),
+    ] {
+        let findings = carried_record_findings_at(
+            name,
+            &format!(r#"{{ "b64u": "{}" }}"#, b64u(compact.as_bytes())),
+            "payloads/applied.json",
+            "semantic",
+            Some(&payload),
+        );
+        assert!(findings.is_empty(), "{name}: {findings:#?}");
+    }
 }
 
 #[test]

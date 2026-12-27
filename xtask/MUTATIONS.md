@@ -2969,3 +2969,13 @@ Each mutation is one exact text replacement in `lint.rs` of the conformance crat
 | lint-9 | `lint.rs`: the space alone read as JSON whitespace (M3) | `a_record_carried_as_repeat_names_its_clear_file_with_its_whitespace_set_aside` (`record-padded-after-lf`), `a_record_carried_as_b64u_names_its_clear_file_with_its_whitespace_set_aside` (`record-crlf-after`) |
 | lint-9 | `lint.rs`: a `repeat` at a carrier role read as no record (M4) | `a_record_carried_as_repeat_one_byte_off_its_clear_file_is_red` |
 | lint-9 | `lint.rs`: the file `clear` names compared with its whitespace kept (M5) | `a_record_carried_as_repeat_names_its_clear_file_with_its_whitespace_set_aside` (`record-padded-after`), `a_record_carried_as_b64u_names_its_clear_file_with_its_whitespace_set_aside` (`record-crlf-after`), `a_record_carried_as_b64u_one_byte_off_its_clear_file_is_red` (`record-same-bytes`) |
+
+### The first review round of #136, edited by hand
+
+The first review round found that lint rule 3 never judged the clear file a carried `b64u` or `repeat` record names at the `bytes` layer, and that three conditions of the carried-record check had no witness. The check moved into one helper, `Judged::carried_records`, which lint rules 3 and 9 both read. Same protocol as the section above: one exact replacement in `lint.rs`, compiled, restored byte for byte, none under `sandbox:run`. Each row ran the seven tests of a carried record in `tests/lint.rs` (filter `carried`). Mutants M1 to M5 of the section above ran again on the helper, each red as before, now also on `the_clear_file_of_a_carried_record_is_read_with_its_whitespace_set_aside` (M1, M2, M3, M5) and `the_clear_file_of_a_carried_record_is_judged_at_every_layer` (M1, M4, M5).
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-3 | `lint.rs`: the files a carried record names left out of the files lint rule 3 judges at the `bytes` layer (M6) | `the_clear_file_of_a_carried_record_is_judged_at_every_layer` (`record-failing-b64u-bytes`, the first case of the loop) |
+| lint-9 | `lint.rs`: the head of a `repeat` read as its whole record (M7) | `a_record_carried_as_repeat_one_byte_off_its_clear_file_is_red` (`record-off-padded-before`, the record as the tail) |
+| lint-9 | `lint.rs`: the clear file read with its trailing whitespace set aside, its leading whitespace kept (M8) | `the_clear_file_of_a_carried_record_is_read_with_its_whitespace_set_aside` (`file-padded-before`) |
