@@ -3021,3 +3021,26 @@ Same protocol as the section above, the mutants `mutants-c6.json`: one exact tex
 | lint-9 | `lint.rs`: a seed at a generation key given no pinned schema, the generation file's | `a_file_byte_input_in_a_role_with_no_pinned_schema_is_red` |
 | lint-1 | `trees.rs`: two entries of one key accepted (M32) | `two_entries_of_one_key_are_red` |
 | lint-1 | `trees.rs`: the base of the `HOME` route ignored (M31) | `trees::tests::the_base_follows_the_environment` |
+
+### The mutants of #121 run again, and their witnesses on the tree path (#142), run inside the sandbox
+
+#142 makes a tree hold a generation recipe alone, so the tests of #121 that held a recipe of the miniature, the golden envelope or a `repeat` in an expected tree now hold it in `held`, a byte place of the miniature's expectation that the same code judges. Every mutant of the two #121 sections above ran again on the code of #142, reconstructed from the rows and commit messages of #121 (the mutants `mutants-121*.json` beside the driver), same protocol as the sections of #142 above: one exact replacement, compiled, restored byte for byte, the whole `--test lint` target run (500 tests). Each went red; beside its #121 witness on `held`, a new test holds a `generation/1` recipe in an expected tree at the generation key of `org-a` (`generation_tree` of `tests/lint.rs`), so the tree path keeps its own witness.
+
+| rule | mutation applied | test that went red on the tree path (besides the #121 witness) |
+| --- | --- | --- |
+| lint-7 | `recipes.rs`: `assembled_inputs` keeps a place in an expectation (M1 of #121) | `a_generation_in_an_expected_tree_is_held_to_its_bytes_and_asks_for_no_sibling` (+4 more on the tree path) |
+| lint-7 | `lint.rs`: a step's expectation no longer one in `in_expectation` (M2) | `a_generation_in_an_expected_tree_is_held_to_its_bytes_and_asks_for_no_sibling` (step form) |
+| lint-8 | `recipes.rs`: a recipe that does not exist not reported in an expectation (M3), under a step (M4) | `an_expected_tree_that_names_no_generation_recipe_is_red` |
+| lint-8 | `recipes.rs`: the length (M5), the digest (M6) not compared in an expectation | `an_expected_tree_off_its_generation_length_or_digest_is_red` |
+| lint-8 | `recipes.rs`: `vector_assemblies` reads `assembled_inputs` (M7) | `an_expected_tree_that_names_no_generation_recipe_is_red`, `an_expected_tree_off_its_generation_length_or_digest_is_red` |
+| lint-7 | `relational.rs`: rule 7 reads the vector's (A1), the sibling's (A2), both (A3) places from `assembled_inputs` | `siblings_that_expect_the_same_generation_in_their_tree_are_red` (+1 or 2 more) |
+| lint-7 | `relational.rs`: the comparison of the two place sets disabled (R1) | `siblings_whose_expected_trees_hold_a_generation_and_an_empty_file_are_red` |
+| lint-7 | `recipes.rs`: `assembled_inputs` keeps `/input/` alone (N1), drops `/tree/` (N1b), drops `/steps/` (N1c) | `a_recipe_of_two_entries_in_a_step_input_or_a_starting_tree_asks_for_a_sibling` (its starting tree holds a generation recipe) |
+| lint-8 | `recipes.rs`: the held-for vector reaches a key through every place (B3) | `a_held_key_in_the_expected_generation_tree_of_its_negative_alone_is_red` (+1 more) |
+| lint-8 | `recipes.rs`: another vector reaches a held key through its inputs alone (B4) | `a_held_key_in_the_expected_generation_tree_of_another_vector_is_red` |
+| lint-8 | `recipes.rs`: the held-for sibling reaches a key through any place (H3) | `a_held_key_in_the_expected_generation_trees_of_its_negative_and_its_sibling_alone_is_red` |
+| lint-9 | `lint.rs`: a bound in an expectation not refused (C1), a bound anywhere under `/steps/` accepted (G1) | `a_bound_at_an_expected_tree_is_red` |
+| lint-3 | `lint.rs`: the fixture class reads `assemblies` (B1, F1 of #121) | on `held` alone: `an_expected_tree_gives_a_container_vector_no_fixture_class`, `a_container_vector_whose_recipe_is_in_its_expected_tree_alone_is_of_no_class`. A tree holds no free-shape recipe since #142, so no tree carries a fixture class |
+| lint-4 | `relational.rs`: the routing of a twin reads `assemblies` (B2) | on `held` alone: `a_recipe_in_an_expected_tree_routes_no_twin`. Its recipe wraps the clear file the twin changes, an endpoint payload no generation reaches |
+| lint-8 | `recipes.rs`: another vector voids a kept exemption through its inputs alone (K1) | on `held` alone: `a_kept_signature_recipe_in_the_expected_tree_of_another_vector_is_red`. Its recipe is an envelope declared `fails`, which no tree holds since #142 |
+| lint-8, lint-9, summary | `lint.rs`: every kind read as `negative` (L2); a bound whose pointer holds `/expect` refused (C2); `main.rs`: "assembled input(s)" (D1) | as in #121, no tree involved: `a_key_held_for_a_positive_vector_is_red`; `a_bound_at_an_input_member_named_expect_passes`; the three summary pins |

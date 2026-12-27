@@ -13748,3 +13748,332 @@ fn a_pinned_envelope_nested_in_a_tree_is_red() {
         "{lines:#?}"
     );
 }
+
+// The recipe of an expected tree (#121), witnessed on the tree path itself:
+// a generation recipe at a generation key of an expected tree, the vector's
+// own or a step's. The tests above witness the same rules on the byte place
+// `held` of an expectation; these keep the tree path seen red.
+
+/// The expected tree, at the generation key of `org-a`, holding `content`.
+fn generation_tree(content: &str) -> String {
+    format!(
+        r#"[ {{ "root": "HOME", "path": "{}", "type": "file", "mode": "0600", "content": {content} }} ]"#,
+        generation_path("HOME", "org-a")
+    )
+}
+
+/// The members of a vector of `form` ([`EXPECT_TREE_FORMS`]) whose input
+/// is `input` and whose expected tree holds `content`.
+fn tree_operation(form: &str, input: &str, outcome: &str, content: &str) -> String {
+    let expect = format!(
+        r#"{{ "outcome": "{outcome}", "tree": {} }}"#,
+        generation_tree(content)
+    );
+    let operation = if form == "steps" {
+        format!(
+            r#""steps": [ {{ "operation": "endpoint.canonical", "input": {input}, "expect": {expect} }} ]"#
+        )
+    } else {
+        format!("\"input\": {input},\n  \"expect\": {expect}")
+    };
+    format!("\"environment\": {{ \"HOME\": \"scratch\" }},\n  {operation}")
+}
+
+/// Writes `<form>.json`, a positive vector whose expected tree holds
+/// `content` at the generation key of `org-a`.
+fn generation_tree_vector(mini: &Mini, form: &str, content: &str) {
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_BYTES,
+    );
+    mini.write(
+        &format!("{VECTOR_DIR}/{form}.json"),
+        &vector(
+            form,
+            "positive",
+            "semantic",
+            "null",
+            &format!(
+                "\"mutations\": [],\n  {}",
+                tree_operation(
+                    form,
+                    r#"{ "endpoint": "https://a.example/v1" }"#,
+                    "accepted",
+                    content
+                )
+            ),
+        ),
+    );
+}
+
+#[test]
+fn a_generation_in_an_expected_tree_is_held_to_its_bytes_and_asks_for_no_sibling() {
+    // Ten signature entries in an output: no sibling is asked, in either
+    // form, and the digest and length hold.
+    for (form, _) in EXPECT_TREE_FORMS {
+        let mini = with_generation(&format!("tree-121-valid-{form}"), "w");
+        let content = generation_content(&mini, "org-a/generation");
+        generation_tree_vector(&mini, form, &content);
+        let run = mini.check();
+        assert_eq!(run.code, Some(0), "{form}: {}{}", run.stdout, run.stderr);
+    }
+}
+
+#[test]
+fn an_expected_tree_that_names_no_generation_recipe_is_red() {
+    let zeros = "0".repeat(96);
+    for (form, prefix) in EXPECT_TREE_FORMS {
+        let mini = with_generation(&format!("tree-121-no-recipe-{form}"), "w");
+        generation_tree_vector(
+            &mini,
+            form,
+            &format!(r#"{{ "assemble": "no-such-recipe", "sha384": "{zeros}", "len": 60 }}"#),
+        );
+        assert_eq!(
+            one(&mini.check()),
+            format!(
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/assemble: `no-such-recipe` is no recipe"
+            )
+        );
+    }
+}
+
+#[test]
+fn an_expected_tree_off_its_generation_length_or_digest_is_red() {
+    let zeros = "0".repeat(96);
+    for (form, prefix) in EXPECT_TREE_FORMS {
+        let mini = with_generation(&format!("tree-121-length-{form}"), "w");
+        let content = generation_content(&mini, "org-a/generation");
+        let len = assembled_bytes(&mini, "org-a/generation").len();
+        generation_tree_vector(
+            &mini,
+            form,
+            &content.replace(&format!("\"len\": {len}"), &format!("\"len\": {}", len + 1)),
+        );
+        assert_eq!(
+            one(&mini.check()),
+            format!(
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/len: `org-a/generation` assembles {len} bytes"
+            )
+        );
+        let mini = with_generation(&format!("tree-121-digest-{form}"), "w");
+        let digest = sha384_hex(&mini, &assembled_bytes(&mini, "org-a/generation"));
+        generation_tree_vector(&mini, form, &content.replace(&digest, &zeros));
+        assert_eq!(
+            one(&mini.check()),
+            format!(
+                "{VECTOR_DIR}/{form}.json: lint-8: {prefix}/expect/tree/0/content/sha384: `org-a/generation` assembles bytes of SHA-384 `{digest}`"
+            )
+        );
+    }
+}
+
+/// Writes `pair.json` and `pair-reversed.json`, siblings in the other order
+/// by their golden key, whose expected trees hold `mine` and `theirs`.
+fn generation_tree_siblings(mini: &Mini, form: &str, mine: &str, theirs: &str) {
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_BYTES,
+    );
+    let golden = golden_content(mini);
+    let reversed = reversed_golden_key(mini);
+    for (name, other, key, content) in [
+        ("pair", "pair-reversed", &golden, mine),
+        ("pair-reversed", "pair", &reversed, theirs),
+    ] {
+        let input = format!(r#"{{ "endpoint": "https://a.example/v1", "key": {key} }}"#);
+        mini.write(
+            &format!("{VECTOR_DIR}/{name}.json"),
+            &vector(
+                name,
+                "positive",
+                "semantic",
+                "null",
+                &format!(
+                    "\"mutations\": [],\n  {},\n  \"permutation_of\": \"endpoint/basic/{other}\"",
+                    tree_operation(form, &input, "accepted", content)
+                ),
+            ),
+        );
+    }
+}
+
+#[test]
+fn siblings_that_expect_the_same_generation_in_their_tree_are_red() {
+    for (form, prefix) in EXPECT_TREE_FORMS {
+        let mini = with_generation(&format!("tree-121-same-{form}"), "w");
+        let content = generation_content(&mini, "org-a/generation");
+        generation_tree_siblings(&mini, form, &content, &content);
+        assert_eq!(
+            red(&mini.check()),
+            ["pair-reversed", "pair"].map(|name| format!(
+                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: at `{prefix}/expect/tree/0/content`, `org-a/generation` holds 10 signature entries, and the sibling's `org-a/generation` is not its sibling in the other order"
+            )),
+            "{form}"
+        );
+    }
+}
+
+#[test]
+fn siblings_that_expect_the_sibling_generation_in_their_tree_differ_in_expect_until_59() {
+    for (form, _) in EXPECT_TREE_FORMS {
+        let mini = with_generation(&format!("tree-121-paired-{form}"), "w");
+        let mine = generation_content(&mini, "org-a/generation");
+        let theirs = generation_content(&mini, "org-a/generation-reversed");
+        generation_tree_siblings(&mini, form, &mine, &theirs);
+        assert_eq!(
+            red(&mini.check()),
+            [("pair-reversed", "pair"), ("pair", "pair-reversed")].map(|(name, other)| format!(
+                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` holds another `expect`: two siblings in the other order hold the same"
+            )),
+            "{form}"
+        );
+    }
+}
+
+#[test]
+fn siblings_whose_expected_trees_hold_a_generation_and_an_empty_file_are_red() {
+    for (form, _) in EXPECT_TREE_FORMS {
+        let mini = with_generation(&format!("tree-121-places-{form}"), "w");
+        let content = generation_content(&mini, "org-a/generation");
+        generation_tree_siblings(&mini, form, &content, r#"{ "empty": true }"#);
+        let places: Vec<String> = red(&mini.check())
+            .into_iter()
+            .filter(|line| line.contains("at other places"))
+            .collect();
+        assert_eq!(
+            places,
+            [("pair-reversed", "pair"), ("pair", "pair-reversed")].map(|(name, other)| format!(
+                "{VECTOR_DIR}/{name}.json: lint-7: /permutation_of: `endpoint/basic/{other}` assembles its recipes at other places: a sibling assembles at the same places"
+            )),
+            "{form}"
+        );
+    }
+}
+
+/// The findings of `org-a/profile`, signed by `org-a-signer-1`, once that
+/// key is held for `endpoint/basic/semantic`.
+fn held_profile_lines(mini: &Mini) -> Vec<String> {
+    mini.edit(
+        "conformance/keys/test/manifest.json",
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": null,"#,
+        r#"{ "id": "org-a-signer-1", "issuer": { "org": "org-a" }, "held_for": "endpoint/basic/semantic","#,
+    );
+    red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with("conformance/recipes/org-a/profile.json: "))
+        .collect()
+}
+
+/// `semantic.json` with the environment and an expected tree holding the
+/// generation of `org-a`.
+fn semantic_with_generation_tree(mini: &Mini) -> String {
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_BYTES,
+    );
+    let tree = generation_tree(&generation_content(mini, "org-a/generation"));
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" }",
+        "\"environment\": { \"LANG\": \"unset\", \"HOME\": \"scratch\" }",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"expect\": { \"outcome\": \"refused\" }",
+        &format!("\"expect\": {{ \"outcome\": \"refused\", \"tree\": {tree} }}"),
+    );
+    tree
+}
+
+#[test]
+fn a_held_key_in_the_expected_generation_tree_of_its_negative_alone_is_red() {
+    let mini = with_generation("tree-121-held", "w");
+    semantic_with_generation_tree(&mini);
+    let lines = held_profile_lines(&mini);
+    assert!(!lines.is_empty());
+    assert!(
+        lines.iter().all(|line| line.ends_with("`org-a-signer-1` is held for `endpoint/basic/semantic` alone, and `org-a/profile` is no recipe that vector or its sibling in the other order assembles")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_held_key_in_the_expected_generation_tree_of_another_vector_is_red() {
+    let mini = with_generation("tree-121-held-foreign", "w");
+    mini.write(
+        "conformance/format/operations/endpoint.canonical/expect.schema.json",
+        EXPECT_WITH_BYTES,
+    );
+    let tree = generation_tree(&generation_content(&mini, "org-a/generation"));
+    // `provisional`, a vector the key is not held for, expects the
+    // generation in its tree.
+    mini.edit(
+        &format!("{VECTOR_DIR}/provisional.json"),
+        "\"expect\": { \"outcome\": \"accepted\", \"canonical\": \"unset\" }",
+        &format!("\"environment\": {{ \"HOME\": \"scratch\" }}, \"expect\": {{ \"outcome\": \"accepted\", \"canonical\": \"unset\", \"tree\": {tree} }}"),
+    );
+    let lines = held_profile_lines(&mini);
+    for entry in [0, 1] {
+        let line = format!(
+            "conformance/recipes/org-a/profile.json: lint-8: /fill/signatures/{entry}/signature: `org-a-signer-1` is held for `endpoint/basic/semantic` alone, and `endpoint/basic/provisional` assembles `org-a/profile` too"
+        );
+        assert!(lines.contains(&line), "{lines:#?}");
+    }
+}
+
+#[test]
+fn a_held_key_in_the_expected_generation_trees_of_its_negative_and_its_sibling_alone_is_red() {
+    let mini = with_generation("tree-121-held-siblings", "w");
+    let tree = semantic_with_generation_tree(&mini);
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"seen_red\": null,",
+        "\"seen_red\": null, \"permutation_of\": \"endpoint/basic/pair-reversed\",",
+    );
+    mini.write(
+        &format!("{VECTOR_DIR}/pair-reversed.json"),
+        &vector(
+            "pair-reversed",
+            "positive",
+            "semantic",
+            "null",
+            &format!(
+                "\"mutations\": [],\n  \"environment\": {{ \"HOME\": \"scratch\" }},\n  \"input\": {{ \"endpoint\": \"https://a.example/v1\" }},\n  \"expect\": {{ \"outcome\": \"accepted\", \"tree\": {tree} }},\n  \"permutation_of\": \"endpoint/basic/semantic\""
+            ),
+        ),
+    );
+    let lines = held_profile_lines(&mini);
+    assert!(!lines.is_empty());
+    assert!(
+        lines.iter().all(|line| line.ends_with("`org-a-signer-1` is held for `endpoint/basic/semantic` alone, and `org-a/profile` is no recipe that vector or its sibling in the other order assembles")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_bound_at_an_expected_tree_is_red() {
+    for (form, prefix) in EXPECT_TREE_FORMS {
+        let mini = with_generation(&format!("tree-121-bound-{form}"), "w");
+        let content = generation_content(&mini, "org-a/generation");
+        generation_tree_vector(&mini, form, &content);
+        let at = format!("{prefix}/expect/tree/0/content");
+        mini.edit(
+            &format!("{VECTOR_DIR}/{form}.json"),
+            "\"mutations\": [],",
+            &format!("\"mutations\": [],\n  \"bound\": {{ \"constant\": \"generation_writer_max_bytes\", \"offset\": 0, \"at\": \"{at}\" }},"),
+        );
+        mini.edit(
+            &format!("{VECTOR_DIR}/{form}.json"),
+            "\"kind\": \"positive\"",
+            "\"kind\": \"limit\"",
+        );
+        // Lint rule 12 measures the assembled place against the constant
+        // too; rule 9 alone says a bound never names an expectation.
+        let line = format!(
+            "{VECTOR_DIR}/{form}.json: lint-9: /bound/at: `{at}` is no place of the input of the vector or of a step"
+        );
+        let lines = red(&mini.check());
+        assert!(lines.contains(&line), "{lines:#?}");
+    }
+}
