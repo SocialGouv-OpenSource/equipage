@@ -327,6 +327,7 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
             registry: &registry,
             complete,
             library: &library,
+            builds: builds.as_ref(),
         },
         &read_vectors,
         digester,

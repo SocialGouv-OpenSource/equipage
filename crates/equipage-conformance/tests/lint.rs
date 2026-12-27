@@ -14216,3 +14216,102 @@ fn a_refusal_needs_no_digest() {
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
+
+// A twin under another build (record 0007, section 3, rule 2, row `twin`,
+// and clause 7 of rule 8, as the owner's answer on the plan review of #59
+// amends them): lint rule 4.
+
+/// The miniature with the second test root in `build.json`, its floor
+/// `floor`, and `semantic` turned into the negative of `accepted` under
+/// that build.
+fn with_build_twin(name: &str, floor: &str) -> Mini {
+    let mini = Mini::new(name);
+    copy_into(&mini, "conformance/payloads/roots/test-root-2.json");
+    let second = sha384_hex(
+        &mini,
+        mini.read("conformance/payloads/roots/test-root-2.json")
+            .as_bytes(),
+    );
+    mini.write(
+        "conformance/build.json",
+        &format!("{{ \"build_format\": 1, \"entries\": {{ \"test-root-1\": {{ \"root\": \"payloads/roots/test-root-1.json\", \"fingerprint\": \"{MINI_ROOT_SHA384}\", \"snapshot_not_before\": \"2026-11-01T00:00:00Z\" }}, \"test-root-2\": {{ \"root\": \"payloads/roots/test-root-2.json\", \"fingerprint\": \"{second}\", \"snapshot_not_before\": \"{floor}\" }} }} }}\n"),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"build\": \"test-root-1\"",
+        "\"build\": \"test-root-2\"",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\n  \"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"change\": { \"op\": \"member-added\", \"at\": \"/environment\" }",
+        "\"change\": { \"op\": \"member-set\", \"at\": \"/build\", \"value\": \"test-root-2\" }",
+    );
+    mini
+}
+
+#[test]
+fn a_twin_under_another_build_of_the_same_floor_passes() {
+    let run = with_build_twin("build-twin", "2026-11-01T00:00:00Z").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_twin_under_another_build_of_another_floor_is_red() {
+    assert_eq!(
+        one(&with_build_twin("build-twin-floor", "2026-12-01T00:00:00Z").check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: `test-root-2` pins the floor `2026-12-01T00:00:00Z` and `test-root-1` the floor `2026-11-01T00:00:00Z`: a twin under another build keeps the floor"
+        )
+    );
+}
+
+#[test]
+fn a_twin_under_another_build_that_differs_elsewhere_is_red() {
+    let mini = with_build_twin("build-twin-elsewhere", "2026-11-01T00:00:00Z");
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"endpoint\": \"https://a.example/v1\"",
+        "\"endpoint\": \"https://a.example/v2\"",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: the vector differs from its twin elsewhere than `/build`: a second difference"
+        )
+    );
+}
+
+#[test]
+fn a_twin_under_the_same_root_is_red() {
+    let mini = Mini::new("build-twin-same-root");
+    mini.write(
+        "conformance/build.json",
+        &format!("{{ \"build_format\": 1, \"entries\": {{ \"test-root-1\": {{ \"root\": \"payloads/roots/test-root-1.json\", \"fingerprint\": \"{MINI_ROOT_SHA384}\", \"snapshot_not_before\": \"2026-11-01T00:00:00Z\" }}, \"test-root-1b\": {{ \"root\": \"payloads/roots/test-root-1.json\", \"fingerprint\": \"{MINI_ROOT_SHA384}\", \"snapshot_not_before\": \"2026-11-01T00:00:00Z\" }} }} }}\n"),
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"build\": \"test-root-1\"",
+        "\"build\": \"test-root-1b\"",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\n  \"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"change\": { \"op\": \"member-added\", \"at\": \"/environment\" }",
+        "\"change\": { \"op\": \"member-set\", \"at\": \"/build\", \"value\": \"test-root-1b\" }",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/at: `test-root-1b` and `test-root-1` pin one root: a twin under another build is under another root"
+        )
+    );
+}

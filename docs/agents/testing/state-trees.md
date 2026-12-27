@@ -85,3 +85,14 @@ are `/expect/generation/bundle_sha384` of `state/import`, `state/read` and
 `state/verdict` and `admit`: a vector that holds a string there declares
 it derived; a refusal holds none and declares nothing (`with_read` of
 `tests/lint.rs`).
+
+## A twin under another build
+
+A negative whose twin runs under another entry of `build.json` declares
+`{ "op": "member-set", "at": "/build", "value": <its own build> }`, no
+`file`, no `follows`. Lint rule 4 (`build_twin` of `relational.rs`) holds
+both entries in `build.json`, of different fingerprints and the same
+`snapshot_not_before`, and every other member a runner hands the
+operation, `clear` included, equal. The runner counts that twin's own
+outcome across the runs of each entry (clause 7 of
+[the README](../../../conformance/README.md)).

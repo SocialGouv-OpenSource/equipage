@@ -311,6 +311,8 @@ pub struct Inputs<'a> {
     pub complete: bool,
     /// The templates and recipes, for the recipe share of rule 4.
     pub library: &'a crate::recipes::Library,
+    /// The entries of `build.json`, for a twin under another build.
+    pub builds: Option<&'a BTreeMap<String, lint::BuildEntry>>,
 }
 
 /// Runs lint rules 4, 5, 7 and 8 (their share of #46). An error of
@@ -1177,6 +1179,97 @@ fn diff(vector: Option<&Json>, twin: Option<&Json>, at: &str, out: &mut Vec<(Str
     }
 }
 
+/// A twin under another entry of `build.json` (record 0007, section 3,
+/// rule 2, row `twin`, as the owner's answer on the plan review of #59
+/// amends it): one `member-set` of `/build`, to an entry of another root
+/// and the same floor, every other member a runner hands the operation
+/// equal. Its outcome is collected across the runs of each entry
+/// (clause 7 of rule 8).
+fn build_twin(
+    inputs: &Inputs<'_>,
+    vector: &Json,
+    twin: &Json,
+    op: &str,
+    change: &Json,
+    follows: &[&str],
+) -> Vec<String> {
+    let mut findings = Vec::new();
+    if op != "member-set" {
+        findings.push(format!(
+            "/change/op: `{op}` at `/build`: a twin under another build changes `/build` by a `member-set` alone"
+        ));
+        return findings;
+    }
+    if !follows.is_empty() {
+        findings.push("/follows: a change of `/build` has no dependent".to_string());
+    }
+    let name = |vector: &Json| {
+        vector
+            .get("build")
+            .and_then(Json::as_str)
+            .unwrap_or("")
+            .to_string()
+    };
+    let (mine, theirs) = (name(vector), name(twin));
+    if change
+        .get("value")
+        .is_some_and(|value| value.as_str() != Some(mine.as_str()))
+    {
+        findings.push(format!("/change/value: the vector's `build` is `{mine}`"));
+    }
+    let Some(builds) = inputs.builds else {
+        findings.push(
+            "a change of `/build` is judged against build.json, which does not exist".to_string(),
+        );
+        return findings;
+    };
+    match (builds.get(&mine), builds.get(&theirs)) {
+        (Some(left), Some(right)) => {
+            if left.fingerprint == right.fingerprint {
+                findings.push(format!(
+                    "/change/at: `{mine}` and `{theirs}` pin one root: a twin under another build is under another root"
+                ));
+            }
+            if left.snapshot_not_before != right.snapshot_not_before {
+                findings.push(format!(
+                    "/change/at: `{mine}` pins the floor `{}` and `{theirs}` the floor `{}`: a twin under another build keeps the floor",
+                    left.snapshot_not_before, right.snapshot_not_before
+                ));
+            }
+        }
+        _ => findings.push(format!(
+            "/change/at: `{mine}` or `{theirs}` is no entry of build.json"
+        )),
+    }
+    let rest = |vector: &Json| match subject(vector) {
+        Json::Object(members) => Json::Object(
+            members
+                .into_iter()
+                .filter(|(name, _)| name != "build")
+                .collect(),
+        ),
+        other => other,
+    };
+    if !rest(vector).same(&rest(twin))
+        || !Json::Array(clear_entries_json(vector)).same(&Json::Array(clear_entries_json(twin)))
+    {
+        findings.push(
+            "the vector differs from its twin elsewhere than `/build`: a second difference"
+                .to_string(),
+        );
+    }
+    findings
+}
+
+/// The entries of `clear`, as written.
+fn clear_entries_json(vector: &Json) -> Vec<Json> {
+    vector
+        .get("clear")
+        .and_then(Json::as_array)
+        .map(<[Json]>::to_vec)
+        .unwrap_or_default()
+}
+
 /// The member `name` of an object's members.
 fn member<'a>(members: &'a [(String, Json)], name: &str) -> Option<&'a Json> {
     members
@@ -1665,6 +1758,9 @@ fn compare_twin(
     if !change_at.starts_with('/') {
         findings.push(format!("/change/at: `{change_at}` is no JSON pointer"));
         return findings;
+    }
+    if change_at == "/build" && change_file.is_none() {
+        return build_twin(inputs, vector, &other.vector, op, &change, &follows);
     }
     if change_file.is_none()
         && !["/input", "/tree", "/environment"]

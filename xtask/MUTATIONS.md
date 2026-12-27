@@ -3055,3 +3055,14 @@ Same protocol as the sections of #142 above, the mutants `mutants-c7.json`, one 
 | lint-8 | `relational.rs`: a part that resolves to another template than `bundle/1` accepted (M20) | `an_assembled_part_off_a_bundle_is_red` |
 | lint-8 | `relational.rs`: the carriers of `bundle-sha384` not enforced (M21) | `a_read_that_types_its_digest_is_red` |
 | lint-8 | `relational.rs`: a carrier enforced where it holds no string (M22) | `a_refusal_needs_no_digest` (+5 more) |
+
+### A twin under another build (#142), run inside the sandbox
+
+Same protocol as the sections of #142 above, the mutants `mutants-c11.json`, one exact replacement in `relational.rs`, the whole `--test lint` target run (509 tests). The miniature is `with_build_twin` of `tests/lint.rs`: the second test root in `build.json`, and `semantic` the negative of `accepted` under it.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-4 | `relational.rs`: the floors of the two entries not compared (M34) | `a_twin_under_another_build_of_another_floor_is_red` |
+| lint-4 | `relational.rs`: the fingerprints of the two entries not compared | `a_twin_under_the_same_root_is_red` |
+| lint-4 | `relational.rs`: the rest of the two vectors not compared | `a_twin_under_another_build_that_differs_elsewhere_is_red` |
+| lint-4 | `relational.rs`: a change of `/build` refused as no place of the input, as before the answer | `a_twin_under_another_build_of_the_same_floor_passes` (+3 more) |

@@ -91,7 +91,13 @@ and one that counts a double. A runner:
    of `build.json` that an assigned vector names, and no assigned
    operation has zero vectors across those runs. There is no exclusion
    list and no capability a runner may decline. A run through a double
-   MUST NOT count.
+   MUST NOT count. A twin whose change is a `member-set` of `/build`
+   names a vector of another entry of `build.json`, of another root and
+   the same floor (lint rule 4): the runner first collects the outcome of
+   every vector in the run of each entry, for one binding, one release and
+   one index; such a negative or order vector counts as having its twin
+   passing when that twin's own outcome is `pass`. Each run is then green
+   or not, and the binding after it, never recursively.
 
 ## Through `binary`
 
