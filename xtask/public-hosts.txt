@@ -115,6 +115,8 @@ www.apache.org
 mail:noreply@anthropic.com
 # Co-author trailer of commits written with Codex.
 mail:noreply@openai.com
+# Public co-author address for commits written with GLM.
+mail:noreply@z.ai
 # Private commit addresses GitHub gives its users.
 mail:@users.noreply.github.com
 # The name of an SSH key-exchange method, which has the shape of an address;
