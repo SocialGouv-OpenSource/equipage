@@ -3258,11 +3258,14 @@ then restores the source and reruns the control.
 | Take a file still pending for a published one | `test_late_collision_is_not_rolled_back_as_our_file` |
 | Compare files the run does not change | `test_recovery_leaves_an_unchanged_file_to_its_editor` |
 | Retire a payload or a root the plan still names | `test_retired_inputs_are_not_sources_for_the_next_run` |
-| Try the newest plan alone; accept an uncommitted inventory; drop the refusals; report the first alone | `test_the_old_plan_is_the_newest_committed_one_that_made_the_outputs` |
+| Try the newest plan alone; accept an uncommitted inventory; drop the refusals; report the first alone; report those of another inventory | `test_the_old_plan_is_the_newest_committed_one_that_made_the_outputs` |
 | Lint the tree to replace; keep a tree without the inventory check, the lint or the oracle | `test_only_the_applied_tree_is_linted` |
 | Compare the old plan; skip the delta, the new plan or the index | `test_only_the_reviewed_result_is_applied` |
 | Accept an empty application unjudged | `test_an_empty_application_is_judged_too` |
-| Accept changes over an uncommitted inventory | `test_changes_need_a_committed_inventory` |
+| Stop the search at the first other inventory; skip its plans; prune a merged side; follow first parents alone | `test_any_committed_plan_of_the_live_outputs_is_found` |
+| Let an unreadable or an absent old plan end the search | `test_an_unreadable_old_plan_does_not_end_the_search` |
+| Read `git log` in place of `git rev-list` | `test_the_search_reads_no_signature_output` |
+| Accept changes over an uncommitted inventory; refuse an empty run over one | `test_changes_need_a_committed_inventory` |
 | Ignore the marker of an unfinished application | `test_nothing_runs_over_an_unfinished_application` |
 | Apply over a plan edited since staging | `test_a_plan_edited_after_staging_is_refused` |
 | Move a file edited during the application | `test_an_edit_during_the_application_stops_it` |

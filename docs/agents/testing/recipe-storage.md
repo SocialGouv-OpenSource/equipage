@@ -43,12 +43,17 @@ so that order works. The lint does not judge every copy of a value: search
 the old one with `git grep` and decide for each file that still holds it.
 
 **Two tickets at once.** The inventory and the index conflict on every
-rebase. Leave the outputs out of it:
+rebase. Leave the outputs out of it.
 
 1. `git rebase --onto <outputs>^ <outputs>` drops a commit of outputs. Drop
    every one the branch holds, the latest first.
 2. Rebase, and merge `gen/plan.json` by hand.
 3. Index, generate, apply and commit the outputs again.
+
+**Undoing a change.** When it is the latest, revert the commit of its
+outputs, then the commit of its plan. An older one shares the inventory and
+the index with those after it: take it out of `gen/plan.json` and of the
+hand-written files, then index, generate, apply and commit as for any change.
 
 ## Recovering an interrupted application
 

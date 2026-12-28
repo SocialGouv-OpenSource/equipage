@@ -4,6 +4,7 @@ import fcntl
 import itertools
 import os
 from pathlib import Path
+import random
 import runpy
 import subprocess
 import tempfile
@@ -83,9 +84,9 @@ def repository():
             write(repo / 'conformance', name, data)
             git('add', '--', f'conformance/{name}')
         git('commit', '-q', '-m', 'step')
-    git('init', '-q')
+    git('init', '-q', '-b', 'main')
     (repo / 'conformance/segments').mkdir(parents=True)
-    return repo, commit
+    return repo, commit, git
 
 
 class Corpus(unittest.TestCase):
@@ -252,7 +253,7 @@ class Corpus(unittest.TestCase):
         def expect(repo, answer):
             with patch.dict(live, REPO=repo):
                 self.assertEqual(api['baseline'](repo / 'conformance'), answer)
-        repo, commit = repository()
+        repo, commit, git = repository()
         commit({**before, plan: old_plan})
         expect(repo, (old_plan, True))
         commit({plan: new_plan})
@@ -265,15 +266,113 @@ class Corpus(unittest.TestCase):
         expect(repo, (new_plan, True))
         commit({plan: old_plan})
         (repo / 'conformance' / kept).write_bytes(b'edited')
-        with self.assertRaisesRegex(ValueError, f'ownership differs.*; .*edited generated file: {kept}'):
+        with self.assertRaisesRegex(ValueError, f'ownership differs.*; .*edited generated file: {kept}') as refused:
             expect(repo, None)
-        repo, commit = repository()
+        self.assertEqual(str(refused.exception).count('; '), 1, 'only the plans committed with this inventory')
+        repo, commit, git = repository()
         commit({**before, plan: old_plan})
         commit(outputs)
         commit({plan: new_plan})
         expect(repo, (new_plan, True))
 
-    def reconciled(self, *args, committed=True, reviewed=None):
+    def test_any_committed_plan_of_the_live_outputs_is_found(self):
+        """Random histories against a model of the plans a commit can reach.
+        A revert is an old version committed again; a merge may keep one side
+        whole. The model also knows what three weaker searches would miss, and
+        the test keeps cases of each kind."""
+        draw = random.Random(145)
+        versions = []
+        for name in ('one', 'two', 'three'):
+            spec, files = fixture(f'payloads/org-a/{name}.json')
+            versions.append((encode(spec), files))
+        repo, commit, git = repository()
+        stream, count = [], itertools.count(1)
+        def mark(kind, *lines):
+            number = next(count)
+            stream.append(b'\n'.join([kind, b'mark :%d' % number, *lines, b'']))
+            return number
+        def blob(data):
+            return mark(b'blob', b'data %d' % len(data), data)
+        plans = [blob(data) for data, _ in versions]
+        outputs = [{name: blob(data) for name, data in files.items()} for _, files in versions]
+        kinds = {kind: [] for kind in ('refused', 'other inventory', 'other parent', 'pruned side', 'plain')}
+        for seed in range(600):
+            history = []
+            for step in range(draw.randint(3, 9)):
+                parents = draw.sample(history[-4:], min(len(history), draw.choice([1, 2])))
+                states = [parent['state'] for parent in parents] or [(0, 0)]
+                held, made = states[0]
+                state = held, made = draw.choice([*states, (held, draw.randrange(3)), (draw.randrange(3), made)])
+                def reach(field, sources, own={held}):
+                    return own.union(*(source[field] for source in sources))
+                same = [parent for parent in parents if parent['state'] == state]
+                node = {'state': state, 'all': reach('all', parents), 'first': reach('first', parents[:1]),
+                        'pruned': reach('pruned', same[:1] or parents),
+                        'pairs': reach('pairs', parents, {state})}
+                tree = {plan: plans[held], **outputs[made]}
+                node['mark'] = mark(
+                    b'commit refs/heads/h%d' % seed, b'committer test <test@example.org> %d +0000' % next(count),
+                    b'data 4', b'step',
+                    *(b'%s :%d' % (b'merge' if n else b'from', parent['mark']) for n, parent in enumerate(parents)),
+                    b'deleteall', *(b'M 100644 :%d conformance/%s' % (b, n.encode()) for n, b in tree.items()))
+                history.append(node)
+                kinds['refused' if made not in node['all'] else
+                      'pruned side' if made not in node['pruned'] else
+                      'other parent' if made not in node['first'] else
+                      'other inventory' if (made, made) not in node['pairs'] else 'plain'].append(node)
+        subprocess.run(['git', 'fast-import', '--quiet', '--force', '--export-marks=marks'], cwd=repo,
+                       input=b''.join(stream), check=True,
+                       env={'PATH': os.environ['PATH'], 'HOME': str(repo), 'GIT_CONFIG_NOSYSTEM': '1'})
+        named = dict(line.split() for line in (repo / 'marks').read_text().splitlines())
+        for kind, nodes in kinds.items():
+            self.assertGreaterEqual(len(nodes), 8, kind)
+            for node in draw.sample(nodes, 8):
+                _, made = node['state']
+                for name in {name for _, files in versions for name in files}:
+                    (repo / 'conformance' / name).unlink(missing_ok=True)
+                for name, data in versions[made][1].items():
+                    write(repo / 'conformance', name, data)
+                git('update-ref', '--no-deref', 'HEAD', named[f':{node["mark"]}'])
+                with self.subTest(kind=kind, commit=node['mark']), patch.dict(live, REPO=repo):
+                    if kind == 'refused':
+                        with self.assertRaisesRegex(ValueError, 'no committed plan describes'):
+                            api['baseline'](repo / 'conformance')
+                    else:
+                        self.assertEqual(api['baseline'](repo / 'conformance'), (versions[made][0], True))
+
+    def test_an_unreadable_old_plan_does_not_end_the_search(self):
+        old_plan, before = fixture(retired)
+        old_plan = encode(old_plan)
+        for unreadable in (b'{"payloads":{},"envelopes":[],"variants":[],"bundles":{}}', b'[]', b'not JSON', None):
+            with self.subTest(unreadable=unreadable):
+                repo, commit, git = repository()
+                commit({**before, plan: old_plan})
+                if unreadable is None:
+                    git('rm', '-q', f'conformance/{plan}')
+                    git('commit', '-q', '-m', 'step')
+                else:
+                    commit({plan: unreadable})
+                with patch.dict(live, REPO=repo):
+                    self.assertEqual(api['baseline'](repo / 'conformance'), (old_plan, True))
+
+    def test_the_search_reads_no_signature_output(self):
+        # `git log` prints what gpg says of a signed commit on standard output when asked to.
+        old_plan, before = fixture(retired)
+        repo, commit, git = repository()
+        commit({**before, plan: encode(old_plan)})
+        git('config', 'log.showSignature', 'true')
+        git('config', 'gpg.program', str(repo / 'gpg'))
+        (repo / 'gpg').write_text('#!/bin/sh\ncat >/dev/null\necho "[GNUPG:] SIG_CREATED " >&2\n'
+                                  'echo "-----BEGIN PGP SIGNATURE-----"\necho "-----END PGP SIGNATURE-----"\n')
+        (repo / 'gpg').chmod(0o755)
+        git('commit', '-q', '-S', '--amend', '--no-edit')
+        shown = subprocess.run(['git', 'log', '--format=%H'], cwd=repo, capture_output=True, text=True,
+                               env={'PATH': os.environ['PATH'], 'HOME': str(repo), 'GIT_CONFIG_NOSYSTEM': '1'})
+        self.assertGreater(len(shown.stdout.split()), 1, 'the setting has no effect: this test proves nothing')
+        with patch.dict(live, REPO=repo):
+            self.assertEqual(api['baseline'](repo / 'conformance'), (encode(old_plan), True))
+
+    def reconciled(self, *args, committed=True, reviewed=None, changes=b'{"a":1}'):
         """Run `main` on a run staged beforehand, everything but it stubbed."""
         repo = Path(tempfile.mkdtemp())
         (repo / 'conformance').mkdir()
@@ -281,7 +380,7 @@ class Corpus(unittest.TestCase):
         def staged(name, **files):
             run = repo / 'target' / name
             run.mkdir(parents=True, exist_ok=True)
-            held = {'delta': b'{"changes":{"a":1}}', 'old': b'{}', 'new': b'{}', 'index': b'{}', **files}
+            held = {'delta': b'{"changes":' + changes + b'}', 'old': b'{}', 'new': b'{}', 'index': b'{}', **files}
             for part, data in held.items():
                 (run / f'{part}.json').write_bytes(data)
             return run
@@ -310,6 +409,7 @@ class Corpus(unittest.TestCase):
     def test_changes_need_a_committed_inventory(self):
         with self.assertRaisesRegex(ValueError, 'committed at HEAD'):
             self.reconciled('stage', committed=False)
+        self.assertEqual(self.reconciled('stage', committed=False, changes=b'{}'), [])
 
     def test_nothing_runs_over_an_unfinished_application(self):
         repo = Path(tempfile.mkdtemp())

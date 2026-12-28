@@ -22,6 +22,7 @@ ROLES = ('protected', 'signature')
 NAME = r'[A-Za-z0-9_][A-Za-z0-9_.-]*'
 HEX = r'[0-9a-f]{96}'
 HASHED = {}
+REFUSALS = (OSError, ValueError, KeyError, TypeError, AttributeError, subprocess.CalledProcessError)
 
 
 def require(ok, message):
@@ -321,26 +322,29 @@ def run_directory(target, name):
 
 
 def baseline(root):
-    """The plan that made the live outputs, and whether their inventory is
-    committed: only a committed inventory may retire names. A plan committed
-    ahead of its outputs does not describe them, so the newest committed plan
-    that does is the one."""
+    """A plan whose outputs are the live ones, and whether their inventory is
+    committed: only a committed inventory may retire names. Plans and outputs
+    are committed in any order, reverted and merged, so every version of the
+    plan that HEAD can reach is tried, and the inventory alone decides."""
     def git(*args):
         return subprocess.check_output(['git', *args], cwd=REPO, stdin=subprocess.DEVNULL)
     live = read(root, MANIFEST)
     manifest, plan = 'conformance/' + MANIFEST, 'conformance/' + PLAN
+    def holds(commit):
+        return git('ls-tree', commit, '--', manifest) and git('show', f'{commit}:{manifest}') == live
+    if not holds('HEAD'):
+        return read(root, PLAN), False
     refusals = []
-    for commit in git('rev-list', 'HEAD', '--', manifest, plan).decode().split():
-        if not git('ls-tree', commit, '--', manifest) or git('show', f'{commit}:{manifest}') != live:
-            break
-        old_plan = git('show', f'{commit}:{plan}')
+    for commit in git('rev-list', '--full-history', 'HEAD', '--', manifest, plan).decode().split():
         try:
+            old_plan = git('show', f'{commit}:{plan}')
             inventory(root, parse(old_plan))
             return old_plan, True
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            refusals.append(f'{commit[:12]}: {error}')
-    require(not refusals, 'no committed plan describes the generated files: ' + '; '.join(refusals))
-    return read(root, PLAN), False
+        except REFUSALS as error:
+            # A plan committed with another inventory has nothing to explain here.
+            if holds(commit):
+                refusals.append(f'{commit[:12]}: {error}')
+    raise ValueError('no committed plan describes the generated files: ' + '; '.join(refusals))
 
 
 def generate(root, target, old_plan):
@@ -431,5 +435,5 @@ def reconcile(root, target, reviewed):
 if __name__ == '__main__':
     try:
         main(sys.argv[1:])
-    except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+    except REFUSALS as error:
         sys.exit(f'corpus: refused: {error}')
