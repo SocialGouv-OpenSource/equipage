@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -500,6 +500,26 @@ second time to "undo".
 of 2, 3, 6, 7 and 8, and `uncertain` is a boolean, true only when the rename
 of step 7 succeeded and the flush of step 8 failed. Step 8 follows the
 rename, so `uncertain` is true exactly when `step` is 8.
+
+*Amended on 2026-12-28 by the owner's answers on the plan of #144,
+recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* The rule above that preserves every existing name
+and orphan applies to refusals **before step 6**. Only the missing
+prefix of directories reached at step 2 and the empty lock created at
+step 3 may remain from those steps. Neither an ordinary refusal nor
+`unchanged` undoes those creations. The lock, once created, stays.
+
+For `state_io` at steps 6 to 8, when the process answers:
+
+- At step 6 an old orphan may still be there, byte for byte, if the
+  failure preceded its removal, or be gone. At step 7 it is gone. At
+  either step no new temporary file remains; the generation is unchanged
+  or still absent. A directory for the organisation created at step 6
+  may remain empty or be removed. No finer step is reported.
+- At step 8 the new generation is visible, just as for `published`, and
+  the temporary name is absent. The answer is a refusal, not a success
+  with a generation. Uncertainty concerns durability, not which file a
+  reader sees now.
 
 ### 8. After an interruption
 
