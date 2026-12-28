@@ -3123,3 +3123,44 @@ The first review round found that lint rule 8 demanded the derivation of a store
 | lint-8 | `relational.rs`: the carrier read in the vector's own expectation, not in the part's (D1-b) | `a_read_in_a_step_that_types_its_digest_is_red`, `siblings_in_a_step_that_expect_each_others_digest_are_red`, `a_read_in_a_step_is_derived_at_the_place_of_the_step` |
 | lint-8 | `relational.rs`: the place of a declared derivation written without the prefix of the step (D1-c) | `a_read_in_a_step_that_types_its_digest_is_red`, `siblings_in_a_step_that_expect_each_others_digest_are_red`, `a_read_in_a_step_is_derived_at_the_place_of_the_step`, `a_read_in_a_step_with_its_digest_derived_passes`, `a_digest_derived_at_a_step_is_recomputed_over_the_assembled_bytes` |
 | lint-8 | `relational.rs`: the literal of a declared derivation read in the vector's own expectation alone (D1-d) | `a_read_in_a_step_with_its_digest_derived_passes`, `a_digest_derived_at_a_step_is_recomputed_over_the_assembled_bytes` |
+| lint-7 | `relational.rs`: the tree before a step read as the vector's starting tree (D2-a) | `an_admit_after_a_read_targets_the_tree_the_read_leaves`, `an_admit_after_a_read_derived_from_the_starting_tree_is_red` |
+| lint-7 | `relational.rs`: the organisation of an admit's record read as the stored one, whatever the record names (D2-b) | `an_admit_whose_record_is_of_another_organisation_is_red` |
+| lint-7 | `relational.rs`: the incoming bundle of an import not read for its organisation (D2-c) | `an_unchanged_import_targets_the_organisation_of_its_bundle`, `an_unchanged_import_derived_from_another_organisations_generation_is_red` |
+| lint-7 | `relational.rs`: an input organisation outside the identifier grammar accepted (D2-d) | `a_read_whose_organisation_is_no_identifier_and_holds_a_digest_is_red` |
+| lint-7 | `relational.rs`: the organisation of the target ignored, the root of the build alone (D2-e) | `an_admit_whose_record_is_of_another_organisation_is_red`, `an_unchanged_import_targets_the_organisation_of_its_bundle`, `an_unchanged_import_derived_from_another_organisations_generation_is_red` |
+| lint-7 | `relational.rs`: the delegation payload read as the text of its segment, undecoded (D2-f) | `an_unchanged_import_targets_the_organisation_of_its_bundle`, `an_unchanged_import_derived_from_another_organisations_generation_is_red` |
+| lint-9 | `lint.rs`: a record carried as `repeat` read as no record, in the helper `carried_bytes` (#136's M4 run again after the helper moved, D2-g) | `a_record_carried_as_repeat_one_byte_off_its_clear_file_is_red`, `the_clear_file_of_a_carried_record_fails_at_its_place_in_a_negative`, `the_clear_file_of_a_carried_record_is_judged_at_every_layer` |
+| lint-9 | `trees.rs`: `admit` taken as an empty tree (#142's M30 run again on `tree_before`, D2-h) | `a_read_after_admit_uses_the_tree_before_admit` |
+
+The same review round found two more defects. An `admit` that carries a refreshed record was always red under lint rule 7: the tree before the operation was looked up only among the operations that expect a tree, and `admit` projects none. And the target of a carrier fell back to "the one generation of the build's root" when the input named no organisation, which refused a faithful `admit` or `unchanged` import on a tree holding two generations and accepted a refreshed record derived from another organisation's. The rows D2-a to D2-f ran the filters `an_admit`, `an_unchanged`, `a_read_whose_organisation`, `in_a_step` and `read_that_types` of `tests/lint.rs`; D2-g ran `carried`; D2-h ran the unit test of `trees.rs` (`--lib -- a_read_after_admit`).
+
+### #142, one change beside the withheld bundle
+
+Each row ran in the sandbox on a workspace copy and compiled. The test failed on its own assertion and the driver restored the source byte for byte.
+
+| Rule | Mutation in `seeds.rs` | Test in `tests/lint.rs` |
+| --- | --- | --- |
+| lint-4 | Accept a K form beside another change (C-absent) | `a_k_form_beside_another_change_is_red` |
+| lint-4 | Require a placeholder only beside a member change (C-edit) | `a_k_form_beside_another_change_is_red` (BOM) |
+| lint-4 | Require a placeholder only beside an edit (C-member) | `a_k_form_beside_another_change_is_red` (organisation) |
+| lint-4 | Judge only string digests beside another change (C-digest) | `a_non_string_digest_beside_an_edit_is_red` |
+
+### #142, a change inside a stored bundle
+
+In the sandbox, removing the bundle digest dependent from `recipes.rs`
+compiled and made `a_nested_signature_change_recomputes_the_stored_bundle_digest`
+fail on the second difference at `/bundle_sha384` in both orders (row N).
+The driver restored the source byte for byte.
+
+### #142, sibling keys, step continuity and segment roles
+
+Each mutant compiled in the sandbox, failed on the named assertions and
+was restored byte for byte.
+
+| Rule | Mutation | Test in `tests/lint.rs` |
+| --- | --- | --- |
+| lint-7 | `relational.rs`: match assemblies by position instead of tree and key | `a_sibling_may_reorder_the_expected_tree`, `reordering_a_tree_is_not_reversing_its_signatures` |
+| lint-9 | `trees.rs`: check only steps consumed by a tree or a carrier | `a_missing_tree_before_a_refused_admit_is_red` |
+| lint-4 | `recipes.rs`: allow any slot with different bytes as a segment | `a_generation_writer_is_not_a_segment` |
+
+The sandboxed unit test `trees::tests::a_state_sequence_needs_continuity_even_with_an_implicit_empty_tree` rejects two compiled mutants of `carry_rules`: ignoring the declared layer (implicit state tree), and treating any declared layer as state (semantic control). Both restores were byte-identical.

@@ -15046,6 +15046,54 @@ fn a_placeholder_outside_p_is_red() {
 }
 
 #[test]
+fn a_non_string_digest_beside_an_edit_is_red() {
+    let lines = seed_lines("seed-second-digest", |mini, seed| {
+        let digest = sha384_hex(mini, &[0, 0, 0]);
+        let bytes = seed_with(seed, &format!("\"{digest}\""), "null");
+        let mut row = SeedRow::edit("s", &bytes, "bom", None, 0, &[0xEF, 0xBB, 0xBF]);
+        row.fails_at = Some("/bundle_sha384".to_string());
+        row
+    });
+    assert_eq!(
+        lines,
+        [format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: `payloads/state/s.json` /bundle_sha384: expected the placeholder's digest as a string"
+        )]
+    );
+}
+
+#[test]
+fn a_k_form_beside_another_change_is_red() {
+    let mini = with_seeds("seed-second-fault");
+    let seed = seed_with(
+        &seed_text(&mini),
+        r#""bundle":"AAAA""#,
+        r#""bundle":"AA==""#,
+    );
+    let seed = seed_with(
+        &seed,
+        &sha384_hex(&mini, &[0, 0, 0]),
+        &sha384_hex(&mini, &[0]),
+    );
+    let org = SeedRow::set(
+        "org",
+        seed_with(&seed, r#""org":"org-a""#, r#""org":"org-b""#),
+        Some("/bundle"),
+        r#"{ "op": "member-set", "file": "SEED", "at": "/org", "value": "org-b" }"#,
+    );
+    let mut bom = SeedRow::edit("bom", &seed, "bom", None, 0, &[0xEF, 0xBB, 0xBF]);
+    bom.fails_at = Some("/bundle".to_string());
+    seed_negatives(&mini, &[org, bom]);
+    let lines = red(&mini.check());
+    for id in ["org", "bom"] {
+        let line = format!(
+            "{VECTOR_DIR}/{id}.json: lint-4: /twin: `payloads/state/{id}.json` /bundle: only a placeholder may accompany a change elsewhere"
+        );
+        assert!(lines.contains(&line), "{lines:#?}");
+    }
+}
+
+#[test]
 fn a_k_form_off_its_placeholder_is_red() {
     // `AB` stands for one zero byte; the digest is that of three.
     let lines = seed_lines("seed-k-form", |_, seed| {
@@ -15163,6 +15211,20 @@ fn a_view_that_differs_twice_from_its_twin_is_red() {
 /// `m` and `m-reversed`, siblings in the other order, each the twin of
 /// `gen` or `gen-reversed` by a recipe member set at `at`.
 fn with_recipe_member_set(name: &str, from: &str, to: &str, at: &str, value: &str) -> Mini {
+    generation_negatives(name, |mini, recipe, sibling, path| {
+        let text = mini.read(&format!("conformance/recipes/org-a/{recipe}.json"));
+        let text = text.replacen(from, to, 1).replacen(
+            &format!("\"permutation_of\": \"org-a/{sibling}\""),
+            &format!("\"permutation_of\": \"org-a/{sibling}-m\""),
+            1,
+        );
+        mini.write(&format!("conformance/{path}"), &text);
+        format!(r#"{{ "op": "member-set", "file": "{path}", "at": "{at}", "value": {value} }}"#)
+    })
+}
+
+/// Write the changed generation and declare its one change in both orders.
+fn generation_negatives(name: &str, prepare: impl Fn(&Mini, &str, &str, &str) -> String) -> Mini {
     let mini = with_seeds(name);
     let mut entries = Vec::new();
     for (id, other, recipe, sibling, twin) in [
@@ -15181,14 +15243,8 @@ fn with_recipe_member_set(name: &str, from: &str, to: &str, at: &str, value: &st
             "gen-reversed",
         ),
     ] {
-        let text = mini.read(&format!("conformance/recipes/org-a/{recipe}.json"));
-        let text = text.replacen(from, to, 1).replacen(
-            &format!("\"permutation_of\": \"org-a/{sibling}\""),
-            &format!("\"permutation_of\": \"org-a/{sibling}-m\""),
-            1,
-        );
         let path = format!("recipes/org-a/{recipe}-m.json");
-        mini.write(&format!("conformance/{path}"), &text);
+        let change = prepare(&mini, recipe, sibling, &path);
         let content = generation_content(&mini, &format!("org-a/{recipe}-m"));
         let members = seed_members(&content).replace(
             r#""expect": { "outcome": "accepted", "canonical": "https://a.example/v1" }"#,
@@ -15202,12 +15258,12 @@ fn with_recipe_member_set(name: &str, from: &str, to: &str, at: &str, value: &st
                 "semantic",
                 "null",
                 &format!(
-                    "\"mutations\": [\"M-mini-{id}\"],\n  {members},\n  \"permutation_of\": \"endpoint/basic/{other}\",\n  \"twin\": {{ \"of\": \"endpoint/basic/{twin}\", \"change\": {{ \"op\": \"member-set\", \"file\": \"{path}\", \"at\": \"{at}\", \"value\": {value} }}, \"follows\": [\"digest-recomputed\"] }}"
+                    "\"mutations\": [\"M-mini-{id}\"],\n  {members},\n  \"permutation_of\": \"endpoint/basic/{other}\",\n  \"twin\": {{ \"of\": \"endpoint/basic/{twin}\", \"change\": {change}, \"follows\": [\"digest-recomputed\"] }}"
                 ),
             ),
         );
         entries.push(format!(
-            r#"  {{ "id": "M-mini-{id}", "record_mutation": null, "forbidden": "the trust of {id} read", "reddens": ["endpoint/basic/{id}"] }}"#
+            r#"  {{ "id": "M-mini-{id}", "record_mutation": null, "forbidden": "the generation of {id} accepted", "reddens": ["endpoint/basic/{id}"] }}"#
         ));
     }
     mini.write(
@@ -15218,6 +15274,89 @@ fn with_recipe_member_set(name: &str, from: &str, to: &str, at: &str, value: &st
         ),
     );
     mini
+}
+
+#[test]
+fn a_generation_writer_is_not_a_segment() {
+    let mini = generation_negatives("writer-not-segment", |mini, recipe, sibling, path| {
+        let source = mini.read(&format!("conformance/recipes/org-a/{recipe}.json"));
+        let text = source
+            .replace(
+                r#""writer": { "text": "w" }"#,
+                r#""writer": { "text": "x" }"#,
+            )
+            .replace(
+                &format!("\"org-a/{sibling}\""),
+                &format!("\"org-a/{sibling}-m\""),
+            );
+        mini.write(&format!("conformance/{path}"), &text);
+        format!(r#"{{ "op": "segment-replaced", "file": "{path}", "at": "/writer" }}"#)
+    });
+    let lines = red(&mini.check());
+    for (id, recipe) in [("m", "generation"), ("m-reversed", "generation-reversed")] {
+        let line = format!(
+            "{VECTOR_DIR}/{id}.json: lint-4: /twin: /change/at: `/writer` is no slot whose segment tells `org-a/{recipe}-m` from `org-a/{recipe}`"
+        );
+        assert!(lines.contains(&line), "{lines:#?}");
+    }
+}
+
+#[test]
+fn a_nested_signature_change_recomputes_the_stored_bundle_digest() {
+    let mini = generation_negatives("seed-row-n", |mini, recipe, sibling, path| {
+        let (order, other, index) = if recipe == "generation" {
+            ("", "-reversed", 1)
+        } else {
+            ("-reversed", "", 0)
+        };
+        let original = "segments/org-a/snapshot/signature.test-root-1-snapshot-1.es384.b64u";
+        let altered = "segments/org-a/snapshot/signature.test-root-1-snapshot-1x.es384.b64u";
+        let text = mini.read(&format!("conformance/{original}"));
+        let first = if text.starts_with('A') { "B" } else { "A" };
+        mini.write(
+            &format!("conformance/{altered}"),
+            &format!("{first}{}", &text.trim_end()[1..]),
+        );
+        for kind in ["snapshot", "bundle"] {
+            let text = mini
+                .read(&format!("conformance/recipes/org-a/{kind}{order}.json"))
+                .replacen(
+                    &format!("\"org-a/{kind}{other}\""),
+                    &format!("\"org-a/{kind}-n{other}\""),
+                    1,
+                );
+            let text = if kind == "snapshot" {
+                let (prefix, rest) = text.split_once(original).expect("the signature segment");
+                format!(
+                    "{prefix}{altered}{}",
+                    rest.replacen(r#""expect": "verifies""#, r#""expect": "fails""#, 1)
+                )
+            } else {
+                text.replace("org-a/snapshot", "org-a/snapshot-n")
+            };
+            mini.write(
+                &format!("conformance/recipes/org-a/{kind}-n{order}.json"),
+                &text,
+            );
+        }
+        let bundle = format!("org-a/bundle-n{order}");
+        let digest = sha384_hex(mini, &assembled_bytes(mini, &bundle));
+        mini.write(
+            &format!("conformance/{path}"),
+            &generation_recipe(
+                &format!("org-a/{sibling}-m"),
+                &bundle,
+                &digest,
+                &generation_trust(mini),
+                "w",
+            ),
+        );
+        format!(
+            r#"{{ "op": "segment-replaced", "file": "{path}", "at": "/bundle/snapshot/signatures/{index}/signature" }}"#
+        )
+    });
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
 
 #[test]
@@ -15371,5 +15510,445 @@ fn siblings_whose_operations_differ_in_a_member_are_red() {
         )),
         "{}",
         run.stdout
+    );
+}
+
+// The target of the stored bundle's digest (record 0007, section 3, rule
+// 2, row `permutation_of`, as the owner's answer on the plan of #142
+// amends it): lint rule 7 finds the tree before every operation, an
+// `admit` and a step included, and the organisation the carrier names.
+
+const ADMIT_FILE: &str = "conformance/vectors/admit/digest/admit.json";
+const ADMIT_REVERSED: &str = "conformance/vectors/admit/digest/admit-reversed.json";
+const IMPORT_FILE: &str = "conformance/vectors/state.import/unchanged/unchanged.json";
+const IMPORT_REVERSED: &str = "conformance/vectors/state.import/unchanged/unchanged-reversed.json";
+const RECORD_FILE: &str = "payloads/applied.json";
+const RECORD_SCHEMA: &str = "urn:equipage:contract:applied-record:1";
+const ADMIT_VERDICT: &str =
+    r#"{"state":"valid","cause":null,"valid_until":"2027-01-21T10:00:00Z"}"#;
+const ADMIT_INPUT: &str = r#"{ "applied": { "file": "payloads/applied.json" }, "resource": "llm-main", "identity": { "kind": "absent" }, "time": "2027-01-01T00:00:00Z" }"#;
+
+/// The lines of the lint's findings on `file`.
+fn lines_of(mini: &Mini, file: &str) -> Vec<String> {
+    red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with(file))
+        .collect()
+}
+
+/// The miniature with the schemas `admit` reads.
+fn with_admit_schemas(name: &str) -> Mini {
+    let mini = with_generation(name, "w");
+    copy_into(&mini, "conformance/format/host-operations.schema.json");
+    copy_into(&mini, "conformance/format/operations/admit");
+    copy_into(&mini, "crates/equipage-contract/schemas");
+    mini
+}
+
+/// The applied record of `org`, its hint `hint`, as a compact JSON text.
+fn admit_record(org: &str, hint: &str) -> String {
+    r#"{"applied_format":1,"root":"ROOT","org":"ORG","position":{"delegation_version":4,"profile_version":12,"snapshot_version":9,"delegation_sha384":"24ee8acf185308fbf21d2057fed602c7c65ce3b4f78a4f679090f2bc3a01b390b35dbe243d82021faa198f57f2e36d93","profile_sha384":"071a5b10d12b77f319fe0fad6eff2d1514d4c3176453fed626b1890ce22382810550b739c5564c188e04a5d0727aa8a4","snapshot_sha384":"126e77b1906108df2b057cf95730291e6ef3615d41cb4db36cb1118045e388e6545a8bf10851339bc6dc0a0270da7eb6"},"delegation_expires_at":"2027-06-01T00:00:00Z","profile_expires_at":"2027-03-01T00:00:00Z","resources":[{"root":"ROOT","organisation":{"id":"ORG","name":"Example Organisation"},"resource":"llm-main","destination":"https://llm.example.org/gateway","network":"public","notice":{"id":"llm-content","version":3}}],"binding":{"answer":"verified","anchor":{"kind":"email_domain","value":"example.org"}},"valid_until":"2027-01-21T10:00:00Z","bundle_sha384":"HINT"}"#
+        .replace("ROOT", MINI_ROOT_SHA384)
+        .replace("ORG", org)
+        .replace("HINT", hint)
+}
+
+/// The destination of an admission of `org`.
+fn admit_destination(org: &str) -> String {
+    r#"{"organisation":{"id":"ORG","name":"Example Organisation"},"resource":"llm-main","endpoint":{"origin":"https://llm.example.org","root":"https://llm.example.org/gateway","openai_v1":"https://llm.example.org/gateway/v1"},"network":"public","valid_until":"2027-01-21T10:00:00Z"}"#
+        .replace("ORG", org)
+}
+
+/// The two siblings in the other order of an `admit` of the record of
+/// `org` (its own hint, the clear file `payloads/applied.json`): `admit`
+/// stores `org-a/generation` and `admit-reversed`
+/// `org-a/generation-reversed`. Each expects the refreshed record that
+/// `expected` gives for the digest of its stored bundle. With `before`, a
+/// read of `org-a` is a step before the admit; the admit's hint is derived
+/// from the entry at `assembled` in both.
+fn with_admit_pair(
+    name: &str,
+    org: &str,
+    expected: &dyn Fn(&str) -> String,
+    assembled: &str,
+    before: bool,
+) -> Mini {
+    let probe = with_generation("admit-pair-probe", "w");
+    let forward = sha384_hex(&probe, &assembled_bytes(&probe, "org-a/bundle"));
+    let backward = sha384_hex(&probe, &assembled_bytes(&probe, "org-a/bundle-reversed"));
+    let mini = with_admit_schemas(name);
+    if before {
+        copy_into(&mini, "conformance/format/operations/state/read");
+    }
+    mini.write(
+        &format!("conformance/{RECORD_FILE}"),
+        &admit_record(org, &"1".repeat(96)),
+    );
+    for (file, id, other, recipe, digest) in [
+        (
+            ADMIT_FILE,
+            "admit",
+            "admit-reversed",
+            "org-a/generation",
+            forward,
+        ),
+        (
+            ADMIT_REVERSED,
+            "admit-reversed",
+            "admit",
+            "org-a/generation-reversed",
+            backward,
+        ),
+    ] {
+        let tree = generation_tree(&generation_content(&mini, recipe));
+        let admitted = format!(
+            r#"{{ "outcome": "admitted", "destination": {}, "applied_verdict": {ADMIT_VERDICT}, "applied": {} }}"#,
+            admit_destination(org),
+            expected(&digest)
+        );
+        let (run, at, read) = if before {
+            let read = read_expect(&probe, &digest).replace("TREE", &tree);
+            (
+                format!(
+                    r#""steps": [ {{ "operation": "state/read", "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }}, "expect": {read} }}, {{ "operation": "admit", "input": {ADMIT_INPUT}, "expect": {admitted} }} ]"#
+                ),
+                "/steps/1/expect/applied/bundle_sha384",
+                r#"{ "derivation": "bundle-sha384", "at": "/steps/0/expect/generation/bundle_sha384", "parts": [{ "assembled": "/tree/0/content", "nested": "/bundle" }] }, "#,
+            )
+        } else {
+            (
+                format!(
+                    r#""input": {ADMIT_INPUT},
+  "expect": {admitted}"#
+                ),
+                "/expect/applied/bundle_sha384",
+                "",
+            )
+        };
+        mini.write(
+            file,
+            &format!(
+                r#"{{
+  "vector_format": 1, "id": "admit/digest/{id}", "kind": "positive",
+  "operation": "admit", "layer": "state",
+  "rules": ["0003#41"], "coverage": [], "provisional": null, "requires": ["time"],
+  "build": "test-root-1", "seen_red": null, "mutations": [],
+  "environment": {{ "HOME": "scratch" }},
+  "tree": {tree},
+  {run},
+  "clear": [{{ "file": "{RECORD_FILE}", "schema": "{RECORD_SCHEMA}" }}],
+  "permutation_of": "admit/digest/{other}",
+  "derived": [ {read}{{ "derivation": "bundle-sha384", "at": "{at}", "parts": [{{ "assembled": "{assembled}", "nested": "/bundle" }}] }}]
+}}
+"#
+            ),
+        );
+    }
+    mini
+}
+
+/// The position of the generation of `org-a`.
+fn position_of(mini: &Mini) -> String {
+    let payload = |kind: &str| {
+        sha384_hex(
+            mini,
+            mini.read(&format!("conformance/payloads/org-a/{kind}.json"))
+                .as_bytes(),
+        )
+    };
+    format!(
+        r#"{{ "delegation_version": 4, "profile_version": 12, "snapshot_version": 9, "delegation_sha384": "{}", "profile_sha384": "{}", "snapshot_sha384": "{}" }}"#,
+        payload("delegation"),
+        payload("profile"),
+        payload("snapshot")
+    )
+}
+
+/// Two siblings in the other order, each an import of its bundle at the
+/// position of the generation it stores, on a tree that holds a
+/// generation of `org-b` first: `unchanged`, nothing written. The hint of
+/// each answer is derived from the entry at `assembled`.
+fn with_unchanged(name: &str, assembled: &str) -> Mini {
+    let mini = with_generation(name, "w");
+    copy_into(&mini, "conformance/format/host-operations.schema.json");
+    copy_into(&mini, "conformance/format/operations/state/import");
+    copy_into(&mini, "crates/equipage-contract/schemas");
+    for (file, id, other, recipe, stored) in [
+        (
+            IMPORT_FILE,
+            "unchanged",
+            "unchanged-reversed",
+            "org-a/bundle",
+            "org-a/generation",
+        ),
+        (
+            IMPORT_REVERSED,
+            "unchanged-reversed",
+            "unchanged",
+            "org-a/bundle-reversed",
+            "org-a/generation-reversed",
+        ),
+    ] {
+        let bytes = assembled_bytes(&mini, recipe);
+        let held = sha384_hex(&mini, &bytes);
+        let own = generation_tree(&generation_content(&mini, stored));
+        let entry = |tree: &str| {
+            tree.trim()
+                .strip_prefix('[')
+                .and_then(|tree| tree.strip_suffix(']'))
+                .expect("a tree")
+                .trim()
+                .to_string()
+        };
+        let foreign = entry(&own).replace("/orgs/org-a/", "/orgs/org-b/");
+        assert_ne!(foreign, entry(&own));
+        let tree = format!("[ {foreign}, {} ]", entry(&own));
+        let expect = format!(
+            r#"{{ "outcome": "unchanged", "generation": {{ "bundle_sha384": "{}", "position": {} }}, "validity": {{ "state": "valid", "cause": null, "valid_until": "2027-02-02T00:00:00Z" }}, "first_import": false, "binding": {{ "answer": "verified", "anchor": {{ "kind": "email_domain", "value": "example.org" }} }}, "tree": {tree} }}"#,
+            sha384_hex(&mini, &bytes),
+            position_of(&mini)
+        );
+        mini.write(
+            file,
+            &format!(
+                r#"{{
+  "vector_format": 1, "id": "state.import/unchanged/{id}", "kind": "positive",
+  "operation": "state/import", "layer": "state",
+  "rules": ["0006#7"], "coverage": [], "provisional": null, "requires": ["time"],
+  "build": "test-root-1", "seen_red": null, "mutations": [],
+  "environment": {{ "HOME": "scratch" }},
+  "tree": {tree},
+  "input": {{ "bundle": {{ "assemble": "{recipe}", "sha384": "{held}", "len": {} }}, "identity": {{ "kind": "absent" }}, "applied": null, "time": "2027-01-01T00:00:00Z" }},
+  "expect": {expect},
+  "permutation_of": "state.import/unchanged/{other}",
+  "derived": [{{ "derivation": "bundle-sha384", "at": "/expect/generation/bundle_sha384", "parts": [{{ "assembled": "{assembled}", "nested": "/bundle" }}] }}]
+}}
+"#,
+                bytes.len()
+            ),
+        );
+    }
+    mini
+}
+
+#[test]
+fn an_admit_that_carries_a_digest_finds_the_tree_before_it() {
+    let mini = with_admit_pair(
+        "admit-common",
+        "org-a",
+        &|digest| admit_record("org-a", digest),
+        "/tree/0/content",
+        false,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_admit_whose_record_is_of_another_organisation_is_red() {
+    // The tree holds a generation of `org-a` alone and the record is
+    // `org-b`'s, which stored nothing: no generation of `org-b` holds the
+    // bundle a refreshed record of `org-b` would name.
+    let mini = with_admit_pair(
+        "admit-other",
+        "org-b",
+        &|digest| admit_record("org-b", digest),
+        "/tree/0/content",
+        false,
+    );
+    for file in [ADMIT_FILE, ADMIT_REVERSED] {
+        assert!(
+            lines_of(&mini, file).contains(&format!(
+                "{file}: lint-7: /expect/applied/bundle_sha384: the target of the stored bundle's digest cannot be told: `/tree` holds 0 generation(s) of the root of the build for `org-b`: the target of the carrier is one"
+            )),
+            "{file}: {:#?}",
+            lines_of(&mini, file)
+        );
+    }
+}
+
+#[test]
+fn an_admit_after_a_read_targets_the_tree_the_read_leaves() {
+    let mini = with_admit_pair(
+        "admit-after-read",
+        "org-a",
+        &|digest| admit_record("org-a", digest),
+        "/steps/0/expect/tree/0/content",
+        true,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_admit_after_a_read_derived_from_the_starting_tree_is_red() {
+    // The starting tree holds the same bytes: the value is right, the
+    // place is not the tree before the admit.
+    let mini = with_admit_pair(
+        "admit-after-read-off",
+        "org-a",
+        &|digest| admit_record("org-a", digest),
+        "/tree/0/content",
+        true,
+    );
+    for file in [ADMIT_FILE, ADMIT_REVERSED] {
+        assert!(
+            lines_of(&mini, file).contains(&format!(
+                "{file}: lint-7: /steps/1/expect/applied/bundle_sha384: the stored bundle's digest is derived from `/steps/0/expect/tree/0/content`, the generation of the tree before the operation at its target, nested at `/bundle`"
+            )),
+            "{file}: {:#?}",
+            lines_of(&mini, file)
+        );
+    }
+}
+
+#[test]
+fn an_unchanged_import_targets_the_organisation_of_its_bundle() {
+    // The tree holds a generation of `org-b` first: the bundle of `org-a`
+    // names the generation its answer speaks of.
+    let mini = with_unchanged("unchanged-org", "/tree/1/content");
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_unchanged_import_derived_from_another_organisations_generation_is_red() {
+    let mini = with_unchanged("unchanged-org-off", "/tree/0/content");
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        assert!(
+            lines_of(&mini, file).contains(&format!(
+                "{file}: lint-7: /expect/generation/bundle_sha384: the stored bundle's digest is derived from `/tree/1/content`, the generation of the tree before the operation at its target, nested at `/bundle`"
+            )),
+            "{file}: {:#?}",
+            lines_of(&mini, file)
+        );
+    }
+}
+
+#[test]
+fn a_read_whose_organisation_is_no_identifier_and_holds_a_digest_is_red() {
+    let digest = nested_digest("read-org-bad-scratch");
+    let probe = with_generation("read-org-bad-probe", "w");
+    let mini = with_read(
+        "read-org-bad",
+        &read_expect(&probe, &digest),
+        DERIVED_NESTED,
+    );
+    for file in [READ_FILE, READ_REVERSED] {
+        mini.write(
+            file,
+            &mini.read(file).replace(
+                "\"organisation\": \"org-a\"",
+                "\"organisation\": \"../org-a\"",
+            ),
+        );
+    }
+    assert!(
+        lines_of(&mini, READ_FILE).contains(&format!(
+            "{READ_FILE}: lint-7: /expect/generation/bundle_sha384: the target of the stored bundle's digest cannot be told: /input/organisation: `../org-a` is no organisation identifier"
+        )),
+        "{:#?}",
+        lines_of(&mini, READ_FILE)
+    );
+}
+
+#[test]
+fn a_sibling_may_reorder_the_expected_tree() {
+    let mini = with_read_form(
+        "index",
+        r#"{ "outcome": "refused", "code": "state_corrupt", "document": null, "signer": null, "detail": null, "tree": TREE }"#,
+        "",
+        true,
+    );
+    for (file, id) in [
+        (READ_FILE, "org-a/generation"),
+        (READ_REVERSED, "org-a/generation-reversed"),
+    ] {
+        let t = generation_tree(&generation_content(&mini, id));
+        let d = r#"{ "root": "HOME", "path": ".", "type": "directory", "mode": "0770" }"#;
+        let original = t.replace("[ ", &format!("[ {d}, "));
+        let reordered = t.replace(" ]", &format!(", {d} ]"));
+        let text = mini.read(file).replacen(&t, &original, 1);
+        mini.write(
+            file,
+            &text.replace(
+                &t,
+                if file == READ_FILE {
+                    &original
+                } else {
+                    &reordered
+                },
+            ),
+        );
+    }
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+#[test]
+fn reordering_a_tree_is_not_reversing_its_signatures() {
+    let mini = with_read_form(
+        "swap",
+        r#"{ "outcome": "refused", "code": "state_corrupt", "document": null, "signer": null, "detail": null, "tree": TREE }"#,
+        "",
+        true,
+    );
+    let a = generation_tree(&generation_content(&mini, "org-a/generation"));
+    let b = generation_tree(&generation_content(&mini, "org-a/generation-reversed"));
+    for (file, t, other) in [(READ_FILE, &a, &b), (READ_REVERSED, &b, &a)] {
+        let both = format!("[{},{}]", &t[1..t.len() - 1], &other[1..other.len() - 1]);
+        let both = if file == READ_FILE {
+            both.replace(
+                &other[1..other.len() - 1],
+                &other[1..other.len() - 1].replace("/org-a/", "/org-b/"),
+            )
+        } else {
+            both.replacen("/org-a/", "/org-b/", 1)
+        };
+        mini.write(file, &mini.read(file).replace(t, &both));
+    }
+    let lines = red(&mini.check());
+    assert!(
+        lines.iter().any(|line| line.contains("no input of")),
+        "{lines:#?}"
+    );
+}
+#[test]
+fn a_missing_tree_before_a_refused_admit_is_red() {
+    let mini = with_admit_pair(
+        "treeless",
+        "org-a",
+        &|d| admit_record("org-a", d),
+        "/steps/0/expect/tree/0/content",
+        true,
+    );
+    copy_into(&mini, "conformance/format/operations/endpoint.equal");
+    for file in [ADMIT_FILE, ADMIT_REVERSED] {
+        let text = mini.read(file);
+        let first = text.split_once(", { \"operation\": \"admit\"").unwrap().0;
+        let last = text
+            .split_once("  \"clear\":")
+            .unwrap()
+            .1
+            .split_once(",\n  \"derived\"")
+            .unwrap()
+            .0;
+        let deriv = text
+            .split_once("  \"derived\": [ ")
+            .unwrap()
+            .1
+            .split_once(" }, { \"derivation\"")
+            .unwrap()
+            .0;
+        mini.write(file,&format!(r#"{first}, {{ "operation": "endpoint.equal", "input": {{ "a": "https://a.example", "b": "https://a.example" }}, "expect": {{ "outcome": "compared", "equal": true }} }}, {{ "operation": "admit", "input": {ADMIT_INPUT}, "expect": {{ "outcome": "refused", "code": "state_corrupt", "document": null, "signer": null, "detail": null }} }} ],
+  "clear":{last},
+  "derived": [ {deriv} }} ]
+}}"#));
+    }
+    let lines = red(&mini.check());
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("lint-9: /steps/1: `endpoint.equal` projects no tree")),
+        "{lines:#?}"
     );
 }

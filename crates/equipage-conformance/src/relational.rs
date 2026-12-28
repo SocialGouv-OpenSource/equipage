@@ -642,13 +642,24 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     // section 3, rule 2, row `permutation_of`). Their `expect` then differ
     // there by that stored bundle and its digest, which the comparison
     // above sets apart ([`expectation_differences`]).
-    let theirs: BTreeMap<String, String> =
-        crate::recipes::assemblies(inputs.registry, &sibling.vector)
+    // A tree's list order is immaterial. Keep the actual pointer for
+    // diagnostics and the input/expectation distinction.
+    let indexed = |vector: &Json| {
+        crate::recipes::assemblies(inputs.registry, vector)
             .into_iter()
-            .collect();
-    let mine: BTreeMap<String, String> = crate::recipes::assemblies(inputs.registry, &read.vector)
-        .into_iter()
-        .collect();
+            .map(|(place, name)| {
+                let key = crate::trees::content_key(vector, &place)
+                    .and_then(|(root, path, _)| {
+                        let (tree, _) = place.strip_suffix("/content")?.rsplit_once('/')?;
+                        Some((tree.to_string(), Some((root, path))))
+                    })
+                    .unwrap_or_else(|| (place.clone(), None));
+                (key, (place, name))
+            })
+            .collect::<BTreeMap<_, _>>()
+    };
+    let theirs = indexed(&sibling.vector);
+    let mine = indexed(&read.vector);
     if mine.keys().ne(theirs.keys()) {
         add(format!(
             "/permutation_of: `{sibling_id}` assembles its recipes at other places: a sibling assembles at the same places"
@@ -658,8 +669,8 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     // Each input of two entries or more is in the other order, every other
     // input the same; one input at least is in the other order.
     let mut reversed = 0;
-    for (place, name) in &mine {
-        let Some(other) = theirs.get(place) else {
+    for (key, (place, name)) in &mine {
+        let Some((_, other)) = theirs.get(key) else {
             add(format!(
                 "/permutation_of: at `{place}`, `{sibling_id}` assembles no recipe: a sibling assembles at the same places"
             ));
@@ -733,23 +744,19 @@ fn operation_parts(vector: &Json) -> Vec<(String, &str, Option<&Json>, Option<&J
 }
 
 /// The place of the content of the entry the carrier of the part at
-/// `prefix` answers for: the generation of the build's root and the
-/// input's organisation in the tree before the operation, or the one
-/// generation of that root there when the input names no organisation.
+/// `prefix` answers for: the generation of the build's root and of the
+/// organisation the part names ([`organisation_of`]) in the tree before
+/// the operation, an `admit` and a step included.
 fn carrier_target(
     inputs: &Inputs<'_>,
     vector: &Json,
     prefix: &str,
     input: Option<&Json>,
 ) -> Result<String, String> {
-    let before = crate::trees::before_trees(vector)
-        .into_iter()
-        .find(|(at, _)| *at == format!("{prefix}/expect/tree"))
-        .map(|(_, before)| before);
-    let before = match before {
-        Some(Ok(Some(before))) => before,
-        Some(Err(detail)) => return Err(detail),
-        _ => return Err("the tree before the operation holds no generation".to_string()),
+    let before = match crate::trees::tree_before(vector, prefix) {
+        Ok(Some(before)) => before,
+        Ok(None) => return Err("the tree before the operation holds no generation".to_string()),
+        Err(detail) => return Err(detail),
     };
     let fingerprint = vector
         .get("build")
@@ -757,10 +764,7 @@ fn carrier_target(
         .and_then(|build| inputs.builds?.get(build))
         .map(|entry| entry.fingerprint.clone())
         .unwrap_or_default();
-    let org = input
-        .and_then(|input| input.get("organisation"))
-        .and_then(Json::as_str)
-        .map(str::to_string);
+    let org = organisation_of(inputs, input)?;
     let environment = vector.get("environment");
     let entries = vector
         .pointer(&before)
@@ -776,26 +780,103 @@ fn carrier_target(
             ) else {
                 return false;
             };
-            match crate::trees::key_kind(environment, root, path) {
+            matches!(
+                crate::trees::key_kind(environment, root, path),
                 crate::trees::KeyKind::Generation {
                     root: held,
-                    org: named,
-                } => held == fingerprint && org.as_ref().is_none_or(|org| *org == named),
-                _ => false,
-            }
+                    org: named
+                } if held == fingerprint && named == org
+            )
         })
         .map(|(position, _)| position)
         .collect();
     match found.as_slice() {
         [position] => Ok(format!("{before}/{position}/content")),
         _ => Err(format!(
-            "`{before}` holds {} generation(s) of the root of the build{}: the target of the carrier is one",
-            found.len(),
-            org.map(|org| format!(" for `{org}`")).unwrap_or_default()
+            "`{before}` holds {} generation(s) of the root of the build for `{org}`: the target of the carrier is one",
+            found.len()
         )),
     }
 }
 
+/// The organisation whose generation the carrier of a part answers for:
+/// the one its input names; for an import, the one its incoming bundle
+/// delegates; for an admit, the `org` of the applied record its input
+/// carries (the plan of #142, as the owner accepted it). A member that
+/// names it and cannot be read is an error: the target is never guessed.
+fn organisation_of(inputs: &Inputs<'_>, input: Option<&Json>) -> Result<String, String> {
+    let input = input.ok_or_else(|| {
+        "/input: the operation has no input, and its carrier names no organisation".to_string()
+    })?;
+    if let Some(named) = input.get("organisation") {
+        return match named.as_str() {
+            Some(org) if crate::trees::is_identifier(org) => Ok(org.to_string()),
+            Some(org) => Err(format!(
+                "/input/organisation: `{org}` is no organisation identifier"
+            )),
+            None => Err("/input/organisation: the member is no string".to_string()),
+        };
+    }
+    if input.get("bundle").is_some() {
+        let name = input
+            .get("bundle")
+            .and_then(|bundle| bundle.get("assemble"))
+            .and_then(Json::as_str)
+            .unwrap_or("");
+        let built = inputs.library.build(inputs.dir, name);
+        let payload = built
+            .slots
+            .iter()
+            .find(|slot| {
+                slot.pointer == "/delegation/payload"
+                    && slot.role == crate::recipes::SlotRole::Payload
+            })
+            .ok_or_else(|| {
+                format!(
+                    "/input/bundle: `{name}` fills no delegation payload: the organisation of the bundle cannot be read"
+                )
+            })?;
+        // The bytes of a payload slot are those of its segment, a base64url
+        // form: the document is what it decodes to.
+        let decoded = crate::recipes::value_of_form(&payload.bytes).ok_or_else(|| {
+            format!(
+                "/input/bundle: `{name}` fills a delegation payload that decodes to no bytes: the organisation of the bundle cannot be read"
+            )
+        })?;
+        return organisation_in("/input/bundle", &decoded);
+    }
+    let held = input
+        .get("applied")
+        .filter(|applied| !matches!(applied, Json::Null))
+        .ok_or_else(|| {
+            "/input/applied: the input carries no applied record, and its carrier names no organisation"
+                .to_string()
+        })?;
+    if let Some(file) = held.get("file").and_then(Json::as_str) {
+        let full = payload_file(inputs, file).ok_or_else(|| {
+            format!("/input/applied/file: `{file}` is no file under payloads/ the index holds")
+        })?;
+        let bytes = std::fs::read(&full)
+            .map_err(|error| format!("/input/applied/file: cannot read `{file}`: {error}"))?;
+        return organisation_in("/input/applied", &bytes);
+    }
+    let Some((_, bytes)) = lint::carried_bytes(Some(held)) else {
+        return Err("/input/applied: the record is carried in no form the lint reads".to_string());
+    };
+    organisation_in("/input/applied", &bytes)
+}
+
+/// The `org` of the document `bytes` hold, at `at`.
+fn organisation_in(at: &str, bytes: &[u8]) -> Result<String, String> {
+    let document = crate::reader::parse_bytes(bytes, Role::Payload)
+        .map_err(|detail| format!("{at}: the document cannot be read: {detail}"))?;
+    match document.get("org").and_then(Json::as_str) {
+        Some(org) if crate::trees::is_identifier(org) => Ok(org.to_string()),
+        _ => Err(format!(
+            "{at}: `org` of the document is no organisation identifier"
+        )),
+    }
+}
 /// Lint rule 7: every carrier of the stored bundle's digest a vector
 /// holds, equal to its sibling's or not, is derived from the entry of the
 /// tree before the operation at its target (record 0007, section 3, rule

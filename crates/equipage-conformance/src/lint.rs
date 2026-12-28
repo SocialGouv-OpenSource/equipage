@@ -1581,23 +1581,7 @@ impl Judged<'_> {
             else {
                 continue;
             };
-            let held = vector.pointer(at);
-            let carried = if let Some(expanded) = held
-                .and_then(|value| value.get("repeat"))
-                .and_then(expand_repeat)
-            {
-                Some(("repeat", expanded))
-            } else {
-                held.and_then(|value| value.get("b64u"))
-                    .and_then(Json::as_str)
-                    .and_then(|text| {
-                        base64::engine::general_purpose::URL_SAFE_NO_PAD
-                            .decode(text)
-                            .ok()
-                    })
-                    .map(|bytes| ("b64u", bytes))
-            };
-            let Some((form, bytes)) = carried else {
+            let Some((form, bytes)) = carried_bytes(vector.pointer(at)) else {
                 continue;
             };
             if !matches!(
@@ -1627,6 +1611,25 @@ impl Judged<'_> {
         }
         records
     }
+}
+
+/// The bytes a byte input holds as `repeat` or as `b64u`, and which of
+/// the two; none for any other form.
+pub(crate) fn carried_bytes(held: Option<&Json>) -> Option<(&'static str, Vec<u8>)> {
+    if let Some(expanded) = held
+        .and_then(|value| value.get("repeat"))
+        .and_then(expand_repeat)
+    {
+        return Some(("repeat", expanded));
+    }
+    held.and_then(|value| value.get("b64u"))
+        .and_then(Json::as_str)
+        .and_then(|text| {
+            base64::engine::general_purpose::URL_SAFE_NO_PAD
+                .decode(text)
+                .ok()
+        })
+        .map(|bytes| ("b64u", bytes))
 }
 
 /// The bytes without the JSON whitespace (RFC 8259: space, tab, line

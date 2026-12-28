@@ -758,6 +758,18 @@ pub fn withheld_twin(
         .and_then(preimage_of)
         .and_then(|preimage| digests.placeholders.get(preimage));
     let changed = |name: &str| !is_edit && at == format!("/{name}");
+    // A malformed encoding is itself the change, even if its lenient
+    // reading gives the right bytes for the digest.
+    if !changed("bundle")
+        && let Some(value) = document.get("bundle")
+        && !value
+            .as_str()
+            .is_some_and(|text| digests.placeholders.contains_key(text))
+    {
+        findings.push(format!(
+            "`{file}` /bundle: only a placeholder may accompany a change elsewhere"
+        ));
+    }
     // The view with the seed's placeholder and its digest in place, but
     // where the change is.
     let mut expected = view.clone();
@@ -829,8 +841,14 @@ pub fn withheld_twin(
     // the change is there; with no bundle to stand for, the digest of a
     // placeholder.
     if !changed("bundle_sha384")
-        && let Some(Json::String(held)) = document.get("bundle_sha384")
+        && let Some(value) = document.get("bundle_sha384")
     {
+        let Json::String(held) = value else {
+            findings.push(format!(
+                "`{file}` /bundle_sha384: expected the placeholder's digest as a string"
+            ));
+            return findings;
+        };
         let fine = match truth {
             Some(truth) => held == truth,
             None => changed("bundle") && digests.placeholders.values().any(|digest| digest == held),

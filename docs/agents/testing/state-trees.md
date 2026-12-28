@@ -107,7 +107,8 @@ named in `clear` with `urn:equipage:contract:generation-file:1` (and
   build's fingerprint, another identifier or the capitals, a K form, the
   digest of another placeholder, `0` for a version, the two overlong
   writers, `2` or `"1"` for `state_format`). `bundle_sha384`, but where the
-  change is, is the digest of what `bundle` stands for.
+  change is, is the digest of what `bundle` stands for. A K form is
+  itself a change at `bundle`, never a placeholder beside another fault.
 - **An edit.** `{ "file": …, "edit": { "class", "member"?, "at", "remove",
   "insert" } }`: the lint recomputes the edit of its class from the
   canonical seed (`insert` in lowercase hexadecimal) and the runner
@@ -127,10 +128,10 @@ named in `clear` with `urn:equipage:contract:generation-file:1` (and
 The miniatures are `with_seeds` of `tests/lint.rs`: `strict_file_rows`
 writes one negative per row of the plan of #142 (A to L and the lone
 surrogate), each beside `gen`, and `with_recipe_member_set` row M. Row N
-(a stored bundle altered, its digest recomputed) waits for the
-generator's variants: a `segment-replaced` names the slot of the top
-recipe, and the signature of a bundle a generation nests lies in an
-envelope recipe two levels down.
+uses `segment-replaced` at `/bundle/snapshot/signatures/<i>/signature`
+in both orders. Rule 4 accepts the changed bundle digest as a declared
+`digest-recomputed` dependent when the encoded bundle bytes differ;
+rule 8 checks each digest against those bytes.
 
 ## The stored bundle's digest in an answer
 
@@ -150,8 +151,8 @@ refusal holds none and declares nothing (`with_read` of `tests/lint.rs`).
 Lint rule 9 (`trees.rs`, `carry_rules`): the tree before the vector's
 operation is its starting tree; before step *i*, the expected tree of
 step *i−1*, or, when that step is `admit`, which projects no tree, the
-tree before it; any other tree-less step before a step that expects a
-tree is red. Until #144 every expected entry equals the entry of the
+tree before it; any other tree-less step before a later operation is
+red. Until #144 every expected entry equals the entry of the
 same key before (`generation_rewrites`), and exists if and only if it
 did. A vector or step that publishes (`state/import`, or `state/tree` on
 an import's input, `published` or `state_io` at step 8; `bind`,
@@ -169,9 +170,14 @@ place from its own tree before. Entries are matched by key, and their
 type, mode and link target compared first. One input at least holds the
 sibling recipe in the other order. Every carrier present, equal to the
 sibling's or not, is derived from the generation of the tree before the
-operation at its target: the root of the build and the input's
-`organisation`, or the one generation of that root when the input names
-none (`carrier_provenance`). The operations of two sibling recipes are
+operation at its target. The tree before the vector's operation is its
+starting tree; before a step, the tree the nearest step before it that
+expects one leaves, over an `admit`, which projects no tree. The
+generation is the one of the root of the build and of one organisation:
+the input's `organisation`; for `state/import`, the one its incoming
+bundle delegates; for `admit`, the `org` of the applied record its input
+carries. A member that names it and cannot be read is red
+(`carrier_target`). The operations of two sibling recipes are
 compared by their complete descriptor: the place, every member but `at`,
 and the fixture.
 

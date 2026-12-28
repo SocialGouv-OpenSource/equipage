@@ -2994,6 +2994,19 @@ fn twin_findings(
                     if x.bytes == y.bytes && same_declared {
                         continue;
                     }
+                    // Rule 8 checks each literal against its own encoded bytes.
+                    // Only the bundle digest follows a change inside that bundle.
+                    if x.role == SlotRole::Digest && y.role == SlotRole::Digest
+                        && x.of.as_deref() == Some("bundle") && x.of == y.of
+                        && follows.contains(&"digest-recomputed")
+                    {
+                        let bundle = beside(place, "bundle");
+                        let left = a.encoded.iter().find(|item| item.pointer == bundle);
+                        let right = b.encoded.iter().find(|item| item.pointer == bundle);
+                        if matches!((left, right), (Some(l), Some(r)) if l.bytes != r.bytes) {
+                            continue;
+                        }
+                    }
                     if allowed.contains(place) && same_declared && x.role == SlotRole::Signature && remade {
                         remade_seen = true;
                         continue;
@@ -3127,7 +3140,7 @@ fn twin_findings(
                 ));
             }
             match (mine_slots.get(at), their_slots.get(at)) {
-                (Some(x), Some(y)) if x.bytes != y.bytes => {
+                (Some(x), Some(y)) if x.role.is_segment() && x.role == y.role && x.bytes != y.bytes => {
                     if x.role == SlotRole::Signature {
                         // A signature replaced is a change at its own slot: its
                         // declaration is the twin's but `expect`, which goes from
