@@ -163,6 +163,13 @@ key, even on another scratch root. Never replace the permanent lock.
 | `state_io` 6 or 7 | Require chain and lock; keep generation or absence. A new empty organisation directory may stay. No new temporary file; an old orphan may survive intact only at 6 |
 | `published` or `state_io` 8 | Require chain, lock, organisation directory and new generation, no temporary file |
 
+With a stored generation, `authentic` and `bound` exclude an incoming
+verification failure. Require the lock for a stored verification error only
+when the incoming (delegation, profile) pair is known to be at or above its
+snapshot floor, in lexicographic order. Below that floor, 0006 §7.1 permits
+a read before locking, including `state_corrupt` and `state_format_unsupported`
+refusals. A direct import can also fail on the incoming bundle itself.
+
 Only step 8 has `uncertain: true`: no success carrier, but the next read
 sees the new file. Assemble it with `generation/1`, matching root and org,
 exact incoming bundle in its own order, all three digest sources `own`.

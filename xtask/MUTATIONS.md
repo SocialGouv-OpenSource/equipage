@@ -3219,3 +3219,14 @@ same copy the seven passed. The full workspace gate then ran on the worktree.
 | Allow a successful binding and an identity mismatch on the same import | `publication_projection_bound_and_identity_mismatch` |
 | Compare preserved descriptor members in insertion order | `publication_sibling_reordered_descriptor` |
 | Allow another input time on a permutation sibling | `publication_sibling_different_time` |
+
+### Stored verification refusals
+
+In the sandbox, restoring the partial-chain rule for stored verification
+errors turns both `publication_stored_refusal_after_authentication_requires_lock`
+and `publication_stored_refusal_after_binding_requires_lock` red. Requiring
+the lock for every such error instead turns only
+`publication_stored_refusal_direct_import_can_fail_before_lock` red.
+Ignoring the pre-lock read below the snapshot floor turns
+`publication_stored_refusal_below_floor_can_precede_lock` red on both sibling
+paths (missing lock).

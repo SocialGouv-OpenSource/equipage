@@ -37,8 +37,40 @@ enum Effect {
     Visible,
 }
 
+/// Only a pair at or above its own snapshot floor excludes the unlocked
+/// read of 0006 §7.1. Opaque inputs cannot establish that fact.
+fn excludes_pre_read(library: &Library, dir: &Path, incoming: Option<&Json>) -> Option<bool> {
+    let built = library.build(dir, incoming?.get("assemble")?.as_str()?);
+    let payload = |pointer: &str| {
+        let slot = built
+            .slots
+            .iter()
+            .find(|s| s.pointer == pointer && s.role == crate::recipes::SlotRole::Payload)?;
+        let bytes = crate::recipes::value_of_form(&slot.bytes)?;
+        crate::reader::parse_bytes(&bytes, crate::reader::Role::Payload).ok()
+    };
+    let delegation = payload("/delegation/payload")?
+        .get("version")?
+        .as_integer()?;
+    let profile = payload("/profile/payload")?.get("version")?.as_integer()?;
+    let snapshot = payload("/snapshot/payload")?;
+    let floor = snapshot.get("floor")?;
+    Some(
+        (delegation, profile)
+            >= (
+                floor.get("delegation")?.as_integer()?,
+                floor.get("profile")?.as_integer()?,
+            ),
+    )
+}
+
 impl Effect {
-    fn declared(effect: &Json, stored: bool) -> Result<Self, &'static str> {
+    fn declared(
+        effect: &Json,
+        stored: bool,
+        expect: &Json,
+        read_requires_lock: impl Fn() -> bool,
+    ) -> Result<Self, &'static str> {
         match effect.get("outcome").and_then(Json::as_str) {
             Some("published") => Ok(Self::Visible),
             Some("unchanged") => Ok(Self::Unchanged),
@@ -56,6 +88,11 @@ impl Effect {
                         Some(8) => Ok(Self::Visible),
                         _ => Err("/detail/step: expected 2, 3, 6, 7 or 8"),
                     }
+                }
+                Some("state_corrupt" | "state_format_unsupported")
+                    if stored && !read_requires_lock() =>
+                {
+                    Ok(Self::Refusal)
                 }
                 Some(
                     "state_locked"
@@ -101,7 +138,11 @@ impl Effect {
                     | "endpoint_invalid"
                     | "endpoint_not_canonical"
                     | "host_not_listed",
-                ) if stored => Ok(Self::Refusal),
+                ) if stored => match expect.get("outcome").and_then(Json::as_str) {
+                    // A successful incoming check rules out a step 1 verification error.
+                    Some("authentic" | "bound") if read_requires_lock() => Ok(Self::LockedRefusal),
+                    _ => Ok(Self::Refusal),
+                },
                 _ => Ok(Self::Preserve),
             },
             _ => Ok(Self::Preserve),
@@ -392,7 +433,7 @@ pub(crate) fn effect_rules(
     before: &[Json],
     after: &[Json],
     effect: &Json,
-    versions: Option<&Json>,
+    expect: &Json,
     incoming: Option<&Json>,
     target: Option<(&str, &str)>,
     prefix: &str,
@@ -409,7 +450,10 @@ pub(crate) fn effect_rules(
         findings: Vec::new(),
     };
     let stored = key.ends_with("/generation.json") && transition.old(key).is_some();
-    let phase = Effect::declared(effect, stored).unwrap_or_else(|detail| {
+    let phase = Effect::declared(effect, stored, expect, || {
+        excludes_pre_read(library, dir, incoming) == Some(true)
+    })
+    .unwrap_or_else(|detail| {
         out.violations.push(Violation::new(
             path,
             RULE_CONSISTENCY,
@@ -445,7 +489,7 @@ pub(crate) fn effect_rules(
                         fingerprint,
                         org,
                         effect,
-                        versions,
+                        expect.get("versions"),
                         &mut |detail| transition.reject(key, detail),
                     );
                 }

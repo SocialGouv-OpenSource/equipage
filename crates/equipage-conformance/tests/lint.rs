@@ -13319,7 +13319,10 @@ fn generation_trust(mini: &Mini) -> String {
 /// The recipe miniature with the generation of `org-a` and its sibling,
 /// `writer` their writer, every digest computed from its source.
 fn with_generation(name: &str, writer: &str) -> Mini {
-    let mini = with_recipes(name);
+    generation_over(with_recipes(name), writer)
+}
+
+fn generation_over(mini: Mini, writer: &str) -> Mini {
     let trust = generation_trust(&mini);
     for (path, sibling, bundle) in [
         (GENERATION, "org-a/generation-reversed", "org-a/bundle"),
@@ -15730,7 +15733,10 @@ fn publication_answer(mini: &Mini, outcome: &str, digest: &str, tree: &str, firs
 }
 
 fn publication_pair(name: &str, outcome: &str, stepped: bool, before: &str, after: &str) -> Mini {
-    let mini = with_generation(name, "w");
+    publication_over(with_generation(name, "w"), outcome, stepped, before, after)
+}
+
+fn publication_over(mini: Mini, outcome: &str, stepped: bool, before: &str, after: &str) -> Mini {
     copy_into(&mini, "conformance/format/host-operations.schema.json");
     copy_into(&mini, "conformance/format/operations/state/import");
     copy_into(&mini, "crates/equipage-contract/schemas");
@@ -16646,7 +16652,15 @@ fn a_missing_tree_before_a_refused_admit_is_red() {
 }
 
 fn indirect_publication(operation: &str, outcome: &str, project: bool) -> Mini {
-    let mini = with_publication("indirect-publication", outcome, true);
+    indirect_over(
+        with_publication("indirect-publication", outcome, true),
+        operation,
+        outcome,
+        project,
+    )
+}
+
+fn indirect_over(mini: Mini, operation: &str, outcome: &str, project: bool) -> Mini {
     copy_into(&mini, &format!("conformance/format/operations/{operation}"));
     for (file, order, _) in PUBLICATION_ORDERS {
         let text = mini.read(file);
@@ -16690,6 +16704,84 @@ fn indirect_publication(operation: &str, outcome: &str, project: bool) -> Mini {
 {end}"#));
     }
     mini
+}
+
+fn stored_verification_refusal(operation: &str) {
+    let mini = indirect_publication(operation, "8", true);
+    for (file, order, _) in PUBLICATION_ORDERS {
+        let content = generation_content(&mini, &format!("org-a/generation{order}"));
+        let before = publication_tree(&content, "berfoOG");
+        mini.edit(file, &publication_tree("", "b"), &before);
+        mini.edit(
+            file,
+            &publication_answer(
+                &mini,
+                "8",
+                "",
+                &publication_tree(&content, "GberfoLO"),
+                true,
+            ),
+            &publication_answer(
+                &mini,
+                "bundle_invalid",
+                "",
+                &publication_tree(&content, "berfoOGL"),
+                true,
+            ),
+        );
+    }
+    publication_green(&mini, operation);
+    for (file, order, _) in PUBLICATION_ORDERS {
+        let content = generation_content(&mini, &format!("org-a/generation{order}"));
+        mini.edit(
+            file,
+            &publication_tree(&content, "berfoOGL"),
+            &publication_tree(&content, "berfoOG"),
+        );
+    }
+    publication_red(&mini, "9:", "/lock`");
+}
+
+#[test]
+fn publication_stored_refusal_after_authentication_requires_lock() {
+    stored_verification_refusal("verify/bundle");
+}
+
+#[test]
+fn publication_stored_refusal_after_binding_requires_lock() {
+    stored_verification_refusal("bind");
+}
+
+#[test]
+fn publication_stored_refusal_below_floor_can_precede_lock() {
+    for code in [
+        "bundle_invalid",
+        "state_corrupt",
+        "state_format_unsupported",
+    ] {
+        let mini = with_recipes("prelock-read");
+        let snapshot = "conformance/payloads/org-a/snapshot.json";
+        mini.edit(snapshot, r#""profile": 12"#, r#""profile": 13"#);
+        mini.write(
+            "conformance/segments/org-a/snapshot/payload.b64u",
+            &b64u(mini.read(snapshot).as_bytes()),
+        );
+        let mini = publication_over(generation_over(mini, "w"), code, true, "berfoOG", "berfoOG");
+        let mini = indirect_over(mini, "verify/bundle", code, true);
+        publication_green(&mini, code);
+    }
+}
+
+#[test]
+fn publication_stored_refusal_direct_import_can_fail_before_lock() {
+    let mini = publication_pair(
+        "direct-refusal",
+        "bundle_invalid",
+        true,
+        "berfoOG",
+        "berfoOG",
+    );
+    publication_green(&mini, "step 1 despite a stored generation");
 }
 
 #[test]

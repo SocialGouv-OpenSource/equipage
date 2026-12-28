@@ -949,7 +949,7 @@ fn transition_rules(inputs: &Inputs<'_>, read: &ReadVector, out: &mut Outcome) {
                 before,
                 after,
                 run.effect,
-                run.expect.get("versions"),
+                run.expect,
                 run.incoming.and_then(|at| op.pointer(at)),
                 target.as_ref().map(|(root, path)| (*root, path.as_str())),
                 &at,
