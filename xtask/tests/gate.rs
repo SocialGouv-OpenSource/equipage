@@ -9,7 +9,7 @@ use std::fs;
 use std::path::Path;
 
 /// The members of the gate, in the order they run.
-const MEMBERS: [&str; 12] = [
+const MEMBERS: [&str; 13] = [
     "fmt:check",
     "lint",
     "test",
@@ -19,6 +19,7 @@ const MEMBERS: [&str; 12] = [
     "deps:check",
     "contract:sources",
     "contract:cross",
+    "conformance:ownership",
     "conformance:check",
     "conformance:crypto",
     "conformance:corpora",
@@ -28,7 +29,7 @@ const MEMBERS: [&str; 12] = [
 /// holds besides its description: every line, indentation relative to the
 /// task. A member that runs something else, a `status:` that skips it, a
 /// precondition that stops it, all change these lines.
-const BODIES: [(&str, &[&str]); 14] = [
+const BODIES: [(&str, &[&str]); 15] = [
     (
         "check",
         &[
@@ -42,6 +43,7 @@ const BODIES: [(&str, &[&str]); 14] = [
             "  - task: deps:check",
             "  - task: contract:sources",
             "  - task: contract:cross",
+            "  - task: conformance:ownership",
             "  - task: conformance:check",
             "  - task: conformance:crypto",
             "  - task: conformance:corpora",
@@ -87,6 +89,15 @@ const BODIES: [(&str, &[&str]); 14] = [
             "cmds:",
             "  - for: [aarch64-linux-android, aarch64-apple-ios]",
             "    cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract",
+        ],
+    ),
+    (
+        "conformance:ownership",
+        &[
+            "cmds:",
+            "  - python3 -I scripts/corpus.py check",
+            r#"  - '{{.XTASK}} sandbox --root target/corpus-tests -- python3 -I {{shellQuote (print .ROOT_DIR "/scripts/test_corpus.py")}}'"#,
+            r#"  - '{{.XTASK}} sandbox --root target/corpus-tests -- python3 -I {{shellQuote (print .ROOT_DIR "/scripts/test_segments.py")}}'"#,
         ],
     ),
     (
@@ -446,6 +457,10 @@ fn the_reader_sees_a_gate_task_that_runs_something_else() {
         (
             "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract\n",
             "        cmd: cargo build --locked --target {{.ITEM}} -p equipage-contract\n        ignore_error: true\n",
+        ),
+        (
+            "      - python3 -I scripts/corpus.py check\n",
+            "      - true\n",
         ),
         (
             "      - cargo run -q -p equipage-conformance -- check\n",

@@ -9,6 +9,9 @@
 //! with an emptied environment, the `PATH` that holds `openssl`, and a
 //! scratch home and temporary directory. Nothing is ever deleted.
 
+#[path = "support/segments.rs"]
+mod segments;
+
 use std::fs;
 
 use base64::Engine as _;
@@ -2457,10 +2460,6 @@ fn recipe_of(mini: &Mini, name: &str, len: usize, operation: bool) -> String {
     let clear = "a".repeat(count);
     let segment = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(clear.as_bytes());
     mini.write(&format!("conformance/payloads/{name}.json"), &clear);
-    mini.write(
-        &format!("conformance/segments/{name}/payload.b64u"),
-        &segment,
-    );
     let (extra, assembled) = if operation {
         mini.write(
             "crates/equipage-contract/schemas/mini.schema.json",
@@ -2481,7 +2480,7 @@ fn recipe_of(mini: &Mini, name: &str, len: usize, operation: bool) -> String {
     mini.write(
         &format!("conformance/recipes/{name}.json"),
         &format!(
-            r#"{{ "recipe_format": 1, "template": "mini/1", {extra}"fill": {{ "payload": {{ "segment": "segments/{name}/payload.b64u", "clear": "payloads/{name}.json" }} }} }}"#
+            r#"{{ "recipe_format": 1, "template": "mini/1", {extra}"fill": {{ "payload": {{ "clear": "payloads/{name}.json" }} }} }}"#
         ),
     );
     let digest = sha384_hex(mini, assembled.as_bytes());
@@ -3219,10 +3218,9 @@ fn a_recipe_in_an_expected_tree_routes_no_twin() {
         );
         let clear = mini.read("conformance/payloads/endpoint-bad.json");
         let segment = b64u(clear.as_bytes());
-        mini.write("conformance/segments/badwrap/payload.b64u", &segment);
         mini.write(
             "conformance/recipes/badwrap.json",
-            r#"{ "recipe_format": 1, "template": "mini/1", "fill": { "payload": { "segment": "segments/badwrap/payload.b64u", "clear": "payloads/endpoint-bad.json" } } }"#,
+            r#"{ "recipe_format": 1, "template": "mini/1", "fill": { "payload": { "clear": "payloads/endpoint-bad.json" } } }"#,
         );
         let assembled = format!("{{\"payload\":\"{segment}\"}}");
         let content = format!(
@@ -6737,7 +6735,7 @@ fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
 // the bundle of `org-a` under the first test root.
 
 /// What the recipe miniatures copy from the repository, files or trees.
-const RECIPE_COPIES: [&str; 16] = [
+const RECIPE_COPIES: [&str; 14] = [
     "conformance/format/templates",
     "conformance/format/fixtures/envelope",
     "conformance/format/fixtures/bundle",
@@ -6747,8 +6745,6 @@ const RECIPE_COPIES: [&str; 16] = [
     "crates/equipage-contract/schemas/generation-file.schema.json",
     "conformance/recipes/golden",
     "conformance/recipes/org-a",
-    "conformance/segments/golden",
-    "conformance/segments/org-a",
     "conformance/payloads/golden",
     "conformance/payloads/org-a",
     "conformance/payloads/roots/test-root-1.json",
@@ -6758,11 +6754,15 @@ const RECIPE_COPIES: [&str; 16] = [
 
 const GOLDEN: &str = "conformance/recipes/golden/envelope.json";
 const GOLDEN_REVERSED: &str = "conformance/recipes/golden/envelope-reversed.json";
-const GOLDEN_PAYLOAD_SEGMENT: &str = "conformance/segments/golden/envelope/payload.b64u";
-const GOLDEN_ML_DSA_PROTECTED: &str =
-    "conformance/segments/golden/envelope/protected.org-a-signer-1.ml-dsa-87.b64u";
-const GOLDEN_ML_DSA_SIGNATURE: &str =
-    "conformance/segments/golden/envelope/signature.org-a-signer-1.ml-dsa-87.b64u";
+const GOLDEN_CLEAR: &str = "conformance/payloads/golden/envelope.json";
+
+fn golden_payload(mini: &Mini) -> String {
+    b64u(&fs::read(mini.root.join(GOLDEN_CLEAR)).expect("the golden payload"))
+}
+
+fn golden_signature() -> String {
+    segments::golden("ml-dsa-87", "signature")
+}
 
 fn copy_into(mini: &Mini, relative: &str) {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -6782,6 +6782,14 @@ fn copy_into(mini: &Mini, relative: &str) {
 
 fn with_recipes(name: &str) -> Mini {
     let mini = Mini::new(name);
+    for id in [
+        "golden/envelope",
+        "org-a/profile",
+        "org-a/delegation",
+        "org-a/snapshot",
+    ] {
+        segments::copy_into(&mini.root, id);
+    }
     for relative in RECIPE_COPIES {
         copy_into(&mini, relative);
     }
@@ -6813,7 +6821,7 @@ fn one_entry(
         &format!("conformance/recipes/golden/{name}.json"),
         &format!(
             r#"{{ "recipe_format": 1, "template": "envelope/1", {extra}"fill": {{
-  "payload": {{ "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }},
+  "payload": {{ "clear": "payloads/golden/envelope.json" }},
   "signatures": [ {{
     "protected": {{ "segment": "segments/golden/{name}.protected.b64u", "header": "{escaped}" }},
     "signature": {{ "segment": "{signature}", "alg": "ML-DSA-87", "key": {{ "signer": "org-a-signer-1" }}, "signs": ["protected", "2E", "payload"], "expect": {expect} }}
@@ -6824,7 +6832,7 @@ fn one_entry(
     );
     format!(
         r#"{{"payload":"{}","signatures":[{{"protected":"{protected}","signature":"{}"}}]}}"#,
-        mini.read(GOLDEN_PAYLOAD_SEGMENT),
+        golden_payload(mini),
         mini.read(&format!("conformance/{signature}"))
     )
 }
@@ -6832,7 +6840,10 @@ fn one_entry(
 /// The golden header of the ML-DSA-87 entry of `org-a-signer-1`, `typ`
 /// given.
 fn golden_header(mini: &Mini, typ: &str) -> String {
-    let protected = mini.read(GOLDEN_ML_DSA_PROTECTED);
+    let protected = mini.read(&format!(
+        "conformance/{}",
+        segments::golden("ml-dsa-87", "protected")
+    ));
     let header = String::from_utf8(
         base64::engine::general_purpose::URL_SAFE_NO_PAD
             .decode(protected)
@@ -6841,8 +6852,6 @@ fn golden_header(mini: &Mini, typ: &str) -> String {
     .expect("UTF-8");
     header.replace("equipage-profile-v1+json", typ)
 }
-
-const GOLDEN_SIGNATURE: &str = "segments/golden/envelope/signature.org-a-signer-1.ml-dsa-87.b64u";
 
 #[test]
 fn the_recipes_of_the_repository_pass_and_the_lint_says_what_it_judged() {
@@ -6905,29 +6914,28 @@ fn the_pinned_bytes_changed_by_one_byte_are_red() {
 }
 
 #[test]
-fn a_payload_segment_off_its_clear_twin_is_red() {
+fn a_changed_clear_payload_changes_the_pinned_envelope() {
     let mini = with_recipes("clear-twin");
-    mini.edit(
-        "conformance/payloads/golden/envelope.json",
-        "test_only",
-        "test-only",
-    );
-    let detail = "lint-8: /fill/payload: the payload segment is not the base64url of its clear twin `payloads/golden/envelope.json`: nothing readable is hidden from the public guards (record 0007, section 2, rule 4)";
-    assert_eq!(
-        red(&mini.check()),
-        [
-            format!("{GOLDEN_REVERSED}: {detail}"),
-            format!("{GOLDEN}: {detail}")
-        ]
+    mini.edit(GOLDEN_CLEAR, "test_only", "test-only");
+    let line = one(&mini.check());
+    assert!(
+        line.starts_with(&format!(
+            "{GOLDEN}: lint-8: /pinned: the recipe assembles 6852 bytes that differ from the 6852"
+        )),
+        "{line}"
     );
 }
 
 #[test]
 fn a_protected_segment_off_its_header_literal_is_red() {
     let mini = with_recipes("header-twin");
-    let other =
-        mini.read("conformance/segments/golden/envelope/protected.org-a-signer-1.es384.b64u");
-    mini.write(GOLDEN_ML_DSA_PROTECTED, &other);
+    let path = format!("conformance/{}", segments::golden("ml-dsa-87", "protected"));
+    let other = mini.read(&format!(
+        "conformance/{}",
+        segments::golden("es384", "protected")
+    ));
+    mini.write(&path, &other);
+    let digest = sha384_hex(&mini, other.as_bytes());
     assert_eq!(
         red(&mini.check()),
         [
@@ -6939,6 +6947,11 @@ fn a_protected_segment_off_its_header_literal_is_red() {
             ),
             format!(
                 "{GOLDEN}: lint-8: /pinned: the recipe assembles 6847 bytes that differ from the 6852 of `keys/test/golden/envelope.bytes` at byte 185"
+            ),
+            "conformance/recipes/org-a/profile-reversed.json: lint-8: /fill/signatures/3/protected: the protected segment is not the base64url of its header literal".to_string(),
+            "conformance/recipes/org-a/profile.json: lint-8: /fill/signatures/0/protected: the protected segment is not the base64url of its header literal".to_string(),
+            format!(
+                "{path}: lint-8: generated segment name does not match SHA-384 `{digest}` of its stored bytes"
             ),
         ]
     );
@@ -6952,7 +6965,7 @@ fn a_declared_signing_input_other_than_the_templates_is_red() {
         &mini,
         "signs",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         "",
     );
@@ -6974,7 +6987,7 @@ fn a_key_that_signs_outside_its_signer_and_role_is_red() {
         ": a key that breaks the rule on purpose is held for its one negative in the manifest";
     let mini = with_recipes("role-typ");
     let header = golden_header(&mini, "equipage-delegation-v1+json");
-    one_entry(&mini, "role", &header, GOLDEN_SIGNATURE, "\"fails\"", "");
+    one_entry(&mini, "role", &header, &golden_signature(), "\"fails\"", "");
     assert_eq!(
         one(&mini.check()),
         format!(
@@ -6984,7 +6997,7 @@ fn a_key_that_signs_outside_its_signer_and_role_is_red() {
     let mini = with_recipes("role-kid");
     let header =
         golden_header(&mini, "equipage-profile-v1+json").replacen("\"kid\":\"", "\"kid\":\"x", 1);
-    one_entry(&mini, "role", &header, GOLDEN_SIGNATURE, "\"fails\"", "");
+    one_entry(&mini, "role", &header, &golden_signature(), "\"fails\"", "");
     assert_eq!(
         one(&mini.check()),
         format!(
@@ -6996,7 +7009,7 @@ fn a_key_that_signs_outside_its_signer_and_role_is_red() {
         &mini,
         "role",
         r#"{"alg":"ML-DSA-87","typ":"equipage-profile-v1+json"}"#,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"fails\"",
         "",
     );
@@ -7081,15 +7094,250 @@ fn a_root_literal_off_its_fingerprint_is_red() {
 }
 
 #[test]
-fn a_segment_of_another_form_is_red_unless_an_operation_names_it() {
-    let mini = with_recipes("form");
-    let text = mini.read(GOLDEN_PAYLOAD_SEGMENT);
-    mini.write(GOLDEN_PAYLOAD_SEGMENT, &format!("{text}=="));
+fn a_clear_payload_is_encoded_once_without_parsing_or_trimming() {
+    let mini = Mini::new("clear-bytes");
+    let _ = recipe_of(&mini, "carrier", 16, false);
+    let library = library_of(&mini);
+    let dir = mini.root.join("conformance");
+    for (bytes, encoded) in [
+        (b"".as_slice(), ""),
+        (b"\xfb\xff", "-_8"),
+        (b"{}\n", "e30K"),
+        (b"e30", "ZTMw"),
+        (b"\0", "AA"),
+    ] {
+        fs::write(dir.join("payloads/carrier.json"), bytes).expect("raw bytes");
+        let built = library.build(&dir, "carrier");
+        assert_eq!(built.findings, [], "{bytes:?}");
+        assert_eq!(
+            built.assembled().expect("assembled").as_bytes(),
+            format!(r#"{{"payload":"{encoded}"}}"#).as_bytes(),
+            "{bytes:?}"
+        );
+    }
+}
+
+#[test]
+fn a_clear_payload_must_name_a_present_file_under_payloads() {
+    for path in ["payloads/missing.json", "build.json"] {
+        let mini = with_recipes("clear-path");
+        mini.edit(GOLDEN, "payloads/golden/envelope.json", path);
+        let lines = red(&mini.check());
+        assert!(
+            lines.contains(&format!(
+                "{GOLDEN}: lint-8: /fill/payload: `{path}` is no clear file under payloads/"
+            )),
+            "{lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_generated_segment_belongs_to_its_role() {
+    for (role, other) in [("protected", "signature"), ("signature", "protected")] {
+        let mini = with_recipes("segment-role");
+        let wrong = segments::golden("ml-dsa-87", other);
+        mini.edit(GOLDEN, &segments::golden("ml-dsa-87", role), &wrong);
+        let lines = red(&mini.check());
+        assert!(lines.contains(&format!("{GOLDEN}: lint-8: /fill/signatures/0/{role}/segment: `{wrong}` is not a generated {role} segment")), "{lines:#?}");
+    }
+}
+
+/// The profile of `org-a` under a padded payload segment and the bundle that
+/// nests it, each with its sibling in the other order.
+fn with_nested_malformed_payload(name: &str) -> Mini {
+    let mini = with_recipes(name);
+    let clear = mini.read("conformance/payloads/org-a/profile.json");
+    let segment = "segments/org-a/profile-padded.b64u";
+    mini.write(
+        &format!("conformance/{segment}"),
+        &format!("{}=", b64u(clear.as_bytes())),
+    );
+    let variant = |recipe: &str, edits: &[(&str, String)]| {
+        for (order, other) in [("", "-reversed"), ("-reversed", "")] {
+            let mut text = mini.read(&format!("conformance/recipes/{recipe}{order}.json"));
+            let sibling = |id: &str| format!(r#""permutation_of": "{id}{other}""#);
+            for (from, to) in [(
+                sibling(recipe).as_str(),
+                sibling(&format!("{recipe}-malformed")),
+            )]
+            .into_iter()
+            .chain(edits.iter().map(|(from, to)| (*from, to.clone())))
+            {
+                assert!(text.contains(from), "{recipe}{order}: `{from}`");
+                text = text.replace(from, &to);
+            }
+            mini.write(
+                &format!("conformance/recipes/{recipe}-malformed{order}.json"),
+                &text,
+            );
+        }
+    };
+    variant(
+        "org-a/profile",
+        &[
+            (
+                r#""template": "envelope/1","#,
+                r#""template": "envelope/1", "operation": { "op": "slot-form", "at": "/payload" }, "fixture": "format/fixtures/envelope/reject-unused-bits.json","#.to_string(),
+            ),
+            (
+                r#""clear":"#,
+                format!(r#""segment": "{segment}", "clear":"#),
+            ),
+            (r#""expect": "verifies""#, r#""expect": "fails""#.to_string()),
+        ],
+    );
+    variant(
+        "org-a/bundle",
+        &[(
+            r#""recipe": "org-a/profile"#,
+            r#""recipe": "org-a/profile-malformed"#.to_string(),
+        )],
+    );
+    mini
+}
+
+#[test]
+fn a_nested_malformed_payload_and_its_sibling_pass_the_whole_lint() {
+    let run = with_nested_malformed_payload("nested-malformed").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_nested_malformed_payload_is_a_twin_change_named_from_the_top() {
+    let mini = with_nested_malformed_payload("nested-malformed-twin");
+    let change = equipage_conformance::reader::parse_bytes(
+        br#"{ "op": "slot-form", "file": "recipes/org-a/profile-malformed.json", "at": "/profile/payload" }"#,
+        equipage_conformance::reader::Role::Payload,
+    )
+    .expect("a change");
+    let (findings, kept) = equipage_conformance::recipes::compare_twin(
+        &library_of(&mini),
+        &mini.root.join("conformance"),
+        "org-a/bundle-malformed",
+        "org-a/bundle",
+        &change,
+        &["digest-recomputed", "length-updated"],
+        true,
+    );
+    assert_eq!(findings, Vec::<String>::new());
+    assert_eq!(kept.len(), 4);
+}
+
+#[test]
+fn a_generated_signature_is_named_by_its_digest() {
+    let mini = with_recipes("signature-name");
+    let path = format!("conformance/{}", segments::golden("es384", "signature"));
+    let text = mini.read(&path);
+    let flipped = if text.starts_with('A') { "B" } else { "A" };
+    let text = format!("{flipped}{}", &text[1..]);
+    mini.write(&path, &text);
+    let digest = sha384_hex(&mini, text.as_bytes());
     let lines = red(&mini.check());
     assert!(
-        lines.contains(&format!("{GOLDEN}: lint-8: /fill/payload: the payload segment is not of its form (base64url without padding, zero unused bits), and no `slot-form` operation names it")),
+        lines.contains(&format!("{path}: lint-8: generated segment name does not match SHA-384 `{digest}` of its stored bytes")),
         "{lines:#?}"
     );
+}
+
+#[test]
+fn a_payload_witness_is_no_generated_segment() {
+    let mini = payload_form("payload-witness-role", &|strict| format!("{strict}=="));
+    let held = "conformance/segments/golden/forms-neg.b64u";
+    let text = mini.read(held);
+    let path = format!(
+        "segments/signature/{}.b64u",
+        sha384_hex(&mini, text.as_bytes())
+    );
+    mini.write(&format!("conformance/{path}"), &text);
+    mini.edit(NEG_FILE, "segments/golden/forms-neg.b64u", &path);
+    fs::remove_file(mini.root.join(held)).expect("the witness moved");
+    let lines = rule8_of(&mini.check(), NEG_FILE);
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("is not a generated payload segment")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_slot_form_at_a_payload_without_its_segment_is_red() {
+    let mini = payload_form("payload-form-alone", &|strict| format!("{strict}=="));
+    mini.edit(
+        NEG_FILE,
+        r#""segment": "segments/golden/forms-neg.b64u", "#,
+        "",
+    );
+    let lines = rule8_of(&mini.check(), NEG_FILE);
+    assert!(
+        lines
+            .iter()
+            .any(|line| line
+                .contains("a `slot-form` operation names a segment of the slot's own form")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_malformed_segment_must_still_hold_its_clear_payload() {
+    for change in ["truncate", "append"] {
+        let mini = payload_form(change, &|strict| match change {
+            "truncate" => format!("{}==", &strict[..strict.len() - 4]),
+            _ => format!("{strict}AAAA=="),
+        });
+        let lines = rule8_of(&mini.check(), NEG_FILE);
+        assert!(lines.iter().any(|line| line.contains("the payload segment is not the base64url of its clear twin `payloads/golden/forms.json`")), "{change}: {lines:#?}");
+    }
+}
+
+#[test]
+fn a_segment_of_another_form_is_red_unless_an_operation_names_it() {
+    let mini = with_recipes("signature-form");
+    let signature = mini.read(&format!("conformance/{}", golden_signature()));
+    mini.write(
+        "conformance/segments/golden/padded.b64u",
+        &format!("{signature}="),
+    );
+    mini.edit(GOLDEN, &golden_signature(), "segments/golden/padded.b64u");
+    let lines = red(&mini.check());
+    assert!(lines.contains(&format!("{GOLDEN}: lint-8: /fill/signatures/0/signature: the signature segment is not of its form (base64url without padding, zero unused bits), and no `slot-form` operation names it")), "{lines:#?}");
+}
+
+#[test]
+fn an_explicit_payload_segment_requires_the_exact_slot_form_operation() {
+    for operation in [
+        "",
+        r#"{ "op": "slot-form", "at": "/signatures/0/signature" }"#,
+        r#"{ "op": "member-removed", "at": "/payload" }"#,
+    ] {
+        let mini = with_recipes("explicit-payload");
+        let extra = if operation.is_empty() {
+            String::new()
+        } else {
+            free(operation, "envelope/reject-padding.json")
+        };
+        one_entry(
+            &mini,
+            "explicit",
+            &golden_header(&mini, "equipage-profile-v1+json"),
+            &golden_signature(),
+            "\"verifies\"",
+            &extra,
+        );
+        let file = "conformance/recipes/golden/explicit.json";
+        mini.write(
+            "conformance/segments/golden/legacy.b64u",
+            &golden_payload(&mini),
+        );
+        mini.edit(
+            file,
+            r#""clear":"#,
+            r#""segment": "segments/golden/legacy.b64u", "clear":"#,
+        );
+        let lines = red(&mini.check());
+        assert!(lines.contains(&format!("{file}: lint-8: /fill/payload: an explicit payload segment requires a `slot-form` operation at this slot")), "{operation}: {lines:#?}");
+    }
 }
 
 #[test]
@@ -7110,7 +7358,7 @@ fn an_operation_without_its_fixture_is_red() {
         &mini,
         "free",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         r#""operation": { "op": "bytes-appended", "text": " " }, "#,
     );
@@ -7283,8 +7531,17 @@ fn a_key_held_for_a_negative_and_assembled_by_another_vector_is_red() {
 fn segment_twins(name: &str, payload: bool) -> Mini {
     let mini = with_recipes(name);
     let header = golden_header(&mini, "equipage-profile-v1+json");
-    let valid = one_entry(&mini, "one", &header, GOLDEN_SIGNATURE, "\"verifies\"", "");
-    let mut flipped = mini.read(GOLDEN_ML_DSA_SIGNATURE).into_bytes();
+    let valid = one_entry(
+        &mini,
+        "one",
+        &header,
+        &golden_signature(),
+        "\"verifies\"",
+        "",
+    );
+    let mut flipped = mini
+        .read(&format!("conformance/{}", golden_signature()))
+        .into_bytes();
     flipped[100] = if flipped[100] == b'A' { b'B' } else { b'A' };
     mini.write(
         "conformance/segments/golden/flipped.b64u",
@@ -7304,13 +7561,12 @@ fn segment_twins(name: &str, payload: bool) -> Mini {
             "conformance/payloads/golden/other.json",
             std::str::from_utf8(other).expect("ASCII"),
         );
-        mini.write("conformance/segments/golden/other.b64u", &b64u(other));
         mini.edit(
             "conformance/recipes/golden/one-negative.json",
-            r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
-            r#""payload": { "segment": "segments/golden/other.b64u", "clear": "payloads/golden/other.json" }"#,
+            r#""payload": { "clear": "payloads/golden/envelope.json" }"#,
+            r#""payload": { "clear": "payloads/golden/other.json" }"#,
         );
-        negative = negative.replacen(&mini.read(GOLDEN_PAYLOAD_SEGMENT), &b64u(other), 1);
+        negative = negative.replacen(&golden_payload(&mini), &b64u(other), 1);
     }
     let input = |assembled: &str, name: &str| {
         format!(
@@ -7399,14 +7655,13 @@ fn halves(mini: &Mini, name: &str, entries: &[&str], extra: &str) -> String {
         } else {
             "ML-DSA-87"
         };
-        let mut protected =
-            format!("segments/golden/envelope/protected.org-a-signer-1.{prot_half}.b64u");
-        let signature =
-            format!("segments/golden/envelope/signature.org-a-signer-1.{sig_half}.b64u");
+        let mut protected = segments::golden(prot_half, "protected");
+        let signature = segments::golden(sig_half, "signature");
         let header = String::from_utf8(
             base64::engine::general_purpose::URL_SAFE_NO_PAD
                 .decode(mini.read(&format!(
-                    "conformance/segments/golden/envelope/protected.org-a-signer-1.{half}.b64u"
+                    "conformance/{}",
+                    segments::golden(half, "protected")
                 )))
                 .expect("a base64url segment"),
         )
@@ -7438,7 +7693,7 @@ fn halves(mini: &Mini, name: &str, entries: &[&str], extra: &str) -> String {
         &format!("conformance/recipes/golden/{name}.json"),
         &format!(
             r#"{{ "recipe_format": 1, "template": "envelope/1", {extra}"fill": {{
-  "payload": {{ "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }},
+  "payload": {{ "clear": "payloads/golden/envelope.json" }},
   "signatures": [ {} ]
 }} }}
 "#,
@@ -7447,7 +7702,7 @@ fn halves(mini: &Mini, name: &str, entries: &[&str], extra: &str) -> String {
     );
     format!(
         r#"{{"payload":"{}","signatures":[{}]}}"#,
-        mini.read(GOLDEN_PAYLOAD_SEGMENT),
+        golden_payload(mini),
         assembled.join(",")
     )
 }
@@ -7640,11 +7895,10 @@ fn an_entry_removed_that_changes_the_payload_is_red() {
         "conformance/payloads/golden/other.json",
         std::str::from_utf8(other).expect("ASCII"),
     );
-    mini.write("conformance/segments/golden/other.b64u", &b64u(other));
     mini.edit(
         "conformance/recipes/golden/neg.json",
-        r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
-        r#""payload": { "segment": "segments/golden/other.b64u", "clear": "payloads/golden/other.json" }"#,
+        r#""payload": { "clear": "payloads/golden/envelope.json" }"#,
+        r#""payload": { "clear": "payloads/golden/other.json" }"#,
     );
     let run = mini.check();
     assert!(
@@ -7938,11 +8192,10 @@ fn a_signer_removed_that_changes_the_payload_is_red() {
         "conformance/payloads/golden/other.json",
         std::str::from_utf8(other).expect("ASCII"),
     );
-    mini.write("conformance/segments/golden/other.b64u", &b64u(other));
     mini.edit(
         "conformance/recipes/golden/neg.json",
-        r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
-        r#""payload": { "segment": "segments/golden/other.b64u", "clear": "payloads/golden/other.json" }"#,
+        r#""payload": { "clear": "payloads/golden/envelope.json" }"#,
+        r#""payload": { "clear": "payloads/golden/other.json" }"#,
     );
     let run = mini.check();
     assert!(
@@ -8885,12 +9138,12 @@ fn kept_twins(
         &mini,
         "one",
         &valid_header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         "",
     );
     let changed = header(&valid_header);
-    let broken = one_entry(&mini, "neg", &changed, GOLDEN_SIGNATURE, expect, "");
+    let broken = one_entry(&mini, "neg", &changed, &golden_signature(), expect, "");
     let input = |assembled: &str, recipe: &str| {
         format!(
             "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"key\": {{ \"assemble\": \"golden/{recipe}\", \"sha384\": \"{}\", \"len\": {} }} }}",
@@ -9064,7 +9317,7 @@ fn a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_not
         mini.edit(
             slot,
             "segments/golden/flipped.b64u",
-            "segments/golden/envelope/signature.org-a-signer-1.es384.b64u",
+            &segments::golden("es384", "signature"),
         )
     });
     assert!(
@@ -9076,7 +9329,7 @@ fn a_signature_replaced_by_one_of_its_length_goes_from_verifies_to_fails_and_not
         mini.edit(
             slot,
             "segments/golden/flipped.b64u",
-            "segments/golden/envelope/signature.org-a-signer-1.es384.b64u",
+            &segments::golden("es384", "signature"),
         );
         mini.edit(
             slot,
@@ -9096,13 +9349,19 @@ fn a_signature_remade_is_a_dependent_only_when_the_twin_declares_it() {
     // the twin's: made again, which `follows` says or the slot is a second difference.
     let remade = |follows: &str| {
         let mini = kept_twins("remade", &typ_snapshot, "\"verifies\"", Some(follows));
-        let mut flipped = mini.read(GOLDEN_ML_DSA_SIGNATURE).into_bytes();
+        let mut flipped = mini
+            .read(&format!("conformance/{}", golden_signature()))
+            .into_bytes();
         flipped[100] = if flipped[100] == b'A' { b'B' } else { b'A' };
         mini.write(
             "conformance/segments/golden/flipped.b64u",
             &String::from_utf8(flipped).expect("ASCII"),
         );
-        mini.edit(NEG_FILE, GOLDEN_SIGNATURE, "segments/golden/flipped.b64u");
+        mini.edit(
+            NEG_FILE,
+            &golden_signature(),
+            "segments/golden/flipped.b64u",
+        );
         rule4_of(&mini.check(), SEMANTIC_FILE)
     };
     let declared = r#"["digest-recomputed", "length-updated", "signatures-remade"]"#;
@@ -9318,7 +9577,7 @@ fn a_header_of_another_algorithm_than_its_key_is_red() {
         &mini,
         "other",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         "",
     );
@@ -9454,12 +9713,19 @@ fn operation_twins(
 ) -> Mini {
     let mini = with_recipes(name);
     let header = golden_header(&mini, "equipage-profile-v1+json");
-    let valid = one_entry(&mini, "one", &header, GOLDEN_SIGNATURE, "\"verifies\"", "");
+    let valid = one_entry(
+        &mini,
+        "one",
+        &header,
+        &golden_signature(),
+        "\"verifies\"",
+        "",
+    );
     one_entry(
         &mini,
         "neg",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         &free(operation, fixture),
     );
@@ -9496,7 +9762,7 @@ fn without_signature(mini: &Mini, valid: &str) -> String {
     valid.replacen(
         &format!(
             ",\"signature\":\"{}\"",
-            mini.read(&format!("conformance/{GOLDEN_SIGNATURE}"))
+            mini.read(&format!("conformance/{}", golden_signature()))
         ),
         "",
         1,
@@ -9618,7 +9884,7 @@ fn a_second_slot_that_differs_under_an_operation_is_red() {
 #[test]
 fn a_slot_form_is_the_change_of_the_slot_it_names_and_its_dependents_are_kept_signatures() {
     let padded = |mini: &Mini, valid: &str| {
-        let payload = mini.read(GOLDEN_PAYLOAD_SEGMENT);
+        let payload = golden_payload(mini);
         mini.write(
             "conformance/segments/golden/neg.payload.b64u",
             &format!("{payload}="),
@@ -9642,8 +9908,8 @@ fn a_slot_form_is_the_change_of_the_slot_it_names_and_its_dependents_are_kept_si
         );
         mini.edit(
             NEG_FILE,
-            "\"segment\": \"segments/golden/envelope/payload.b64u\"",
-            "\"segment\": \"segments/golden/neg.payload.b64u\"",
+            r#""clear": "payloads/golden/envelope.json""#,
+            r#""segment": "segments/golden/neg.payload.b64u", "clear": "payloads/golden/envelope.json""#,
         );
         mini.edit(
             NEG_FILE,
@@ -9663,12 +9929,12 @@ fn a_slot_form_is_the_change_of_the_slot_it_names_and_its_dependents_are_kept_si
     );
     // A slot-form that names a slot holding the twin's segment.
     let mini = build("slot-form-same", "\"fails\"");
-    mini.edit(
-        NEG_FILE,
-        "\"segment\": \"segments/golden/neg.payload.b64u\"",
-        "\"segment\": \"segments/golden/envelope/payload.b64u\"",
+    mini.write(
+        "conformance/segments/golden/neg.payload.b64u",
+        &golden_payload(&mini),
     );
     let run = mini.check();
+    assert!(rule8_of(&run, NEG_FILE).contains(&format!("{NEG_FILE}: lint-8: /fill/payload: a `slot-form` operation names a segment of the slot's own form")), "{}", run.stdout);
     assert!(
         twin_findings(&run).iter().any(|line| line.contains(
             "/change/at: `/payload` is no slot whose segment tells `golden/neg` from `golden/one`"
@@ -10019,7 +10285,7 @@ fn bound(name: &str, operation: &str, fixture: &str) -> Vec<String> {
         &mini,
         "bound",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         &free(operation, fixture),
     );
@@ -10246,7 +10512,7 @@ fn the_same_operation_at_another_place_from_the_top_is_not_the_same_operation() 
         &mini,
         "opone",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         &free(ADD_EXTRA, "envelope/reject-member-added.json"),
     );
@@ -10279,7 +10545,7 @@ fn a_reject_fixture_that_the_schema_accepts_is_no_reject_fixture() {
         &mini,
         "bound",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         &free(ADD_EXTRA, "envelope/reject-fake.json"),
     );
@@ -10668,7 +10934,7 @@ fn an_invalid_half_is_the_signature_replaced_by_another_of_its_length_and_nothin
     );
     // `fails` over the bytes of the twin's signature: nothing is replaced.
     let lines = replaced(&|mini| {
-        mini.edit(slot, "segments/golden/flipped.b64u", GOLDEN_SIGNATURE);
+        mini.edit(slot, "segments/golden/flipped.b64u", &golden_signature());
     });
     assert!(
         lines.contains(&format!("{SEMANTIC_FILE}: lint-4: /twin: /change/at: `/signatures/0/signature` is no slot whose segment tells `golden/one-negative` from `golden/one`")),
@@ -10729,7 +10995,7 @@ fn a_template_without_such_a_literal_has_no_literal_replaced() {
         &mini,
         "bound",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         &free(
             r#"{ "op": "literal-replaced", "at": "/bundle", "value": "\"x\"" }"#,
@@ -10944,15 +11210,17 @@ fn payload_form(name: &str, make: &dyn Fn(&str) -> String) -> Mini {
         "conformance/payloads/golden/forms.json",
         std::str::from_utf8(&bytes).expect("ASCII"),
     );
-    mini.write("conformance/segments/golden/forms.b64u", &strict);
     mini.write("conformance/segments/golden/forms-neg.b64u", &make(&strict));
-    for (file, segment) in [("one", "forms"), ("neg", "forms-neg")] {
-        mini.edit(
-            &format!("conformance/recipes/golden/{file}.json"),
-            r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
-            &format!(r#""payload": {{ "segment": "segments/golden/{segment}.b64u", "clear": "payloads/golden/forms.json" }}"#),
-        );
-    }
+    mini.edit(
+        "conformance/recipes/golden/one.json",
+        "payloads/golden/envelope.json",
+        "payloads/golden/forms.json",
+    );
+    mini.edit(
+        NEG_FILE,
+        r#""clear": "payloads/golden/envelope.json""#,
+        r#""segment": "segments/golden/forms-neg.b64u", "clear": "payloads/golden/forms.json""#,
+    );
     mini
 }
 
@@ -11064,7 +11332,7 @@ fn a_signature_slot_of_another_form_holds_the_twins_signature() {
         mini.write("conformance/segments/golden/signature-form.b64u", &segment);
         mini.edit(
             NEG_FILE,
-            GOLDEN_SIGNATURE,
+            &golden_signature(),
             "segments/golden/signature-form.b64u",
         );
         mini
@@ -11073,7 +11341,7 @@ fn a_signature_slot_of_another_form_holds_the_twins_signature() {
         + &fs::read_to_string(
             Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("../../conformance")
-                .join(GOLDEN_SIGNATURE),
+                .join(golden_signature()),
         )
         .expect("the signature");
     let (twin, _) = value_findings(&build("signature-padded", format!("{signature}=")));
@@ -11123,12 +11391,19 @@ fn assembling(mini: &Mini, recipe: &str, assembled: &str) -> String {
 fn an_order_vector_and_its_negative_twin_own_one_kept_signature() {
     let mini = with_recipes("order-kept");
     let header = golden_header(&mini, "equipage-profile-v1+json");
-    let valid = one_entry(&mini, "one", &header, GOLDEN_SIGNATURE, "\"verifies\"", "");
+    let valid = one_entry(
+        &mini,
+        "one",
+        &header,
+        &golden_signature(),
+        "\"verifies\"",
+        "",
+    );
     let broken = one_entry(
         &mini,
         "neg",
         &typ_snapshot(&header),
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"fails\"",
         "",
     );
@@ -11183,12 +11458,10 @@ fn a_negative_twin_may_hold_the_kept_signature_it_already_fails() {
         "conformance/payloads/golden/other.json",
         std::str::from_utf8(other).expect("ASCII"),
     );
-    mini.write("conformance/segments/golden/other.b64u", &b64u(other));
-    let payload = r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#;
-    let replaced = r#""payload": { "segment": "segments/golden/other.b64u", "clear": "payloads/golden/other.json" }"#;
+    let payload = r#""payload": { "clear": "payloads/golden/envelope.json" }"#;
+    let replaced = r#""payload": { "clear": "payloads/golden/other.json" }"#;
     let valid = halves(&mini, "one", &["ml-dsa-87:verifies"], "");
-    let swap =
-        |assembled: &str| assembled.replacen(&mini.read(GOLDEN_PAYLOAD_SEGMENT), &b64u(other), 1);
+    let swap = |assembled: &str| assembled.replacen(&golden_payload(&mini), &b64u(other), 1);
     let t1 = halves(&mini, "t1", &["ml-dsa-87:fails+typ"], "");
     let t2 = swap(&halves(&mini, "t2", &["ml-dsa-87:fails"], ""));
     let v = swap(&halves(&mini, "v", &["ml-dsa-87:fails+typ"], ""));
@@ -11290,7 +11563,7 @@ fn the_value_of_an_operation_is_exactly_one_json_value() {
             &mini,
             "bound",
             &header,
-            GOLDEN_SIGNATURE,
+            &golden_signature(),
             "\"verifies\"",
             &free(&operation, "envelope/reject-member-added.json"),
         );
@@ -11376,7 +11649,7 @@ fn a_member_added_that_the_object_holds_is_a_member_repeated_and_is_refused() {
         &mini,
         "bound",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         &free(operation, "envelope/reject-member-added.json"),
     );
@@ -11396,7 +11669,7 @@ fn snapshot_removed(mini: &Mini, name: &str, remove: bool) {
         mini,
         "single",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         "",
     );
@@ -11515,9 +11788,16 @@ fn payload_items(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
 fn payload_documents(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
     let mini = with_recipes(name);
     let header = golden_header(&mini, "equipage-profile-v1+json");
-    let valid = one_entry(&mini, "one", &header, GOLDEN_SIGNATURE, "\"verifies\"", "");
-    let broken = one_entry(&mini, "neg", &header, GOLDEN_SIGNATURE, "\"fails\"", "");
-    let golden = mini.read(GOLDEN_PAYLOAD_SEGMENT);
+    let valid = one_entry(
+        &mini,
+        "one",
+        &header,
+        &golden_signature(),
+        "\"verifies\"",
+        "",
+    );
+    let broken = one_entry(&mini, "neg", &header, &golden_signature(), "\"fails\"", "");
+    let golden = golden_payload(&mini);
     let mut assembled = Vec::new();
     for (recipe, text, file, whole) in [
         ("one", twin, "twin-items", &valid),
@@ -11528,14 +11808,10 @@ fn payload_documents(name: &str, twin: &str, negative: &str, change: &str) -> Mi
             &format!("conformance/payloads/golden/{file}.json"),
             &document,
         );
-        mini.write(
-            &format!("conformance/segments/golden/{file}.b64u"),
-            &b64u(document.as_bytes()),
-        );
         mini.edit(
             &format!("conformance/recipes/golden/{recipe}.json"),
-            r#""payload": { "segment": "segments/golden/envelope/payload.b64u", "clear": "payloads/golden/envelope.json" }"#,
-            &format!(r#""payload": {{ "segment": "segments/golden/{file}.b64u", "clear": "payloads/golden/{file}.json" }}"#),
+            r#""payload": { "clear": "payloads/golden/envelope.json" }"#,
+            &format!(r#""payload": {{ "clear": "payloads/golden/{file}.json" }}"#),
         );
         assembled.push(whole.replacen(&golden, &b64u(document.as_bytes()), 1));
     }
@@ -11614,7 +11890,7 @@ fn the_sibling_count_is_that_of_the_entries_that_remain() {
         &mini,
         "single",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         "",
     );
@@ -11623,7 +11899,7 @@ fn the_sibling_count_is_that_of_the_entries_that_remain() {
         &mini,
         "emptied",
         &header,
-        GOLDEN_SIGNATURE,
+        &golden_signature(),
         "\"verifies\"",
         &free(
             r#"{ "op": "member-removed", "at": "/signatures/0" }"#,
@@ -14974,9 +15250,17 @@ fn seed_line(id: &str, rule: &str, detail: &str) -> String {
 fn a_seed_leaf_outside_its_closed_source_is_red() {
     // An ES384 signature segment, as the value of the unknown member, then
     // as its name: neither is a closed source.
-    let segment = fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join(
-        "../../conformance/segments/org-a/delegation/signature.test-root-1-root-1.es384.b64u",
-    ))
+    let path = segments::for_signer(
+        "org-a/delegation",
+        "test-root-1-root-1",
+        "ES384",
+        "signature",
+    );
+    let segment = fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../conformance")
+            .join(path),
+    )
     .expect("a segment of the repository")
     .trim()
     .to_string();
@@ -15320,7 +15604,12 @@ fn a_nested_signature_change_recomputes_the_stored_bundle_digest() {
         } else {
             ("-reversed", "", 0)
         };
-        let original = "segments/org-a/snapshot/signature.test-root-1-snapshot-1.es384.b64u";
+        let original = segments::for_signer(
+            "org-a/snapshot",
+            "test-root-1-snapshot-1",
+            "ES384",
+            "signature",
+        );
         let altered = "segments/org-a/snapshot/signature.test-root-1-snapshot-1x.es384.b64u";
         let text = mini.read(&format!("conformance/{original}"));
         let first = if text.starts_with('A') { "B" } else { "A" };
@@ -15337,7 +15626,7 @@ fn a_nested_signature_change_recomputes_the_stored_bundle_digest() {
                     1,
                 );
             let text = if kind == "snapshot" {
-                let (prefix, rest) = text.split_once(original).expect("the signature segment");
+                let (prefix, rest) = text.split_once(&original).expect("the signature segment");
                 format!(
                     "{prefix}{altered}{}",
                     rest.replacen(r#""expect": "verifies""#, r#""expect": "fails""#, 1)
@@ -16144,10 +16433,6 @@ fn publication_targets_the_delegation_identifier_even_before_a_generation_exists
         let org = "a".repeat(n);
         let payload = "conformance/payloads/org-a/delegation.json";
         mini.edit(payload, r#""org": "org-a""#, &format!(r#""org": "{org}""#));
-        mini.write(
-            "conformance/segments/org-a/delegation/payload.b64u",
-            &b64u(mini.read(payload).as_bytes()),
-        );
         for (file, order, other) in PUBLICATION_ORDERS {
             let bundle = format!("org-a/bundle{order}");
             let digest = sha384_hex(&mini, &assembled_bytes(&mini, &bundle));
@@ -16762,10 +17047,6 @@ fn publication_stored_refusal_below_floor_can_precede_lock() {
         let mini = with_recipes("prelock-read");
         let snapshot = "conformance/payloads/org-a/snapshot.json";
         mini.edit(snapshot, r#""profile": 12"#, r#""profile": 13"#);
-        mini.write(
-            "conformance/segments/org-a/snapshot/payload.b64u",
-            &b64u(mini.read(snapshot).as_bytes()),
-        );
         let mini = publication_over(generation_over(mini, "w"), code, true, "berfoOG", "berfoOG");
         let mini = indirect_over(mini, "verify/bundle", code, true);
         publication_green(&mini, code);

@@ -22,12 +22,12 @@ vector.
 | `payloads/fixtures/<schema>/` | The accept and reject fixtures of the document schemas (root, delegation, snapshot, profile, generation file); `tests/schemas.rs` of the conformance crate judges every fixture against its schema, in the place its table states |
 | `wire/fixtures/<schema>/` | The accept and reject fixtures of the wire documents a host reads or hands to the core (the resolved view, the consent entry, the identity input, the applied record, the answer of `bind`, the answers of a publication, a read and an admission, the consent record, the documents of the command surface and the version document of the test binary); `tests/schemas.rs` judges each against its schema and `tests/wire.rs` reads each through its wire type |
 | `keys/test/` | The test signing keys: the manifest, the private halves, each key's control, the declared triples, the bytes of the golden envelope; judged by `task conformance:crypto` ([the page](../docs/agents/testing/test-keys.md)) |
-| `recipes/<id>.json`, `segments/<id>/` | The recipes, each a template and its segments, or that and one structural operation, with its sibling in the other order; the segments they name. Written by `task conformance:generate` from `gen/plan.json` ([the page](../docs/agents/testing/recipes.md)) |
+| `recipes/<id>.json`, `segments/<role>/` | The recipes, each a template and its segments, or that and one structural operation, with its sibling in the other order; the stored segments they name. Normal payload slots encode the exact bytes of `clear` as unpadded base64url. Written by `task conformance:apply` from `gen/plan.json` ([the page](../docs/agents/testing/recipe-storage.md)) |
 | `corpora/` | The foreign test vectors of record 0002 rule 9.1 copied unchanged, each source with its source record, the licence texts, and `mapping.json`; judged by `task conformance:corpora` ([the page](../docs/agents/testing/corpora.md)) |
 | `payloads/`, `hosts/` | The clear twins of the recipes' payloads and the other roots, each written by its ticket |
 | `records/lock.json` | Every decision record under `docs/adr` with its SHA-384 and its length. Written by `task conformance:lock` |
 | `records/coverage/<record>/<ticket>.json` | One coverage shard each, written by one ticket: lines of the traceability annex, (code, detail) pairs and cited rules, each with its disposition (lint rule 10) |
-| `README.md`, `gen/`, `records/` | No runner input: outside the index roots. `gen/` holds the measured OpenSSL outcomes, the generator and its plan |
+| `README.md`, `gen/`, `records/` | No runner input: outside the index roots. `gen/` holds the measured OpenSSL outcomes, the generator, its plan and its ownership inventory |
 
 Any other file of `conformance/` is red, and so is a symbolic link or a
 name outside `[A-Za-z0-9_][A-Za-z0-9._-]*`.

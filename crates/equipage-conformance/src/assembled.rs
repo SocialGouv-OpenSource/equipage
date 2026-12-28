@@ -6,7 +6,7 @@
 //! of `conformance:check` holds.
 //!
 //! [`fill`] is the one way to build it: a template's skeleton, filled with
-//! committed segments into a tree of [`Out`] nodes, written out with the
+//! segments into a tree of [`Out`] nodes, written out with the
 //! template's literals. The structural operations of a free-shape recipe
 //! (section 2, rule 2) edit that tree before it is written, never the
 //! bytes after.

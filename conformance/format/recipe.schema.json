@@ -49,10 +49,10 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["segment", "clear"],
+          "required": ["clear"],
           "properties": {
-            "segment": { "$comment": "0007#2.4 The payload segment, a file under segments/.", "$ref": "urn:equipage:conformance:vector:1#/$defs/path" },
-            "clear": { "$comment": "0007#2.4 Its clear twin under payloads/, whose base64url the segment equals byte for byte.", "$ref": "urn:equipage:conformance:vector:1#/$defs/path" }
+            "segment": { "$comment": "0007#2.4 Only for a slot-form operation at this slot: a malformed segment under segments/ holding the same bytes.", "$ref": "urn:equipage:conformance:vector:1#/$defs/path" },
+            "clear": { "$comment": "0007#2.4 The file under payloads/ whose exact bytes the slot encodes as unpadded base64url.", "$ref": "urn:equipage:conformance:vector:1#/$defs/path" }
           }
         },
         {

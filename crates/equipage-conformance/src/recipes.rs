@@ -11,9 +11,9 @@
 //! - **Recipes** (`recipes/<id>.json`, against
 //!   `format/recipe.schema.json`): a template and the fill of each of its
 //!   slots, or that and one structural operation with the reject fixture
-//!   of its class. Every slot holds a committed segment of its form, but
-//!   the one a `slot-form` operation names; a payload segment is the
-//!   base64url of its clear twin under `payloads/`, a protected segment
+//!   of its class. A payload slot encodes the exact bytes under `payloads/`
+//!   as base64url; only a `slot-form` operation at that slot supplies an
+//!   explicit payload segment of another form. A protected segment is
 //!   that of its header literal; each signature declares the signing input
 //!   of its slot in the template; a key of the manifest signs only for its
 //!   signer, under its own `kid` and algorithm, in a document kind of its
@@ -98,12 +98,21 @@ impl SlotRole {
         }
     }
 
-    /// Whether the slot holds a segment file under `segments/`.
+    /// Whether the slot holds an encoded segment, derived or stored.
     fn is_segment(self) -> bool {
         matches!(
             self,
             SlotRole::Payload | SlotRole::Protected | SlotRole::Signature
         )
+    }
+}
+
+/// Other directories under `segments/` hold handwritten fixtures.
+fn generated_role(path: &str) -> Option<SlotRole> {
+    match path.strip_prefix(SEGMENTS)?.split_once('/')?.0 {
+        "protected" => Some(SlotRole::Protected),
+        "signature" => Some(SlotRole::Signature),
+        _ => None,
     }
 }
 
@@ -1023,24 +1032,7 @@ impl Builder<'_> {
         } else if role == SlotRole::Integer {
             value.get("integer")?.as_integer()?.to_string().into_bytes()
         } else {
-            let segment = value.get("segment")?.as_str()?;
-            if !segment.starts_with(SEGMENTS) || !self.library.found.contains(segment) {
-                self.finding(
-                    id,
-                    format!("/fill{at}/segment: `{segment}` is no file under {SEGMENTS}"),
-                );
-                return None;
-            }
-            match std::fs::read(self.dir.join(segment)) {
-                Ok(bytes) => bytes,
-                Err(error) => {
-                    self.finding(
-                        id,
-                        format!("/fill{at}/segment: cannot read `{segment}`: {error}"),
-                    );
-                    return None;
-                }
-            }
+            self.segment(role, value, at, id)?
         };
         self.built.slots.push(Slot {
             pointer: pointer.to_string(),
@@ -1053,6 +1045,73 @@ impl Builder<'_> {
             max_bytes: None,
         });
         Some(bytes)
+    }
+
+    fn segment(&mut self, role: SlotRole, value: &Json, at: &str, id: &str) -> Option<Vec<u8>> {
+        if role == SlotRole::Payload {
+            let Some(clear) = value.get("clear").and_then(Json::as_str) else {
+                self.finding(id, format!("/fill{at}/clear: expected a file path"));
+                return None;
+            };
+            if !clear.starts_with("payloads/") || !self.library.found.contains(clear) {
+                self.finding(
+                    id,
+                    format!("/fill{at}: `{clear}` is no clear file under payloads/"),
+                );
+                return None;
+            }
+            if value.get("segment").is_none() {
+                return match std::fs::read(self.dir.join(clear)) {
+                    Ok(raw) => Some(crate::crypto::b64u(&raw).into_bytes()),
+                    Err(error) => {
+                        self.finding(
+                            id,
+                            format!("/fill{at}/clear: cannot read `{clear}`: {error}"),
+                        );
+                        None
+                    }
+                };
+            }
+            let operation = self.library.recipes[id].document.get("operation");
+            if !operation.is_some_and(|op| {
+                op.get("op").and_then(Json::as_str) == Some("slot-form")
+                    && op.get("at").and_then(Json::as_str) == Some(at)
+            }) {
+                self.finding(id, format!("/fill{at}: an explicit payload segment requires a `slot-form` operation at this slot"));
+                return None;
+            }
+        }
+        let Some(segment) = value.get("segment").and_then(Json::as_str) else {
+            self.finding(id, format!("/fill{at}/segment: expected a file path"));
+            return None;
+        };
+        if generated_role(segment).is_some_and(|expected| expected != role) {
+            self.finding(
+                id,
+                format!(
+                    "/fill{at}/segment: `{segment}` is not a generated {} segment",
+                    role.word()
+                ),
+            );
+            return None;
+        }
+        if !segment.starts_with(SEGMENTS) || !self.library.found.contains(segment) {
+            self.finding(
+                id,
+                format!("/fill{at}/segment: `{segment}` is no file under {SEGMENTS}"),
+            );
+            return None;
+        }
+        match std::fs::read(self.dir.join(segment)) {
+            Ok(bytes) => Some(bytes),
+            Err(error) => {
+                self.finding(
+                    id,
+                    format!("/fill{at}/segment: cannot read `{segment}`: {error}"),
+                );
+                None
+            }
+        }
     }
 }
 
@@ -1397,6 +1456,7 @@ pub fn check(
     }
 
     let mut named_segments = BTreeSet::new();
+    let mut generated = BTreeSet::new();
     let mut builds = BTreeMap::new();
     for recipe in library.recipes.values() {
         let built = library.build(inputs.dir, &recipe.id);
@@ -1405,9 +1465,32 @@ pub fn check(
                 && let Some(segment) = slot.fill.get("segment").and_then(Json::as_str)
             {
                 named_segments.insert(segment.to_string());
+                if let Some(role) = generated_role(segment) {
+                    generated.insert((segment.to_string(), role.word(), slot.bytes.clone()));
+                }
             }
         }
         builds.insert(recipe.id.clone(), built);
+    }
+    // Hash the actual slot bytes, not a second read or a decoded signature.
+    if !generated.is_empty() {
+        let (names, bytes): (Vec<_>, Vec<_>) = generated
+            .into_iter()
+            .map(|(path, role, bytes)| ((path, role), bytes))
+            .unzip();
+        let digests = digester.sha384_of(&bytes)?;
+        for ((path, role), digest) in names.into_iter().zip(digests) {
+            if path != format!("{SEGMENTS}{role}/{digest}.b64u") {
+                finding(
+                    out,
+                    &path,
+                    RULE_ASSEMBLY,
+                    format!(
+                        "generated segment name does not match SHA-384 `{digest}` of its stored bytes"
+                    ),
+                );
+            }
+        }
     }
     let mut root_preimages: Vec<RootPreimage> = Vec::new();
     let mut digest_checks: Vec<DigestCheck> = Vec::new();
@@ -2121,8 +2204,8 @@ fn slot_rules(
     match slot.role {
         SlotRole::Payload => {
             let clear = slot.fill.get("clear").and_then(Json::as_str).unwrap_or("");
-            if !clear.starts_with("payloads/") || !inputs.dir.join(clear).is_file() {
-                finding(format!("`{clear}` is no clear file under payloads/"));
+            // Only a stored segment has an independent clear twin to compare.
+            if slot.fill.get("segment").is_none() {
                 return Ok(());
             }
             let twin = std::fs::read(inputs.dir.join(clear))

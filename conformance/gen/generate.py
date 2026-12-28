@@ -6,7 +6,7 @@ a fresh output directory, never into the tree it reads:
 
 - each planned payload under `payloads/`, its keys expanded from the
   manifest;
-- for each planned envelope, its payload segment, and for each signer and
+- for each planned envelope, its clear payload reference, and for each signer and
   each half of its pair a header literal, a protected segment and a
   signature segment, signed by the pinned `openssl` over
   `ASCII(protected) || 0x2E || ASCII(payload)` (record 0002, rule 1.9):
@@ -49,7 +49,6 @@ import sys
 import tempfile
 
 ALGS = ("ML-DSA-87", "ES384")
-WORD = {"ML-DSA-87": "ml-dsa-87", "ES384": "es384"}
 SIGNATURE_LEN = {"ML-DSA-87": 4627, "ES384": 96}
 SIGNS = ["protected", "2E", "payload"]
 # The `typ` of each kind, by the `schema` of its payload (record 0002, rule 1.1).
@@ -264,7 +263,7 @@ class Generator:
         self.root = root
         self.out = out
         self.openssl = openssl
-        self.written = []
+        self.written = {}
         self.envelopes = {}
         with open(os.path.join(root, "keys/test/manifest.json"), "rb") as handle:
             manifest = json.loads(handle.read())
@@ -282,7 +281,24 @@ class Generator:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as handle:
             handle.write(data)
-        self.written.append(relative)
+        self.written[relative] = self.openssl.sha384_hex(path)
+
+    def segment(self, role, data):
+        """Share exact bytes within one role, independent of envelope order."""
+        source = os.path.join(self.openssl.scratch, "segment")
+        with open(source, "wb") as handle:
+            handle.write(data)
+        digest = self.openssl.sha384_hex(source)
+        path = "segments/%s/%s.b64u" % (role, digest)
+        if path not in self.written:
+            self.write(path, data)
+        elif self.read(path) != data:
+            raise Failure("conflicting segment bytes at " + path)
+        return path
+
+    def ownership(self):
+        manifest = {"version": 1, "files": self.written}
+        self.write("gen/ownership.json", json.dumps(manifest, sort_keys=True, separators=(",", ":")) + "\n")
 
     def read(self, relative):
         """A file this run wrote, else the file of the tree it reads."""
@@ -332,8 +348,6 @@ class Generator:
         if TYP_OF_SCHEMA.get(schema) != spec["typ"]:
             raise Failure("`%s` signs a payload of schema `%s` under `typ` `%s`" % (name, schema, spec["typ"]))
         payload_segment = b64u(payload)
-        base = "segments/%s/" % name
-        self.write(base + "payload.b64u", payload_segment)
         entries = []
         info = {"payload": payload_segment, "entries": {}}
         self.envelopes[name] = info
@@ -347,16 +361,13 @@ class Generator:
                 signature = self.openssl.sign(alg, os.path.join(self.root, key["private"]), signing_input)
                 info["entries"][(signer_name, alg)] = {
                     "protected": protected, "private": os.path.join(self.root, key["private"])}
-                stem = "%s.%s.b64u" % (signer_name, WORD[alg])
-                self.write(base + "protected." + stem, protected)
-                self.write(base + "signature." + stem, b64u(signature))
                 entries.append({
-                    "protected": {"segment": base + "protected." + stem, "header": header},
-                    "signature": {"segment": base + "signature." + stem, "alg": alg,
+                    "protected": {"segment": self.segment("protected", protected), "header": header},
+                    "signature": {"segment": self.segment("signature", b64u(signature)), "alg": alg,
                                   "key": {"signer": signer_name}, "signs": SIGNS,
                                   "expect": "verifies"},
                 })
-        fill = {"payload": {"segment": base + "payload.b64u", "clear": spec["payload"]},
+        fill = {"payload": {"clear": spec["payload"]},
                 "signatures": entries}
         info["fill"] = fill
         self.recipes(name, "envelope/1", fill, spec.get("pinned"), reverse_entries)
@@ -389,9 +400,7 @@ class Generator:
             changed = bytearray(signature)
             changed[spec["offset"]] ^= 0x01
             signature = bytes(changed)
-        base = "segments/%s/" % spec["envelope"]
-        segment_path = "%ssignature.%s.%s.%s.b64u" % (base, spec["signer"], WORD[alg], name)
-        self.write(segment_path, b64u(signature))
+        segment_path = self.segment("signature", b64u(signature))
         fill = json.loads(json.dumps(info["fill"]))
         for item in fill["signatures"]:
             held = item["signature"]
@@ -474,6 +483,7 @@ def main():
             for spec in plan["variants"]:
                 generator.variant(spec)
             generator.builds(plan["builds"])
+            generator.ownership()
     except Failure as failure:
         print("generate: " + str(failure), file=sys.stderr)
         return 1

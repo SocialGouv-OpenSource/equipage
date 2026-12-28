@@ -429,7 +429,7 @@ It is a list of 1415 rows, each a mutation seen red, in thirteen tables.
   and `a_signer_held_for_a_vector_is_outside_the_inventory_and_has_keys_of_its_own`;
   the golden envelope's byte, clear twin and signing input are judged by
   lint rule 8 and the recipe entries (`the_pinned_bytes_changed_by_one_byte_are_red`,
-  `a_payload_segment_off_its_clear_twin_is_red`,
+  `a_changed_clear_payload_changes_the_pinned_envelope`,
   `an_entry_whose_declared_signing_input_drops_the_separator_fails`).
   Not mutated, so unguarded as far as this table says: the routing of a
   twin to the recipe share, `follows` declared or missing in that share
@@ -2110,7 +2110,7 @@ test: write the test, then run the row again.
 | --- | --- | --- |
 | lint-8 | `recipes.rs`: a template applied to its accept fixture no longer compared with the fixture's bytes | `a_literal_of_a_skeleton_changed_is_red` |
 | lint-8 | `recipes.rs`: the assembled bytes of a pinned recipe no longer compared with the pinned file | `the_pinned_bytes_changed_by_one_byte_are_red` |
-| lint-8 | `recipes.rs`: a payload segment no longer compared with the base64url of its clear twin | `a_payload_segment_off_its_clear_twin_is_red` |
+| lint-8 | `recipes.rs`: a payload segment no longer compared with the base64url of its clear twin | `a_malformed_segment_must_still_hold_its_clear_payload` |
 | lint-8 | `recipes.rs`: a protected segment no longer compared with the base64url of its header literal | `a_protected_segment_off_its_header_literal_is_red` |
 | lint-8 | `recipes.rs`: a declared signing input no longer compared with the template's | `a_declared_signing_input_other_than_the_templates_is_red` |
 | lint-8 | `recipes.rs`: the `typ` of a header literal no longer held to the document kinds of the key's role | `a_key_that_signs_outside_its_signer_and_role_is_red` |
@@ -3230,3 +3230,62 @@ the lock for every such error instead turns only
 Ignoring the pre-lock read below the snapshot floor turns
 `publication_stored_refusal_below_floor_can_precede_lock` red on both sibling
 paths (missing lock).
+
+
+### Corpus storage and reconciliation (#145)
+
+The sandbox runs each production mutation against a separate assertion,
+then restores the source and reruns the control.
+
+| Mutation | Test in `scripts/test_segments.py` |
+| --- | --- |
+| Share identical bytes across roles | `test_equal_bytes_share_only_within_a_role` |
+| Ignore a different byte sequence at an occupied address | `test_conflicting_output_is_not_reused` |
+| Emit another ownership version | `test_generation_matches_the_owned_tree` |
+| Put a variant signature in the protected namespace | `test_variant_uses_the_shared_namespace` |
+
+| Mutation in `scripts/corpus.py` | Test in `scripts/test_corpus.py` |
+| --- | --- |
+| Omit the canonical inventory check | `test_inventory` |
+| Accept a hard link | `test_links_and_collisions` |
+| Skip the old byte comparison | `test_stale` |
+| Leave an old-only path in place | `test_shrink` |
+| Skip rollback after a failed verification | `test_verification_failure` |
+| Replace the index after the inventory; restore nothing on recovery | `test_interruption` |
+| Reuse one directory for every recovery | `test_an_interrupted_recovery_resumes` |
+| Trip on a file already put back | `test_recovery_after_the_old_files_were_put_back` |
+| Take a foreign file for a candidate | `test_recovery_names_a_foreign_file_and_finishes_once_it_is_out` |
+| Take a file still pending for a published one | `test_late_collision_is_not_rolled_back_as_our_file` |
+| Compare files the run does not change | `test_recovery_leaves_an_unchanged_file_to_its_editor` |
+| Retire a payload or a root the plan still names | `test_retired_inputs_are_not_sources_for_the_next_run` |
+| Try the newest plan alone; accept an uncommitted inventory; drop the refusals; report the first alone | `test_the_old_plan_is_the_newest_committed_one_that_made_the_outputs` |
+| Lint the tree to replace; keep a tree without the inventory check, the lint or the oracle | `test_only_the_applied_tree_is_linted` |
+| Compare the old plan; skip the delta, the new plan or the index | `test_only_the_reviewed_result_is_applied` |
+| Accept an empty application unjudged | `test_an_empty_application_is_judged_too` |
+| Accept changes over an uncommitted inventory | `test_changes_need_a_committed_inventory` |
+| Ignore the marker of an unfinished application | `test_nothing_runs_over_an_unfinished_application` |
+| Apply over a plan edited since staging | `test_a_plan_edited_after_staging_is_refused` |
+| Move a file edited during the application | `test_an_edit_during_the_application_stops_it` |
+| Accept an unowned file among the generated segments | `test_a_generated_directory_holds_only_owned_segments` |
+| Lock every check alone; let a writer share the lock | `test_checks_run_together_and_never_beside_a_writer` |
+| Require a nested recipe to be planned; ignore its name | `test_a_planned_bundle_may_nest_a_hand_written_recipe` |
+| Start one `dgst` per file; leave its standard input open | `test_one_dgst_hashes_an_inventory_with_its_input_closed` |
+
+| Mutation in `recipes.rs` | Test in `tests/lint.rs` |
+| --- | --- |
+| Encode the clear bytes twice | `a_clear_payload_is_encoded_once_without_parsing_or_trimming`, `a_changed_clear_payload_changes_the_pinned_envelope` |
+| Drop the prefix or the inventory check separately | `a_clear_payload_must_name_a_present_file_under_payloads` |
+| Permit a segment without an operation, ignore its pointer or ignore its verb separately | `an_explicit_payload_segment_requires_the_exact_slot_form_operation` |
+| Ignore the role | `a_generated_segment_belongs_to_its_role` |
+| Ignore the digest of the stored bytes | `a_protected_segment_off_its_header_literal_is_red` |
+| Skip the clear twin comparison on malformed input | `a_malformed_segment_must_still_hold_its_clear_payload` |
+| Accept padding without an operation | `a_segment_of_another_form_is_red_unless_an_operation_names_it` |
+| Permit canonical encoding under `slot-form` | `a_slot_form_is_the_change_of_the_slot_it_names_and_its_dependents_are_kept_signatures` |
+| Count a malformed payload segment as an orphan | `a_nested_malformed_payload_and_its_sibling_pass_the_whole_lint` |
+| Read the operation from the top recipe | `a_nested_malformed_payload_is_a_twin_change_named_from_the_top` |
+| Check the digest of protected segments alone | `a_generated_signature_is_named_by_its_digest` |
+| Ignore the role of a segment a payload names | `a_payload_witness_is_no_generated_segment` |
+| Accept a `slot-form` without its segment | `a_slot_form_at_a_payload_without_its_segment_is_red` |
+
+The gate reader removes each member, including `conformance:ownership`,
+and replaces the inventory command with `true` in its input copy.

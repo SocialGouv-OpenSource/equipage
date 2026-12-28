@@ -9,6 +9,9 @@
 //! holds `openssl`, and a scratch home and temporary directory. Nothing is
 //! ever deleted.
 
+#[path = "support/segments.rs"]
+mod segments;
+
 use std::fs;
 
 use base64::Engine as _;
@@ -21,19 +24,16 @@ use std::time::{SystemTime, UNIX_EPOCH};
 static NEXT: AtomicUsize = AtomicUsize::new(0);
 
 /// What the member reads, from `conformance/`.
-const COPIED: [&str; 6] = [
+const COPIED: [&str; 5] = [
     "keys",
     "payloads/controls",
     "payloads/golden",
-    "segments/golden",
     "recipes/golden",
     "format/templates",
 ];
 
 const MANIFEST: &str = "conformance/keys/test/manifest.json";
 const GOLDEN_RECIPE: &str = "conformance/recipes/golden/envelope.json";
-const GOLDEN_ML_DSA_SEGMENT: &str =
-    "conformance/segments/golden/envelope/signature.org-a-signer-1.ml-dsa-87.b64u";
 const CONTROL_ML_DSA_SIG: &str =
     "conformance/keys/test/controls/test-root-2-release-1.ml-dsa-87.sig";
 const CONTROL_ES384_SIG: &str = "conformance/keys/test/controls/test-root-1-snapshot-2.es384.sig";
@@ -131,6 +131,7 @@ impl Mini {
                 skip,
             );
         }
+        segments::copy_into(&root, "golden/envelope");
         // The tree of declared triples, which holds none once the golden
         // entries are a recipe's.
         fs::create_dir_all(root.join("conformance/keys/test/triples")).expect("the triples");
@@ -235,12 +236,10 @@ impl Mini {
     /// `keys/test/golden/<word>.input`, for a triple of the test to name,
     /// and returns its signature.
     fn golden(&self, word: &str) -> Vec<u8> {
-        let segment = |name: &str| {
-            self.text(&format!(
-                "conformance/segments/golden/envelope/{name}.org-a-signer-1.{word}.b64u"
-            ))
-        };
-        let payload = self.text("conformance/segments/golden/envelope/payload.b64u");
+        let segment =
+            |name: &str| self.text(&format!("conformance/{}", segments::golden(word, name)));
+        let payload = base64::engine::general_purpose::URL_SAFE_NO_PAD
+            .encode(self.read("conformance/payloads/golden/envelope.json"));
         let input = format!("{}.{payload}", segment("protected"));
         self.write(
             &format!("conformance/keys/test/golden/{word}.input"),
@@ -407,9 +406,10 @@ fn a_flipped_byte_of_a_control_signature_is_red_for_each_algorithm() {
 #[test]
 fn a_flipped_byte_of_a_golden_signature_is_red() {
     let mini = Mini::new("golden-flipped");
-    let mut segment = mini.read(GOLDEN_ML_DSA_SEGMENT);
+    let path = format!("conformance/{}", segments::golden("ml-dsa-87", "signature"));
+    let mut segment = mini.read(&path);
     segment[3000] = if segment[3000] == b'A' { b'B' } else { b'A' };
-    mini.write(GOLDEN_ML_DSA_SEGMENT, &segment);
+    mini.write(&path, &segment);
     let run = mini.run();
     let findings = red(&run);
     assert!(

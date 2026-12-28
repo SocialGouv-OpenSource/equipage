@@ -4,17 +4,16 @@
   "permutation_of": "org-b/delegation-reversed",
   "fill": {
     "payload": {
-      "segment": "segments/org-b/delegation/payload.b64u",
       "clear": "payloads/org-b/delegation.json"
     },
     "signatures": [
       {
         "protected": {
-          "segment": "segments/org-b/delegation/protected.test-root-1-root-2.ml-dsa-87.b64u",
+          "segment": "segments/protected/34930ad5178390929eb1c69eef4880d1fa6346f3a9ffb3dc9fb073d15752d414513b65371468531edabb5a51014199b7.b64u",
           "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"QR9U6V1kTHOqpVXg6Mklt5ZQGhjvPfekkC0eLZn9N9w8uxTYWc2QoyHe3exZ_VxG\",\"typ\":\"equipage-delegation-v1+json\"}"
         },
         "signature": {
-          "segment": "segments/org-b/delegation/signature.test-root-1-root-2.ml-dsa-87.b64u",
+          "segment": "segments/signature/4064270b72d415c5c9ca052b75a80f80404dd84f07ce88b7370e980a36210bd18e6d85dd2fac1fcd3b68260d28f78c45.b64u",
           "alg": "ML-DSA-87",
           "key": {
             "signer": "test-root-1-root-2"
@@ -29,11 +28,11 @@
       },
       {
         "protected": {
-          "segment": "segments/org-b/delegation/protected.test-root-1-root-2.es384.b64u",
+          "segment": "segments/protected/2c185961d3a7cb72f5b42aa6624068d0ebf064e530401da9e0efdaf8c533d99a71f253bde6e6b31b61e9b40a8fc33f6d.b64u",
           "header": "{\"alg\":\"ES384\",\"kid\":\"nj3qL9xzq-SU0aUEU9aCIoiM4rsLkKkGwEnPcs1C47zTIeCpisq4C36vyc9TUW_k\",\"typ\":\"equipage-delegation-v1+json\"}"
         },
         "signature": {
-          "segment": "segments/org-b/delegation/signature.test-root-1-root-2.es384.b64u",
+          "segment": "segments/signature/710dd03bbc28e5f7acff01b4b9a00e5ab4922fed5c47a0e0fa5dffb2497a7e72db603fc2a35abcf4b23513398d8a1bcc.b64u",
           "alg": "ES384",
           "key": {
             "signer": "test-root-1-root-2"
@@ -48,11 +47,11 @@
       },
       {
         "protected": {
-          "segment": "segments/org-b/delegation/protected.test-root-1-root-3.ml-dsa-87.b64u",
+          "segment": "segments/protected/64720dc8deafb5e62329c7b90ed3a8572eb465411ed02171009179c574f143aaacb3bae7e81050a7a810a369f3900958.b64u",
           "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"jODfE_vBtfyrRLaOKGWJF4k-94Sk02sCzXzMDs9Y2GdAV0AKarJvg5E4KOQFr4De\",\"typ\":\"equipage-delegation-v1+json\"}"
         },
         "signature": {
-          "segment": "segments/org-b/delegation/signature.test-root-1-root-3.ml-dsa-87.b64u",
+          "segment": "segments/signature/9bce26fd91c1e809167934fe0c330be8194b81454a330116ed197a1df852aa4aacd4dbeb8cbd211713c63cb627af9c2e.b64u",
           "alg": "ML-DSA-87",
           "key": {
             "signer": "test-root-1-root-3"
@@ -67,11 +66,11 @@
       },
       {
         "protected": {
-          "segment": "segments/org-b/delegation/protected.test-root-1-root-3.es384.b64u",
+          "segment": "segments/protected/a4e4c4f6553c732267121b4186b4dbc77929240f1a66d5c35c6cc601ffa7988b14493ee68aa09a767158ed643717cfe9.b64u",
           "header": "{\"alg\":\"ES384\",\"kid\":\"vUJLCi9xcFLWdUGjoyQ-MJSh5dg5mP1N2OuzQE0Mxl9j5LpTFt-_-9PtKgUcuiln\",\"typ\":\"equipage-delegation-v1+json\"}"
         },
         "signature": {
-          "segment": "segments/org-b/delegation/signature.test-root-1-root-3.es384.b64u",
+          "segment": "segments/signature/59e158290eaae978733b81342db85c118c1bc4c2918c1f8bfdf98ce652c5122e347e962bf50b5e57cdd99c308e9c5b24.b64u",
           "alg": "ES384",
           "key": {
             "signer": "test-root-1-root-3"

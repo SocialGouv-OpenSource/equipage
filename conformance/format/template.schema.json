@@ -1,6 +1,6 @@
 {
   "$id": "urn:equipage:conformance:template:1",
-  "$comment": "0007#2.1 A template of the format: a fixed skeleton of literals with named slots, each filled by a committed segment of a declared role and form; one accept fixture, which the template applied to the fixture's own segments reproduces byte for byte.",
+  "$comment": "0007#2.1 A template of the format: a fixed skeleton of literals with named slots, each filled by a segment of a declared role and form; one accept fixture, which the template applied to the fixture's own segments reproduces byte for byte.",
   "type": "object",
   "additionalProperties": false,
   "required": ["template_format", "template", "rule", "schema", "fixture", "text", "skeleton"],

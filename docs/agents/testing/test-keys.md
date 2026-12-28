@@ -15,7 +15,7 @@ and outcomes it relies on are those of [openssl-measure.md](openssl-measure.md).
 | `keys/test/controls/<signer>.<alg>.{json,input,sig}` | Each key's positive control: its triple, its signing input, its signature |
 | `payloads/controls/<signer>.json` | The payload both controls of a signer share |
 | `keys/test/triples/*.json` | Declared triples (`format/triple.schema.json`): `alg`, `key` (a signer of the manifest, or a key `file` for a `not-judged` wrapped key or compressed point), `input`, `signature`, `expect` |
-| `keys/test/golden/envelope.bytes`, `recipes/golden/`, `segments/golden/envelope/`, `payloads/golden/envelope.json` | The golden envelope: its bytes, committed whole, and the recipe that assembles them, with its five segments and its clear payload; its two entries are judged as every recipe entry is ([recipes.md](recipes.md)) |
+| `keys/test/golden/envelope.bytes`, `recipes/golden/`, `segments/protected/`, `segments/signature/`, `payloads/golden/envelope.json` | The golden envelope: its bytes, committed whole, and the recipe that assembles them, with four stored segments and the payload segment derived from its clear file; its two entries are judged as every recipe entry is ([recipes.md](recipes.md)) |
 
 Two test roots, `test-root-1` and `test-root-2`, have three `root`, two
 `snapshot` and two `release` signers each; the organisations `example-org`,
