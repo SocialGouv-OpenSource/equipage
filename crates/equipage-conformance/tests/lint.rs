@@ -14143,6 +14143,13 @@ const READ_REVERSED: &str = "conformance/vectors/state.read/digest/read-reversed
 /// sibling generation and the digest of its bundle where `read` holds the
 /// digest of the generation's.
 fn with_read(name: &str, expect: &str, members: &str) -> Mini {
+    with_read_form(name, expect, members, false)
+}
+
+/// `with_read`, the read as one step of each sibling when `step`: the
+/// vector keeps its operation, and the step holds the input and the
+/// expectation.
+fn with_read_form(name: &str, expect: &str, members: &str, step: bool) -> Mini {
     let mini = with_generation(name, "w");
     copy_into(&mini, "conformance/format/host-operations.schema.json");
     copy_into(&mini, "conformance/format/operations/state/read");
@@ -14163,6 +14170,18 @@ fn with_read(name: &str, expect: &str, members: &str) -> Mini {
         if id == "read-reversed" {
             expect = expect.replace(&forward, &backward);
         }
+        let input =
+            r#"{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }"#;
+        let run = if step {
+            format!(
+                r#""steps": [ {{ "operation": "state/read", "input": {input}, "expect": {expect} }} ]"#
+            )
+        } else {
+            format!(
+                r#""input": {input},
+  "expect": {expect}"#
+            )
+        };
         mini.write(
             file,
             &format!(
@@ -14173,8 +14192,7 @@ fn with_read(name: &str, expect: &str, members: &str) -> Mini {
   "build": "test-root-1", "seen_red": null, "mutations": [],
   "environment": {{ "HOME": "scratch" }},
   "tree": {tree},
-  "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }},
-  "expect": {expect},
+  {run},
   "permutation_of": "state.read/digest/{other}"{members}
 }}
 "#
@@ -14288,6 +14306,119 @@ fn a_read_that_types_its_digest_is_red() {
         format!(
             "{READ_FILE}: lint-8: a vector of `state/read` declares the derivation `bundle-sha384` of its literal at `/expect/generation/bundle_sha384`"
         )
+    );
+}
+
+// Lint rule 8 at a step (record 0007, section 3, rule 2, row `steps`):
+// the expectation of a step carries the same members as the vector's own,
+// and the literal it holds is declared and recomputed at the step's place.
+
+/// The place of the hint in the one step of the step form.
+const STEP_HINT: &str = "/steps/0/expect/generation/bundle_sha384";
+
+fn typed_at_the_step(file: &str) -> String {
+    format!(
+        "{file}: lint-8: a vector of `state/read` declares the derivation `bundle-sha384` of its literal at `{STEP_HINT}`"
+    )
+}
+
+#[test]
+fn a_read_in_a_step_that_types_its_digest_is_red() {
+    let digest = nested_digest("read-typed-step-scratch");
+    let probe = with_generation("read-typed-step-probe", "w");
+    let mini = with_read_form("read-typed-step", &read_expect(&probe, &digest), "", true);
+    assert_eq!(one_of_read(&mini), typed_at_the_step(READ_FILE));
+}
+
+#[test]
+fn siblings_in_a_step_that_expect_each_others_digest_are_red() {
+    // `read` stores the forward bundle and expects the digest of the
+    // reversed one; `read-reversed` the other way round: no faithful reader
+    // answers either.
+    let probe = with_generation("read-swapped-step-probe", "w");
+    let backward = sha384_hex(&probe, &assembled_bytes(&probe, "org-a/bundle-reversed"));
+    let mini = with_read_form(
+        "read-swapped-step",
+        &read_expect(&probe, &backward),
+        "",
+        true,
+    );
+    let forward = sha384_hex(&mini, &assembled_bytes(&mini, "org-a/bundle"));
+    mini.write(
+        READ_REVERSED,
+        &mini.read(READ_REVERSED).replace(&backward, &forward),
+    );
+    let lines = red(&mini.check());
+    for file in [READ_FILE, READ_REVERSED] {
+        assert!(
+            lines.contains(&typed_at_the_step(file)),
+            "{file}: {lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_read_in_a_step_is_derived_at_the_place_of_the_step() {
+    // The declaration names the vector's own expectation, which the step
+    // form has not: the step's literal stays undeclared.
+    let digest = nested_digest("read-elsewhere-step-scratch");
+    let probe = with_generation("read-elsewhere-step-probe", "w");
+    let mini = with_read_form(
+        "read-elsewhere-step",
+        &read_expect(&probe, &digest),
+        DERIVED_NESTED,
+        true,
+    );
+    let lines: Vec<String> = red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with(READ_FILE))
+        .collect();
+    assert!(lines.contains(&typed_at_the_step(READ_FILE)), "{lines:#?}");
+}
+
+#[test]
+fn a_read_in_a_step_with_its_digest_derived_passes() {
+    let digest = nested_digest("read-derived-step-scratch");
+    let probe = with_generation("read-derived-step-probe", "w");
+    let mini = with_read_form(
+        "read-derived-step",
+        &read_expect(&probe, &digest),
+        &DERIVED_NESTED.replace(
+            "/expect/generation/bundle_sha384\", \"parts\"",
+            "/steps/0/expect/generation/bundle_sha384\", \"parts\"",
+        ),
+        true,
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_digest_derived_at_a_step_is_recomputed_over_the_assembled_bytes() {
+    let probe = with_generation("read-text-step-probe", "w");
+    let text = sha384_hex(
+        &probe,
+        probe
+            .read("conformance/recipes/org-a/bundle.json")
+            .as_bytes(),
+    );
+    let mini = with_read_form(
+        "read-text-step",
+        &read_expect(&probe, &text),
+        &DERIVED_NESTED.replace(
+            "/expect/generation/bundle_sha384\", \"parts\"",
+            "/steps/0/expect/generation/bundle_sha384\", \"parts\"",
+        ),
+        true,
+    );
+    let lines: Vec<String> = red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with(READ_FILE))
+        .collect();
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(
+        lines[0].starts_with(&format!("{READ_FILE}: lint-8: {STEP_HINT}: ")),
+        "{lines:#?}"
     );
 }
 

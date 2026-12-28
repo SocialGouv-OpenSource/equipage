@@ -141,9 +141,9 @@ lint builds the recipe, never reads its text, and refuses a part that does
 not resolve to a `bundle/1` or a recipe that does not build. Its carriers
 are `/expect/generation/bundle_sha384` of `state/import`, `state/read` and
 `state/tree`, and `/expect/applied/bundle_sha384` of `state/apply`,
-`state/verdict` and `admit`: a vector that holds a string there declares
-it derived; a refusal holds none and declares nothing (`with_read` of
-`tests/lint.rs`).
+`state/verdict` and `admit`: a vector that holds a string there, at its
+own expectation or at a step's, declares it derived at that place; a
+refusal holds none and declares nothing (`with_read` of `tests/lint.rs`).
 
 ## The tree carried, left as it was
 

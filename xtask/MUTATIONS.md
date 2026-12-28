@@ -3112,3 +3112,14 @@ Same protocol as the section above, the mutants `mutants-c9.json` and `mutants-c
 | lint-7 | `recipes.rs`: the operation's members dropped from the descriptor (M27) | `siblings_whose_operations_differ_in_a_member_are_red` |
 | lint-7 | `relational.rs`: a carrier no longer set apart | `a_bundle_digest_derived_from_a_nested_bundle_passes` |
 | lint-7 | `relational.rs`: a generation left in place no longer set apart | `a_generation_left_in_place_is_held_to_its_bytes_beside_its_sibling` |
+
+### The first review round of #142, edited by hand
+
+The first review round found that lint rule 8 demanded the derivation of a stored bundle's digest at the vector's own expectation alone. Written in the expectation of a step, the digest was demanded by nothing, recomputed by nothing, and its provenance accepted: two siblings in a step, each expecting the other's stored bundle, passed. Same protocol as the sections above: one exact replacement in `relational.rs`, compiled, restored byte for byte, none under `sandbox:run`. Each row ran the eleven tests that the filters `in_a_step`, `a_digest_derived_at_a_step`, `read_that_types` and `a_refusal_needs_no_digest` select in `tests/lint.rs`.
+
+| rule | mutation applied | test that went red |
+| --- | --- | --- |
+| lint-8 | `relational.rs`: `derived_values` visits the vector's part alone, not the steps (D1-a) | `a_read_in_a_step_that_types_its_digest_is_red`, `siblings_in_a_step_that_expect_each_others_digest_are_red`, `a_read_in_a_step_is_derived_at_the_place_of_the_step` |
+| lint-8 | `relational.rs`: the carrier read in the vector's own expectation, not in the part's (D1-b) | `a_read_in_a_step_that_types_its_digest_is_red`, `siblings_in_a_step_that_expect_each_others_digest_are_red`, `a_read_in_a_step_is_derived_at_the_place_of_the_step` |
+| lint-8 | `relational.rs`: the place of a declared derivation written without the prefix of the step (D1-c) | `a_read_in_a_step_that_types_its_digest_is_red`, `siblings_in_a_step_that_expect_each_others_digest_are_red`, `a_read_in_a_step_is_derived_at_the_place_of_the_step`, `a_read_in_a_step_with_its_digest_derived_passes`, `a_digest_derived_at_a_step_is_recomputed_over_the_assembled_bytes` |
+| lint-8 | `relational.rs`: the literal of a declared derivation read in the vector's own expectation alone (D1-d) | `a_read_in_a_step_with_its_digest_derived_passes`, `a_digest_derived_at_a_step_is_recomputed_over_the_assembled_bytes` |

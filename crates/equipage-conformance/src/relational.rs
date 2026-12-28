@@ -1219,23 +1219,33 @@ fn derived_values(
         .get("derived")
         .and_then(Json::as_array)
         .unwrap_or(&[]);
-    let operation = vector.get("operation").and_then(Json::as_str).unwrap_or("");
-    for (name, shape) in shapes {
-        for (carrier, at) in &shape.carried_by {
-            let carried = declared.iter().any(|value| {
-                value.get("derivation").and_then(Json::as_str) == Some(name)
-                    && value.get("file").is_none()
-                    && value.get("at").and_then(Json::as_str) == Some(at)
-            });
-            // A carrier is declared where it holds a string: a refusal
-            // holds none, and has nothing to derive.
-            let holds = vector.pointer(at).and_then(Json::as_str).is_some();
-            if carrier == operation && holds && !carried {
-                out.violations.push(Violation::new(
-                    &read.path,
-                    RULE_ASSEMBLY,
-                    format!("a vector of `{operation}` declares the derivation `{name}` of its literal at `{at}`"),
-                ));
+    // Each part of the vector that runs an operation, the vector's own and
+    // each step's: a carrier is declared where it holds a string, at the
+    // place of that part's expectation (record 0007, section 3, rule 2,
+    // row `steps`). A refusal holds none, and has nothing to derive.
+    for (prefix, operation, _input, expect) in operation_parts(vector) {
+        for (name, shape) in shapes {
+            for (carrier, at) in &shape.carried_by {
+                let Some(member) = at.strip_prefix("/expect") else {
+                    continue;
+                };
+                let place = format!("{prefix}/expect{member}");
+                let carried = declared.iter().any(|value| {
+                    value.get("derivation").and_then(Json::as_str) == Some(name)
+                        && value.get("file").is_none()
+                        && value.get("at").and_then(Json::as_str) == Some(place.as_str())
+                });
+                let holds = expect
+                    .and_then(|expect| expect.pointer(member))
+                    .and_then(Json::as_str)
+                    .is_some();
+                if carrier == operation && holds && !carried {
+                    out.violations.push(Violation::new(
+                        &read.path,
+                        RULE_ASSEMBLY,
+                        format!("a vector of `{operation}` declares the derivation `{name}` of its literal at `{place}`"),
+                    ));
+                }
             }
         }
     }
