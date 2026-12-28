@@ -2966,6 +2966,7 @@ fn every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies() {
             "urn:equipage:conformance:host-operations:1#/$defs/refusal/properties/detail",
             "urn:equipage:conformance:host-operations:1#/$defs/state_refusal/properties/detail",
             "urn:equipage:conformance:host-operations:1#/$defs/publication_refusal/properties/detail",
+            "urn:equipage:conformance:operation:bind:expect#/oneOf/1/properties/detail",
             "urn:equipage:conformance:operation:cli.surface:expect#/oneOf/0/properties/detail",
             "urn:equipage:conformance:operation:consent.cover:expect#/oneOf/1/properties/detail",
             "urn:equipage:conformance:operation:resolve:expect#/oneOf/0/properties/detail",

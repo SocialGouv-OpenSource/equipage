@@ -11888,6 +11888,13 @@ fn a_clear_file_changed_holds_no_other_difference_than_the_change() {
 /// repository and one vector of it, a version positive of its one build.
 fn cli_mini(name: &str, expect: &str, input: &str) -> Mini {
     let mini = Mini::new(name);
+    for dependency in [
+        "conformance/format/host-operations.schema.json",
+        "conformance/format/operations/state/import",
+        "crates/equipage-contract/schemas",
+    ] {
+        copy_into(&mini, dependency);
+    }
     let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     for part in ["input", "expect"] {
         let file = format!("conformance/format/operations/cli.surface/{part}.schema.json");
@@ -13666,15 +13673,14 @@ fn expected_generation(mini: &Mini, content: &str) {
 
 #[test]
 fn an_expected_generation_the_tree_before_does_not_hold_is_red() {
-    // Until #144 an expectation leaves its tree as it was: a generation
-    // expected over an empty starting tree is a publication.
+    // The endpoint operation is not a writer.
     let mini = with_generation("tree-generation", "w");
     let content = generation_content(&mini, "org-a/generation");
     expected_generation(&mini, &content);
     assert_eq!(
         one(&mini.check()),
         format!(
-            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{}` is in no entry of the empty tree: until #144, an expectation leaves its tree as it was",
+            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{}` is in no entry of the empty tree: this entry must be preserved",
             generation_path("HOME", "org-a")
         )
     );
@@ -13799,8 +13805,7 @@ fn generation_tree(content: &str) -> String {
 }
 
 /// The members of a vector of `form` ([`EXPECT_TREE_FORMS`]) whose input
-/// is `input` and whose starting and expected trees hold `content`: until
-/// #144, an expectation leaves its tree as it was.
+/// is `input` and whose starting and expected trees hold `content` unchanged.
 fn tree_operation(form: &str, input: &str, outcome: &str, content: &str) -> String {
     let expect = format!(
         r#"{{ "outcome": "{outcome}", "tree": {} }}"#,
@@ -14288,11 +14293,14 @@ fn an_assembled_part_off_a_bundle_is_red() {
         &read_expect(&probe, &digest),
         &DERIVED_NESTED.replace(r#", "nested": "/bundle""#, ""),
     );
-    assert_eq!(
-        one_of_read(&mini),
-        format!(
-            "{READ_FILE}: lint-8: /derived/0: /parts/0: `org-a/generation` fills `generation/1`: the digest of a bundle is taken over a `bundle/1`"
-        )
+    let lines = red(&mini.check());
+    assert!(lines.contains(&format!("{READ_FILE}: lint-8: /derived/0: /parts/0: `org-a/generation` fills `generation/1`: the digest of a bundle is taken over a `bundle/1`")),"{lines:?}");
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.starts_with(&format!("{READ_FILE}: lint-7:"))
+                && line.contains("nested at `/bundle`")),
+        "{lines:?}"
     );
 }
 
@@ -15430,10 +15438,10 @@ fn an_expectation_that_rewrites_or_drops_an_entry_is_red() {
     let lines = red(&mini.check());
     for line in [
         format!(
-            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{key}` is not the entry of the same key in /tree: until #144, an expectation leaves its tree as it was"
+            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{key}` is not the entry of the same key in /tree: this entry must be preserved"
         ),
         format!(
-            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{lock}` of /tree is missing: until #144, an expectation leaves its tree as it was"
+            "{LONE}: lint-9: /expect/tree: the entry `HOME` `{lock}` of /tree is missing: this entry must be preserved"
         ),
     ] {
         assert!(lines.contains(&line), "{lines:#?}");
@@ -15664,50 +15672,119 @@ fn position_of(mini: &Mini) -> String {
     )
 }
 
-/// Two siblings in the other order, each an import of its bundle at the
-/// position of the generation it stores, on a tree that holds a
-/// generation of `org-b` first: `unchanged`, nothing written. The hint of
-/// each answer is derived from the entry at `assembled`.
-fn with_unchanged(name: &str, assembled: &str) -> Mini {
+/// Keys in the order requested: base, equipage, roots, fingerprint, orgs,
+/// lock, organisation, generation and temporary file. F is another org's
+/// generation. A different order changes the pointers, not the keys.
+fn publication_tree(content: &str, entries: &str) -> String {
+    let root = format!(".local/state/equipage/roots/{MINI_ROOT_SHA384}");
+    let generation = generation_path("HOME", "org-a");
+    let mut tree = Vec::new();
+    for key in entries.chars() {
+        let path = match key {
+            'b' => ".local/state".to_string(),
+            'e' => ".local/state/equipage".to_string(),
+            'r' => ".local/state/equipage/roots".to_string(),
+            'f' => root.clone(),
+            'o' => format!("{root}/orgs"),
+            'L' => format!("{root}/lock"),
+            'O' => format!("{root}/orgs/org-a"),
+            'G' => generation.clone(),
+            'T' => format!("{generation}.tmp"),
+            'F' => generation.replace("/org-a/", "/org-b/"),
+            _ => panic!("unknown publication key {key}"),
+        };
+        let file = match key {
+            'G' | 'F' => Some(content),
+            'L' | 'T' => Some(r#"{ "empty": true }"#),
+            _ => None,
+        };
+        tree.push(if let Some(bytes) = file {
+            format!(r#"{{ "root": "HOME", "path": "{path}", "type": "file", "mode": "0600", "content": {bytes} }}"#)
+        } else {
+            format!(r#"{{ "root": "HOME", "path": "{path}", "type": "directory", "mode": "0700" }}"#)
+        });
+    }
+    format!("[ {} ]", tree.join(", "))
+}
+
+fn publication_answer(mini: &Mini, outcome: &str, digest: &str, tree: &str, first: bool) -> String {
+    if matches!(outcome, "published" | "unchanged") {
+        return format!(
+            r#"{{ "outcome": "{outcome}", "generation": {{ "bundle_sha384": "{digest}", "position": {} }}, "validity": {{ "state": "valid", "cause": null, "valid_until": "2027-02-02T00:00:00Z" }}, "first_import": {first}, "binding": {{ "answer": "verified", "anchor": {{ "kind": "email_domain", "value": "example.org" }} }}, "tree": {tree} }}"#,
+            position_of(mini)
+        );
+    }
+    let (code, detail) = match outcome {
+        "2" | "3" | "6" | "7" | "8" => (
+            "state_io",
+            format!(
+                r#"{{ "step": {outcome}, "uncertain": {} }}"#,
+                outcome == "8"
+            ),
+        ),
+        code => (code, "null".to_string()),
+    };
+    format!(
+        r#"{{ "outcome": "refused", "code": "{code}", "document": null, "signer": null, "detail": {detail}, "tree": {tree} }}"#
+    )
+}
+
+fn publication_pair(name: &str, outcome: &str, stepped: bool, before: &str, after: &str) -> Mini {
     let mini = with_generation(name, "w");
     copy_into(&mini, "conformance/format/host-operations.schema.json");
     copy_into(&mini, "conformance/format/operations/state/import");
     copy_into(&mini, "crates/equipage-contract/schemas");
-    for (file, id, other, recipe, stored) in [
-        (
-            IMPORT_FILE,
-            "unchanged",
-            "unchanged-reversed",
-            "org-a/bundle",
-            "org-a/generation",
-        ),
+    for (file, id, other, order) in [
+        (IMPORT_FILE, "unchanged", "unchanged-reversed", ""),
         (
             IMPORT_REVERSED,
             "unchanged-reversed",
             "unchanged",
-            "org-a/bundle-reversed",
-            "org-a/generation-reversed",
+            "-reversed",
         ),
     ] {
-        let bytes = assembled_bytes(&mini, recipe);
+        let recipe = format!("org-a/bundle{order}");
+        let bytes = assembled_bytes(&mini, &recipe);
         let held = sha384_hex(&mini, &bytes);
-        let own = generation_tree(&generation_content(&mini, stored));
-        let entry = |tree: &str| {
-            tree.trim()
-                .strip_prefix('[')
-                .and_then(|tree| tree.strip_suffix(']'))
-                .expect("a tree")
-                .trim()
-                .to_string()
-        };
-        let foreign = entry(&own).replace("/orgs/org-a/", "/orgs/org-b/");
-        assert_ne!(foreign, entry(&own));
-        let tree = format!("[ {foreign}, {} ]", entry(&own));
-        let expect = format!(
-            r#"{{ "outcome": "unchanged", "generation": {{ "bundle_sha384": "{}", "position": {} }}, "validity": {{ "state": "valid", "cause": null, "valid_until": "2027-02-02T00:00:00Z" }}, "first_import": false, "binding": {{ "answer": "verified", "anchor": {{ "kind": "email_domain", "value": "example.org" }} }}, "tree": {tree} }}"#,
-            sha384_hex(&mini, &bytes),
-            position_of(&mini)
+        let content = generation_content(&mini, &format!("org-a/generation{order}"));
+        let tree = publication_tree(&content, before);
+        let expect = publication_answer(
+            &mini,
+            outcome,
+            &held,
+            &publication_tree(&content, after),
+            !before.contains('G'),
         );
+        let input = format!(
+            r#"{{ "bundle": {{ "assemble": "{recipe}", "sha384": "{held}", "len": {} }}, "identity": {{ "kind": "absent" }}, "applied": null, "time": "2027-01-01T00:00:00Z" }}"#,
+            bytes.len()
+        );
+        let (prefix, run) = if stepped {
+            (
+                "/steps/0",
+                format!(
+                    r#""steps": [ {{ "operation": "state/import", "input": {input}, "expect": {expect} }} ]"#
+                ),
+            )
+        } else {
+            ("", format!("\"input\": {input},\n  \"expect\": {expect}"))
+        };
+        let part = match outcome {
+            "published" => format!(r#"{{ "assembled": "{prefix}/input/bundle" }}"#),
+            "unchanged" => format!(
+                r#"{{ "assembled": "/tree/{}/content", "nested": "/bundle" }}"#,
+                before.find('G').unwrap()
+            ),
+            _ => String::new(),
+        };
+        let derived = if part.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#",
+  "derived": [{{ "derivation": "bundle-sha384", "at": "{prefix}/expect/generation/bundle_sha384", "parts": [{part}] }}]"#
+            )
+        };
         mini.write(
             file,
             &format!(
@@ -15718,17 +15795,632 @@ fn with_unchanged(name: &str, assembled: &str) -> Mini {
   "build": "test-root-1", "seen_red": null, "mutations": [],
   "environment": {{ "HOME": "scratch" }},
   "tree": {tree},
-  "input": {{ "bundle": {{ "assemble": "{recipe}", "sha384": "{held}", "len": {} }}, "identity": {{ "kind": "absent" }}, "applied": null, "time": "2027-01-01T00:00:00Z" }},
-  "expect": {expect},
-  "permutation_of": "state.import/unchanged/{other}",
-  "derived": [{{ "derivation": "bundle-sha384", "at": "/expect/generation/bundle_sha384", "parts": [{{ "assembled": "{assembled}", "nested": "/bundle" }}] }}]
+  {run},
+  "permutation_of": "state.import/unchanged/{other}"{derived}
 }}
-"#,
-                bytes.len()
+"#
             ),
         );
     }
     mini
+}
+
+fn with_publication(name: &str, outcome: &str, stepped: bool) -> Mini {
+    publication_pair(name, outcome, stepped, "b", "GberfoLO")
+}
+
+fn with_unchanged(name: &str, assembled: &str) -> Mini {
+    let mini = publication_pair(name, "unchanged", false, "FGberfoLOT", "FGberfoLOT");
+    if assembled != "/tree/1/content" {
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            mini.edit(file, "/tree/1/content", assembled);
+        }
+    }
+    mini
+}
+
+fn publication_green(mini: &Mini, case: &str) {
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{case}: {}{}", run.stdout, run.stderr);
+}
+
+fn publication_red(mini: &Mini, rule: &str, detail: &str) {
+    let lines = red(&mini.check());
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.starts_with(&format!("{file}: lint-{rule}"))
+                    && line.contains(detail)),
+            "{rule}, {detail}: {lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn publication_effects_follow_the_reached_step_standalone_and_in_a_sequence() {
+    for stepped in [false, true] {
+        for (outcome, before, after) in [
+            ("bundle_invalid", "", ""),
+            ("2", "b", "ber"),
+            ("3", "b", "berfo"),
+            ("3", "b", "berfoL"),
+            ("state_locked", "b", "berfoL"),
+            ("state_corrupt", "berfoOGT", "TGOberfoL"),
+            ("unchanged", "GberfoOT", "TberfoLOG"),
+            ("6", "b", "berfoL"),
+            ("6", "b", "berfoLO"),
+            ("6", "GberfoLOT", "GberfoLOT"),
+            ("6", "GberfoLOT", "GberfoLO"),
+            ("7", "b", "berfoL"),
+            ("7", "b", "berfoLO"),
+            ("7", "GberfoLOT", "GberfoLO"),
+            ("8", "b", "GberfoLO"),
+            ("published", "b", "GberfoLO"),
+        ] {
+            let case = format!("publication-{outcome}-{before}-{after}-{stepped}");
+            let mini = publication_pair(&case, outcome, stepped, before, after);
+            publication_green(&mini, &case);
+        }
+    }
+}
+
+#[test]
+fn publication_rejects_an_effect_outside_the_reached_step() {
+    for (outcome, before, after, key) in [
+        ("bundle_invalid", "b", "be", "/equipage`"),
+        ("2", "b", "br", "/equipage"),
+        ("2", "b", "berfoL", "/lock`"),
+        ("3", "b", "berf", "/orgs`"),
+        ("3", "b", "berfoLO", "/orgs/org-a`"),
+        ("state_locked", "b", "berfoLO", "/orgs/org-a`"),
+        (
+            "state_corrupt",
+            "berfoLOGT",
+            "berfoLOG",
+            "generation.json.tmp`",
+        ),
+        ("unchanged", "GberfoOT", "GberfoOT", "/lock`"),
+        ("unchanged", "GberfoLOT", "GberfoLO", "generation.json.tmp`"),
+        ("6", "b", "berfoLOT", "generation.json.tmp`"),
+        ("6", "GberfoLO", "berfoLO", "generation.json`"),
+        ("7", "GberfoLOT", "GberfoLOT", "generation.json.tmp`"),
+        ("7", "b", "GberfoLO", "generation.json`"),
+        ("8", "b", "berfoLO", "generation.json`"),
+        ("8", "b", "GberfoLOT", "generation.json.tmp`"),
+        ("published", "", "GerfoLO", ".local/state`"),
+        ("published", "b", "GbefoLO", "/roots`"),
+        ("published", "b", "GberfoO", "/lock`"),
+        ("published", "b", "GberfoL", "/orgs/org-a`"),
+        ("published", "b", "berfoLO", "generation.json`"),
+        ("published", "b", "GberfoLOT", "generation.json.tmp`"),
+        ("published", "bF", "GberfoLO", "/org-b/generation.json`"),
+    ] {
+        let mini = publication_pair("publication-off", outcome, true, before, after);
+        publication_red(&mini, "9: /steps/0/expect/tree:", key);
+    }
+}
+
+#[test]
+fn publication_requires_exact_creation_modes_and_an_empty_lock() {
+    for (path, from, to, detail) in [
+        (
+            "/equipage",
+            r#""directory", "mode": "0700""#,
+            r#""directory", "mode": "0750""#,
+            "0700",
+        ),
+        (
+            "/orgs/org-a",
+            r#""directory", "mode": "0700""#,
+            r#""directory", "mode": "0750""#,
+            "0700",
+        ),
+        (
+            "/lock",
+            r#""file", "mode": "0600""#,
+            r#""file", "mode": "0640""#,
+            "0600",
+        ),
+        (
+            "/generation.json",
+            r#""file", "mode": "0600""#,
+            r#""file", "mode": "0640""#,
+            "0600",
+        ),
+        (
+            "/lock",
+            r#""file", "mode": "0600", "content": { "empty": true }"#,
+            r#""directory", "mode": "0700""#,
+            "/lock`",
+        ),
+    ] {
+        let mini = with_publication("publication-mode", "published", false);
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            let entry = |fields: &str| format!(r#"{path}", "type": {fields}"#);
+            mini.edit(file, &entry(from), &entry(to));
+        }
+        publication_red(&mini, "9: /expect/tree:", detail);
+    }
+}
+
+#[test]
+fn publication_preserves_the_permanent_lock_and_the_other_scratch_root() {
+    let mini = publication_pair("publication-lock", "published", false, "berfoL", "GberfoLO");
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        let text = mini.read(file).replace(r#""HOME": "scratch""#, r#""HOME": "scratch", "XDG_STATE_HOME": "scratch""#)
+            .replace(r#""root": "HOME""#, r#""root": "XDG_STATE_HOME""#)
+            .replace(".local/state/", "").replace(".local/state", ".")
+            .replace(r#""tree": [ "#, r#""tree": [ { "root": "HOME", "path": "foreign", "type": "directory", "mode": "0770" }, "#);
+        mini.write(file, &text);
+    }
+    publication_green(&mini, "XDG overrides HOME");
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        let text = mini.read(file).replacen("0770", "0700", 1).replacen(
+            r#"lock", "type": "file", "mode": "0600""#,
+            r#"lock", "type": "file", "mode": "0400""#,
+            1,
+        );
+        mini.write(file, &text);
+    }
+    for key in ["`HOME` `foreign`", "/lock`"] {
+        publication_red(&mini, "9: /expect/tree:", key);
+    }
+}
+
+#[test]
+fn publication_uncertainty_is_exclusive_to_the_visible_failed_flush() {
+    for step in ["2", "3", "6", "7", "8"] {
+        let after = if step == "8" {
+            "GberfoLO"
+        } else if step == "2" {
+            "berfo"
+        } else {
+            "berfoL"
+        };
+        let mini = publication_pair("publication-uncertain", step, false, "b", after);
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            mini.edit(
+                file,
+                &format!(r#""uncertain": {}"#, step == "8"),
+                &format!(r#""uncertain": {}"#, step != "8"),
+            );
+        }
+        publication_red(&mini, "9:", "uncertain");
+    }
+}
+
+#[test]
+fn publication_carrier_names_the_incoming_assembly_even_when_the_output_nests_it() {
+    for (stepped, prefix) in [(false, ""), (true, "/steps/0")] {
+        let mini = with_publication("publication-provenance", "published", stepped);
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            mini.edit(
+                file,
+                &format!(r#""assembled": "{prefix}/input/bundle""#),
+                &format!(r#""assembled": "{prefix}/expect/tree/0/content", "nested": "/bundle""#),
+            );
+        }
+        publication_red(
+            &mini,
+            &format!("7: {prefix}/expect/generation/bundle_sha384: the published bundle"),
+            &format!("{prefix}/input/bundle"),
+        );
+    }
+}
+
+const PUBLICATION_ORDERS: [(&str, &str, &str); 2] = [
+    (IMPORT_FILE, "", "-reversed"),
+    (IMPORT_REVERSED, "-reversed", ""),
+];
+
+#[test]
+fn publication_replaces_the_old_order_and_unchanged_keeps_it() {
+    for outcome in ["published", "8", "unchanged"] {
+        let after = if outcome == "unchanged" {
+            "GberfoLOT"
+        } else {
+            "GberfoLO"
+        };
+        let mini = publication_pair("publication-replace", outcome, false, "GberfoLOT", after);
+        for (file, order, other) in PUBLICATION_ORDERS {
+            let new = generation_content(&mini, &format!("org-a/generation{order}"));
+            let old = generation_content(&mini, &format!("org-a/generation{other}"));
+            let mut text = mini.read(file).replacen(&new, &old, 1);
+            if outcome == "unchanged" {
+                let digest = |suffix: &str| {
+                    sha384_hex(
+                        &mini,
+                        &assembled_bytes(&mini, &format!("org-a/bundle{suffix}")),
+                    )
+                };
+                text = text.replace(&new, &old).replace(
+                    &format!(r#""bundle_sha384": "{}""#, digest(order)),
+                    &format!(r#""bundle_sha384": "{}""#, digest(other)),
+                );
+            }
+            mini.write(file, &text);
+        }
+        publication_green(&mini, outcome);
+        if outcome != "unchanged" {
+            for (file, order, other) in PUBLICATION_ORDERS {
+                let new = generation_content(&mini, &format!("org-a/generation{order}"));
+                let old = generation_content(&mini, &format!("org-a/generation{other}"));
+                mini.edit(file, &new, &old);
+            }
+            publication_red(&mini, "9: /expect/tree:", "incoming bundle");
+        }
+    }
+}
+
+#[test]
+fn publication_requires_the_generation_at_its_target_and_the_declared_position() {
+    for (from, to, detail) in [
+        (
+            "/orgs/org-a/generation.json",
+            "/orgs/org-b/generation.json",
+            "/org-b/generation.json`",
+        ),
+        (MINI_ROOT_SHA384, &"0".repeat(96)[..], "generation.json`"),
+        (
+            r#""profile_version": 12"#,
+            r#""profile_version": 13"#,
+            "position",
+        ),
+    ] {
+        let mini = with_publication("publication-target", "published", false);
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            mini.write(file, &mini.read(file).replacen(from, to, 1));
+        }
+        publication_red(&mini, "9:", detail);
+    }
+}
+
+#[test]
+fn publication_checks_the_new_generation_even_without_a_success_carrier() {
+    for field in ["root", "org", "delegation", "profile", "snapshot"] {
+        let mini = with_publication("publication-fill", "8", false);
+        let (from, to, detail) = if field == "root" {
+            (MINI_ROOT_SHA384.to_string(), "0".repeat(96), "/fill/root:")
+        } else if field == "org" {
+            (
+                r#""text": "org-a""#.to_string(),
+                r#""text": "org-b""#.to_string(),
+                "/fill/org:",
+            )
+        } else {
+            let payload = mini.read(&format!("conformance/payloads/org-a/{field}.json"));
+            let borrowed = format!("{payload}\n");
+            mini.write(
+                &format!("conformance/payloads/other-{field}.json"),
+                &borrowed,
+            );
+            let own = sha384_hex(&mini, payload.as_bytes());
+            let other = sha384_hex(&mini, borrowed.as_bytes());
+            (
+                format!(r#""literal": "{own}", "source": "own""#),
+                format!(
+                    r#""literal": "{other}", "source": {{ "payload": "payloads/other-{field}.json" }}"#
+                ),
+                "own",
+            )
+        };
+        for (file, order, _) in PUBLICATION_ORDERS {
+            let recipe = format!("org-a/generation{order}");
+            let before = generation_content(&mini, &recipe);
+            mini.edit(&format!("conformance/recipes/{recipe}.json"), &from, &to);
+            mini.edit(file, &before, &generation_content(&mini, &recipe));
+        }
+        publication_red(&mini, "9: /expect/tree:", detail);
+    }
+}
+
+#[test]
+fn publication_rejects_an_output_only_reversal_and_different_sibling_metadata() {
+    let mini = with_publication("publication-output-only", "8", false);
+    let input = |order: &str| generation_content(&mini, &format!("org-a/bundle{order}"));
+    mini.edit(IMPORT_REVERSED, &input("-reversed"), &input(""));
+    publication_red(&mini, "7:", "no input of");
+    let mini = with_publication("publication-meta", "published", true);
+    mini.edit(
+        IMPORT_REVERSED,
+        r#"generation.json", "type": "file", "mode": "0600""#,
+        r#"generation.json", "type": "file", "mode": "0400""#,
+    );
+    publication_red(&mini, "7:", "differs in its type, mode or link target");
+}
+
+#[test]
+fn publication_targets_the_delegation_identifier_even_before_a_generation_exists() {
+    for (n, outcome) in [(63, "6"), (64, "6"), (64, "bundle_invalid")] {
+        let after = if outcome == "6" { "berfoLO" } else { "b" };
+        let mini = publication_pair("publication-identifier", outcome, false, "b", after);
+        let org = "a".repeat(n);
+        let payload = "conformance/payloads/org-a/delegation.json";
+        mini.edit(payload, r#""org": "org-a""#, &format!(r#""org": "{org}""#));
+        mini.write(
+            "conformance/segments/org-a/delegation/payload.b64u",
+            &b64u(mini.read(payload).as_bytes()),
+        );
+        for (file, order, other) in PUBLICATION_ORDERS {
+            let bundle = format!("org-a/bundle{order}");
+            let digest = sha384_hex(&mini, &assembled_bytes(&mini, &bundle));
+            mini.write(
+                &format!("conformance/recipes/org-a/generation{order}.json"),
+                &generation_recipe(
+                    &format!("org-a/generation{other}"),
+                    &bundle,
+                    &digest,
+                    &generation_trust(&mini),
+                    "w",
+                ),
+            );
+            let input = generation_content(&mini, &bundle);
+            let text = mini.read(file);
+            let (start, rest) = text.split_once(r#""bundle": "#).unwrap();
+            let (_, end) = rest.split_once(r#", "identity": "#).unwrap();
+            let new = format!(r#"{start}"bundle": {input}, "identity": {end}"#);
+            mini.write(
+                file,
+                &new.replace("/orgs/org-a\"", &format!("/orgs/{org}\"")),
+            );
+        }
+        if n == 64 && outcome == "6" {
+            publication_red(&mini, "9:", "target");
+        } else {
+            publication_green(&mini, outcome);
+        }
+    }
+}
+
+#[test]
+fn publication_state_tree_discriminates_writer_and_reader() {
+    let mini = with_publication("publication-state-tree", "published", true);
+    copy_into(&mini, "conformance/format/operations/state/tree");
+    copy_into(&mini, "conformance/format/operations/state/read");
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        mini.write(file, &mini.read(file).replace("state/import", "state/tree"));
+    }
+    publication_green(&mini, "state/tree import");
+    let mini = with_read_form(
+        "publication-reader",
+        r#"{ "outcome": "refused", "code": "state_corrupt", "document": null, "signer": null, "detail": null, "tree": TREE }"#,
+        "",
+        true,
+    );
+    copy_into(&mini, "conformance/format/operations/state/tree");
+    copy_into(&mini, "conformance/format/operations/state/import");
+    for file in [READ_FILE, READ_REVERSED] {
+        mini.write(file, &mini.read(file).replace("state/read", "state/tree"));
+    }
+    publication_green(&mini, "state/tree read");
+    for (file, order) in [(READ_FILE, ""), (READ_REVERSED, "-reversed")] {
+        let content = generation_content(&mini, &format!("org-a/generation{order}"));
+        mini.write(
+            file,
+            &mini.read(file).replacen(
+                &generation_tree(&content),
+                &publication_tree(&content, "Gb"),
+                1,
+            ),
+        );
+    }
+    let lines = red(&mini.check());
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("lint-9: /steps/0/expect/tree:")
+                && line.contains(".local/state`")),
+        "{lines:#?}"
+    );
+}
+
+/// The flush failed after the rename. Admission has no tree of its own;
+/// both its refreshed record and the read see step zero's new generation.
+/// The final import finds the read's tree, not the equal bytes of step zero.
+fn publication_after_flush_failure() -> Mini {
+    let mini = with_publication("publication-after-flush", "8", true);
+    copy_into(&mini, "conformance/format/operations/admit");
+    copy_into(&mini, "conformance/format/operations/state/read");
+    mini.write(
+        &format!("conformance/{RECORD_FILE}"),
+        &admit_record("org-a", &"1".repeat(96)),
+    );
+    for (file, order, _) in PUBLICATION_ORDERS {
+        let digest = sha384_hex(
+            &mini,
+            &assembled_bytes(&mini, &format!("org-a/bundle{order}")),
+        );
+        let tree = publication_tree(
+            &generation_content(&mini, &format!("org-a/generation{order}")),
+            "GberfoLO",
+        );
+        let read = read_expect(&mini, &digest).replace("TREE", &tree);
+        let unchanged = publication_answer(&mini, "unchanged", &digest, &tree, false);
+        let text = mini.read(file);
+        let input = text
+            .split_once(r#""input": "#)
+            .unwrap()
+            .1
+            .split_once(r#", "expect": "#)
+            .unwrap()
+            .0;
+        let derived = |step: usize, carrier: &str, from: usize| {
+            format!(
+                r#"{{ "derivation": "bundle-sha384", "at": "/steps/{step}/expect/{carrier}/bundle_sha384", "parts": [{{ "assembled": "/steps/{from}/expect/tree/0/content", "nested": "/bundle" }}] }}"#
+            )
+        };
+        mini.edit(file, " } ],\n  \"permutation_of\"", &format!(r#" }},
+    {{ "operation": "admit", "input": {ADMIT_INPUT}, "expect": {{ "outcome": "admitted", "destination": {}, "applied_verdict": {ADMIT_VERDICT}, "applied": {} }} }},
+    {{ "operation": "state/read", "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }}, "expect": {read} }},
+    {{ "operation": "state/import", "input": {input}, "expect": {unchanged} }} ],
+  "clear": [{{ "file": "{RECORD_FILE}", "schema": "{RECORD_SCHEMA}" }}],
+  "derived": [{}, {}, {}],
+  "permutation_of""#, admit_destination("org-a"), admit_record("org-a", &digest), derived(1, "applied", 0), derived(2, "generation", 0), derived(3, "generation", 2)));
+    }
+    mini
+}
+
+#[test]
+fn publication_after_a_failed_flush_is_visible_to_admit_read_and_unchanged() {
+    let mini = publication_after_flush_failure();
+    publication_green(&mini, "step 8 then admit, read and unchanged");
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        mini.edit(
+            file,
+            "/steps/2/expect/tree/0/content",
+            "/steps/0/expect/tree/0/content",
+        );
+    }
+    publication_red(
+        &mini,
+        "7: /steps/3/expect/generation/bundle_sha384:",
+        "/steps/2/expect/tree/0/content",
+    );
+}
+
+#[test]
+fn publication_does_not_exempt_a_later_rewrite_of_the_writer() {
+    let mini = publication_after_flush_failure();
+    for (file, order, other) in PUBLICATION_ORDERS {
+        let recipe = format!("org-a/generation{order}");
+        let alt = format!("org-a/alternate{order}");
+        let changed = mini
+            .read(&format!("conformance/recipes/{recipe}.json"))
+            .replace(
+                &format!("org-a/generation{other}"),
+                &format!("org-a/alternate{other}"),
+            )
+            .replace(r#""text": "w""#, r#""text": "other""#);
+        mini.write(&format!("conformance/recipes/{alt}.json"), &changed);
+        let text = mini.read(file);
+        let original = generation_content(&mini, &recipe);
+        let (first, rest) = text.split_once(&original).unwrap();
+        mini.write(
+            file,
+            &format!(
+                "{first}{original}{}",
+                rest.replace(&original, &generation_content(&mini, &alt))
+            ),
+        );
+    }
+    publication_red(
+        &mini,
+        "9: /steps/2/expect/tree:",
+        "generation.json` is not the entry of the same key in /steps/0/expect/tree",
+    );
+}
+
+#[test]
+fn publication_checks_a_direct_carrier_without_a_sibling_declaration() {
+    let mini = with_publication("publication-declaration", "published", false);
+    for (file, _, _) in PUBLICATION_ORDERS {
+        let text = mini.read(file);
+        let (start, rest) = text.split_once("  \"permutation_of\":").unwrap();
+        let (_, end) = rest.split_once('\n').unwrap();
+        mini.write(file, &format!("{start}{end}"));
+        mini.edit(
+            file,
+            r#""assembled": "/input/bundle""#,
+            r#""assembled": "/input/bundle", "nested": "/bundle""#,
+        );
+    }
+    publication_red(
+        &mini,
+        "7: /expect/generation/bundle_sha384:",
+        "derived directly from `/input/bundle`",
+    );
+}
+
+#[test]
+fn publication_rejects_traversal_through_links_even_when_the_links_are_preserved() {
+    for key in ["/equipage", "/orgs/org-a"] {
+        let mini = publication_pair(
+            "publication-link",
+            "published",
+            false,
+            "berfoLO",
+            "GberfoLO",
+        );
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            let text = mini.read(file);
+            let old = format!(r#"{key}", "type": "directory", "mode": "0700""#);
+            assert_eq!(text.matches(&old).count(), 2);
+            mini.write(
+                file,
+                &text.replace(
+                    &old,
+                    &format!(r#"{key}", "type": "symlink", "target": "elsewhere""#),
+                ),
+            );
+        }
+        publication_red(&mini, "9: /expect/tree:", "compatible directory");
+    }
+}
+
+#[test]
+fn publication_distinguishes_the_lock_content_from_the_generation() {
+    for (key, detail) in [
+        ("lock", "a new lock must be empty"),
+        ("generation", "requires a generation/1 recipe"),
+    ] {
+        let mini = with_publication("publication-content", "8", false);
+        for (file, order, _) in PUBLICATION_ORDERS {
+            let content = generation_content(&mini, &format!("org-a/generation{order}"));
+            let empty = r#"{ "empty": true }"#;
+            if key == "lock" {
+                mini.edit(file, empty, &content);
+            } else {
+                mini.edit(file, &content, empty);
+            }
+        }
+        publication_red(&mini, "9: /expect/tree:", detail);
+    }
+}
+
+#[test]
+fn publication_siblings_compare_nested_operands_and_fixtures_at_the_generation() {
+    for (from, to) in [
+        (r#""value": "1""#, r#""value": "2""#),
+        ("reject-member-added.json", "reject-signatures-empty.json"),
+    ] {
+        let mini = with_publication("publication-nested", "8", false);
+        for path in [PROFILE, PROFILE_REVERSED] {
+            mini.edit(
+                path,
+                "  \"template\": \"envelope/1\",\n",
+                r#"  "template": "envelope/1",
+  "operation": { "op": "member-added", "at": "", "name": "header", "value": "1" },
+  "fixture": "format/fixtures/envelope/reject-member-added.json",
+"#,
+            );
+        }
+        let control = mini.check();
+        assert!(
+            rule7_of(&control, GENERATION).is_empty(),
+            "{}",
+            control.stdout
+        );
+        for (file, order, _) in PUBLICATION_ORDERS {
+            assert!(
+                red(&control).iter().any(|line| line
+                    .starts_with(&format!("{file}: lint-1: /expect/tree/0/content/assemble:"))
+                    && line.contains(&format!(
+                        "reaches `org-a/profile{order}`, which holds `operation`"
+                    ))),
+                "{}",
+                control.stdout
+            );
+        }
+        mini.edit(PROFILE_REVERSED, from, to);
+        let run = mini.check();
+        assert!(
+            rule7_of(&run, GENERATION).iter().any(|line| line
+                .contains("/permutation_of: the operations of `org-a/generation-reversed`")),
+            "{}",
+            run.stdout
+        );
+    }
 }
 
 #[test]
@@ -15951,4 +16643,308 @@ fn a_missing_tree_before_a_refused_admit_is_red() {
             .any(|line| line.contains("lint-9: /steps/1: `endpoint.equal` projects no tree")),
         "{lines:#?}"
     );
+}
+
+fn indirect_publication(operation: &str, outcome: &str, project: bool) -> Mini {
+    let mini = with_publication("indirect-publication", outcome, true);
+    copy_into(&mini, &format!("conformance/format/operations/{operation}"));
+    for (file, order, _) in PUBLICATION_ORDERS {
+        let text = mini.read(file);
+        let (start, step) = text
+            .split_once(r#""steps": [ { "operation": "state/import", "input": "#)
+            .unwrap();
+        let (input, rest) = step.split_once(r#", "expect": "#).unwrap();
+        let (publication, end) = rest.split_once(" } ],\n").unwrap();
+        let bundle = generation_content(&mini, &format!("org-a/bundle{order}"));
+        let (operand, answer) = match operation {
+            "verify/bundle" => (
+                format!(r#"{{ "bundle": {bundle}, "time": "2027-01-01T00:00:00Z" }}"#),
+                r#""outcome": "authentic", "org": "org-a", "versions": { "delegation": 4, "profile": 12, "snapshot": 9 }"#,
+            ),
+            "bind" => (
+                input.to_string(),
+                r#""outcome": "bound", "binding": { "answer": "verified", "anchor": { "kind": "email_domain", "value": "example.org" } }"#,
+            ),
+            "cli.surface" => (
+                format!(
+                    r#"{{ "arguments": ["org", "import", "-"], "stdin": {bundle}, "time": "2027-01-01T00:00:00Z" }}"#
+                ),
+                if outcome == "8" {
+                    r#""outcome": "refused", "code": "state_io", "document": null, "signer": null, "detail": { "step": 8, "uncertain": true }"#
+                } else {
+                    r#""outcome": "published""#
+                },
+            ),
+            _ => unreachable!(),
+        };
+        let mut end = end.replace("/expect/generation/", "/expect/publication/generation/");
+        if operation == "cli.surface" {
+            end = end.replace("/input/bundle", "/input/stdin");
+        }
+        let effect = if project {
+            format!(r#", "publication": {publication}"#)
+        } else {
+            String::new()
+        };
+        mini.write(file,&format!(r#"{start}"steps": [ {{ "operation": "{operation}", "input": {operand}, "expect": {{ {answer}{effect} }} }} ],
+{end}"#));
+    }
+    mini
+}
+
+#[test]
+fn publication_indirect_writers_project_the_import_separately() {
+    for op in ["verify/bundle", "bind", "cli.surface"] {
+        let mini = indirect_publication(op, "published", true);
+        publication_green(&mini, op);
+        let (from, to, rule, detail) = match op {
+            "bind" => (
+                r#""value": "example.org""#,
+                r#""value": "other.example""#,
+                "9:",
+                "publication/binding",
+            ),
+            "cli.surface" => (
+                "/input/stdin",
+                "/input/bundle",
+                "7:",
+                "/steps/0/input/stdin",
+            ),
+            _ => (
+                r#""profile": 12"#,
+                r#""profile": 13"#,
+                "9:",
+                "publication/generation/position/profile_version",
+            ),
+        };
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            mini.write(file, &mini.read(file).replacen(from, to, 1));
+        }
+        publication_red(&mini, rule, detail);
+    }
+}
+
+#[test]
+fn publication_indirect_step_eight_is_visible_without_an_import_success() {
+    for op in ["verify/bundle", "bind", "cli.surface"] {
+        publication_green(&indirect_publication(op, "8", true), op);
+        publication_red(
+            &indirect_publication(op, "8", false),
+            "9:",
+            "/steps/0/expect/publication",
+        );
+    }
+}
+
+#[test]
+fn publication_resolve_and_read_use_the_visible_generation() {
+    for outcome in ["published", "8"] {
+        let mini = with_publication("publication-resolve", outcome, true);
+        for op in ["resolve", "state/read"] {
+            copy_into(&mini, &format!("conformance/format/operations/{op}"));
+        }
+        for (file, order, _) in PUBLICATION_ORDERS {
+            let digest = sha384_hex(
+                &mini,
+                &assembled_bytes(&mini, &format!("org-a/bundle{order}")),
+            );
+            let tree = publication_tree(
+                &generation_content(&mini, &format!("org-a/generation{order}")),
+                "GberfoLO",
+            );
+            let read = read_expect(&mini, &digest).replace("TREE", &tree);
+            let position = position_of(&mini);
+            let profile = sha384_hex(
+                &mini,
+                mini.read("conformance/payloads/org-a/profile.json")
+                    .as_bytes(),
+            );
+            let view = format!(
+                r#"{{ "schema": "equipage.resolved/1", "organisation": {{ "id": "org-a", "name": "Org A" }}, "profile": {{ "delegation_version": 4, "version": 12, "sha384": "{profile}" }}, "validity": {{ "state": "valid", "cause": null, "valid_until": "2027-02-02T00:00:00Z" }}, "generation": {{ "bundle_sha384": "{digest}", "position": {position} }}, "resources": [], "models": [], "roles": {{}}, "aliases": [], "notices": [], "consents_required": [], "reports": [] }}"#
+            );
+            let steps = format!(
+                r#" }}, {{ "operation": "resolve", "input": {{ "organisation": "org-a", "time": "2027-01-01T00:00:00Z" }}, "expect": {{ "outcome": "resolved", "view": {view} }} }}, {{ "operation": "state/read", "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }}, "expect": {read} }} ],"#
+            );
+            mini.edit(
+                file,
+                " } ],\n  \"permutation_of\"",
+                &format!("{steps}\n  \"permutation_of\""),
+            );
+            let hints=["1/expect/view","2/expect"].map(|part|format!(r#"{{ "derivation": "bundle-sha384", "at": "/steps/{part}/generation/bundle_sha384", "parts": [{{ "assembled": "/steps/0/expect/tree/0/content", "nested": "/bundle" }}] }}"#)).join(", ");
+            if outcome == "8" {
+                mini.edit(file, "\n}\n", &format!(",\n  \"derived\": [{hints}]\n}}\n"));
+            } else {
+                mini.edit(file, "\"derived\": [", &format!("\"derived\": [{hints}, "));
+            }
+        }
+        publication_green(&mini, outcome);
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            mini.write(
+                file,
+                &mini.read(file).replacen(
+                    "/steps/0/expect/tree/0/content",
+                    "/steps/2/expect/tree/0/content",
+                    1,
+                ),
+            );
+        }
+        publication_red(&mini, "7:", "/steps/1/expect/view/generation/bundle_sha384");
+    }
+}
+
+#[test]
+fn publication_binary_verification_between_reads_carries_its_own_tree() {
+    for later in [false, true] {
+        let mini = indirect_publication("verify/bundle", "8", true);
+        copy_into(&mini, "conformance/format/operations/state/read");
+        for (file, order, _) in PUBLICATION_ORDERS {
+            let base = publication_tree("", "b");
+            let input =
+                r#"{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }"#;
+            mini.edit(file,r#""steps": [ "#,&format!(r#""steps": [ {{ "operation": "state/read", "input": {input}, "expect": {{ "outcome": "read", "read": "absent", "generation": null, "tree": {base} }} }}, "#));
+            if later {
+                let tree = publication_tree(
+                    &generation_content(&mini, &format!("org-a/generation{order}")),
+                    "GberfoLO",
+                );
+                let digest = sha384_hex(
+                    &mini,
+                    &assembled_bytes(&mini, &format!("org-a/bundle{order}")),
+                );
+                let read = read_expect(&mini, &digest).replace("TREE", &tree);
+                mini.edit(file," } ],\n  \"permutation_of\"",&format!(r#" }}, {{ "operation": "state/read", "input": {input}, "expect": {read} }} ],
+  "derived": [{{ "derivation": "bundle-sha384", "at": "/steps/2/expect/generation/bundle_sha384", "parts": [{{ "assembled": "/steps/1/expect/publication/tree/0/content", "nested": "/bundle" }}] }}],
+  "permutation_of""#));
+            }
+        }
+        publication_green(&mini, "binary import after read");
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            mini.edit(file, r#""org": "org-a""#, r#""org": "org-b""#);
+        }
+        publication_red(&mini, "9:", "/steps/1/expect/org");
+    }
+}
+
+#[test]
+fn publication_late_refusals_require_the_chain_and_lock() {
+    for code in [
+        "state_locked",
+        "state_lock_unsupported",
+        "state_corrupt",
+        "state_format_unsupported",
+        "rollback",
+        "version_fork",
+    ] {
+        let stored = matches!(code, "state_corrupt" | "state_format_unsupported");
+        let before = if stored { "berfoOG" } else { "b" };
+        let complete = if stored { "berfoOGL" } else { "berfoL" };
+        publication_green(
+            &publication_pair("late-complete", code, stored, before, complete),
+            code,
+        );
+        let missing = if stored { before } else { "berf" };
+        publication_red(
+            &publication_pair("late-incomplete", code, stored, before, missing),
+            "9:",
+            "/lock`",
+        );
+    }
+}
+
+#[test]
+fn publication_ignores_permissions_above_the_base_only() {
+    let mini = with_publication("base-mode", "published", false);
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        let text = mini.read(file);
+        let base = r#"{ "root": "HOME", "path": ".local/state", "#;
+        assert_eq!(text.matches(base).count(), 2);
+        mini.write(file,&text.replace(base,&format!(r#"{{ "root": "HOME", "path": ".", "type": "directory", "mode": "0775" }}, {{ "root": "HOME", "path": ".local", "type": "directory", "mode": "0775" }}, {base}"#)));
+    }
+    publication_green(&mini, "ancestors outside the base");
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        mini.write(
+            file,
+            &mini.read(file).replace(
+                r#"".local/state", "type": "directory", "mode": "0700""#,
+                r#"".local/state", "type": "directory", "mode": "0775""#,
+            ),
+        );
+    }
+    publication_red(
+        &mini,
+        "9:",
+        ".local/state` (before: /tree): expected a compatible directory",
+    );
+}
+
+#[test]
+fn publication_projection_cli_reserved_empty() {
+    let mini = indirect_publication("cli.surface", "published", true);
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        mini.edit(
+            file,
+            r#""HOME": "scratch""#,
+            r#""HOME": "scratch", "EQUIPAGE_TEST": "empty""#,
+        );
+    }
+    publication_red(&mini, "9:", "publication");
+}
+#[test]
+fn publication_projection_verify_step8_version() {
+    let mini = indirect_publication("verify/bundle", "8", true);
+    for file in [IMPORT_FILE, IMPORT_REVERSED] {
+        mini.edit(file, r#""profile": 12"#, r#""profile": 13"#);
+    }
+    publication_red(&mini, "9:", "profile");
+}
+#[test]
+fn publication_projection_bound_and_identity_mismatch() {
+    let mini = indirect_publication("bind", "8", true);
+    for (file, order, _) in PUBLICATION_ORDERS {
+        let tree = publication_tree(
+            &generation_content(&mini, &format!("org-a/generation{order}")),
+            "GberfoLO",
+        );
+        mini.edit(
+            file,
+            &publication_answer(&mini, "8", "", &tree, true),
+            &publication_answer(
+                &mini,
+                "identity_mismatch",
+                "",
+                &publication_tree("", "b"),
+                true,
+            ),
+        );
+    }
+    publication_red(&mini, "9:", "publication");
+}
+
+#[test]
+fn publication_sibling_reordered_descriptor() {
+    let mini = with_unchanged("rel144-reordered", "/tree/1/content");
+    publication_green(&mini, "control");
+    let id = "org-a/generation";
+    let bytes = assembled_bytes(&mini, id);
+    let reordered = format!(
+        r#"{{ "len": {}, "assemble": "{id}", "sha384": "{}" }}"#,
+        bytes.len(),
+        sha384_hex(&mini, &bytes)
+    );
+    let original = generation_content(&mini, id);
+    let text = mini.read(IMPORT_FILE);
+    assert_eq!(text.matches(&original).count(), 4);
+    mini.write(IMPORT_FILE, &text.replacen(&original, &reordered, 1));
+    publication_green(&mini, "same content in a different member order");
+}
+#[test]
+fn publication_sibling_different_time() {
+    let mini = with_publication("rel144-time", "published", true);
+    publication_green(&mini, "control");
+    mini.edit(
+        IMPORT_REVERSED,
+        "2027-01-01T00:00:00Z",
+        "2027-01-02T00:00:00Z",
+    );
+    publication_red(&mini, "7:", "time");
 }

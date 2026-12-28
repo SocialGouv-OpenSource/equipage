@@ -7,6 +7,7 @@
       "additionalProperties": false,
       "required": ["outcome"],
       "properties": {
+        "tree": { "$comment": "0007#3.2 In a state vector, a non-importing execution leaves this tree unchanged (lint rule 9).", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" },
         "outcome": { "$comment": "0003#42 A consent handed in covers the entry.", "const": "covered" }
       }
     },
@@ -15,6 +16,7 @@
       "additionalProperties": false,
       "required": ["outcome", "code", "document", "signer", "detail"],
       "properties": {
+        "tree": { "$comment": "0007#3.2 In a state vector, a non-importing execution leaves this tree unchanged (lint rule 9).", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" },
         "outcome": { "$comment": "0007#3.2 A refusal.", "const": "refused" },
         "code": { "$comment": "0003#41 No consent covers the entry.", "const": "consent_required" },
         "document": { "$comment": "0002#7.5 No document is named.", "type": "null" },

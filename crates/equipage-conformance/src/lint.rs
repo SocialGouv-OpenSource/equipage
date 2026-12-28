@@ -1245,33 +1245,32 @@ pub fn judges_at_its_root(document: &Json) -> bool {
             .is_some_and(|branches| !branches.is_empty() && branches.iter().all(object))
 }
 
+/// A sequence's label does not run in addition to its steps.
+pub(crate) fn operations(vector: &Json) -> Vec<(String, &Json)> {
+    match vector.get("steps").and_then(Json::as_array) {
+        Some(steps) => steps
+            .iter()
+            .enumerate()
+            .map(|(i, step)| (crate::value::index("/steps", i), step))
+            .collect(),
+        None => vec![(String::new(), vector)],
+    }
+}
+
 /// The operations a vector runs: where (empty, or `/steps/<n>`), the
 /// operation, its input and its expectation.
 pub fn parts(vector: &Json) -> Vec<(String, &str, &Json, &Json)> {
-    let mut parts = Vec::new();
-    if let (Some(operation), Some(input), Some(expect)) = (
-        vector.get("operation").and_then(Json::as_str),
-        vector.get("input"),
-        vector.get("expect"),
-    ) {
-        parts.push((String::new(), operation, input, expect));
-    }
-    for (position, step) in vector
-        .get("steps")
-        .and_then(Json::as_array)
-        .unwrap_or(&[])
-        .iter()
-        .enumerate()
-    {
-        if let (Some(operation), Some(input), Some(expect)) = (
-            step.get("operation").and_then(Json::as_str),
-            step.get("input"),
-            step.get("expect"),
-        ) {
-            parts.push((format!("/steps/{position}"), operation, input, expect));
-        }
-    }
-    parts
+    operations(vector)
+        .into_iter()
+        .filter_map(|(prefix, op)| {
+            Some((
+                prefix,
+                op.get("operation")?.as_str()?,
+                op.get("input")?,
+                op.get("expect")?,
+            ))
+        })
+        .collect()
 }
 
 /// Every byte input of a vector, by its pointer, sorted: the places the

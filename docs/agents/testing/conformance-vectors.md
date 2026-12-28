@@ -181,8 +181,8 @@ owner per contract").
   of an `assemble` input under any other change is a second difference.
   Item and option changes, table keys: `relational.rs`
   ([test-keys.md](test-keys.md)).
-- **A tree is left as it was until #144** (rule 9): an expected
-  generation is in the starting tree too; seeds, edits:
+- **Check each transition** (rule 9): only the declared publication phase
+  permits changes. For effects, seeds and digest sources see
   [state-trees.md](state-trees.md).
 
 ## Mutating the crate

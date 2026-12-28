@@ -3164,3 +3164,58 @@ was restored byte for byte.
 | lint-4 | `recipes.rs`: allow any slot with different bytes as a segment | `a_generation_writer_is_not_a_segment` |
 
 The sandboxed unit test `trees::tests::a_state_sequence_needs_continuity_even_with_an_implicit_empty_tree` rejects two compiled mutants of `carry_rules`: ignoring the declared layer (implicit state tree), and treating any declared layer as state (semantic control). Both restores were byte-identical.
+
+### #144, declared publication effects and digest sources
+
+Each row changed one production expression in a vendored workspace copy
+under `task -x sandbox:run`. The named integration test failed on an
+assertion, not a build error. Each source was restored byte for byte;
+all 23 selected tests passed together on the restored copy.
+
+| Mutation | Test in `tests/lint.rs` |
+| --- | --- |
+| Judge step 3 as unchanged | `publication_effects_follow_the_reached_step_standalone_and_in_a_sequence` |
+| Let an orphan survive step 7 | `publication_rejects_an_effect_outside_the_reached_step` |
+| Accept a new directory other than 0700 | `publication_requires_exact_creation_modes_and_an_empty_lock` |
+| Ignore edits to the lock and the foreign key | `publication_preserves_the_permanent_lock_and_the_other_scratch_root` |
+| Skip the uncertainty comparison | `publication_uncertainty_is_exclusive_to_the_visible_failed_flush` |
+| Accept an output as the published source | `publication_carrier_names_the_incoming_assembly_even_when_the_output_nests_it` |
+| Ignore the incoming recipe name | `publication_replaces_the_old_order_and_unchanged_keeps_it` |
+| Skip the position comparison | `publication_requires_the_generation_at_its_target_and_the_declared_position` |
+| Accept borrowed trust digests | `publication_checks_the_new_generation_even_without_a_success_carrier` |
+| Count an output as a reversed input | `publication_rejects_an_output_only_reversal_and_different_sibling_metadata` |
+| Accept a 64-byte delegated identifier | `publication_targets_the_delegation_identifier_even_before_a_generation_exists` |
+| Drop the import arm of state/tree | `publication_state_tree_discriminates_writer_and_reader` |
+| Substitute the older equal generation for the carried one | `publication_after_a_failed_flush_is_visible_to_admit_read_and_unchanged` |
+| Ignore changed generation content on preservation | `publication_does_not_exempt_a_later_rewrite_of_the_writer` |
+| Allow nesting on a direct source | `publication_checks_a_direct_carrier_without_a_sibling_declaration` |
+| Skip component type and mode checks | `publication_rejects_traversal_through_links_even_when_the_links_are_preserved` |
+| Allow nonempty lock creation | `publication_distinguishes_the_lock_content_from_the_generation` |
+| Omit the nested fixture from sibling comparison | `publication_siblings_compare_nested_operands_and_fixtures_at_the_generation` |
+| Ignore the authenticated versions | `publication_indirect_writers_project_the_import_separately` |
+| Allow a missing indirect projection | `publication_indirect_step_eight_is_visible_without_an_import_success` |
+| Accept any source for resolve | `publication_resolve_and_read_use_the_visible_generation` |
+| Allow a stored source without nesting | `an_assembled_part_off_a_bundle_is_red` |
+| Ignore the authenticated organisation | `publication_binary_verification_between_reads_carries_its_own_tree` |
+| Accept new files other than 0600 | `publication_requires_exact_creation_modes_and_an_empty_lock` |
+| Ignore the newly assembled organisation | `publication_checks_the_new_generation_even_without_a_success_carrier` |
+| Ignore the newly assembled root | `publication_checks_the_new_generation_even_without_a_success_carrier` |
+| Ignore the projected binding | `publication_indirect_writers_project_the_import_separately` |
+| Omit the nested value operand from sibling comparison | `publication_siblings_compare_nested_operands_and_fixtures_at_the_generation` |
+| Refuse the sibling exception for paired publications | `publication_effects_follow_the_reached_step_standalone_and_in_a_sequence` |
+
+### #144, first review
+
+The seven tests below failed on assertions against the pre-review production
+sources in an isolated `xtask sandbox` copy. With the corrections in the
+same copy the seven passed. The full workspace gate then ran on the worktree.
+
+| Pre-review behaviour | Test in `tests/lint.rs` |
+| --- | --- |
+| Permit a partial directory chain without the lock after a lock timeout | `publication_late_refusals_require_the_chain_and_lock` |
+| Check the modes of directories above the state base | `publication_ignores_permissions_above_the_base_only` |
+| Treat a set, empty reserved variable as compatible with a CLI publication | `publication_projection_cli_reserved_empty` |
+| Ignore a different authenticated profile version after the rename | `publication_projection_verify_step8_version` |
+| Allow a successful binding and an identity mismatch on the same import | `publication_projection_bound_and_identity_mismatch` |
+| Compare preserved descriptor members in insertion order | `publication_sibling_reordered_descriptor` |
+| Allow another input time on a permutation sibling | `publication_sibling_different_time` |

@@ -27,6 +27,7 @@ pub mod coverage;
 pub mod crypto;
 pub mod index;
 pub mod lint;
+mod projection;
 pub mod reader;
 pub mod recipes;
 pub mod registries;

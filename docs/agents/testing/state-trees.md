@@ -4,9 +4,8 @@ How lot 1 writes the generation file of
 [record 0006](../../adr/0006-shared-state-protocol.md#3-the-generation-file-format-1),
 section 3, and the trees a state vector starts from and expects:
 [record 0007](../../adr/0007-conformance-vectors-and-the-tools-of-lot-1.md),
-section 2, rules 1, 6 and 7, and section 3, rule 2, as the owner's answer
-on the plan of #142 amends them. Stage 1 of #142 holds the files an
-operation leaves in place; new publications are #144's.
+section 2, rules 1, 6 and 7, and section 3, rules 2 and 8, as amended
+by the owner's answers on #142 and #144.
 
 ## The template `generation/1`
 
@@ -133,53 +132,62 @@ in both orders. Rule 4 accepts the changed bundle digest as a declared
 `digest-recomputed` dependent when the encoded bundle bytes differ;
 rule 8 checks each digest against those bytes.
 
-## The stored bundle's digest in an answer
+## The tree before and after each operation
 
-`bundle-sha384` of `format/derivations.json` takes one part, `{
-"assembled": <pointer>, "nested"?: "/bundle" }`: the place of the vector
-that holds `assemble`, and for a generation file the bundle it nests. The
-lint builds the recipe, never reads its text, and refuses a part that does
-not resolve to a `bundle/1` or a recipe that does not build. Its carriers
-are `/expect/generation/bundle_sha384` of `state/import`, `state/read` and
-`state/tree`, and `/expect/applied/bundle_sha384` of `state/apply`,
-`state/verdict` and `admit`: a vector that holds a string there, at its
-own expectation or at a step's, declares it derived at that place; a
-refusal holds none and declares nothing (`with_read` of `tests/lint.rs`).
+Lint rule 9 checks declarations, not the core's decision. Start with
+`/tree` or no entries. In a sequence only the steps execute. Each starts
+from the preceding expected tree; `admit` and `resolve` carry it unchanged.
+Readers, including `state/tree` on read input, `consent.cover` and a tool's
+apply never publish shared state.
 
-## The tree carried, left as it was
+In a state vector write the publication at `/expect` for `state/import`
+and the import arm of `state/tree`. Use `/expect/publication` (same shape,
+including `tree`, even on refusal or the last step) for `bind` through
+import, `cli.surface` invoking `org import -` and binary `verify/bundle`.
+This tests the import, not a new wire member. For an indirect reader write
+`/expect/tree` instead. Neither `bound` nor `authentic` implies `published`.
 
-Lint rule 9 (`trees.rs`, `carry_rules`): the tree before the vector's
-operation is its starting tree; before step *i*, the expected tree of
-step *i−1*, or, when that step is `admit`, which projects no tree, the
-tree before it; any other tree-less step before a later operation is
-red. Until #144 every expected entry equals the entry of the
-same key before (`generation_rewrites`), and exists if and only if it
-did. A vector or step that publishes (`state/import`, or `state/tree` on
-an import's input, `published` or `state_io` at step 8; `bind`,
-`cli.surface` or `consent.cover` in a state sequence) is red: "a
-publication's tree is judged by #144". Clause 4 of the README says what
-the runner compares: the whole actual tree after every operation, with
-the one before it.
+Use the build fingerprint and the incoming clear delegation's organisation,
+not an expected path. List the existing base and every creation explicitly.
+New directories are 0700, files 0600. Keep all other entries unchanged by
+key, even on another scratch root. Never replace the permanent lock.
 
-## Two siblings and their stored bundles
+| Publication | What can change |
+|---|---|
+| Step 1 refusal | Nothing |
+| `state_io` 2 | A prefix of `equipage/roots/<root>/orgs/` |
+| `state_io` 3 | Complete that chain; may add empty `lock` under `<root>` |
+| Refusal taking or holding the lock | Require the full directory chain and lock; preserve the organisation tree |
+| Refusal during directory checks | Only the reached prefix may remain |
+| `unchanged` | Require chain and lock; retain stored generation and orphan |
+| `state_io` 6 or 7 | Require chain and lock; keep generation or absence. A new empty organisation directory may stay. No new temporary file; an old orphan may survive intact only at 6 |
+| `published` or `state_io` 8 | Require chain, lock, organisation directory and new generation, no temporary file |
 
-Lint rule 7 (`relational.rs`): two siblings in the other order hold the
-same `expect` but at a carrier of the stored bundle's digest and at the
-content of an entry that is, in both, an assembled generation left in
-place from its own tree before. Entries are matched by key, and their
-type, mode and link target compared first. One input at least holds the
-sibling recipe in the other order. Every carrier present, equal to the
-sibling's or not, is derived from the generation of the tree before the
-operation at its target. The tree before the vector's operation is its
-starting tree; before a step, the tree the nearest step before it that
-expects one leaves, over an `admit`, which projects no tree. The
-generation is the one of the root of the build and of one organisation:
-the input's `organisation`; for `state/import`, the one its incoming
-bundle delegates; for `admit`, the `org` of the applied record its input
-carries. A member that names it and cannot be read is red
-(`carrier_target`). The operations of two sibling recipes are
-compared by their complete descriptor: the place, every member but `at`,
-and the fixture.
+Only step 8 has `uncertain: true`: no success carrier, but the next read
+sees the new file. Assemble it with `generation/1`, matching root and org,
+exact incoming bundle in its own order, all three digest sources `own`.
+For the runner's two comparisons see clause 4 of
+[the README](../../../conformance/README.md).
+
+## Digest sources and siblings
+
+Declare each `bundle_sha384` string in `expect.generation`,
+`expect.publication.generation`, `expect.view.generation` or `expect.applied`
+with `bundle-sha384`, even without siblings or with equal digests:
+
+- `published`: `assembled` points straight to `/input/bundle` (command:
+  `/input/stdin`), no `nested`;
+- `unchanged`, read, resolved view or applied record: `assembled` points
+  to the generation's `content` in the tree before, `nested` is `/bundle`.
+  For a read, resolve or apply take `input.organisation`; for `admit`,
+  the applied record's `org`. Prefix each pointer by its own step: after
+  step 0 imports and step 1 resolves, step 2 still cites step 0's tree.
+
+Rule 7 matches operations and entry metadata by key before allowing
+byte-derived differences in those carriers and paired assembled generations,
+both preserved or both newly written. Compare every recipe operation at
+its reindexed place, every operand and fixture, with multiplicity. At least
+one input must reverse: expected assemblies alone never count.
 
 ## A twin under another build
 
