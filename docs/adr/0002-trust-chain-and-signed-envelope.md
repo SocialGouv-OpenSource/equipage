@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007. Amended on 2026-12-29: rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answer on #152, recorded in decision record 0007. Amended on 2026-12-29: rules 5.8 and 6.3, by the owner's answers on the second plan review of #59, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007. Amended on 2026-12-29: rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answer on #152, recorded in decision record 0007. Amended on 2026-12-29: rules 5.8 and 6.3, by the owner's answers on the second plan review of #59, recorded in decision record 0007. Amended on 2026-12-29: rule 5.7, by the owner's answers on the plan of #61, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -753,6 +753,18 @@ one on another server: the next admission is refused".
 
    *Amended on 2026-12-23 by the owner's answer to decision 12 of the design
    page of #42.*
+
+   *Amended on 2026-12-29 by the owner's answers on the plan of #61,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":*
+
+   - The paths that are handed a record include a read of the state and its
+     class (0006, section 10): `org status` with a record made under another
+     root is `root_mismatch`, whether or not the answer would use the record.
+   - A record that holds a `destination` the endpoint constructor refuses
+     (decision record 0003, rule 20) is not this object, even when its
+     schema takes it: `applied_record_invalid`.
 8. **The revocation import.** *Proposed for the owner's acceptance: the
    approved plan does not fix it.* The last row of rule 4's first group
    refuses a bundle whose own pair is under its snapshot's floor, and a
