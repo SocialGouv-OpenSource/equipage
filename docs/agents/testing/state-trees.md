@@ -66,8 +66,9 @@ the vector's expected one and each step's:
   key the same with `.tmp`;
 - the content of a file is one of three forms, whatever its path:
   `assemble` of a `generation/1` recipe, every recipe it reaches standard
-  and unpinned (only `golden/envelope` pins its bytes, and no tree reaches
-  it); `{ "file": "payloads/state/…" }`, a seed, at a generation or orphan
+  and unpinned (only `golden/envelope` pins its bytes), with
+  [`padding`](state-vectors.md#two-faults-a-size-a-missing-base) or not;
+  `{ "file": "payloads/state/…" }`, a seed, at a generation or orphan
   key alone, judged by the generation file's schema whatever `clear`
   names; or `{ "empty": true }`, zero bytes, a lock file among them.
   `b64u` and `repeat` never stand there: the vector schema refuses them.
@@ -91,7 +92,8 @@ named in `clear` with `urn:equipage:contract:generation-file:1` (and
   or a form of it; `org` an identifier or its capitals; a trust digest the
   SHA-384 of a payload file, or a form of it; a version an integer;
   `writer` of `^[a-z0-9 .-]{0,64}$`, 65 `w` or 33 `é`; any of them a closed
-  atom (`null`, `true`, `0`, `42`, `""`, `"x"`, `[]`, `{}`). An unknown
+  atom (`null`, `true`, `0`, `42`, `""`, `"x"`, `[]`, `{}`); `trust` or the
+  whole seed, the array of its values. An unknown
   member is `x-unknown`, at the top or in `trust`, holding an atom.
 - **Lint rule 4, `bundle-withheld`.** The negative's twin holds, at the
   same key of its starting tree, `assemble` of a `generation/1` recipe;
@@ -114,7 +116,8 @@ named in `clear` with `urn:equipage:contract:generation-file:1` (and
   writes it as declared. `bom` inserts `efbbbf` at 0; `invalid-utf8` `ff`,
   and `lone-surrogate` `\ud800`, just before the closing quote of
   `writer`; `trailing-null` ` null` at the seed's length; `duplicate`,
-  after the member `member` names, `,` and that member's exact span. The
+  after the member `member` names, `,` and that member's exact span;
+  `fraction` `.0` and `exponent` `e0` after the digits of `state_format`. The
   twin's change is `member-added` at `/tree/<n>/content/edit`, and the seed
   is then the view itself.
 - **After authentication.** A `trust` that does not describe the bundle
@@ -148,14 +151,14 @@ This tests the import, not a new wire member. For an indirect reader write
 `/expect/tree` instead. Neither `bound` nor `authentic` implies `published`.
 
 Use the build fingerprint and the incoming clear delegation's organisation,
-not an expected path. List the existing base and every creation explicitly.
+not an expected path. List the base, there or created, and every creation.
 New directories are 0700, files 0600. Keep all other entries unchanged by
 key, even on another scratch root. Never replace the permanent lock.
 
 | Publication | What can change |
 |---|---|
 | Step 1 refusal | Nothing |
-| `state_io` 2 | A prefix of `equipage/roots/<root>/orgs/` |
+| `state_io` 2 | A prefix of the missing path of the base, then of `equipage/roots/<root>/orgs/` |
 | `state_io` 3 | Complete that chain; may add empty `lock` under `<root>` |
 | Refusal taking or holding the lock | Require the full directory chain and lock; preserve the organisation tree |
 | Refusal during directory checks | Only the reached prefix may remain |

@@ -40,9 +40,9 @@ pub mod wire;
 pub enum Status {
     /// Spelled by an accepted record, or confirmed by the owner.
     Confirmed,
-    /// Not confirmed: the decision identifier it waits for (`R1`,
-    /// `R7`). A contract that names it cannot freeze (record 0007, section
-    /// 6, rule 3).
+    /// Not confirmed: the decision identifier it waits for (`E3`, for
+    /// one). A contract that names it cannot freeze (record 0007, section 6,
+    /// rule 3).
     Provisional(&'static str),
 }
 

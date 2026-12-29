@@ -1,6 +1,6 @@
 //! The trees of a vector (decision record 0007, section 3, rule 2, rows
-//! "Bytes" and "Tree and environment", as the owner's answer on the plan
-//! of #142 amends them), judged by lint rule 1:
+//! "Bytes" and "Tree and environment", as the owner's answers on the plans
+//! of #142 and #60 amend them), judged by lint rule 1:
 //!
 //! - each entry names its `root`, `XDG_STATE_HOME` or `HOME`, a variable
 //!   whose value in the vector's environment is `scratch`; its key is that
@@ -10,7 +10,9 @@
 //!   `generation/1` recipe, every recipe it reaches holding no operation
 //!   and no pin; a seed (`file`) at a generation or orphan key alone; or
 //!   `empty`. `b64u` and `repeat` never stand there, which the vector
-//!   schema refuses.
+//!   schema refuses;
+//! - an `assemble` of the starting tree holds a `padding` at the place the
+//!   vector's `bound` measures, and nowhere else.
 //!
 //! The base of the state tree is computed from the environment as record
 //! 0006, section 2.1 does, and a generation key from that base.
@@ -155,6 +157,38 @@ pub fn content_key(vector: &Json, at: &str) -> Option<(String, String, KeyKind)>
     Some((root, path, kind))
 }
 
+/// Whether `at` is the content of a stored generation of the starting tree,
+/// with a `padding`: the one file a reader holds to the bound of a generation
+/// file. An orphan and a foreign file are read by nobody.
+pub(crate) fn is_padded(vector: &Json, at: &str) -> bool {
+    at.starts_with("/tree/")
+        && matches!(
+            content_key(vector, at),
+            Some((_, _, KeyKind::Generation { .. }))
+        )
+        && vector
+            .pointer(at)
+            .is_some_and(|content| content.get("padding").is_some())
+}
+
+/// Why the `padding` of a content at `at` may not stand there: it brings a
+/// stored generation to the size a bound measures, so it stands in the
+/// starting tree at the place of `bound` alone. In an expected tree, lint
+/// rule 9 holds the entry to the one before the operation.
+fn misplaced_padding(vector: &Json, at: &str) -> Option<String> {
+    let measured = vector.pointer("/bound/at").and_then(Json::as_str);
+    if crate::lint::in_expectation(at) || measured == Some(at) {
+        return None;
+    }
+    Some(format!(
+        "{at}/padding: a generation file is padded only at the entry the vector's `bound` measures, {}",
+        match measured {
+            Some(place) => format!("which is `{place}`"),
+            None => "and the vector declares no `bound`".to_string(),
+        }
+    ))
+}
+
 /// Lint rule 1 over the trees of one vector.
 pub fn tree_rules(library: &Library, dir: &Path, vector: &Json, path: &str, out: &mut Outcome) {
     let environment = vector.get("environment");
@@ -200,6 +234,11 @@ pub fn tree_rules(library: &Library, dir: &Path, vector: &Json, path: &str, out:
                 continue;
             };
             let content_at = child(&at, "content");
+            if content.get("padding").is_some()
+                && let Some(detail) = misplaced_padding(vector, &content_at)
+            {
+                add(detail);
+            }
             if let Some(name) = content.get("assemble").and_then(Json::as_str) {
                 let Some(recipe) = library.recipes.get(name) else {
                     // Lint rule 8 names a recipe that does not exist.

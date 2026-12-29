@@ -23,7 +23,8 @@
 //! - **lint-3** Schema as oracle, on clear files only: a positive's clear
 //!   files validate; a `schema` negative's declared file fails, at its
 //!   declared place alone; a `semantic`, `crypto` or `state` negative's
-//!   clear files still validate; a `container` vector names a fixture
+//!   clear files still validate; the seed of an order vector fails at the
+//!   places its two twins declare; a `container` vector names a fixture
 //!   that exists under `format/fixtures/`, and that the fixture is of the
 //!   vector's class is not checked before the recipe schema (#54): the
 //!   summary counts those fixtures apart; `bytes` is exempt; a row of a
@@ -34,8 +35,9 @@
 //! - **lint-9** Consistency: a vector holds `input` and `expect`, or
 //!   `steps`; a time in an input forces `requires: ["time"]` and the
 //!   reverse; `build` names an entry of `build.json`; `bound` names a place
-//!   under the vector's input or a step's input, never an expectation nor
-//!   another member of a step; a byte input `file` names a file under
+//!   under the vector's input or a step's input, or a padded generation file
+//!   of the starting tree, never an expectation nor another member of a
+//!   step; a byte input `file` names a file under
 //!   `payloads/` the index holds, in a role pinned in [`CARRIER_SCHEMAS`]
 //!   (today `applied`), which `clear` names with that role's schema
 //!   (`urn:equipage:contract:applied-record:1`), itself judging an object
@@ -275,6 +277,14 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
     let mut ids: BTreeMap<String, String> = BTreeMap::new();
     let mut read_vectors = Vec::new();
     let mut complete = true;
+    let judged = Judged {
+        registry: &registry,
+        dir: &dir,
+        in_roots: &in_roots,
+        bindings: &bindings,
+        builds: builds.as_ref(),
+        library: &library,
+    };
     for file in &found {
         if !file.path.starts_with("vectors/") {
             continue;
@@ -303,14 +313,6 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
                 format!("the identifier `{id}` is also the identifier of {other}"),
             ));
         }
-        let judged = Judged {
-            registry: &registry,
-            dir: &dir,
-            in_roots: &in_roots,
-            bindings: &bindings,
-            builds: builds.as_ref(),
-            library: &library,
-        };
         let format_clean = judged.vector(&path, &vector, &mut out);
         let clean = out.violations.len() == before;
         read_vectors.push(relational::ReadVector {
@@ -320,6 +322,7 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
             clean,
         });
     }
+    judged.order_seeds(&mut read_vectors, &mut out);
     relational::check(
         &relational::Inputs {
             dir: &dir,
@@ -875,6 +878,7 @@ impl Judged<'_> {
                 format!("a schema negative declares one failing file, not {declared}"),
             ));
         }
+        let of_two_faults = order_seed_files(vector);
         for (position, entry) in clear.iter().enumerate() {
             let at = format!("/clear/{position}");
             let (Some(file), Some(schema)) = (
@@ -938,7 +942,12 @@ impl Judged<'_> {
                     if failures.is_empty() {
                         out.violations.push(Violation::new(path, RULE_ORACLE, format!("{at}: `{file}` validates against `{schema}`: a schema negative fails at its declared place `{place}`")));
                     }
-                    for failure in failures.iter().filter(|failure| failure.at != place) {
+                    // The seed of an order vector fails at the place of each
+                    // twin, which [`Judged::order_seeds`] compares once every
+                    // vector is read.
+                    for failure in failures.iter().filter(|failure| {
+                        failure.at != place && !of_two_faults.iter().any(|(_, seed)| seed == file)
+                    }) {
                         out.violations.push(Violation::new(
                             path,
                             RULE_ORACLE,
@@ -956,6 +965,110 @@ impl Judged<'_> {
                     }
                 }
             }
+        }
+    }
+
+    /// Lint rule 3 over the seeds of an order vector (record 0007, section 3,
+    /// rule 2, row `twin`): the file fails its schema at exactly the places its
+    /// twins declare for the seed of the same entry, and `fails_at` names one
+    /// of them. A twin that is missing is named by lint rule 4.
+    fn order_seeds(&self, vectors: &mut [relational::ReadVector], out: &mut Outcome) {
+        let mut red = Vec::new();
+        for (position, read) in vectors.iter().enumerate() {
+            let clear = |vector: &Json, file: &str| -> Option<(Option<String>, String)> {
+                let entry = vector
+                    .get("clear")
+                    .and_then(Json::as_array)?
+                    .iter()
+                    .find(|entry| entry.get("file").and_then(Json::as_str) == Some(file))?;
+                Some((
+                    entry
+                        .get("fails_at")
+                        .and_then(Json::as_str)
+                        .map(str::to_string),
+                    entry.get("schema").and_then(Json::as_str)?.to_string(),
+                ))
+            };
+            for (at, file) in order_seed_files(&read.vector) {
+                let twins: Vec<&Json> = read
+                    .vector
+                    .get("twin")
+                    .and_then(Json::as_array)
+                    .unwrap_or(&[])
+                    .iter()
+                    .filter_map(|twin| twin.get("of").and_then(Json::as_str))
+                    .filter_map(|of| {
+                        vectors
+                            .iter()
+                            .map(|other| &other.vector)
+                            .find(|other| other.get("id").and_then(Json::as_str) == Some(of))
+                    })
+                    .collect();
+                let Some((fails_at, schema)) = clear(&read.vector, &file) else {
+                    // Lint rule 9 names a file no entry of `clear` judges.
+                    continue;
+                };
+                if twins.len() != 2 {
+                    continue;
+                }
+                let declared: BTreeSet<String> = twins
+                    .iter()
+                    .filter_map(|twin| {
+                        let seed = twin.pointer(&at)?.get("file")?.as_str()?;
+                        clear(twin, seed)?.0
+                    })
+                    .collect();
+                let Some(failing) = reader::read_file(&self.dir.join(&file), Role::Payload)
+                    .ok()
+                    .and_then(|document| {
+                        self.registry
+                            .validate(&schema, &document, Context::default())
+                            .ok()
+                    })
+                    .map(|failures| {
+                        failures
+                            .into_iter()
+                            .map(|failure| failure.at)
+                            .collect::<BTreeSet<String>>()
+                    })
+                else {
+                    // Named as the vector was read.
+                    continue;
+                };
+                let shown = |places: &BTreeSet<String>| {
+                    if places.is_empty() {
+                        "nowhere".to_string()
+                    } else {
+                        let places: Vec<String> =
+                            places.iter().map(|place| format!("`{place}`")).collect();
+                        format!("at {}", places.join(", "))
+                    }
+                };
+                if failing != declared {
+                    red.push((
+                        position,
+                        format!(
+                            "{at}: the seed `{file}` fails its schema {}, and its twins declare that theirs fail {}: the seed of an order vector holds the fault of each twin and no other",
+                            shown(&failing),
+                            shown(&declared)
+                        ),
+                    ));
+                } else if fails_at.is_some_and(|place| !declared.contains(&place)) {
+                    red.push((
+                        position,
+                        format!(
+                            "{at}: the seed `{file}` fails its schema {}, and its `fails_at` names another place",
+                            shown(&failing)
+                        ),
+                    ));
+                }
+            }
+        }
+        for (position, detail) in red {
+            let read = &mut vectors[position];
+            read.clean = false;
+            out.violations
+                .push(Violation::new(&read.path, RULE_ORACLE, detail));
         }
     }
 
@@ -1015,13 +1128,16 @@ impl Judged<'_> {
             .and_then(|bound| bound.get("at"))
             .and_then(Json::as_str)
         {
-            // A bound measures an input, the vector's or a step's: an
-            // expectation is compared, never built, and a step's other
-            // members are no input.
-            let inside = at.starts_with("/input/") || crate::relational::is_step_input(at);
+            // A bound measures an input, the vector's or a step's, or the
+            // generation file of the starting tree that a `padding` brings to
+            // its size: an expectation is compared, never built, and a step's
+            // other members are no input.
+            let inside = at.starts_with("/input/")
+                || crate::relational::is_step_input(at)
+                || crate::trees::is_padded(vector, at);
             if !inside || vector.pointer(at).is_none() {
                 add(format!(
-                    "/bound/at: `{at}` is no place of the input of the vector or of a step"
+                    "/bound/at: `{at}` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
                 ));
             }
         }
@@ -1225,6 +1341,20 @@ pub const APPLIED_RECORD_SCHEMA: &str = "urn:equipage:contract:applied-record:1"
 /// at any other place is refused (lint rule 9); the ticket that writes the
 /// vectors of another output of the core adds its role here.
 pub const CARRIER_SCHEMAS: [(&str, &str); 1] = [("applied", APPLIED_RECORD_SCHEMA)];
+
+/// The seeds of the starting tree of an order vector, each with the place
+/// of its content; none for a vector of another kind, whose seed holds one
+/// fault.
+fn order_seed_files(vector: &Json) -> Vec<(String, String)> {
+    if vector.get("kind").and_then(Json::as_str) != Some("order") {
+        return Vec::new();
+    }
+    crate::seeds::seeds(vector)
+        .into_iter()
+        .filter(|(at, _, _)| at.starts_with("/tree/"))
+        .map(|(at, file, _)| (at, file))
+        .collect()
+}
 
 /// Whether a schema document judges a carried document, an object, at
 /// its root: a root `type: object` that states its `properties` and its

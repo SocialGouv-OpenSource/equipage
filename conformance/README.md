@@ -59,7 +59,10 @@ and one that counts a double. A runner:
    the matrix assigns to that binding whose `build` is the entry of the
    run.** Before an operation runs, the runner expands each `repeat` byte
    input: the head, then the unit `count` times, then the tail, at most
-   1 048 576 bytes. The matrix is
+   1 048 576 bytes. It builds the starting tree as it is written: after the
+   bytes of an `assemble` it writes `padding` spaces, when there are, and
+   checks `sha384` and `len` on the whole file; it creates no directory the
+   tree does not list, `.local` and `.local/state` included. The matrix is
    `format/bindings.json`, as record 0007, section 3, rule 6 fixes it: a
    cell `must-run` assigns the operation to the binding; `not-assigned`
    says by which rule or answer it does not; each names in `source` the
@@ -218,7 +221,10 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    operation and no pin, a seed `{"file": "payloads/state/…"}` at a
    generation or orphan key, with at most one `edit` of a closed class
    (`bom`, `invalid-utf8`, `lone-surrogate`, `trailing-null`,
-   `duplicate`, its bytes recomputed by the lint), or `{"empty": true}`.
+   `duplicate`, `fraction`, `exponent`, its bytes recomputed by the lint),
+   or `{"empty": true}`. The `assemble` at the place `bound` measures may
+   hold `padding`, the count of spaces after its bytes, so that a stored
+   generation reaches its bound; `sha384` and `len` count them.
    Give the tree after each state operation, including refusals. Only
    imports can change it, within record 0006 section 7 (lint rule 9).
    For `bind` through import, `cli.surface` invoking `org import -` and
@@ -260,7 +266,9 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    at the same key and declares `follows: ["bundle-withheld"]`: the seed
    is the clear view of that recipe but at `bundle`, `bundle_sha384` and
    one change of a closed value of the seed, `file` the seed (or
-   `member-added` at `/tree/<n>/content/edit` for an edit). A twin under
+   `member-added` at `/tree/<n>/content/edit` for an edit). An order
+   vector may hold a seed of two faults beside the seeds of its two twins
+   ([the forms](../docs/agents/testing/state-vectors.md#two-faults-a-size-a-missing-base)). A twin under
    another build is a `member-set` of `/build`. Siblings in the other
    order name each other in `permutation_of` and hold the same `expect`,
    except for byte-derived differences: a bundle digest from each

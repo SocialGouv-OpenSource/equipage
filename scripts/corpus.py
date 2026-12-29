@@ -18,6 +18,7 @@ MANIFEST = 'gen/ownership.json'
 PLAN = 'gen/plan.json'
 INDEX = 'index.json'
 ACTIVE = 'corpus-active'
+BUDGET = 12_000_000  # bytes under conformance/ (record 0007, section 6, rule 9)
 ROLES = ('protected', 'signature')
 NAME = r'[A-Za-z0-9_][A-Za-z0-9_.-]*'
 HEX = r'[0-9a-f]{96}'
@@ -216,7 +217,7 @@ def report(root, before, after):
             continue
         raise ValueError(f'unmanaged collision: {name}')
     total = sum(n for _, n in walk(root)) - sum(map(len, before.values())) + sum(map(len, after.values()))
-    require(total <= 8_000_000, f'candidate exceeds corpus budget: {total}')
+    require(total <= BUDGET, f'candidate exceeds corpus budget: {total}')
     return encode({'bytes': total, 'changes': delta(before, after)})
 
 

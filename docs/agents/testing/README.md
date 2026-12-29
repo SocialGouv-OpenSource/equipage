@@ -9,7 +9,7 @@
 | [recipes.md](recipes.md) | Writing a template or recipe, or investigating lint rules 4, 7 and 8. |
 | [recipe-storage.md](recipe-storage.md) | Changing the generator plan, regenerating segments, reviewing ownership or recovering a failed application. |
 | [state-trees.md](state-trees.md) | Writing a generation recipe (`generation/1`), a seed and its edit, or a state vector's tree; a finding of lint rule 4, 7, 8 or 9 on a generation, a seed, publication effects, digest sources or siblings. |
-| [state-vectors.md](state-vectors.md) | Writing or reviewing a vector of an import, a verdict, an apply or an admission: the dated documents of `org-a`, their windows, what a mutation entry may claim. |
+| [state-vectors.md](state-vectors.md) | Writing or reviewing a vector of an import, a verdict, an apply or an admission: the dated documents of `org-a`, their windows, what a mutation entry may claim, two faults at once, a file at its size bound, a base not there yet. |
 | [conformance-vectors.md](conformance-vectors.md) | Adding a vector, a scalar table or a schema under `conformance/` or the contract crate, meeting a finding of `conformance:check`, regenerating the index, mutating the conformance crate. |
 | [wire-documents.md](wire-documents.md) | Adding a wire type, a wire fixture or a contract schema an answer carries, writing a refusal's detail, carrying an applied record in a vector (`file`), meeting the NEVER check of `tests/schemas.rs`. |
 

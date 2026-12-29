@@ -6,8 +6,7 @@
   "required": ["state_format", "root", "org", "bundle", "bundle_sha384", "trust", "writer"],
   "properties": {
     "state_format": {
-      "$comment": "0006#3.6 The state format: 1, taken first by a reader (0006#3.1). What a 1 spelt 1.0 or 1e0 answers is open.",
-      "x-provisional": "R7",
+      "$comment": "0006#3.6 The state format: 1, taken first by a reader (0006#3.1), written in decimal digits without fraction or exponent: 1.0 and 1e0 are state_corrupt, a rule of the bytes no schema judges (as the owner's answer R7 amends 0006#3.6).",
       "const": 1
     },
     "root": {
@@ -15,8 +14,7 @@
       "$ref": "urn:equipage:contract:scalars:1#/$defs/digest"
     },
     "org": {
-      "$comment": "0006#2.4 The name of the <org-id> directory that holds the file, in the organisation identifier grammar of 0003#15. Whether a stored bundle whose delegation names another organisation is read is open.",
-      "x-provisional": "R1",
+      "$comment": "0006#2.4 The name of the <org-id> directory that holds the file, in the organisation identifier grammar of 0003#15. That the delegation of the bundle names it too is compared once the bundle is authenticated (0006#3.2, as the owner's answer R1 amends it).",
       "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
     },
     "bundle": {

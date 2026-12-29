@@ -1,7 +1,7 @@
 //! Seeds: the hand-written generation files of a strict-file refusal
 //! (decision record 0007, section 2, rule 7, and section 3, rule 2, rows
-//! "Bytes" and `twin`, as the owner's answer on the plan of #142 amends
-//! them).
+//! "Bytes" and `twin`, as the owner's answers on the plans of #142 and #60
+//! amend them).
 //!
 //! A seed stands at a generation or orphan key of a tree. Lint rule 8 holds
 //! it canonical (its bytes are the compact serialization of its value,
@@ -11,7 +11,11 @@
 //! a part of one. Lint rule 4 recomputes an `edit` from the canonical seed,
 //! and judges the dependent `bundle-withheld`: the seed is the clear view
 //! of its twin's generation recipe, `bundle` and `bundle_sha384` apart,
-//! changed at one place by one closed value.
+//! changed at one place by one closed value. The whole seed, or its
+//! `trust`, may be written by position, the array of its values in the
+//! template's order; each value is then read by the name of its place. An
+//! order vector holds a seed of two faults, one of each twin
+//! ([`order_faults`]).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,7 +23,7 @@ use crate::index::Digester;
 use crate::lint::Outcome;
 use crate::reader::{Role, parse_bytes};
 use crate::recipes::{json_escaped, value_of_form};
-use crate::relational::{Inputs, ReadVector, clear_change};
+use crate::relational::{Inputs, ReadVector, clear_change, under};
 use crate::report::Violation;
 use crate::trees::{GENERATION_TEMPLATE, KeyKind, content_key, trees};
 use crate::value::{Json, child};
@@ -77,12 +81,14 @@ const TRUST: [&str; 6] = [
 ];
 
 /// The closed edit classes.
-const CLASSES: [&str; 5] = [
+const CLASSES: [&str; 7] = [
     "bom",
     "invalid-utf8",
     "lone-surrogate",
     "trailing-null",
     "duplicate",
+    "fraction",
+    "exponent",
 ];
 
 /// The closed atoms a member of a seed may hold in place of its value.
@@ -101,6 +107,45 @@ pub fn atoms() -> [Json; 8] {
 
 fn is_atom(value: &Json) -> bool {
     atoms().iter().any(|atom| atom == value)
+}
+
+/// The array of the values of `object`, in the order of `names`: the one
+/// form of a seed that writes a struct by position. `None` when `object`
+/// does not hold exactly these members.
+fn positional(names: &[&str], object: &Json) -> Option<Json> {
+    if object.as_object()?.len() != names.len() {
+        return None;
+    }
+    names
+        .iter()
+        .map(|name| object.get(name).cloned())
+        .collect::<Option<Vec<Json>>>()
+        .map(Json::Array)
+}
+
+/// The object whose [`positional`] form is `value`: `None` for anything
+/// but an array of as many values as `names`.
+fn named(names: &[&str], value: &Json) -> Option<Json> {
+    let values = value.as_array()?;
+    (values.len() == names.len()).then(|| {
+        Json::Object(
+            names
+                .iter()
+                .map(|name| name.to_string())
+                .zip(values.iter().cloned())
+                .collect(),
+        )
+    })
+}
+
+/// Whether `at` is where a seed holds `trust`: its member, or its place
+/// when the whole seed is written by position.
+fn is_trust(at: &str) -> bool {
+    at == "/trust"
+        || TOP
+            .iter()
+            .position(|name| *name == "trust")
+            .is_some_and(|position| at == format!("/{position}"))
 }
 
 /// The digests a seed is judged with, computed once per run.
@@ -134,6 +179,90 @@ pub fn seeds(vector: &Json) -> Vec<(String, String, Option<&Json>)> {
         }
     }
     found
+}
+
+/// Where an order vector and one of its twins each hold a seed at one
+/// entry of their starting trees, `file` being the vector's: the place of
+/// the name of the file, and the seed of the twin there. The two names differ
+/// with the change alone, which is judged between these two documents.
+pub fn seed_pair(vector: &Json, twin: &Json, file: &str) -> Option<(String, String)> {
+    let held = |vector: &Json| -> Vec<(String, String)> {
+        seeds(vector)
+            .into_iter()
+            .filter(|(at, _, _)| at.starts_with("/tree/"))
+            .map(|(at, file, _)| (at, file))
+            .collect()
+    };
+    let theirs = held(twin);
+    held(vector)
+        .into_iter()
+        .filter(|(_, name)| name == file)
+        .find_map(|(at, _)| {
+            let (_, paired) = theirs.iter().find(|(place, _)| *place == at)?;
+            Some((child(&at, "file"), paired.clone()))
+        })
+}
+
+/// Why the declared `change` of a seed of the starting tree tells nothing
+/// apart: the entry it lies in is the temporary file of a generation, which
+/// no reader opens. The seed is named by its file, or by its entry for an
+/// edit.
+pub fn unread_change(vector: &Json, change: &Json) -> Option<String> {
+    let file = change.get("file").and_then(Json::as_str);
+    let at = change.get("at").and_then(Json::as_str)?;
+    let entries: Vec<String> = seeds(vector)
+        .into_iter()
+        .filter(|(place, name, _)| {
+            place.starts_with("/tree/")
+                && match file {
+                    Some(file) => name == file,
+                    None => under(at, place),
+                }
+        })
+        .map(|(place, _, _)| place)
+        .collect();
+    let read = |place: &String| {
+        matches!(
+            content_key(vector, place),
+            Some((_, _, KeyKind::Generation { .. }))
+        )
+    };
+    let first = entries.first()?;
+    (!entries.iter().any(read)).then(|| {
+        format!(
+            "/change: the seed at `{first}` is an orphan's: no reader opens it, and its change tells nothing from the twin"
+        )
+    })
+}
+
+/// Lint rule 4 over an order vector whose two twins, like itself, hold a
+/// seed at one entry: what tells the vector from one twin lies where the
+/// other twin differs from its own. Everywhere else the vector is that other
+/// twin, so it holds its fault there too, value included: a change that takes
+/// a fault away is no order of two faults. Each twin comes with its entry of
+/// `twin`, the first one at `/twin/0`.
+pub fn order_faults(vector: &Json, first: (&Json, &Json), second: (&Json, &Json)) -> Vec<String> {
+    let places =
+        |vector: &Json| -> Vec<String> { seeds(vector).into_iter().map(|(at, _, _)| at).collect() };
+    let (left, right) = (places(first.1), places(second.1));
+    if !places(vector)
+        .iter()
+        .any(|at| at.starts_with("/tree/") && left.contains(at) && right.contains(at))
+    {
+        return Vec::new();
+    }
+    [(0, first.0, second.1), (1, second.0, first.1)]
+        .into_iter()
+        .filter(|(_, declared, other)| {
+            declared.pointer("/change/at") != other.pointer("/twin/change/at")
+        })
+        .map(|(position, _, other)| {
+            format!(
+                "/twin/{position}/change/at: not the place `{}` differs from its own twin at: between seeds, an order vector differs from one twin by the fault of the other",
+                other.get("id").and_then(Json::as_str).unwrap_or("")
+            )
+        })
+        .collect()
 }
 
 /// The digests of the run, when one vector at least holds a seed.
@@ -222,7 +351,7 @@ fn write(
         Json::Object(members) => {
             let order: &[&str] = match (depth, at) {
                 (0, _) => &TOP,
-                (1, "/trust") => &TRUST,
+                (1, at) if is_trust(at) => &TRUST,
                 _ => &[],
             };
             let mut sorted: Vec<&(String, Json)> = members.iter().collect();
@@ -305,10 +434,11 @@ pub fn leaf_findings(
     digests: &Digests,
 ) -> Vec<String> {
     let mut findings = Vec::new();
-    let Json::Object(members) = document else {
+    let by_position = named(&TOP, document);
+    let Json::Object(members) = by_position.as_ref().unwrap_or(document) else {
         if !is_atom(document) {
             findings.push(
-                "the seed is no object and no closed atom: `null`, `true`, `0`, `42`, `\"\"`, `\"x\"`, `[]` or `{}`"
+                "the seed is no object, no array of its seven values and no closed atom: `null`, `true`, `0`, `42`, `\"\"`, `\"x\"`, `[]` or `{}`"
                     .to_string(),
             );
         }
@@ -324,6 +454,8 @@ pub fn leaf_findings(
         if is_atom(value) && name != "trust" {
             continue;
         }
+        let trust = named(&TRUST, value).filter(|_| name == "trust");
+        let value = trust.as_ref().unwrap_or(value);
         let closed = match (name.as_str(), value) {
             ("state_format", Json::Integer(1 | 2)) => true,
             ("state_format", Json::String(text)) => text == "1",
@@ -415,6 +547,19 @@ pub fn edit_of(
         "invalid-utf8" => Ok((writer_quote()?, 0, vec![0xFF])),
         "lone-surrogate" => Ok((writer_quote()?, 0, b"\\ud800".to_vec())),
         "trailing-null" => Ok((bytes.len(), 0, b" null".to_vec())),
+        "fraction" | "exponent" => match document.get("state_format") {
+            Some(Json::Integer(_)) => spans
+                .iter()
+                .find(|(at, _, _)| at == "/state_format")
+                .map(|(_, _, end)| {
+                    let insert: &[u8] = if class == "fraction" { b".0" } else { b"e0" };
+                    (*end, 0, insert.to_vec())
+                })
+                .ok_or_else(|| "the seed holds no `state_format`".to_string()),
+            _ => Err(format!(
+                "`{class}` inserts right after the digits of `state_format`, and the seed's `state_format` is no integer"
+            )),
+        },
         "duplicate" => {
             let member =
                 member.ok_or_else(|| "`duplicate` names the member it repeats".to_string())?;
@@ -541,8 +686,9 @@ pub fn seed_rules(inputs: &Inputs<'_>, read: &ReadVector, digests: &Digests, out
 }
 
 /// The value of a change a seed's twin declares at `at`, against the
-/// value `twin` of the clear view there: a closed atom, or a closed form
-/// of the member.
+/// value `twin` the seed would hold there without the change: a closed
+/// atom, a closed form of the member, or the values of the whole document
+/// or of `trust` written by position.
 fn closed_change(
     at: &str,
     value: &Json,
@@ -574,6 +720,12 @@ fn closed_change(
             None => false,
         },
         ("/writer", Json::String(text)) => *text == "w".repeat(65) || *text == "é".repeat(33),
+        ("", Json::Array(_)) => {
+            twin.and_then(|twin| positional(&TOP, twin)).as_ref() == Some(value)
+        }
+        ("/trust", Json::Array(_)) => {
+            twin.and_then(|twin| positional(&TRUST, twin)).as_ref() == Some(value)
+        }
         (version, Json::Integer(0))
             if version.starts_with("/trust/") && version.ends_with("_version") =>
         {
@@ -738,6 +890,16 @@ pub fn withheld_twin(
             "/change: an edit is the change `member-added` at `{edit_at}`, and the seed holds it"
         ));
     }
+    if is_edit
+        && let Some(declared) = change.get("value")
+        && !seed
+            .and_then(|seed| seed.get("edit"))
+            .is_some_and(|held| held.same(declared))
+    {
+        findings.push(format!(
+            "/change/value: the vector holds another value at `{edit_at}`"
+        ));
+    }
     if !is_edit {
         if change.get("file").and_then(Json::as_str) != Some(file) {
             findings.push(format!(
@@ -751,9 +913,12 @@ pub fn withheld_twin(
             ));
         }
     }
+    // A seed written whole by position is read by the names of its values.
+    let by_position = named(&TOP, &document);
+    let read = by_position.as_ref().unwrap_or(&document);
     // The truth at `bundle_sha384`: the digest of what the seed's bundle
     // stands for.
-    let bundle = document.get("bundle").and_then(Json::as_str);
+    let bundle = read.get("bundle").and_then(Json::as_str);
     let truth = bundle
         .and_then(preimage_of)
         .and_then(|preimage| digests.placeholders.get(preimage));
@@ -761,7 +926,7 @@ pub fn withheld_twin(
     // A malformed encoding is itself the change, even if its lenient
     // reading gives the right bytes for the digest.
     if !changed("bundle")
-        && let Some(value) = document.get("bundle")
+        && let Some(value) = read.get("bundle")
         && !value
             .as_str()
             .is_some_and(|text| digests.placeholders.contains_key(text))
@@ -778,7 +943,7 @@ pub fn withheld_twin(
             if changed(name) {
                 continue;
             }
-            let held = document.get(name).cloned();
+            let held = read.get(name).cloned();
             if let (Some(slot), Some(held)) = (
                 members.iter_mut().find(|(key, _)| key == name),
                 held.clone(),
@@ -822,7 +987,14 @@ pub fn withheld_twin(
             .unwrap_or_default();
         if op == "member-set"
             && let Some(value) = document.pointer(at)
-            && !closed_change(at, value, view.pointer(at), &fingerprints, digests, truth)
+            && !closed_change(
+                at,
+                value,
+                expected.pointer(at),
+                &fingerprints,
+                digests,
+                truth,
+            )
         {
             findings.push(format!(
                 "/change/value: the value at `{at}` is no closed atom and no closed form of the member its twin's recipe gives"
@@ -841,7 +1013,7 @@ pub fn withheld_twin(
     // the change is there; with no bundle to stand for, the digest of a
     // placeholder.
     if !changed("bundle_sha384")
-        && let Some(value) = document.get("bundle_sha384")
+        && let Some(value) = read.get("bundle_sha384")
     {
         let Json::String(held) = value else {
             findings.push(format!(
@@ -868,7 +1040,7 @@ mod tests {
 
     #[test]
     fn every_class_inserts_within_the_seed_and_removes_nothing() {
-        let bytes = br#"{"org":"org-a","writer":"w"}"#;
+        let bytes = br#"{"state_format":1,"org":"org-a","writer":"w"}"#;
         let document = parse_bytes(bytes, Role::Payload).expect("a seed");
         let (written, spans) = canonical(&document);
         assert_eq!(written, bytes);
@@ -882,12 +1054,39 @@ mod tests {
         }
         assert_eq!(
             edit_of("duplicate", Some("/org"), &document, &written, &spans),
-            Ok((14, 0, br#","org":"org-a""#.to_vec()))
+            Ok((31, 0, br#","org":"org-a""#.to_vec()))
         );
         assert_eq!(
             edit_of("lone-surrogate", None, &document, &written, &spans),
-            Ok((26, 0, br"\ud800".to_vec()))
+            Ok((43, 0, br"\ud800".to_vec()))
         );
+        for (class, insert) in [("fraction", b".0"), ("exponent", b"e0")] {
+            assert_eq!(
+                edit_of(class, None, &document, &written, &spans),
+                Ok((17, 0, insert.to_vec()))
+            );
+        }
+    }
+
+    #[test]
+    fn a_spelling_of_the_format_needs_digits() {
+        for text in [
+            r#"{"state_format":"1"}"#,
+            r#"{"state_format":null}"#,
+            r#"{"org":"org-a"}"#,
+        ] {
+            let document = parse_bytes(text.as_bytes(), Role::Payload).expect("a seed");
+            let (written, spans) = canonical(&document);
+            for class in ["fraction", "exponent"] {
+                assert_eq!(
+                    edit_of(class, None, &document, &written, &spans),
+                    Err(format!(
+                        "`{class}` inserts right after the digits of `state_format`, and the seed's `state_format` is no integer"
+                    )),
+                    "{text}"
+                );
+            }
+        }
     }
 
     #[test]

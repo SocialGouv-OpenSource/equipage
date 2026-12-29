@@ -1,5 +1,6 @@
 //! Rule 9 compares the effects declared for one execution (0006 §7).
 //! It neither decides the outcome nor computes a successor trust state.
+//! Under HOME, step 2 also creates what is missing of the path of the base.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -36,6 +37,9 @@ enum Effect {
     Rename,
     Visible,
 }
+
+/// The path of the base under HOME (0006 section 2 point 1), from the top.
+const BASE_UNDER_HOME: [&str; 2] = [".local", ".local/state"];
 
 /// Only a pair at or above its own snapshot floor excludes the unlocked
 /// read of 0006 §7.1. Opaque inputs cannot establish that fact.
@@ -271,10 +275,24 @@ impl Transition<'_> {
         let roots = root_dir.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
         let equipage = roots.rsplit_once('/').map(|(dir, _)| dir).unwrap_or("");
         let orgs = format!("{root_dir}/orgs");
-        let dirs = [equipage, roots, root_dir, &orgs];
+        // Under HOME, step 2 creates what is missing of the path of the base,
+        // `.local` then `.local/state`, before the directories of the
+        // protocol. What exists of it is used as it is.
+        let base_missing = self.root == "HOME" && self.old(BASE_UNDER_HOME[1]).is_none();
+        let mut dirs: Vec<&str> = BASE_UNDER_HOME
+            .into_iter()
+            .filter(|key| base_missing && self.old(key).is_none())
+            .collect();
+        // The base created is judged at once: a refusal there leaves the whole
+        // path of the base, and none of the directories below it.
+        let path_of_base = dirs.len();
+        let refused_base = base_missing && phase == Effect::Refusal;
+        dirs.extend([equipage, roots, root_dir, &orgs]);
         let lock = format!("{root_dir}/lock");
         let partial = matches!(phase, Effect::Directories | Effect::Refusal);
-        let reached = if partial && !self.created(&lock) {
+        let reached = if refused_base {
+            path_of_base
+        } else if partial && !self.created(&lock) {
             dirs.iter()
                 .rposition(|key| self.created(key))
                 .map_or(0, |i| i + 1)
@@ -285,21 +303,28 @@ impl Transition<'_> {
             return;
         }
         if self.root == "HOME" {
-            for parent in [".", ".local"] {
+            for parent in [".", BASE_UNDER_HOME[0]] {
                 if self.old(parent).is_some_and(|entry| {
                     entry.get("type").and_then(Json::as_str) != Some("directory")
                 }) {
+                    // The directory below it cannot be created: `state_io` at
+                    // step 2, which leaves the tree as it was.
+                    if phase == Effect::Directories {
+                        return;
+                    }
                     self.reject(parent, "expected a directory above the base");
                 }
             }
-            self.check_old(".local/state", "directory", true);
+            if !base_missing {
+                self.check_old(BASE_UNDER_HOME[1], "directory", true);
+            }
         } else {
             self.check_old(".", "directory", true);
         }
         for key in &dirs[..reached] {
             self.directory(key);
         }
-        if phase == Effect::Directories {
+        if phase == Effect::Directories || refused_base {
             return;
         }
         if self.created(&lock) {
@@ -366,6 +391,9 @@ fn generation_rules(
         reject("/content/assemble: a new generation requires a generation/1 recipe");
         return;
     };
+    if entry.pointer("/content/padding").is_some() {
+        reject("/content/padding: a new generation is written without padding");
+    }
     let built = library.build(dir, &recipe.id);
     let fill = recipe.document.get("fill").unwrap_or(&Json::Null);
     let Some(view) = library

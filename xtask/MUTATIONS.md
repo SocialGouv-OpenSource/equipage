@@ -2285,7 +2285,7 @@ Each mutation is an edit of a type attribute, a vocabulary word, a schema, a reg
 | lint-10 | `coverage.rs`: the one pair of `consent_required` defined with a null detail | `the_repository_tree_passes` |
 | lint-10 | `coverage.rs`: the one pair of `consent_required` defined with a null detail, in the crate | `an_entry_of_consent_required_covers_its_one_pair` |
 | lint-10 | `coverage.rs`: an entry of `consent_required` no longer covers its pair | `an_entry_of_consent_required_covers_its_one_pair` |
-| lint-11b | `applied-record.schema.json`: the position pointed at the generation file's, which reaches R1 and R7 | `the_repository_tree_passes` (the pinned states) |
+| lint-11b | `applied-record.schema.json`: the position pointed at the generation file's, whose `x-provisional` marks R1 and R7 it then reached | `the_repository_tree_passes` (the pinned states) |
 | lint-1 | `lint.rs`: a byte input judged by `b64u` and `assemble` alone, `file` beside them uncounted | `a_file_byte_input_beside_another_form_is_red` |
 | lint-1 | `vector.schema.json`: the form `file` given a second required member | `a_file_byte_input_named_in_clear_passes` |
 | lint-9 | `lint.rs`: the check that the index holds a `file` input removed | `a_file_byte_input_the_index_does_not_hold_is_red` |
@@ -3250,6 +3250,7 @@ then restores the source and reruns the control.
 | Accept a hard link | `test_links_and_collisions` |
 | Skip the old byte comparison | `test_stale` |
 | Leave an old-only path in place | `test_shrink` |
+| Refuse the last byte of the budget; accept one byte more; leave the files the run does not own out of the total | `test_the_budget_counts_every_file_and_admits_its_last_byte` |
 | Skip rollback after a failed verification | `test_verification_failure` |
 | Replace the index after the inventory; restore nothing on recovery | `test_interruption` |
 | Reuse one directory for every recovery | `test_an_interrupted_recovery_resumes` |
@@ -3331,3 +3332,53 @@ green.
 | `relational.rs`: follow a trust digest whose source is not `own` | `the_position_of_a_trust_digest_of_another_payload_does_not_follow` |
 | `relational.rs`: read the starting tree for every step; leave the publications of earlier steps out | `the_previewed_position_follows_the_generation_an_earlier_step_published` |
 | `recipes.rs`: give a padded container the exemptions of a broken one | `a_padded_container_keeps_the_rules_of_a_standard_one` |
+
+### The forms of the continuity vectors, the answered points and the budget (#157)
+
+In the sandbox, each alone on a copy of the workspace, on the test named,
+then restored.
+
+| Mutation in `equipage-conformance` | Test |
+| --- | --- |
+| `seeds.rs`: insert `.0` one byte before the end of the digits; insert `.0` for `exponent` | `every_strict_file_row_is_a_seed_beside_its_assembled_twin` |
+| `seeds.rs`: respell a `state_format` of any type | `a_spelling_of_the_format_needs_digits` |
+| `seeds.rs`: read no document, or no `trust`, by position; look for `bundle` in the array itself; compare the array with the view of the recipe, its bundle not withheld | `every_strict_file_row_is_a_seed_beside_its_assembled_twin` |
+| `seeds.rs`: name the values of a longer array; accept any array for the document, or for `trust` | `a_positional_seed_off_its_values_is_red` |
+| `seeds.rs`: take `trust` for canonical in any order inside an array | `a_positional_seed_keeps_trust_in_the_template_s_order` |
+| `relational.rs`: count the name of the seed as a second difference of an order vector | `an_order_vector_between_two_seeds_passes` |
+| `relational.rs`: rename the seed of a negative too | `a_negative_between_two_seeds_is_red` |
+| `lint.rs`: hold the seed of an order vector to its one `fails_at`; `seeds.rs`: compare each change with that of its own twin | `an_order_vector_between_two_seeds_passes` |
+| `lint.rs`: do not compare the seed with the places its twins declare | the three `the_seed_of_an_order_vector_…` |
+| `lint.rs`: accept a place more; accept a place less; accept any `fails_at` | `the_seed_of_an_order_vector_with_a_third_fault_is_red`, `…_with_one_fault_is_red`, `…_that_fails_off_its_declared_place_is_red` |
+| `lint.rs`: leave a vector whose seed is red among the clean ones | `the_seed_of_an_order_vector_with_a_third_fault_is_red` |
+| `relational.rs`: do not ask that the vector hold the fault of the other twin | `an_order_vector_of_seeds_that_takes_the_faults_away_is_red` |
+| `seeds.rs`: ask it of order vectors that hold no seed | `the_two_twins_of_an_order_vector_are_each_judged_against_it` |
+| `recipes.rs`: assemble without the spaces, or with tabs; `trees.rs`: hold an expected tree to the place of the `bound`; `lint.rs`: accept no `bound` at a tree; `relational.rs`: refuse the two dependents | `a_generation_padded_to_its_bound_beside_one_space_more_passes` |
+| `trees.rs`: accept a `padding` at any entry | `a_padding_off_the_measured_entry_is_red` |
+| `trees.rs`: measure an entry without `padding` | `a_bound_at_a_generation_without_padding_is_red` |
+| `trees.rs`: measure an entry of an expected tree | `a_bound_at_a_padded_generation_of_an_expected_tree_is_red` |
+| `relational.rs`: accept two orders of two counts | `two_orders_padded_by_other_counts_are_red` |
+| `relational.rs`: accept the dependents undeclared | `a_twin_of_a_padded_generation_changes_the_count_alone` |
+| `relational.rs`: accept them after another change; after a `padding` added | `a_padding_beside_another_change_is_red`, `a_padding_added_to_a_twin_without_one_is_red` |
+| `trees/effects.rs`: accept a `padding` in a new generation | `a_new_generation_with_a_padding_is_red` |
+| `vector.schema.json`: raise the ceiling of a `padding` by one | `the_ceiling_of_a_padding_is_the_one_of_a_repeat` |
+| `trees/effects.rs`: create no directory of the path of the base; judge the base before it is created; refuse a file at `.local` at step 2 | `publication_creates_the_missing_path_of_the_base` |
+| `trees/effects.rs`: leave `.local`, or `.local/state`, out of what step 2 creates; accept a file at `.local` at every step | `publication_rejects_a_base_created_otherwise` |
+| `trees/effects.rs`: take a `.local` that exists for a new one | `publication_creates_the_path_of_the_base_with_mode_0700_and_keeps_what_exists` |
+| `relational.rs`: do not compare the file beside the seed of an order vector in `clear` with the seed its twin holds | `an_order_vector_judged_against_a_file_its_twin_does_not_hold_is_red` |
+| `relational.rs`: accept a change in a clear file under an input that names its files and is the twin's | `a_change_in_a_file_no_input_holds_is_red` |
+| `relational.rs`: refuse it under an input of literals too | `the_miniature_as_built_passes_and_names_what_it_judged` |
+| `relational.rs`, what names a file: no `assemble`; no `file`; nothing inside a list; a member that is no string | `an_input_names_a_recipe_or_the_file_of_an_output` |
+| `relational.rs`: judge a change of the whole document between two seeds | `an_order_vector_of_a_seed_written_whole_by_position_is_red` |
+| `trees.rs`: measure a `padding` at an orphan and at a foreign file | `a_padding_at_a_file_no_reader_opens_is_red` |
+| `seeds.rs`: do not compare the `edit` a change declares with the one the seed holds | `a_declared_edit_the_seed_does_not_hold_is_red` |
+| `relational.rs`: judge a change of a seed that stands in an orphan; `seeds.rs`: find that seed by its file alone, or by its entry alone; take an orphan for a file a reader opens | `a_change_of_a_seed_in_an_orphan_is_red` |
+| `trees/effects.rs`: accept `state_dir_untrusted` under a base not created; under a base whose parent alone is; with a directory created below the base | `publication_rejects_a_base_created_otherwise` |
+| `trees/effects.rs`: ask for the base after a `state_io` at step 2 too | `publication_creates_the_missing_path_of_the_base` |
+| `relational.rs`: accept two orders of two counts in the starting tree | `two_orders_of_a_replaced_generation_padded_by_other_counts_are_red` |
+| `recipes.rs`: take two counts of one recipe, or two recipes of one count, for one file | `a_generation_padded_to_its_bound_beside_one_space_more_passes` |
+| `coverage.rs`: refuse a table that says no point is open; accept one that lists a point too; read the words anywhere in the line | `a_subsection_whose_points_are_answered_says_so` |
+| `coverage.rs`: accept a table that holds no point and does not say so | `the_open_points_and_the_rules_are_read_from_the_record_text` |
+
+The three mutants of `scripts/corpus.py` are in
+[its table](#corpus-storage-and-reconciliation-145).

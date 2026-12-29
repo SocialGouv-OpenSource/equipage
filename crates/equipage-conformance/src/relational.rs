@@ -658,13 +658,24 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     // Each input of two entries or more is in the other order, every other
     // input the same; one input at least is in the other order.
     let mut reversed = 0;
+    let padding = |vector: &Json, place: &str| {
+        vector
+            .pointer(place)
+            .and_then(|content| content.get("padding"))
+            .and_then(Json::as_integer)
+    };
     for (key, (place, name)) in &mine {
-        let Some((_, other)) = theirs.get(key) else {
+        let Some((other_place, other)) = theirs.get(key) else {
             add(format!(
                 "/permutation_of: at `{place}`, `{sibling_id}` assembles no recipe: a sibling assembles at the same places"
             ));
             continue;
         };
+        if padding(&read.vector, place) != padding(&sibling.vector, other_place) {
+            add(format!(
+                "/permutation_of: at `{place}`, `{sibling_id}` pads its generation by another count: the two orders of one file have one size"
+            ));
+        }
         let entries = held(name);
         if entries >= 2 {
             let paired = inputs
@@ -1874,7 +1885,7 @@ pub(crate) fn differences(mine: &Json, theirs: &Json, out: &mut Vec<String>) {
 }
 
 /// Whether `place` is `at` or under it.
-fn under(place: &str, at: &str) -> bool {
+pub(crate) fn under(place: &str, at: &str) -> bool {
     place == at
         || place
             .strip_prefix(at)
@@ -1916,6 +1927,7 @@ fn twin_rule(
         return;
     }
     let mut places = Vec::new();
+    let mut compared: Vec<(&Json, &Json)> = Vec::new();
     for (position, twin) in twins.iter().enumerate() {
         let mut findings = Vec::new();
         let at = if array {
@@ -1993,9 +2005,16 @@ fn twin_rule(
                     findings.push(format!("{at}: {detail}"));
                 }
                 out.summary.twins_compared += 1;
+                compared.push((*twin, &other.vector));
             }
         }
         for detail in findings {
+            out.violations
+                .push(Violation::new(&read.path, RULE_TWINS, detail));
+        }
+    }
+    if let ("order", [first, second]) = (kind, compared.as_slice()) {
+        for detail in crate::seeds::order_faults(vector, *first, *second) {
             out.violations
                 .push(Violation::new(&read.path, RULE_TWINS, detail));
         }
@@ -2266,6 +2285,19 @@ fn clear_document(inputs: &Inputs<'_>, file: &str, out: &mut Outcome) -> Option<
     )
 }
 
+/// Whether `value` names a file a runner reads or fills: a recipe or the
+/// exact bytes of an output of the core.
+fn names_a_file(value: &Json) -> bool {
+    match value {
+        Json::Object(members) => members.iter().any(|(name, held)| {
+            (matches!(name.as_str(), "assemble" | "file") && held.as_str().is_some())
+                || names_a_file(held)
+        }),
+        Json::Array(items) => items.iter().any(names_a_file),
+        _ => false,
+    }
+}
+
 /// Compares a vector with one twin: the declared change, its dependents,
 /// every other place equal. Returns the findings.
 fn compare_twin(
@@ -2285,6 +2317,9 @@ fn compare_twin(
     let change_at = change.get("at").and_then(Json::as_str).unwrap_or("");
     let change_file = change.get("file").and_then(Json::as_str);
     let follows = strings(twin, "follows");
+    if let Some(finding) = crate::seeds::unread_change(vector, &change) {
+        return vec![finding];
+    }
     // A seed and its assembled generation file (the dependent
     // `bundle-withheld`): judged by the seed share alone.
     if follows.contains(&crate::seeds::WITHHELD) {
@@ -2332,7 +2367,9 @@ fn compare_twin(
         return found;
     }
     if !change_at.starts_with('/') {
-        findings.push(format!("/change/at: `{change_at}` is no JSON pointer"));
+        findings.push(format!(
+            "/change/at: `{change_at}` names no member and no item: only the seed of a negative changes whole"
+        ));
         return findings;
     }
     if change_at == "/build" && change_file.is_none() {
@@ -2386,6 +2423,23 @@ fn compare_twin(
     let declared = change.get("value");
     let mut differences: Vec<(String, String)> = Vec::new();
     let mut judged: Option<ClearChange> = None;
+    // An order vector and a twin may each hold a seed at one entry: the two
+    // names differ there with the change of the file.
+    let renamed = change_file
+        .filter(|_| kind(vector) == "order")
+        .and_then(|file| crate::seeds::seed_pair(vector, &other.vector, file));
+    // An input that names its files tells which of them a runner reads; one
+    // of literals alone names none, and its clear files are not compared with
+    // it.
+    if let Some(file) = change_file
+        && subject_mine.same(&subject_theirs)
+        && names_a_file(&subject_mine)
+    {
+        findings.push(format!(
+            "/change/file: a runner hands the operation what `{of}` hands it: the change of `{file}` reaches no input"
+        ));
+        return findings;
+    }
     if change_file.is_none() {
         let mut result = if option {
             option_change(&subject_mine, &subject_theirs, &change)
@@ -2405,7 +2459,12 @@ fn compare_twin(
     } else {
         let mut found = Vec::new();
         diff(Some(&subject_mine), Some(&subject_theirs), "", &mut found);
-        differences.extend(found.into_iter().map(|(place, _)| (String::new(), place)));
+        differences.extend(
+            found
+                .into_iter()
+                .filter(|(place, _)| renamed.as_ref().is_none_or(|(named, _)| named != place))
+                .map(|(place, _)| (String::new(), place)),
+        );
     }
     for (position, ((file, schema), (twin_file, twin_schema))) in
         mine.iter().zip(&theirs).enumerate()
@@ -2418,6 +2477,15 @@ fn compare_twin(
         let is_changed = Some(file.as_str()) == change_file;
         if file == twin_file && !is_changed {
             continue;
+        }
+        if is_changed
+            && let Some((place, paired)) = &renamed
+            && paired != twin_file
+        {
+            findings.push(format!(
+                "/clear/{position}: `{file}` faces `{twin_file}` in `clear` of `{of}`, which holds `{paired}` at {place}: the change is judged between the two seeds a runner writes there"
+            ));
+            return findings;
         }
         let bytes = std::fs::read(inputs.dir.join(file));
         let twin_bytes = std::fs::read(inputs.dir.join(twin_file));
@@ -2499,6 +2567,15 @@ fn compare_twin(
             }
         } else if let Some(kind) = assembled_dependent(vector, file, place) {
             kinds_seen.insert(kind);
+            // The digest and the length of a padded generation file follow
+            // its count, and lint rule 8 recomputes both on each side.
+            let padded = change_file.is_none()
+                && op == "member-set"
+                && change_at.strip_suffix("/padding")
+                    == place.rsplit_once('/').map(|(holder, _)| holder);
+            if padded && follows.contains(&kind) {
+                continue;
+            }
             if follows.contains(&kind) {
                 findings.push(format!(
                     "{shown_place}: `{kind}` is declared, and an assembled input changes only with a change of the recipe share, which this change is not: a second difference"
@@ -3114,5 +3191,30 @@ fn assembled_dependent(vector: &Json, file: &str, place: &str) -> Option<&'stati
         "sha384" => Some("digest-recomputed"),
         "len" => Some("length-updated"),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_input_names_a_recipe_or_the_file_of_an_output() {
+        let names = |text: &str| {
+            let value = crate::reader::parse_bytes(text.as_bytes(), Role::Payload).expect("JSON");
+            names_a_file(&value)
+        };
+        for named in [
+            r#"{"bundle":{"assemble":"org-a/bundle","len":1}}"#,
+            r#"{"tree":[{"content":{"file":"payloads/state/a.json"}}]}"#,
+        ] {
+            assert!(names(named), "{named}");
+        }
+        for literal in [
+            r#"{"endpoint":"https://a.example/v1","steps":[]}"#,
+            r#"{"file":null,"assemble":{"len":1}}"#,
+        ] {
+            assert!(!names(literal), "{literal}");
+        }
     }
 }

@@ -2466,6 +2466,7 @@ fn every_definition_that_holds_a_byte_form_is_one_the_lint_marks() {
             "urn:equipage:conformance:vector:1/$defs/bytes/oneOf/3",
             "urn:equipage:conformance:vector:1/$defs/repeated",
             "urn:equipage:conformance:vector:1/$defs/tree_content/oneOf/1",
+            "urn:equipage:conformance:vector:1/$defs/tree_content/oneOf/3",
         ],
         "a definition holds a byte form outside the marked definitions"
     );
@@ -2478,6 +2479,25 @@ fn every_definition_that_holds_a_byte_form_is_one_the_lint_marks() {
             "{place}"
         );
     }
+}
+
+/// The spaces of a padded generation file are bounded as an expanded
+/// `repeat` is: a runner allocates no more for one file.
+#[test]
+fn the_ceiling_of_a_padding_is_the_one_of_a_repeat() {
+    let document = read_file(
+        &repository().join("conformance/format/vector.schema.json"),
+        Role::Schema,
+    )
+    .expect("the vector schema reads");
+    let ceiling = document
+        .pointer("/$defs/tree_content/oneOf/3/properties/padding/maximum")
+        .and_then(Json::as_integer)
+        .expect("a ceiling");
+    assert_eq!(
+        i128::from(ceiling),
+        equipage_conformance::lint::REPEAT_MAX_BYTES
+    );
 }
 
 /// Every contract schema of a document is one that judges an object at its

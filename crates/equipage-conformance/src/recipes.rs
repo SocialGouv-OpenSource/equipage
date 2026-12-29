@@ -2763,7 +2763,8 @@ pub fn assembled_inputs(registry: &Registry, vector: &Json) -> Vec<(String, Stri
 }
 
 /// Digest and length of each assembled byte input of the vectors: each
-/// names a recipe that builds, whose bytes have them.
+/// names a recipe that builds, whose bytes have them, the spaces of a
+/// `padding` after them included.
 pub fn vector_assemblies(
     library: &Library,
     registry: &Registry,
@@ -2773,6 +2774,10 @@ pub fn vector_assemblies(
     out: &mut Outcome,
 ) -> Result<usize, String> {
     let mut pending = Vec::new();
+    // One recipe under one count of spaces is one file, expanded and hashed
+    // once however many places hold it.
+    let mut held: BTreeMap<(String, usize), usize> = BTreeMap::new();
+    let mut preimages: Vec<Vec<u8>> = Vec::new();
     for (path, vector) in vectors {
         for (at, name) in assemblies(registry, vector) {
             if !library.recipes.contains_key(&name) {
@@ -2798,30 +2803,41 @@ pub fn vector_assemblies(
                 .and_then(Json::as_str)
                 .unwrap_or("")
                 .to_string();
-            let len = assembled.as_bytes().len();
+            // The vector schema bounds the count; a vector it refuses is not
+            // assembled.
+            let spaces = holder
+                .and_then(|holder| holder.get("padding"))
+                .and_then(Json::as_integer)
+                .and_then(|spaces| usize::try_from(spaces).ok())
+                .unwrap_or(0);
+            let len = assembled.as_bytes().len() + spaces;
             if declared_len != i64::try_from(len).ok() {
                 out.violations.push(Violation::new(
                     path,
                     RULE_ASSEMBLY,
-                    format!("{at}/len: `{name}` assembles {len} bytes"),
+                    if spaces == 0 {
+                        format!("{at}/len: `{name}` assembles {len} bytes")
+                    } else {
+                        format!("{at}/len: `{name}` assembles {len} bytes, its padding of {spaces} included")
+                    },
                 ));
             }
-            pending.push((
-                path.clone(),
-                at,
-                name,
-                declared_digest,
-                assembled.as_bytes().to_vec(),
-            ));
+            let preimage = *held.entry((name.clone(), spaces)).or_insert_with(|| {
+                let mut bytes = assembled.as_bytes().to_vec();
+                bytes.resize(len, b' ');
+                preimages.push(bytes);
+                preimages.len() - 1
+            });
+            pending.push((path.clone(), at, name, declared_digest, preimage));
         }
     }
-    let preimages: Vec<Vec<u8>> = pending.iter().map(|(.., bytes)| bytes.clone()).collect();
     let digests = if preimages.is_empty() {
         Vec::new()
     } else {
         digester.sha384_of(&preimages)?
     };
-    for ((path, at, name, declared, _), digest) in pending.iter().zip(&digests) {
+    for (path, at, name, declared, preimage) in &pending {
+        let digest = &digests[*preimage];
         if declared != digest {
             out.violations.push(Violation::new(
                 path,

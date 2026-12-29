@@ -144,6 +144,17 @@ class Corpus(unittest.TestCase):
         self.assertEqual(api['delta'](after, after), {})
         self.assertFalse((target / api['ACTIVE']).exists())
 
+    def test_the_budget_counts_every_file_and_admits_its_last_byte(self):
+        root, target, run, before, after = transaction()
+        used = api['parse'](read(run, 'delta.json'))['bytes']
+        filler = root / 'filler'
+        filler.touch()
+        os.truncate(filler, 12_000_000 - used)
+        self.assertEqual(api['parse'](api['report'](root, before, after))['bytes'], 12_000_000)
+        os.truncate(filler, 12_000_001 - used)
+        with self.assertRaisesRegex(ValueError, 'exceeds corpus budget: 12000001'):
+            api['report'](root, before, after)
+
     def test_verification_failure(self):
         root, target, run, before, after = transaction()
         def refuse():

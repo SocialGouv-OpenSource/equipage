@@ -1320,12 +1320,25 @@ fn a_scalar_row_rejected_for_another_reason_than_its_kind_is_red() {
     );
 }
 
+/// Leaves out `bad-scheme`, whose change is in a clear file its input does not
+/// name: beside `accepted`, with one assembled input for the two, it would hand
+/// the operation what its twin hands it (lint rule 4).
+fn without_bad_scheme(mini: &Mini) {
+    fs::remove_file(mini.root.join(BAD_FILE)).expect("bad-scheme removed");
+    mini.edit(
+        MUTATION_SHARD,
+        "  { \"id\": \"M-mini-dash-accepted\", \"record_mutation\": null, \"forbidden\": \"a dash accepted in a label\", \"reddens\": [\"endpoint/basic/bad-scheme\"] },\n",
+        "",
+    );
+}
+
 /// The miniature with `semantic` a container vector naming `fixture`, and
-/// the three vectors assembling the free-shape recipe `broken`.
+/// its twin, both assembling the free-shape recipe `broken`.
 fn container_of(name: &str, fixture: &str) -> Mini {
     let mini = Mini::new(name);
+    without_bad_scheme(&mini);
     let key = recipe_of(&mini, "broken", 26, true);
-    for file in [SEMANTIC_FILE, ACCEPTED_FILE, BAD_FILE] {
+    for file in [SEMANTIC_FILE, ACCEPTED_FILE] {
         mini.edit(
             file,
             "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
@@ -1790,7 +1803,7 @@ fn a_bound_at_no_place_of_the_input_is_red() {
     mini.edit(&format!("{VECTOR_DIR}/semantic.json"), "\"seen_red\": null,", "\"seen_red\": null, \"bound\": { \"constant\": \"max_endpoint\", \"offset\": 1, \"at\": \"/input/host\" },");
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-9: /bound/at: `/input/host` is no place of the input of the vector or of a step"
+        "conformance/vectors/endpoint.canonical/basic/semantic.json: lint-9: /bound/at: `/input/host` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
     );
 }
 
@@ -1894,10 +1907,8 @@ fn the_repository_tree_passes() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(0), "{stdout}{stderr}");
-    // The computed state of each contract, pinned: twelve frozen of
-    // thirteen since #52 wrote the command surface, the test surface and
-    // the schemas of `cli.surface`; `state_format 1` waits for R1 and R7
-    // alone.
+    // The computed state of each contract, pinned: all thirteen are frozen,
+    // since no property of a schema waits for an answer.
     let prefix = "note: crates/equipage-contract/registry/contracts.json: ";
     let states: Vec<&str> = stderr
         .lines()
@@ -1914,19 +1925,17 @@ fn the_repository_tree_passes() {
         "equipage.consent/1",
         "equipage.identity/1",
         "applied_format 1",
+        "state_format 1",
+        "equipage.cli/1",
+        "equipage.cli-test/1",
     ];
-    let mut expected: Vec<String> = frozen
+    let expected: Vec<String> = frozen
         .iter()
         .map(|contract| format!("`{contract}` is frozen"))
         .collect();
-    expected.extend([
-        "`state_format 1` is open: `generation-file.schema.json` /properties/state_format carries `x-provisional` R7; `generation-file.schema.json` /properties/org carries `x-provisional` R1".to_string(),
-        "`equipage.cli/1` is frozen".to_string(),
-        "`equipage.cli-test/1` is frozen".to_string(),
-    ]);
     assert_eq!(states, expected, "{stderr}");
     assert!(
-        stderr.contains("13 contract(s) of which 12 frozen"),
+        stderr.contains("13 contract(s) of which 13 frozen"),
         "{stderr}"
     );
 }
@@ -2513,9 +2522,10 @@ fn with_bound_on(name: &str, member: &str, value: &str, bound: &str) -> Mini {
         &format!("\"seen_red\": null, \"bound\": {bound},"),
     );
     if !value.is_empty() {
-        // The twins of `semantic` and `bad-scheme` hold the same member: the
-        // bound is the one thing judged.
-        for file in [path.as_str(), ACCEPTED_FILE, BAD_FILE] {
+        // The twin of `semantic` holds the same member: the bound is the one
+        // thing judged.
+        without_bad_scheme(&mini);
+        for file in [path.as_str(), ACCEPTED_FILE] {
             mini.edit(
                 file,
                 "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
@@ -2838,7 +2848,7 @@ fn a_repeat_in_a_step_expectation_is_red() {
         red(&mini.check()),
         [
             "conformance/vectors/endpoint.canonical/basic/steps.json: lint-1: /steps/0/expect/held: a `repeat` never stands in an expectation, which no runner expands",
-            "conformance/vectors/endpoint.canonical/basic/steps.json: lint-9: /bound/at: `/steps/0/expect/held` is no place of the input of the vector or of a step",
+            "conformance/vectors/endpoint.canonical/basic/steps.json: lint-9: /bound/at: `/steps/0/expect/held` is no place of the input of the vector or of a step, and no padded generation file of the starting tree",
         ]
     );
 }
@@ -3165,13 +3175,14 @@ fn an_expected_tree_gives_a_container_vector_no_fixture_class() {
         ("format/fixtures/mini/reject-member-added.json", true),
     ] {
         let mini = Mini::new("expect-tree-class");
+        without_bad_scheme(&mini);
         let carrier = recipe_of(&mini, "carrier", 16, false);
         let broken = recipe_of(&mini, "broken", 26, true);
         mini.write(
             "conformance/format/operations/endpoint.canonical/expect.schema.json",
             EXPECT_WITH_BYTES,
         );
-        for file in [SEMANTIC_FILE, ACCEPTED_FILE, BAD_FILE] {
+        for file in [SEMANTIC_FILE, ACCEPTED_FILE] {
             mini.edit(
                 file,
                 "\"input\": { \"endpoint\": \"https://a.example/v1\" }",
@@ -3435,7 +3446,7 @@ fn a_bound_in_an_expectation_is_red() {
         assert_eq!(
             one(&mini.check()),
             format!(
-                "{VECTOR_DIR}/{form}.json: lint-9: /bound/at: `{at}` is no place of the input of the vector or of a step"
+                "{VECTOR_DIR}/{form}.json: lint-9: /bound/at: `{at}` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
             )
         );
     }
@@ -3469,7 +3480,7 @@ fn a_bound_at_a_step_member_that_is_no_input_is_red() {
     bound_step_vector(&mini, "/steps/0/operation", -46);
     assert_eq!(
         one(&mini.check()),
-        "conformance/vectors/endpoint.canonical/basic/steps.json: lint-9: /bound/at: `/steps/0/operation` is no place of the input of the vector or of a step"
+        "conformance/vectors/endpoint.canonical/basic/steps.json: lint-9: /bound/at: `/steps/0/operation` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
     );
     let mini = Mini::new("bound-step-input");
     bound_step_vector(&mini, "/steps/0/input/key", 0);
@@ -3785,13 +3796,9 @@ fn assembled_inputs(mini: &Mini, follows: &str) {
     mini.edit(
         ACCEPTED_FILE,
         "\"endpoint\": \"https://a.example/v1\" }",
-        &key(carrier.clone()),
-    );
-    mini.edit(
-        BAD_FILE,
-        "\"endpoint\": \"https://a.example/v1\" }",
         &key(carrier),
     );
+    without_bad_scheme(mini);
     mini.edit(SEMANTIC_FILE, "\"follows\": []", follows);
 }
 
@@ -4092,6 +4099,33 @@ fn with_order(mini: &Mini) {
         MUTATION_SHARD,
         "\n] }",
         ",\n  { \"id\": \"M-mini-both\", \"record_mutation\": null, \"forbidden\": \"the checks in the other order\", \"reddens\": [\"endpoint/basic/both\"] }\n] }",
+    );
+}
+
+/// Makes the environment the fault of `bad-scheme`, and the second fault of
+/// `both` beside that of `semantic`: a fault the runner hands the operation.
+fn with_order_of_environment(mini: &Mini) {
+    let clear = "\"clear\": [{ \"file\": \"payloads/endpoint-bad.json\", \"schema\": \"urn:mini:contract:endpoint\", \"fails_at\": \"/endpoint\" }]";
+    let valid = "\"clear\": [{ \"file\": \"payloads/endpoint-good.json\", \"schema\": \"urn:mini:contract:endpoint\" }]";
+    let added = r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#;
+    for (file, change) in [
+        (
+            BAD_FILE,
+            r#""change": { "op": "member-set", "file": "payloads/endpoint-bad.json", "at": "/endpoint", "value": "a-b.example" }, "follows": []"#,
+        ),
+        (
+            ORDER_FILE,
+            r#""change": { "op": "member-set", "file": "payloads/endpoint-bad.json", "at": "/endpoint" }, "follows": []"#,
+        ),
+    ] {
+        mini.edit(file, "\"layer\": \"schema\"", "\"layer\": \"semantic\"");
+        mini.edit(file, clear, valid);
+        mini.edit(file, change, added);
+    }
+    mini.edit(
+        BAD_FILE,
+        "\"expect\": { \"outcome\": \"refused\" },",
+        "\"environment\": { \"LANG\": \"unset\" },\n  \"expect\": { \"outcome\": \"refused\" },",
     );
 }
 
@@ -5415,21 +5449,31 @@ fn without_record_0007(mini: &Mini) {
     mini.lock();
 }
 
-/// The point the miniature adds to the table of record 0007 whose points
-/// amend a record, so that the tests of an `open` entry and of a reduction
-/// rest on no point the owner may answer.
+/// The one point the miniature's record 0007 lists among those that amend a
+/// record, so that the tests of an `open` entry and of a reduction rest on
+/// no point the owner may answer.
 const MINI_POINT: &str = "Z9";
 
-/// The header of that table, after which the row of [`MINI_POINT`] goes.
-const AMEND_TABLE: &str = "| Point | Question | Amends, record and rule | Witness vector | Contract that waits |\n| --- | --- | --- | --- | --- |\n";
+/// The row of [`MINI_POINT`].
+const MINI_ROW: &str = "| Z9 | A point the miniature adds | 0003 rule 34 | none | none |\n";
 
-/// Adds the row of [`MINI_POINT`] to the miniature's record 0007 and locks
-/// the records again.
+/// The points that amend a record in the miniature's record 0007 are
+/// [`MINI_POINT`] alone, whatever the real record lists there; then locks the
+/// records again.
 fn with_mini_point(mini: &Mini) {
-    mini.edit(
+    let text = mini.read(RECORD_0007);
+    let (before, rest) = text
+        .split_once("*These amend a record.*")
+        .expect("the points that amend a record");
+    let (_, after) = rest
+        .split_once("*These block nothing.*")
+        .expect("the points that block nothing");
+    let table = "| Point | Question | Amends, record and rule | Witness vector | Contract that waits |\n| --- | --- | --- | --- | --- |\n";
+    mini.write(
         RECORD_0007,
-        AMEND_TABLE,
-        &format!("{AMEND_TABLE}| {MINI_POINT} | A point the miniature adds | 0003 rule 34 | none | none |\n"),
+        &format!(
+            "{before}*These amend a record.*\n\n{table}{MINI_ROW}\n*These block nothing.*{after}"
+        ),
     );
     mini.lock();
 }
@@ -7590,7 +7634,7 @@ fn segment_twins(name: &str, payload: bool) -> Mini {
     let old = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
     mini.edit(SEMANTIC_FILE, old, &input(&negative, "one-negative"));
     mini.edit(ACCEPTED_FILE, old, &input(&valid, "one"));
-    mini.edit(BAD_FILE, old, &input(&valid, "one"));
+    without_bad_scheme(&mini);
     let follows = if payload {
         r#"["digest-recomputed", "length-updated"]"#
     } else {
@@ -7614,7 +7658,7 @@ fn a_twin_whose_recipe_differs_by_its_declared_segment_passes() {
     let run = segment_twins("segment-twin", false).check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
     assert!(
-        run.stderr.contains("; 2 twin pair(s) compared, "),
+        run.stderr.contains("; 1 twin pair(s) compared, "),
         "{}",
         run.stderr
     );
@@ -9230,7 +9274,9 @@ fn a_signature_kept_over_a_header_its_twin_changes_is_exempt_for_that_member_alo
             Box::new(|header: &str| header.replace("\"alg\":\"ML-DSA-87\"", "\"alg\":\"ES384\"")),
         ),
     ] {
-        let run = kept_twins(name, &*header, "\"fails\"", None).check();
+        let mini = kept_twins(name, &*header, "\"fails\"", None);
+        without_bad_scheme(&mini);
+        let run = mini.check();
         assert_eq!(run.code, Some(0), "{name}: {}{}", run.stdout, run.stderr);
     }
 }
@@ -9239,7 +9285,9 @@ fn a_signature_kept_over_a_header_its_twin_changes_is_exempt_for_that_member_alo
 fn a_kept_signature_whose_header_lacks_the_member_its_twin_changes_is_exempt_too() {
     let without_kid =
         |header: &str| header.replace(&format!("\"kid\":\"{}\",", kid_of(header)), "");
-    let run = kept_twins("kept-no-kid", &without_kid, "\"fails\"", None).check();
+    let mini = kept_twins("kept-no-kid", &without_kid, "\"fails\"", None);
+    without_bad_scheme(&mini);
+    let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
 }
 
@@ -10059,8 +10107,8 @@ fn the_two_twins_of_an_order_vector_are_each_judged_against_it() {
             ADDED,
             BOTH_FOLLOWS,
         );
-        // `bad-scheme` is the clear-file fault, `semantic` the operation: the
-        // order vector holds both.
+        // `bad-scheme` is the fault of the environment, `semantic` the
+        // operation: the order vector holds both.
         mini.edit(
             SEMANTIC_FILE,
             "\"change\": { \"op\": \"member-added\"",
@@ -10080,7 +10128,7 @@ fn the_two_twins_of_an_order_vector_are_each_judged_against_it() {
             "{ \"of\": \"endpoint/basic/bad-scheme\", \"change\": { \"op\": \"member-added\", \"at\": \"/environment\" }, \"follows\": [] }",
             &format!("{{ \"of\": \"endpoint/basic/bad-scheme\", \"change\": {order_op}, \"follows\": {BOTH_FOLLOWS} }}"),
         );
-        mini.edit(ORDER_FILE, "\"environment\": { \"LANG\": \"unset\" },", "");
+        with_order_of_environment(&mini);
         mini
     };
     let run = build("order-free", ADDED).check();
@@ -11424,9 +11472,9 @@ fn an_order_vector_and_its_negative_twin_own_one_kept_signature() {
     mini.edit(BAD_FILE, old, &assembling(&mini, "one", &valid));
     mini.edit(SEMANTIC_FILE, old, &assembling(&mini, "neg", &broken));
     with_order(&mini);
-    // `semantic` is the kept signature, `bad-scheme` the fault of its clear file, `both` the two.
+    // `semantic` is the kept signature, `bad-scheme` the fault of the
+    // environment, `both` the two.
     mini.edit(ORDER_FILE, old, &assembling(&mini, "neg", &broken));
-    mini.edit(ORDER_FILE, "\"environment\": { \"LANG\": \"unset\" },", "");
     mini.edit(
         SEMANTIC_FILE,
         "\"environment\": { \"LANG\": \"unset\" },",
@@ -11443,6 +11491,7 @@ fn an_order_vector_and_its_negative_twin_own_one_kept_signature() {
         r#""change": { "op": "member-added", "at": "/environment" }, "follows": []"#,
         &format!(r#""change": {protected}, "follows": {BOTH_FOLLOWS}"#),
     );
+    with_order_of_environment(&mini);
     let run = mini.check();
     assert_eq!(
         rule4_of(&run, ORDER_FILE),
@@ -14416,7 +14465,7 @@ fn a_bound_at_an_expected_tree_is_red() {
         // Lint rule 12 measures the assembled place against the constant
         // too; rule 9 alone says a bound never names an expectation.
         let line = format!(
-            "{VECTOR_DIR}/{form}.json: lint-9: /bound/at: `{at}` is no place of the input of the vector or of a step"
+            "{VECTOR_DIR}/{form}.json: lint-9: /bound/at: `{at}` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
         );
         let lines = red(&mini.check());
         assert!(lines.contains(&line), "{lines:#?}");
@@ -14496,6 +14545,413 @@ fn with_read_form(name: &str, expect: &str, members: &str, step: bool) -> Mini {
         );
     }
     mini
+}
+
+// A stored generation brought to its bound by spaces (record 0007, section
+// 3, rule 2, row "Bytes", as the owner's answer on the plan of #60 amends
+// it).
+
+const OVER_FILE: &str = "conformance/vectors/state.read/digest/over.json";
+const OVER_REVERSED: &str = "conformance/vectors/state.read/digest/over-reversed.json";
+const OVER_SHARD: &str = "conformance/mutations/state/read/size.json";
+
+/// The content of the generation `recipe` followed by `spaces` spaces.
+fn padded_content(mini: &Mini, recipe: &str, spaces: usize) -> String {
+    let mut bytes = assembled_bytes(mini, recipe);
+    bytes.resize(bytes.len() + spaces, b' ');
+    format!(
+        r#"{{ "assemble": "{recipe}", "sha384": "{}", "len": {}, "padding": {spaces} }}"#,
+        sha384_hex(mini, &bytes),
+        bytes.len()
+    )
+}
+
+/// The spaces that bring the generation `recipe` to its bound.
+fn spaces_to_bound(mini: &Mini, recipe: &str) -> usize {
+    262_144 - assembled_bytes(mini, recipe).len()
+}
+
+/// The read miniature with its generation at the bound, in both orders, and
+/// `over`, its negative one space above, in both orders too.
+fn with_sizes(name: &str) -> Mini {
+    let digest = nested_digest(&format!("{name}-digest"));
+    let probe = with_generation(&format!("{name}-probe"), "w");
+    let mini = with_read(name, &read_expect(&probe, &digest), DERIVED_NESTED);
+    for (file, over, order, other) in [
+        (READ_FILE, OVER_FILE, "", "-reversed"),
+        (READ_REVERSED, OVER_REVERSED, "-reversed", ""),
+    ] {
+        let recipe = format!("org-a/generation{order}");
+        let spaces = spaces_to_bound(&mini, &recipe);
+        let bound = |offset: usize| {
+            format!(
+                "\"mutations\": [],\n  \"bound\": {{ \"constant\": \"generation_file_max_bytes\", \"offset\": {offset}, \"at\": \"/tree/0/content\" }},"
+            )
+        };
+        let plain = mini.read(file);
+        let held = generation_content(&mini, &recipe);
+        assert_eq!(plain.matches(&held).count(), 2);
+        mini.write(
+            file,
+            &plain
+                .replace(&held, &padded_content(&mini, &recipe, spaces))
+                .replacen("\"mutations\": [],", &bound(0), 1),
+        );
+        let (start, rest) = plain.split_once("\"expect\": ").expect("an expectation");
+        let (_, tail) = rest
+            .split_once(",\n  \"permutation_of\"")
+            .expect("a sibling");
+        let (_, derived) = tail.split_once('"').expect("the sibling's name");
+        assert!(derived.contains("\"derived\""), "{derived}");
+        let tree = generation_tree(&held);
+        let refused = format!(
+            r#"{{ "outcome": "refused", "code": "document_too_large", "document": null, "signer": null, "detail": null, "tree": {tree} }}"#
+        );
+        let negative = format!(
+            r#"{start}"expect": {refused},
+  "permutation_of": "state.read/digest/over{other}",
+  "twin": {{ "of": "state.read/digest/read{order}", "change": {{ "op": "member-set", "at": "/tree/0/content/padding", "value": {} }}, "follows": ["digest-recomputed", "length-updated"] }}
+}}
+"#,
+            spaces + 1
+        );
+        mini.write(
+            over,
+            &negative
+                .replace(&held, &padded_content(&mini, &recipe, spaces + 1))
+                .replacen(
+                    &format!("\"id\": \"state.read/digest/read{order}\""),
+                    &format!("\"id\": \"state.read/digest/over{order}\""),
+                    1,
+                )
+                .replacen("\"kind\": \"positive\"", "\"kind\": \"negative\"", 1)
+                .replacen(
+                    "\"mutations\": [],",
+                    &bound(1).replacen("[]", "[\"M-mini-size\"]", 1),
+                    1,
+                ),
+        );
+    }
+    mini.write(
+        OVER_SHARD,
+        r#"{ "mutations_format": 1, "entries": [
+  { "id": "M-mini-size", "record_mutation": null, "forbidden": "a file read past its bound", "reddens": ["state.read/digest/over", "state.read/digest/over-reversed"] }
+] }
+"#,
+    );
+    mini
+}
+
+/// The findings on `file` once `edit` has rewritten each of `files`.
+fn size_lines(
+    name: &str,
+    files: &[&str],
+    file: &str,
+    edit: impl Fn(&Mini, &str) -> String,
+) -> Vec<String> {
+    let mini = with_sizes(name);
+    for path in files {
+        let text = edit(&mini, &mini.read(path));
+        mini.write(path, &text);
+    }
+    red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with(&format!("{file}: ")))
+        .collect()
+}
+
+#[test]
+fn a_generation_padded_to_its_bound_beside_one_space_more_passes() {
+    let run = with_sizes("size-bound").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert!(run.stderr.contains("4 bound(s) measured"), "{}", run.stderr);
+}
+
+#[test]
+fn the_digest_and_the_length_of_a_padded_generation_hold_its_spaces() {
+    let mini = with_sizes("size-spaces");
+    let bytes = assembled_bytes(&mini, "org-a/generation");
+    let digest = sha384_hex(&mini, &bytes);
+    let lines = size_lines("size-spaces-off", &[READ_FILE], READ_FILE, |mini, text| {
+        let spaces = spaces_to_bound(mini, "org-a/generation");
+        let padded = padded_content(mini, "org-a/generation", spaces);
+        text.replace(
+            &padded,
+            &format!(
+                r#"{{ "assemble": "org-a/generation", "sha384": "{digest}", "len": {}, "padding": {spaces} }}"#,
+                bytes.len()
+            ),
+        )
+    });
+    for at in ["/tree/0/content", "/expect/tree/0/content"] {
+        for start in [
+            format!(
+                "{READ_FILE}: lint-8: {at}/len: `org-a/generation` assembles 262144 bytes, its padding of "
+            ),
+            format!(
+                "{READ_FILE}: lint-8: {at}/sha384: `org-a/generation` assembles bytes of SHA-384 "
+            ),
+        ] {
+            assert!(
+                lines.iter().any(|line| line.starts_with(&start)),
+                "{start}: {lines:#?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_padding_off_the_measured_entry_is_red() {
+    let unbound = |_: &Mini, text: &str| {
+        let start = text.find("\n  \"bound\"").expect("a bound");
+        let end = start + 1 + text[start + 1..].find('\n').expect("a line");
+        format!("{}{}", &text[..start], &text[end..])
+    };
+    let lines = size_lines("size-unbound", &[READ_FILE], READ_FILE, unbound);
+    assert_eq!(
+        lines,
+        [format!(
+            "{READ_FILE}: lint-1: /tree/0/content/padding: a generation file is padded only at the entry the vector's `bound` measures, and the vector declares no `bound`"
+        )]
+    );
+}
+
+#[test]
+fn a_padding_at_a_file_no_reader_opens_is_red() {
+    // The bound is the one of a stored generation: an orphan and a file of
+    // another name are never read, whatever their size.
+    for (case, name) in [("orphan", "generation.json.tmp"), ("foreign", "other.json")] {
+        let lines = size_lines(
+            &format!("size-{case}"),
+            &[READ_FILE],
+            READ_FILE,
+            |_, text| text.replace("/generation.json\"", &format!("/{name}\"")),
+        );
+        let line = format!(
+            "{READ_FILE}: lint-9: /bound/at: `/tree/0/content` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
+        );
+        assert!(lines.contains(&line), "{case}: {lines:#?}");
+    }
+}
+
+#[test]
+fn a_bound_at_a_generation_without_padding_is_red() {
+    let lines = size_lines("size-plain", &[READ_FILE], READ_FILE, |mini, text| {
+        let spaces = spaces_to_bound(mini, "org-a/generation");
+        text.replace(
+            &padded_content(mini, "org-a/generation", spaces),
+            &generation_content(mini, "org-a/generation"),
+        )
+    });
+    let line = format!(
+        "{READ_FILE}: lint-9: /bound/at: `/tree/0/content` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
+    );
+    assert!(lines.contains(&line), "{lines:#?}");
+}
+
+#[test]
+fn a_bound_at_a_padded_generation_of_an_expected_tree_is_red() {
+    // An expectation is compared, never built: the padding it holds measures
+    // nothing, and that of the starting tree stands at no measured entry.
+    let lines = size_lines("size-expected-bound", &[READ_FILE], READ_FILE, |_, text| {
+        text.replace(
+            "\"at\": \"/tree/0/content\"",
+            "\"at\": \"/expect/tree/0/content\"",
+        )
+    });
+    assert_eq!(
+        lines,
+        [
+            format!(
+                "{READ_FILE}: lint-1: /tree/0/content/padding: a generation file is padded only at the entry the vector's `bound` measures, which is `/expect/tree/0/content`"
+            ),
+            format!(
+                "{READ_FILE}: lint-9: /bound/at: `/expect/tree/0/content` is no place of the input of the vector or of a step, and no padded generation file of the starting tree"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_padding_that_leaves_an_expected_tree_is_red() {
+    let lines = size_lines("size-expected", &[READ_FILE], READ_FILE, |mini, text| {
+        let spaces = spaces_to_bound(mini, "org-a/generation");
+        let (start, end) = text.split_once("\"expect\"").expect("an expectation");
+        format!(
+            "{start}\"expect\"{}",
+            end.replace(
+                &padded_content(mini, "org-a/generation", spaces),
+                &generation_content(mini, "org-a/generation"),
+            )
+        )
+    });
+    assert!(
+        lines.iter().any(|line| line.starts_with(&format!(
+            "{READ_FILE}: lint-9: /expect/tree: the entry `HOME` "
+        )) && line
+            .ends_with("is not the entry of the same key in /tree: this entry must be preserved")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn two_orders_padded_by_other_counts_are_red() {
+    let lines = size_lines("size-orders", &[OVER_REVERSED], OVER_FILE, |mini, text| {
+        let spaces = spaces_to_bound(mini, "org-a/generation-reversed");
+        text.replace(
+            &padded_content(mini, "org-a/generation-reversed", spaces + 1),
+            &padded_content(mini, "org-a/generation-reversed", spaces + 2),
+        )
+    });
+    assert_eq!(
+        lines,
+        ["/expect/tree/0/content", "/tree/0/content"].map(|at| format!(
+            "{OVER_FILE}: lint-7: /permutation_of: at `{at}`, `state.read/digest/over-reversed` pads its generation by another count: the two orders of one file have one size"
+        ))
+    );
+}
+
+#[test]
+fn two_orders_of_a_replaced_generation_padded_by_other_counts_are_red() {
+    // The publication replaces the padded generation: no expected tree holds
+    // a count.
+    let mini = publication_pair(
+        "size-orders-replaced",
+        "published",
+        false,
+        "GlberfoLO",
+        "GlberfoLO",
+    );
+    for (file, recipe, spaces) in [
+        (IMPORT_FILE, "org-a/generation", 1),
+        (IMPORT_REVERSED, "org-a/generation-reversed", 2),
+    ] {
+        let text = mini.read(file);
+        let (start, expected) = text.split_once("\"expect\": ").expect("an expectation");
+        let held = generation_content(&mini, recipe);
+        assert_eq!(start.matches(&held).count(), 1);
+        let padded = start.replace(&held, &padded_content(&mini, recipe, spaces));
+        let offset = (assembled_bytes(&mini, recipe).len() + spaces) as i64 - 262_144;
+        let bound = format!(
+            "\"mutations\": [],\n  \"bound\": {{ \"constant\": \"generation_file_max_bytes\", \"offset\": {offset}, \"at\": \"/tree/0/content\" }},"
+        );
+        mini.write(
+            file,
+            &format!(
+                "{}\"expect\": {expected}",
+                padded.replacen("\"mutations\": [],", &bound, 1)
+            ),
+        );
+    }
+    assert_eq!(
+        red(&mini.check()),
+        [
+            (IMPORT_REVERSED, "unchanged"),
+            (IMPORT_FILE, "unchanged-reversed"),
+        ]
+        .map(|(file, other)| format!(
+            "{file}: lint-7: /permutation_of: at `/tree/0/content`, `state.import/unchanged/{other}` pads its generation by another count: the two orders of one file have one size"
+        ))
+    );
+}
+
+#[test]
+fn a_twin_of_a_padded_generation_changes_the_count_alone() {
+    let mini = with_sizes("size-follows");
+    let twin = "\"follows\": [\"digest-recomputed\", \"length-updated\"]";
+    for (follows, missing) in [
+        ("\"follows\": [\"length-updated\"]", "sha384"),
+        ("\"follows\": [\"digest-recomputed\"]", "len"),
+    ] {
+        mini.edit(OVER_FILE, twin, follows);
+        assert_eq!(
+            one(&mini.check()),
+            format!(
+                "{OVER_FILE}: lint-4: /twin: /tree/0/content/{missing}: a dependent neither recomputable nor declared in `follows`"
+            )
+        );
+        mini.edit(OVER_FILE, follows, twin);
+    }
+    // The other order under the same twin: the recipe is a second difference.
+    let lines = size_lines("size-recipe", &[OVER_FILE], OVER_FILE, |_, text| {
+        text.replace(
+            "\"of\": \"state.read/digest/read\"",
+            "\"of\": \"state.read/digest/read-reversed\"",
+        )
+    });
+    let line = format!(
+        "{OVER_FILE}: lint-4: /twin: /tree/0/content/assemble: a second difference from `state.read/digest/read-reversed`, outside the declared change and its dependents"
+    );
+    assert_eq!(lines, [line]);
+}
+
+#[test]
+fn a_padding_beside_another_change_is_red() {
+    // The change is the time of the read, and the padding moves with it: the
+    // digest and the length follow a change of the padding alone.
+    let mut lines = size_lines("size-beside", &[OVER_FILE], OVER_FILE, |_, text| {
+        let start = text
+            .find("\"at\": \"/tree/0/content/padding\"")
+            .expect("a change");
+        let end = start + text[start..].find('}').expect("its end");
+        format!(
+            "{}\"at\": \"/input/time\", \"value\": \"2027-01-02T00:00:00Z\" {}",
+            &text[..start],
+            &text[end..]
+        )
+        .replace("2027-01-01T00:00:00Z", "2027-01-02T00:00:00Z")
+    });
+    // The sibling keeps its time, which lint rule 7 names.
+    lines.retain(|line| line.contains("lint-4"));
+    assert_eq!(
+        lines,
+        [
+            format!(
+                "{OVER_FILE}: lint-4: /twin: /tree/0/content/len: `length-updated` is declared, and an assembled input changes only with a change of the recipe share, which this change is not: a second difference"
+            ),
+            format!(
+                "{OVER_FILE}: lint-4: /twin: /tree/0/content/padding: a second difference from `state.read/digest/read`, outside the declared change and its dependents"
+            ),
+            format!(
+                "{OVER_FILE}: lint-4: /twin: /tree/0/content/sha384: `digest-recomputed` is declared, and an assembled input changes only with a change of the recipe share, which this change is not: a second difference"
+            ),
+        ]
+    );
+}
+
+#[test]
+fn a_padding_added_to_a_twin_without_one_is_red() {
+    // The twin holds the generation as it assembles: its size is no bound's,
+    // and the count is no change of one member.
+    let mini = with_sizes("size-added");
+    for (file, recipe) in [
+        (READ_FILE, "org-a/generation"),
+        (READ_REVERSED, "org-a/generation-reversed"),
+    ] {
+        let text = mini.read(file);
+        let start = text.find("\n  \"bound\"").expect("a bound");
+        let end = start + 1 + text[start + 1..].find('\n').expect("a line");
+        let spaces = spaces_to_bound(&mini, recipe);
+        mini.write(
+            file,
+            &format!("{}{}", &text[..start], &text[end..]).replace(
+                &padded_content(&mini, recipe, spaces),
+                &generation_content(&mini, recipe),
+            ),
+        );
+    }
+    for file in [OVER_FILE, OVER_REVERSED] {
+        mini.edit(file, "\"op\": \"member-set\"", "\"op\": \"member-added\"");
+    }
+    let lines = red(&mini.check());
+    for file in [OVER_FILE, OVER_REVERSED] {
+        for (kind, place) in [("digest-recomputed", "sha384"), ("length-updated", "len")] {
+            let line = format!(
+                "{file}: lint-4: /twin: /tree/0/content/{place}: `{kind}` is declared, and an assembled input changes only with a change of the recipe share, which this change is not: a second difference"
+            );
+            assert!(lines.contains(&line), "{lines:#?}");
+        }
+    }
 }
 
 /// The expectation of a read of the generation of `org-a`, its hint
@@ -15000,6 +15456,53 @@ fn seed_negatives(mini: &Mini, rows: &[SeedRow]) {
     );
 }
 
+/// The text of `trust` in a canonical seed.
+fn trust_text(seed: &str) -> &str {
+    let start = seed.find(r#""trust":"#).expect("trust") + r#""trust":"#.len();
+    let end = seed.find(r#","writer""#).expect("writer");
+    &seed[start..end]
+}
+
+/// The object `text`, whose members hold no nested object, as the array of
+/// its values.
+fn values_of(text: &str) -> String {
+    let inner = text
+        .strip_prefix('{')
+        .and_then(|text| text.strip_suffix('}'))
+        .expect("an object");
+    let values: Vec<&str> = inner
+        .split(',')
+        .map(|member| member.split_once(':').expect("a member").1)
+        .collect();
+    format!("[{}]", values.join(","))
+}
+
+/// The `trust` of a canonical seed as the array of its six values.
+fn positional_trust(seed: &str) -> String {
+    values_of(trust_text(seed))
+}
+
+/// A canonical seed as the array of its seven values, `trust` an object.
+fn positional_seed(seed: &str) -> String {
+    let trust = trust_text(seed);
+    values_of(&seed.replacen(trust, "0", 1)).replacen(",0,", &format!(",{trust},"), 1)
+}
+
+/// The row whose seed holds `value` at `at`, the whole document or `trust`.
+fn positional_row(id: &str, seed: &str, at: &str, value: &str) -> SeedRow {
+    let bytes = if at.is_empty() {
+        value.to_string()
+    } else {
+        seed_with(seed, trust_text(seed), value)
+    };
+    SeedRow::set(
+        id,
+        bytes,
+        Some(at),
+        &format!(r#"{{ "op": "member-set", "file": "SEED", "at": "{at}", "value": {value} }}"#),
+    )
+}
+
 /// The canonical seed with `from` replaced by `to`, once.
 fn seed_with(seed: &str, from: &str, to: &str) -> String {
     assert_eq!(seed.matches(from).count(), 1, "{from}");
@@ -15032,7 +15535,18 @@ fn strict_file_rows(mini: &Mini) -> Vec<SeedRow> {
         format!(r#"{{ "op": "member-added", "file": "SEED", "at": "{at}", "value": {value} }}"#)
     };
     let org_end = seed.find(r#""org":"org-a""#).expect("org") + r#""org":"org-a""#.len();
+    let format_end = r#"{"state_format":1"#.len();
+    assert!(seed.starts_with(r#"{"state_format":1,"#), "{seed}");
     let mut rows = vec![
+        SeedRow::edit("d-fraction", &seed, "fraction", None, format_end, b".0"),
+        SeedRow::edit("d-exponent", &seed, "exponent", None, format_end, b"e0"),
+        positional_row("b-positional", &seed, "", &positional_seed(&seed)),
+        positional_row(
+            "e-trust-positional",
+            &seed,
+            "/trust",
+            &positional_trust(&seed),
+        ),
         SeedRow::edit("a-bom", &seed, "bom", None, 0, &[0xEF, 0xBB, 0xBF]),
         SeedRow::edit("a-utf8", &seed, "invalid-utf8", None, quote, &[0xFF]),
         SeedRow::edit(
@@ -15333,6 +15847,629 @@ fn a_seed_not_in_canonical_form_is_red() {
 }
 
 #[test]
+fn a_positional_seed_off_its_values_is_red() {
+    // Two versions of `trust` in each other's place: every value is closed,
+    // and the array is not the one of the twin.
+    let lines = seed_lines("seed-positional-order", |_, seed| {
+        let value = positional_trust(seed).replacen("[4,12,", "[12,4,", 1);
+        positional_row("s", seed, "/trust", &value)
+    });
+    assert_eq!(
+        lines,
+        [format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: /change/value: the value at `/trust` is no closed atom and no closed form of the member its twin's recipe gives"
+        )]
+    );
+    // The same two versions in the array of the whole document.
+    let lines = seed_lines("seed-positional-document", |_, seed| {
+        let value = positional_seed(seed).replacen(
+            r#""delegation_version":4,"profile_version":12"#,
+            r#""delegation_version":12,"profile_version":4"#,
+            1,
+        );
+        positional_row("s", seed, "", &value)
+    });
+    assert_eq!(
+        lines,
+        [format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: /change/value: the value at `` is no closed atom and no closed form of the member its twin's recipe gives"
+        )]
+    );
+    // The whole document again, `root` and `bundle_sha384` exchanged:
+    // each is a digest, and none is closed at the other's place.
+    let lines = seed_lines("seed-positional-leaf", |mini, seed| {
+        let digest = sha384_hex(mini, &[0, 0, 0]);
+        let value = positional_seed(seed)
+            .replacen(MINI_ROOT_SHA384, "ROOT", 1)
+            .replacen(&digest, MINI_ROOT_SHA384, 1)
+            .replacen("ROOT", &digest, 1);
+        positional_row("s", seed, "", &value)
+    });
+    for place in ["/root", "/bundle_sha384"] {
+        let line = seed_line(
+            "s",
+            "lint-8",
+            &format!(
+                "the seed `payloads/state/s.json` {place}: the value is outside the closed source of the member: a seed holds a placeholder, a value its twin's recipe gives, a form of one, or a closed atom"
+            ),
+        );
+        assert!(lines.contains(&line), "{lines:#?}");
+    }
+    // An eighth value has no name, so nothing says what it may hold.
+    let lines = seed_lines("seed-positional-eighth", |_, seed| {
+        let value = positional_seed(seed);
+        let value = format!("{},\"x\"]", &value[..value.len() - 1]);
+        positional_row("s", seed, "", &value)
+    });
+    let line = seed_line(
+        "s",
+        "lint-8",
+        "the seed `payloads/state/s.json` the seed is no object, no array of its seven values and no closed atom: `null`, `true`, `0`, `42`, `\"\"`, `\"x\"`, `[]` or `{}`",
+    );
+    assert!(lines.contains(&line), "{lines:#?}");
+}
+
+#[test]
+fn a_positional_seed_keeps_trust_in_the_template_s_order() {
+    let lines = seed_lines("seed-positional-canonical", |_, seed| {
+        let trust = trust_text(seed);
+        let turned = trust
+            .replacen(r#"{"delegation_version":4,"#, "{", 1)
+            .replacen('}', r#","delegation_version":4}"#, 1);
+        let value = positional_seed(&seed_with(seed, trust, &turned));
+        positional_row("s", seed, "", &value)
+    });
+    let line = seed_line(
+        "s",
+        "lint-8",
+        "the seed `payloads/state/s.json` is not in its canonical form: compact, members in the template's order and `x-unknown` last, no byte around the value",
+    );
+    assert!(lines.contains(&line), "{lines:#?}");
+}
+
+// An order vector between two seeds (record 0007, section 3, rule 2, row
+// `twin`, as the owner's answer on the plan of #60 amends it): its file
+// holds the fault of each twin and no other.
+
+/// The negatives `rows` and the order vector `both`, whose seed `file` holds
+/// `bytes`, with `edit` beside it (`""` for none); its two twins are
+/// `twins`, each an identifier and the change that tells `both` from it.
+fn with_order_of_seeds(
+    mini: &Mini,
+    rows: &[SeedRow],
+    (file, bytes, edit): (&str, &str, &str),
+    fails_at: Option<&str>,
+    twins: [(&str, &str); 2],
+) {
+    seed_negatives(mini, rows);
+    let full = mini.root.join("conformance").join(file);
+    fs::write(&full, bytes).expect("the seed written");
+    let fails_at = fails_at
+        .map(|at| format!(r#", "fails_at": "{at}""#))
+        .unwrap_or_default();
+    let mut members = seed_members(&format!(r#"{{ "file": "{file}"{edit} }}"#)).replace(
+        r#""expect": { "outcome": "accepted", "canonical": "https://a.example/v1" }"#,
+        r#""expect": { "outcome": "refused" }"#,
+    );
+    let twins: Vec<String> = twins
+        .iter()
+        .map(|(of, change)| {
+            format!(
+                r#"{{ "of": "endpoint/basic/{of}", "change": {}, "follows": [] }}"#,
+                change.replace("SEED", file)
+            )
+        })
+        .collect();
+    members.push_str(&format!(
+        ",\n  \"clear\": [{{ \"file\": \"{file}\", \"schema\": \"{SEED_SCHEMA}\"{fails_at} }}],\n  \"twin\": [{}]",
+        twins.join(", ")
+    ));
+    mini.write(
+        ORDER_FILE,
+        &vector(
+            "both",
+            "order",
+            "semantic",
+            "null",
+            &format!("\"mutations\": [\"M-mini-both\"],\n  {members}"),
+        ),
+    );
+    mini.edit(
+        MUTATION_SHARD,
+        "\n] }",
+        ",\n  { \"id\": \"M-mini-both\", \"record_mutation\": null, \"forbidden\": \"the format read last\", \"reddens\": [\"endpoint/basic/both\"] }\n] }",
+    );
+}
+
+/// The two rows of a format after the build's and of an unknown member.
+fn format_and_unknown(seed: &str) -> [SeedRow; 2] {
+    [
+        SeedRow::set(
+            "later",
+            seed_with(seed, r#""state_format":1"#, r#""state_format":2"#),
+            Some("/state_format"),
+            &set_change("/state_format", "2"),
+        ),
+        SeedRow::set(
+            "unknown",
+            format!("{},\"x-unknown\":null}}", &seed[..seed.len() - 1]),
+            Some("/x-unknown"),
+            &added_change("/x-unknown", "null"),
+        ),
+    ]
+}
+
+fn set_change(at: &str, value: &str) -> String {
+    format!(r#"{{ "op": "member-set", "file": "SEED", "at": "{at}", "value": {value} }}"#)
+}
+
+fn added_change(at: &str, value: &str) -> String {
+    format!(r#"{{ "op": "member-added", "file": "SEED", "at": "{at}", "value": {value} }}"#)
+}
+
+/// A seed of a later format that holds an unknown member.
+fn both_faults(seed: &str) -> String {
+    let later = seed_with(seed, r#""state_format":1"#, r#""state_format":2"#);
+    format!("{},\"x-unknown\":null}}", &later[..later.len() - 1])
+}
+
+const BOTH: &str = "payloads/state/both.json";
+
+/// The miniature whose order vector holds `bytes` and declares `fails_at`,
+/// its twins `later` and `unknown`.
+fn format_before_unknown(name: &str, bytes: impl Fn(&str) -> String, fails_at: &str) -> Mini {
+    let mini = with_seeds(name);
+    let seed = seed_text(&mini);
+    with_order_of_seeds(
+        &mini,
+        &format_and_unknown(&seed),
+        (BOTH, &bytes(&seed), ""),
+        Some(fails_at),
+        [
+            ("later", &added_change("/x-unknown", "null")),
+            ("unknown", &set_change("/state_format", "2")),
+        ],
+    );
+    mini
+}
+
+#[test]
+fn an_order_vector_between_two_seeds_passes() {
+    for fails_at in ["/state_format", "/x-unknown"] {
+        let run = format_before_unknown("order-seeds", both_faults, fails_at).check();
+        assert_eq!(
+            run.code,
+            Some(0),
+            "{fails_at}: {}{}",
+            run.stdout,
+            run.stderr
+        );
+    }
+}
+
+/// The miniature whose order vector holds a later format and the values of
+/// the member at `at` by position, the whole file at `""`.
+fn format_and_position(name: &str, at: &str) -> Mini {
+    let mini = with_seeds(name);
+    let seed = seed_text(&mini);
+    let later = seed_with(&seed, r#""state_format":1"#, r#""state_format":2"#);
+    let values = |seed: &str| match at {
+        "" => positional_seed(seed),
+        _ => positional_trust(seed),
+    };
+    let both = match at {
+        "" => positional_seed(&later),
+        _ => seed_with(&later, trust_text(&seed), &values(&seed)),
+    };
+    let [row, _] = format_and_unknown(&seed);
+    with_order_of_seeds(
+        &mini,
+        &[row, positional_row("position", &seed, at, &values(&seed))],
+        (BOTH, &both, ""),
+        Some(at),
+        [
+            ("later", &set_change(at, &values(&later))),
+            ("position", &set_change("/state_format", "2")),
+        ],
+    );
+    mini
+}
+
+#[test]
+fn an_order_vector_of_a_format_and_a_trust_by_position_passes() {
+    let run = format_and_position("order-seed-trust", "/trust").check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_order_vector_of_a_seed_written_whole_by_position_is_red() {
+    // The array fails its schema whole, so no second member shows its fault;
+    // an edit has no member to stand beside.
+    assert_eq!(
+        red(&format_and_position("order-seed-whole", "").check()),
+        [format!(
+            "{ORDER_FILE}: lint-3: /tree/0/content: the seed `{BOTH}` fails its schema at ``, and its twins declare that theirs fail at ``, `/state_format`: the seed of an order vector holds the fault of each twin and no other"
+        )]
+    );
+    let mini = with_seeds("order-seed-whole-edit");
+    let seed = seed_text(&mini);
+    let values = positional_seed(&seed);
+    let mark = SeedRow::edit("mark", &seed, "bom", None, 0, &[0xEF, 0xBB, 0xBF]);
+    let (edit, added) = (mark.edit.clone(), mark.change.clone());
+    with_order_of_seeds(
+        &mini,
+        &[positional_row("position", &seed, "", &values), mark],
+        ("payloads/state/position.json", &values, &edit),
+        Some(""),
+        [("position", &added), ("mark", &set_change("", &values))],
+    );
+    assert_eq!(
+        red(&mini.check()),
+        [format!(
+            "{ORDER_FILE}: lint-4: /twin/1: /change/at: `` names no member and no item: only the seed of a negative changes whole"
+        )]
+    );
+}
+
+#[test]
+fn an_order_vector_of_a_member_and_an_edit_passes() {
+    // Two twins, the later format and a byte order mark on the canonical
+    // seed: the vector is the file of the first with the edit of the second.
+    let mini = with_seeds("order-seed-edit");
+    let seed = seed_text(&mini);
+    let [later, _] = format_and_unknown(&seed);
+    let bytes = String::from_utf8(later.bytes.clone()).expect("UTF-8");
+    let mark = SeedRow::edit("mark", &seed, "bom", None, 0, &[0xEF, 0xBB, 0xBF]);
+    let edit = mark.edit.clone();
+    with_order_of_seeds(
+        &mini,
+        &[later, mark],
+        ("payloads/state/later.json", &bytes, &edit),
+        Some("/state_format"),
+        [
+            (
+                "later",
+                r#"{ "op": "member-added", "at": "/tree/0/content/edit" }"#,
+            ),
+            ("mark", &set_change("/state_format", "2")),
+        ],
+    );
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn the_seed_of_an_order_vector_with_a_third_fault_is_red() {
+    let third = |seed: &str| seed_with(&both_faults(seed), r#""writer":"w""#, r#""writer":true"#);
+    assert_eq!(
+        one(&format_before_unknown("order-seed-third", third, "/state_format").check()),
+        format!(
+            "{ORDER_FILE}: lint-3: /tree/0/content: the seed `{BOTH}` fails its schema at `/state_format`, `/writer`, `/x-unknown`, and its twins declare that theirs fail at `/state_format`, `/x-unknown`: the seed of an order vector holds the fault of each twin and no other"
+        )
+    );
+}
+
+#[test]
+fn the_seed_of_an_order_vector_with_one_fault_is_red() {
+    let one_fault = |seed: &str| seed_with(seed, r#""state_format":1"#, r#""state_format":2"#);
+    assert_eq!(
+        one(&format_before_unknown("order-seed-one", one_fault, "/state_format").check()),
+        format!(
+            "{ORDER_FILE}: lint-3: /tree/0/content: the seed `{BOTH}` fails its schema at `/state_format`, and its twins declare that theirs fail at `/state_format`, `/x-unknown`: the seed of an order vector holds the fault of each twin and no other"
+        )
+    );
+}
+
+#[test]
+fn the_seed_of_an_order_vector_that_fails_off_its_declared_place_is_red() {
+    assert_eq!(
+        one(&format_before_unknown("order-seed-place", both_faults, "/writer").check()),
+        format!(
+            "{ORDER_FILE}: lint-3: /tree/0/content: the seed `{BOTH}` fails its schema at `/state_format`, `/x-unknown`, and its `fails_at` names another place"
+        )
+    );
+}
+
+#[test]
+fn an_order_vector_of_seeds_that_takes_the_faults_away_is_red() {
+    // Two faults no schema sees: the root of another build and another
+    // organisation. The vector holds neither, and differs from each twin at
+    // the place of that twin's own fault.
+    let mini = with_seeds("order-seed-neither");
+    let seed = seed_text(&mini);
+    let second = sha384_hex(
+        &mini,
+        mini.read("conformance/payloads/roots/test-root-2.json")
+            .as_bytes(),
+    );
+    let quoted = |text: &str| format!("\"{text}\"");
+    let rows = [
+        SeedRow::set(
+            "root",
+            seed_with(&seed, MINI_ROOT_SHA384, &second),
+            None,
+            &set_change("/root", &quoted(&second)),
+        ),
+        SeedRow::set(
+            "org",
+            seed_with(&seed, r#""org":"org-a""#, r#""org":"org-b""#),
+            None,
+            &set_change("/org", &quoted("org-b")),
+        ),
+    ];
+    with_order_of_seeds(
+        &mini,
+        &rows,
+        (BOTH, &seed, ""),
+        None,
+        [
+            ("root", &set_change("/root", &quoted(MINI_ROOT_SHA384))),
+            ("org", &set_change("/org", &quoted("org-a"))),
+        ],
+    );
+    assert_eq!(
+        red(&mini.check()),
+        [("0", "org"), ("1", "root")].map(|(position, other)| format!(
+            "{ORDER_FILE}: lint-4: /twin/{position}/change/at: not the place `endpoint/basic/{other}` differs from its own twin at: between seeds, an order vector differs from one twin by the fault of the other"
+        ))
+    );
+}
+
+/// The entries of `clear` for the seeds `names` under `payloads/state/`.
+fn clear_of(names: &[&str]) -> String {
+    let entries: Vec<String> = names
+        .iter()
+        .map(|name| {
+            format!(r#"{{ "file": "payloads/state/{name}.json", "schema": "{SEED_SCHEMA}" }}"#)
+        })
+        .collect();
+    format!("\"clear\": [{}]", entries.join(", "))
+}
+
+#[test]
+fn an_order_vector_judged_against_a_file_its_twin_does_not_hold_is_red() {
+    // The vector holds neither fault. Each twin names in `clear`, at the
+    // place of the vector's seed, a file no tree holds, one member away from
+    // that seed at the place the change declares.
+    let mini = with_seeds("order-seed-decoy");
+    let seed = seed_text(&mini);
+    let second = sha384_hex(
+        &mini,
+        mini.read("conformance/payloads/roots/test-root-2.json")
+            .as_bytes(),
+    );
+    let quoted = |text: &str| format!("\"{text}\"");
+    let other_root = seed_with(&seed, MINI_ROOT_SHA384, &second);
+    let other_org = |org: &str| {
+        seed_with(
+            &seed,
+            r#""org":"org-a""#,
+            &format!(r#""org":{}"#, quoted(org)),
+        )
+    };
+    let rows = [
+        SeedRow::set(
+            "root",
+            other_root.clone(),
+            None,
+            &set_change("/root", &quoted(&second)),
+        ),
+        SeedRow::set(
+            "org",
+            other_org("org-b"),
+            None,
+            &set_change("/org", &quoted("org-b")),
+        ),
+    ];
+    with_order_of_seeds(
+        &mini,
+        &rows,
+        (BOTH, &seed, ""),
+        None,
+        [
+            ("root", &set_change("/org", &quoted("org-a"))),
+            ("org", &set_change("/root", &quoted(MINI_ROOT_SHA384))),
+        ],
+    );
+    mini.write(
+        "conformance/payloads/state/far-org.json",
+        &other_org("org-c"),
+    );
+    mini.write("conformance/payloads/state/far-root.json", &other_root);
+    let path = |id: &str| format!("{VECTOR_DIR}/{id}.json");
+    for order in ["", "-reversed"] {
+        let gen_file = path(&format!("gen{order}"));
+        let copy = mini
+            .read(&gen_file)
+            .replace("endpoint/basic/gen", "endpoint/basic/bis");
+        for (file, text, names) in [
+            (gen_file.clone(), mini.read(&gen_file), ["far-org", "org"]),
+            (path(&format!("bis{order}")), copy, ["far-root", "root"]),
+        ] {
+            let clear = format!("\"mutations\": [],\n  {},", clear_of(&names));
+            mini.write(&file, &text.replacen("\"mutations\": [],", &clear, 1));
+        }
+    }
+    mini.edit(
+        &path("root"),
+        &clear_of(&["root"]),
+        &clear_of(&["far-org", "root", "org"]),
+    );
+    mini.edit(
+        &path("org"),
+        &clear_of(&["org"]),
+        &clear_of(&["far-root", "root", "org"]),
+    );
+    mini.edit(
+        &path("org"),
+        r#""of": "endpoint/basic/gen""#,
+        r#""of": "endpoint/basic/bis""#,
+    );
+    mini.edit(
+        ORDER_FILE,
+        &clear_of(&["both"]),
+        &clear_of(&["both", "root", "org"]),
+    );
+    assert_eq!(
+        red(&mini.check()),
+        [("0", "root", "far-org"), ("1", "org", "far-root")].map(|(position, twin, far)| format!(
+            "{ORDER_FILE}: lint-4: /twin/{position}: /clear/0: `{BOTH}` faces `payloads/state/{far}.json` in `clear` of `endpoint/basic/{twin}`, which holds `payloads/state/{twin}.json` at /tree/0/content/file: the change is judged between the two seeds a runner writes there"
+        ))
+    );
+}
+
+/// Moves the generation of `org-a` of each vector `ids` to its orphan
+/// temporary file.
+fn into_an_orphan(mini: &Mini, ids: &[&str]) {
+    for id in ids {
+        mini.edit(
+            &format!("{VECTOR_DIR}/{id}.json"),
+            "/generation.json\"",
+            "/generation.json.tmp\"",
+        );
+    }
+}
+
+fn unread_seed(id: &str, twin: &str) -> String {
+    format!(
+        "{VECTOR_DIR}/{id}.json: lint-4: {twin}: /change: the seed at `/tree/0/content` is an orphan's: no reader opens it, and its change tells nothing from the twin"
+    )
+}
+
+#[test]
+fn a_change_of_a_seed_in_an_orphan_is_red() {
+    // A reader opens `generation.json` and never its temporary file.
+    let mini = format_before_unknown("orphan-order", both_faults, "/state_format");
+    into_an_orphan(&mini, &["gen", "gen-reversed", "later", "unknown", "both"]);
+    assert_eq!(
+        red(&mini.check()),
+        [
+            unread_seed("both", "/twin/0"),
+            unread_seed("both", "/twin/1"),
+            unread_seed("later", "/twin"),
+            unread_seed("unknown", "/twin"),
+        ]
+    );
+    // An edit names the entry, not the file.
+    let mini = with_seeds("orphan-edit");
+    let seed = seed_text(&mini);
+    let mark = SeedRow::edit("mark", &seed, "bom", None, 0, &[0xEF, 0xBB, 0xBF]);
+    seed_negatives(&mini, &[mark]);
+    into_an_orphan(&mini, &["gen", "gen-reversed", "mark"]);
+    assert_eq!(red(&mini.check()), [unread_seed("mark", "/twin")]);
+}
+
+#[test]
+fn a_change_in_a_file_no_input_holds_is_red() {
+    // The negative hands the operation what its valid twin hands it, and
+    // expects a refusal: the change it declares is in a file nobody reads.
+    let mini = with_seeds("stray-change");
+    let seed = seed_text(&mini);
+    seed_negatives(&mini, &[]);
+    mini.write("conformance/payloads/state/near.json", &seed);
+    mini.write(
+        "conformance/payloads/state/far.json",
+        &seed_with(&seed, r#""org":"org-a""#, r#""org":"org-b""#),
+    );
+    let path = |id: &str, order: &str| format!("{VECTOR_DIR}/{id}{order}.json");
+    let with_clear = |text: &str, mutations: &str, name: &str| {
+        text.replacen(
+            "\"mutations\": [],",
+            &format!("\"mutations\": [{mutations}],\n  {},", clear_of(&[name])),
+            1,
+        )
+    };
+    let orders = [("", "-reversed"), ("-reversed", "")];
+    for (order, other) in orders {
+        let text = mini.read(&path("gen", order));
+        let twin = format!(
+            r#""permutation_of": "endpoint/basic/stray{other}",
+  "twin": {{ "of": "endpoint/basic/gen{order}", "change": {{ "op": "member-set", "file": "payloads/state/far.json", "at": "/org", "value": "org-b" }}, "follows": [] }}"#
+        );
+        mini.write(
+            &path("stray", order),
+            &with_clear(&text, "\"M-mini-stray\"", "far")
+                .replacen(
+                    &format!("\"id\": \"endpoint/basic/gen{order}\""),
+                    &format!("\"id\": \"endpoint/basic/stray{order}\""),
+                    1,
+                )
+                .replacen("\"kind\": \"positive\"", "\"kind\": \"negative\"", 1)
+                .replace(
+                    r#""expect": { "outcome": "accepted", "canonical": "https://a.example/v1" }"#,
+                    r#""expect": { "outcome": "refused" }"#,
+                )
+                .replace(
+                    &format!("\"permutation_of\": \"endpoint/basic/gen{other}\""),
+                    &twin,
+                ),
+        );
+        mini.write(&path("gen", order), &with_clear(&text, "", "near"));
+    }
+    mini.edit(
+        MUTATION_SHARD,
+        "\n] }",
+        ",\n  { \"id\": \"M-mini-stray\", \"record_mutation\": null, \"forbidden\": \"a file nobody reads\", \"reddens\": [\"endpoint/basic/stray\", \"endpoint/basic/stray-reversed\"] }\n] }",
+    );
+    let mut lines = red(&mini.check());
+    lines.sort();
+    assert_eq!(
+        lines,
+        ["-reversed", ""].map(|order| format!(
+            "{}: lint-4: /twin: /change/file: a runner hands the operation what `endpoint/basic/gen{order}` hands it: the change of `payloads/state/far.json` reaches no input",
+            path("stray", order)
+        ))
+    );
+}
+
+#[test]
+fn a_negative_between_two_seeds_is_red() {
+    // Only an order vector stands between two seeds: a negative's twin is a
+    // valid file, which is assembled and authenticated, never a seed.
+    let mini = with_seeds("negative-seeds");
+    let seed = seed_text(&mini);
+    mini.write("conformance/payloads/state/plain.json", &seed);
+    mini.write(
+        &format!("{VECTOR_DIR}/plain.json"),
+        &vector(
+            "plain",
+            "positive",
+            "semantic",
+            "null",
+            &format!(
+                "\"mutations\": [],\n  {},\n  \"clear\": [{{ \"file\": \"payloads/state/plain.json\", \"schema\": \"{SEED_SCHEMA}\" }}]",
+                seed_members(r#"{ "file": "payloads/state/plain.json" }"#)
+            ),
+        ),
+    );
+    seed_negatives(
+        &mini,
+        &[SeedRow::set(
+            "s",
+            seed_with(&seed, r#""org":"org-a""#, r#""org":"org-b""#),
+            None,
+            &set_change("/org", "\"org-b\""),
+        )],
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/s.json"),
+        "\"of\": \"endpoint/basic/gen\"",
+        "\"of\": \"endpoint/basic/plain\"",
+    );
+    mini.edit(
+        &format!("{VECTOR_DIR}/s.json"),
+        "\"follows\": [\"bundle-withheld\"]",
+        "\"follows\": []",
+    );
+    assert_eq!(
+        one(&mini.check()),
+        format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: /tree/0/content/file: a second difference from `endpoint/basic/plain`, outside the declared change and its dependents"
+        )
+    );
+}
+
+#[test]
 fn a_placeholder_outside_p_is_red() {
     // Four zero bytes: no placeholder; the edit leaves the seed the view.
     let lines = seed_lines("seed-placeholder", |mini, seed| {
@@ -15490,6 +16627,26 @@ fn an_edit_whose_bytes_are_not_its_class_is_red() {
             &format!(
                 "/edit: `duplicate` inserts `{insert}` at {end}, removing 0 byte(s), in the canonical seed `payloads/state/s.json`: the edit declares other bytes"
             )
+        )]
+    );
+}
+
+#[test]
+fn a_declared_edit_the_seed_does_not_hold_is_red() {
+    // The seed holds a byte order mark, and the change declares a null after
+    // the value.
+    let lines = seed_lines("seed-edit-declared", |_, seed| {
+        let held = SeedRow::edit("s", seed, "bom", None, 0, &[0xEF, 0xBB, 0xBF]);
+        let change = format!(
+            r#"{{ "op": "member-added", "at": "/tree/0/content/edit", "value": {{ "class": "trailing-null", "at": {}, "remove": 0, "insert": "206e756c6c" }} }}"#,
+            seed.len()
+        );
+        SeedRow { change, ..held }
+    });
+    assert_eq!(
+        lines,
+        [format!(
+            "{VECTOR_DIR}/s.json: lint-4: /twin: /change/value: the vector holds another value at `/tree/0/content/edit`"
         )]
     );
 }
@@ -15978,13 +17135,15 @@ fn position_of(mini: &Mini) -> String {
 
 /// Keys in the order requested: base, equipage, roots, fingerprint, orgs,
 /// lock, organisation, generation and temporary file. F is another org's
-/// generation. A different order changes the pointers, not the keys.
+/// generation, l the directory above the base, x a file in its place. A
+/// different order changes the pointers, not the keys.
 fn publication_tree(content: &str, entries: &str) -> String {
     let root = format!(".local/state/equipage/roots/{MINI_ROOT_SHA384}");
     let generation = generation_path("HOME", "org-a");
     let mut tree = Vec::new();
     for key in entries.chars() {
         let path = match key {
+            'l' | 'x' => ".local".to_string(),
             'b' => ".local/state".to_string(),
             'e' => ".local/state/equipage".to_string(),
             'r' => ".local/state/equipage/roots".to_string(),
@@ -15999,7 +17158,7 @@ fn publication_tree(content: &str, entries: &str) -> String {
         };
         let file = match key {
             'G' | 'F' => Some(content),
-            'L' | 'T' => Some(r#"{ "empty": true }"#),
+            'L' | 'T' | 'x' => Some(r#"{ "empty": true }"#),
             _ => None,
         };
         tree.push(if let Some(bytes) = file {
@@ -16170,6 +17329,163 @@ fn publication_effects_follow_the_reached_step_standalone_and_in_a_sequence() {
             publication_green(&mini, &case);
         }
     }
+}
+
+// The base under HOME that does not exist (record 0006, section 7, step 2, as
+// the owner's answer R8 amends it).
+
+#[test]
+fn publication_creates_the_missing_path_of_the_base() {
+    std::thread::scope(|scope| {
+        for (outcome, before, after) in [
+            // A refusal of step 1 leaves nothing.
+            ("bundle_invalid", "", ""),
+            // Step 2 stops at any directory of the path, or before the first.
+            ("2", "", ""),
+            ("2", "", "l"),
+            ("2", "l", "l"),
+            ("2", "l", "lb"),
+            ("2", "", "lbe"),
+            // A file in the place of the directory above the base.
+            ("2", "x", "x"),
+            // The base is judged once it is created.
+            ("state_dir_untrusted", "", "lb"),
+            ("3", "", "lberfo"),
+            ("state_locked", "", "lberfoL"),
+            ("published", "", "GlberfoLO"),
+            ("published", "l", "GlberfoLO"),
+        ] {
+            scope.spawn(move || {
+                let case = format!("publication-base-{outcome}-{before}-{after}");
+                let mini = publication_pair(&case, outcome, false, before, after);
+                publication_green(&mini, &case);
+            });
+        }
+    });
+}
+
+#[test]
+fn publication_rejects_a_base_created_otherwise() {
+    std::thread::scope(|scope| {
+        for (name, outcome, before, after, key) in [
+            // Step 1 creates nothing.
+            ("step-1", "bundle_invalid", "", "l", ".local`"),
+            // Every directory of the path is listed, from the top.
+            ("no-parent", "published", "", "GberfoLO", ".local`"),
+            ("no-base", "published", "", "GlerfoLO", ".local/state`"),
+            ("no-parent-2", "2", "", "b", ".local`"),
+            // A file above the base stops step 2, and no later step runs.
+            (
+                "file",
+                "3",
+                "x",
+                "x",
+                ".local` (before: /tree): expected a directory above the base",
+            ),
+            // A stored entry says that its directories exist.
+            (
+                "stored",
+                "state_locked",
+                "FL",
+                "FLlberfo",
+                ".local` (before: /tree): an existing directory is required above stored entries",
+            ),
+            // The base is judged once it is created.
+            ("untrusted", "state_dir_untrusted", "", "", ".local`"),
+            (
+                "untrusted-half",
+                "state_dir_untrusted",
+                "",
+                "l",
+                ".local/state`",
+            ),
+            // A base refused stops step 2 before the protocol's directories.
+            (
+                "untrusted-below",
+                "state_dir_untrusted",
+                "",
+                "lbe",
+                ".local/state/equipage` is in no entry of",
+            ),
+            (
+                "untrusted-lock",
+                "state_dir_untrusted",
+                "",
+                "lberfoL",
+                ".local/state/equipage` is in no entry of",
+            ),
+            (
+                "untrusted-file",
+                "state_dir_untrusted",
+                "x",
+                "x",
+                ".local` (before: /tree): expected a directory above the base",
+            ),
+        ] {
+            scope.spawn(move || {
+                let case = format!("publication-base-off-{name}");
+                let mini = publication_pair(&case, outcome, false, before, after);
+                publication_red(&mini, "9: /expect/tree:", key);
+            });
+        }
+    });
+}
+
+#[test]
+fn a_new_generation_with_a_padding_is_red() {
+    let mini = with_publication("publication-padded", "published", false);
+    for (file, recipe) in [
+        (IMPORT_FILE, "org-a/generation"),
+        (IMPORT_REVERSED, "org-a/generation-reversed"),
+    ] {
+        mini.edit(
+            file,
+            &generation_content(&mini, recipe),
+            &padded_content(&mini, recipe, 1),
+        );
+    }
+    publication_red(
+        &mini,
+        "9: /expect/tree:",
+        "/content/padding: a new generation is written without padding",
+    );
+}
+
+#[test]
+fn publication_creates_the_path_of_the_base_with_mode_0700_and_keeps_what_exists() {
+    let entry = |mode: &str| format!(r#""path": ".local", "type": "directory", "mode": "{mode}""#);
+    let edited = |name: &str, before: &str, modes: [&str; 2]| {
+        let mini = publication_pair(name, "published", false, before, "GlberfoLO");
+        for file in [IMPORT_FILE, IMPORT_REVERSED] {
+            let text = mini.read(file);
+            let (start, end) = text.split_once("\"expect\"").expect("an expectation");
+            mini.write(
+                file,
+                &format!(
+                    "{}\"expect\"{}",
+                    start.replace(&entry("0700"), &entry(modes[0])),
+                    end.replace(&entry("0700"), &entry(modes[1]))
+                ),
+            );
+        }
+        mini
+    };
+    publication_red(
+        &edited("publication-base-mode", "", ["0700", "0755"]),
+        "9: /expect/tree:",
+        ".local` (before: /tree): a new directory requires type directory and mode 0700",
+    );
+    // An existing directory above the base: its mode is neither judged nor
+    // changed.
+    publication_green(
+        &edited("publication-base-kept", "l", ["0777", "0777"]),
+        "an open directory above the base",
+    );
+    publication_red(
+        &edited("publication-base-changed", "l", ["0777", "0700"]),
+        "9: /expect/tree:",
+        "`HOME` `.local` is not the entry of the same key in /tree",
+    );
 }
 
 #[test]

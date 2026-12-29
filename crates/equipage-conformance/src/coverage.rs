@@ -1853,17 +1853,23 @@ pub const GATE_SUBSECTIONS: [&str; 2] = [
     "*These amend a record.*",
 ];
 
+/// What the line of a heading of [`GATE_SUBSECTIONS`] says, right after the
+/// heading, when its last point is answered.
+const NO_POINT: &str = " No point is open.";
+
 /// The gates a record still lists under "What stays open": the first
 /// cell of each table row that is a decision identifier
 /// ([`crate::schema::DECISION`]), in a subsection
 /// of [`GATE_SUBSECTIONS`]; a row before any subsection, or under another
 /// one, is no gate. Each heading of [`GATE_SUBSECTIONS`] is found exactly
-/// once there and holds one point at least, or the gates are not read: a
-/// heading reworded would otherwise drop its points without a word.
+/// once there and holds one point at least, or says that no point is open,
+/// never both; or the gates are not read: a heading reworded or a table
+/// that is lost would otherwise drop its points without a word.
 pub fn open_points(text: &str) -> Result<BTreeSet<String>, String> {
     let mut points = BTreeSet::new();
     let mut found = [0usize; GATE_SUBSECTIONS.len()];
     let mut held = [0usize; GATE_SUBSECTIONS.len()];
+    let mut answered = [false; GATE_SUBSECTIONS.len()];
     let mut inside = false;
     let mut gate: Option<usize> = None;
     for line in text.lines() {
@@ -1883,6 +1889,7 @@ pub fn open_points(text: &str) -> Result<BTreeSet<String>, String> {
                 .position(|heading| line.starts_with(heading));
             if let Some(index) = gate {
                 found[index] += 1;
+                answered[index] = line[GATE_SUBSECTIONS[index].len()..].starts_with(NO_POINT);
             }
             continue;
         }
@@ -1909,9 +1916,15 @@ pub fn open_points(text: &str) -> Result<BTreeSet<String>, String> {
                 found[index]
             ));
         }
-        if held[index] == 0 {
+        if held[index] == 0 && !answered[index] {
             return Err(format!(
-                "the subsection {heading} of \"What stays open\" holds no point: the gates are not read"
+                "the subsection {heading} of \"What stays open\" holds no point and does not say so: the gates are not read"
+            ));
+        }
+        if held[index] > 0 && answered[index] {
+            return Err(format!(
+                "the subsection {heading} of \"What stays open\" holds {} point(s) and says that none is open: the gates are not read",
+                held[index]
             ));
         }
     }
@@ -2888,6 +2901,22 @@ mod tests {
     }
 
     #[test]
+    fn a_subsection_whose_points_are_answered_says_so() {
+        let text = "**What stays open.**\n\n*These block a freeze or the close of the lot.*\n\n| E3 | When? |\n\n*These amend a record.* No point is open.\n\n*These block nothing.*\n\n| W2 | Which area? |\n";
+        assert_eq!(open_points(text), Ok(["E3".to_string()].into()));
+        let both = text.replace("No point is open.", "No point is open.\n\n| R4 | Absent? |");
+        assert_eq!(
+            open_points(&both),
+            Err("the subsection *These amend a record.* of \"What stays open\" holds 1 point(s) and says that none is open: the gates are not read".to_string())
+        );
+        let elsewhere = text.replace(" No point is open.", " A text. No point is open.");
+        assert_eq!(
+            open_points(&elsewhere),
+            Err("the subsection *These amend a record.* of \"What stays open\" holds no point and does not say so: the gates are not read".to_string())
+        );
+    }
+
+    #[test]
     fn the_open_points_and_the_rules_are_read_from_the_record_text() {
         let text = "## Decision\n\n### 2. Signers\n\n1. A signer.\n   a. Its first half.\n   counts once.\n4. Counting.\n\n   | Step | Rule |\n   | --- | --- |\n   | a | A kid |\n   | f | The threshold |\n\n## Consequences\n\n3. Outside the decision.\n\n**What stays open, and who answers.** Text.\n\n| E9 | before any subsection |\n\n*These block a freeze or the close of the lot.*\n\n| Point | Question |\n| --- | --- |\n| A5 | Where? |\n\n*These block nothing.* Text.\n\n| W2 | Which area? |\n\n*These amend a record.* Text.\n\n| R3 | Which unit? |\n\n## Verification\n\n| R9 | not a point here |\n";
         assert_eq!(
@@ -2910,7 +2939,7 @@ mod tests {
         let empty = text.replace("| A5 | Where? |", "");
         assert_eq!(
             open_points(&empty),
-            Err("the subsection *These block a freeze or the close of the lot.* of \"What stays open\" holds no point: the gates are not read".to_string())
+            Err("the subsection *These block a freeze or the close of the lot.* of \"What stays open\" holds no point and does not say so: the gates are not read".to_string())
         );
         let rules = record_rules(text);
         assert_eq!(

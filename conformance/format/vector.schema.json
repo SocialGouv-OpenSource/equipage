@@ -325,7 +325,7 @@
       ]
     },
     "tree_content": {
-      "$comment": "0007#3.2 The content of a tree entry, whatever its path: a standard generation recipe a runner assembles; a seed, a hand-written generation file under payloads/state/; or empty, zero bytes. Never b64u nor repeat (row Bytes, as the owner's answer on the plan of #142 amends it).",
+      "$comment": "0007#3.2 The content of a tree entry, whatever its path: a standard generation recipe a runner assembles, padded or not; a seed, a hand-written generation file under payloads/state/; or empty, zero bytes. Never b64u nor repeat (row Bytes, as the owner's answers on the plans of #142 and #60 amend it).",
       "oneOf": [
         { "$ref": "#/$defs/assembled" },
         {
@@ -344,7 +344,7 @@
               "additionalProperties": false,
               "required": ["class", "at", "remove", "insert"],
               "properties": {
-                "class": { "$comment": "0007#3.2 The closed class of the edit.", "enum": ["bom", "invalid-utf8", "lone-surrogate", "trailing-null", "duplicate"] },
+                "class": { "$comment": "0007#3.2 The closed class of the edit.", "enum": ["bom", "invalid-utf8", "lone-surrogate", "trailing-null", "duplicate", "fraction", "exponent"] },
                 "member": { "$comment": "0007#3.2 For duplicate, the member whose exact span is repeated after it.", "$ref": "#/$defs/pointer" },
                 "at": { "$comment": "0007#3.2 The offset of the edit in the seed's bytes.", "type": "integer", "minimum": 0 },
                 "remove": { "$comment": "0007#3.2 The number of bytes removed at that offset.", "type": "integer", "minimum": 0 },
@@ -359,6 +359,18 @@
           "required": ["empty"],
           "properties": {
             "empty": { "$comment": "0007#3.2 A file of zero bytes, a lock file among them; in tree content alone.", "const": true }
+          }
+        },
+        {
+          "$comment": "0007#3.2 A generation file brought to a size: the assembled bytes, then ASCII spaces, JSON whitespace a reader sets aside. At the entry a bound measures and at the same entry of an expected tree alone (row Bytes, as the owner's answer on the plan of #60 amends it).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["assemble", "sha384", "len", "padding"],
+          "properties": {
+            "assemble": { "$comment": "0007#3.2 The recipe a runner fills the template of, by its path under recipes/ without .json.", "$ref": "urn:equipage:conformance:recipe:1#/$defs/recipe_id" },
+            "sha384": { "$comment": "0007#3.2 The digest a runner checks the whole file against, padding included.", "$ref": "#/$defs/sha384" },
+            "len": { "$comment": "0007#3.2 The length a runner checks the whole file against, padding included.", "type": "integer", "minimum": 0 },
+            "padding": { "$comment": "0007#3.2 The number of spaces a runner writes after the assembled bytes, bounded as an expanded repeat is.", "type": "integer", "minimum": 1, "maximum": 1048576 }
           }
         }
       ]
@@ -383,7 +395,7 @@
           "type": "integer"
         },
         "at": {
-          "$comment": "0007#3.2 The place measured: a JSON pointer from the root of the vector, under its input or a step's input, never an expectation.",
+          "$comment": "0007#3.2 The place measured: a JSON pointer from the root of the vector, under its input or a step's input, or the content of a padded generation of its starting tree, never an expectation.",
           "$ref": "#/$defs/pointer"
         }
       }

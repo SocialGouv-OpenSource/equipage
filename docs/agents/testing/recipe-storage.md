@@ -17,7 +17,7 @@ planned payload sits at `payloads/<directory>/<file>.json`, one directory
 deep; `golden`, `fixtures`, `controls` and `applied` are hand-written.
 
 Measure all regular files under `conformance/`, including the inventory and
-the index, against 8 000 000 bytes: `delta.json` gives that total. Keep
+the index, against 12 000 000 bytes: `delta.json` gives that total. Keep
 candidates and backups outside the tree.
 
 ## Changing the generated files

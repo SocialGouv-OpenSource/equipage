@@ -33,6 +33,52 @@ is 2026-11-01.
 | `-withdrawn` | 8 and 10: 2027-01-05, 2027-02-18; 14: 2027-03-16, 2027-04-25 | A floor above every pair issued |
 | `snapshot-10-45-days`, `-45-days-over`, `-ten-years` | from 2027-01-05 | The compiled maximum, one second over it, far over it |
 
+## Two faults, a size, a missing base
+
+Five forms of [record 0007](../../adr/0007-conformance-vectors-and-the-tools-of-lot-1.md),
+section 3, rule 2 (#157), and what the lint says of each.
+
+- **An `order` vector between two seeds.** The vector and its two twins
+  each hold a seed at one `generation.json` of the starting tree, never at
+  its temporary file, and name it at the same place in `clear`. The seed of the vector has both faults: it fails its
+  schema at every place its twins declare in `fails_at`, no more and no
+  less, and names one of them itself (lint rule 3). Each `change` stands at
+  the place where the *other* twin differs from its own twin (lint rule 4):
+  the vector differs from the twin of the bad `root` by the bad
+  `state_format`, and the other way round. An `edit` may be one of the two
+  faults. The seed under it is valid, so its twin declares no `fails_at`
+  and the vector fails at the one other place.
+- **`fraction` and `exponent`.** `1.0` and `1e0` are `state_corrupt` (0006
+  section 3, point 6), and no schema sees them: the two are one number for
+  JSON Schema. So the seed validates, and the fault is the `edit`.
+- **`padding`.** `{"assemble": …, "sha384": …, "len": …, "padding": n}`
+  brings a stored generation, no other file, to 262 144 bytes, or to one
+  more, with `bound` at `/tree/<i>/content` on both sides. The change is a
+  `member-set` at `/tree/<i>/content/padding`; `follows` declares
+  `length-updated` and `digest-recomputed`. Write the same content at the same key of the
+  expected tree. Two siblings hold one count, since the two orders of one
+  file have one length.
+- **The base created under `HOME`.** Start from `.` alone, or from `.` and
+  `.local`. A publication that goes past step 2 lists `.local` and
+  `.local/state`: mode 0700 for the one it creates, and the mode of the
+  starting tree for a `.local` that was there. One that fails at step 2 with
+  `state_io` lists the prefix it reached: nothing new, `.local` alone, or
+  both. A file at `.local` is that answer, and the tree does not change. A
+  base refused once created, `state_dir_untrusted`, lists its whole path and
+  nothing below it. A read lists nothing new.
+- **A seed by position.** `[1, "<root>", "<org>", …]`, or `trust` as the
+  array of its six values, in the order of the template: `serde` takes such
+  an array for the struct unless the reader refuses it. The change is a
+  `member-set` at `""` or at `/trust`, its value the array. An `order`
+  vector takes the second alone: a file written whole by position has no
+  member left to hold another fault.
+
+**Not writable, owed by lot 2.** A variable of value `scratch` names a
+directory that exists. No vector holds a `$HOME` that does not (a
+publication is `state_dir_unavailable`), nor an `$XDG_STATE_HOME` that does
+not (a publication creates it). The lint also refuses a symbolic link at
+`.local`, which a core follows: it resolves no target.
+
 ## Writing a case
 
 - **Take each answer from the rule, twice.** The lint judges the form of a
