@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.apply/cells/expired",
+  "kind": "negative",
+  "operation": "state/apply",
+  "layer": "state",
+  "rules": ["0002#6.3","0005#1"],
+  "coverage": ["0002-V17","0005-V04"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-14-10","sha384":"724347bca2768f9a75a055d62d051b2147162cd4564f38f5335a8e219c3b29ab9877c0bd9af0b359509e9d60361fcbf9","len":69911}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"organisation":"org-a","identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a.json"},"position":{"delegation_version":4,"profile_version":14,"snapshot_version":10,"delegation_sha384":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","profile_sha384":"d8c0a52606fdf1a466b190b0a0152291386c292514eb440bb46265a80b7a8228bbc388f24996c11043d1895039f7ad64","snapshot_sha384":"cecc50c76700881c4d24efa89fca16124fadf51a158028b5c970e3b77032c0010fe8f52c00ff8b4d1c46723b3dd4bfa5"},"time":"2027-02-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"expired","document":"profile","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-14-10","sha384":"724347bca2768f9a75a055d62d051b2147162cd4564f38f5335a8e219c3b29ab9877c0bd9af0b359509e9d60361fcbf9","len":69911}}]},
+  "twin": {"of":"state.apply/cells/last-second","change":{"op":"member-set","at":"/input/time","value":"2027-02-01T00:00:00Z"},"follows":[]},
+  "permutation_of": "state.apply/cells/expired-reversed",
+  "mutations": ["M-state-apply-expiry-ignored-profile","M-state-apply-expiry-second-allowed","M-state-apply-ignores-verdict","M-state-apply-judges-the-applied"],
+  "seen_red": null
+}

@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "admit/no-verdict/behind-at-valid-until-reversed",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#6.3","0003#41","0006#10","0005#8","0004#6"],
+  "coverage": ["0002-V17"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-10-7-reversed","sha384":"d7d803e5f896f2636271ad90d4398629769d9ef76b8b8a6c86bb56fed0025757fd6169aad2398a747c55eb013d1de7b4","len":69909}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-02T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_conflict","document":null,"signer":null,"detail":"behind"},
+  "twin": {"of":"admit/no-verdict/behind-last-second-reversed","change":{"op":"member-set","at":"/input/time","value":"2027-02-02T00:00:00Z"},"follows":[]},
+  "permutation_of": "admit/no-verdict/behind-at-valid-until",
+  "mutations": ["M-admit-conflict-ignored","M-admit-expiry-second-allowed","M-admit-fallback-unbounded","M-admit-last-second-allowed"],
+  "seen_red": null
+}

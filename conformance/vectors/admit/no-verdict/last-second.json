@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "admit/no-verdict/last-second",
+  "kind": "positive",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#6.3","0003#41","0004#6"],
+  "coverage": ["0002-V17"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-01T23:59:59Z"},
+  "expect": {"outcome":"admitted","destination":{"organisation":{"id":"org-a","name":"Organisation A"},"resource":"llm-main","endpoint":{"origin":"https://gateway.org-a.example","root":"https://gateway.org-a.example/llm","openai_v1":"https://gateway.org-a.example/llm/v1"},"network":"public","valid_until":"2027-02-02T00:00:00Z"},"applied_verdict":null,"applied":null},
+  "mutations": ["M-admit-never-falls-back"],
+  "seen_red": null
+}

@@ -1,0 +1,15 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-state-apply-candidate-until-snapshot","record_mutation":null,"forbidden":"valid_until read from the snapshot alone","reddens":["state.apply/cells/last-second","state.apply/cells/last-second-reversed"]},
+  {"id":"M-state-apply-clock-ignored","record_mutation":null,"forbidden":"a current generation issued after the clock still judged","reddens":["state.apply/cells/clock-regressed","state.apply/cells/clock-regressed-reversed"]},
+  {"id":"M-state-apply-expiry-ignored-profile","record_mutation":null,"forbidden":"the profile's expires_at left out","reddens":["state.apply/cells/expired","state.apply/cells/expired-reversed"]},
+  {"id":"M-state-apply-expiry-second-allowed","record_mutation":null,"forbidden":"the very second of expires_at still accepted","reddens":["state.apply/cells/expired","state.apply/cells/expired-reversed"]},
+  {"id":"M-state-apply-falls-back-on-record","record_mutation":null,"forbidden":"an apply in a conflict allowed from the applied record, as a send is","reddens":["state.apply/cells/missing"]},
+  {"id":"M-state-apply-floor-ignored","record_mutation":null,"forbidden":"a pair under the snapshot's floor not revoked","reddens":["state.apply/cells/revoked","state.apply/cells/revoked-reversed"]},
+  {"id":"M-state-apply-floor-inclusive","record_mutation":null,"forbidden":"a pair equal to the snapshot's floor revoked","reddens":["state.apply/cells/renewal","state.apply/cells/renewal-reversed"]},
+  {"id":"M-state-apply-floor-profile-alone","record_mutation":null,"forbidden":"the floor compared on the profile version alone","reddens":["state.apply/cells/revoked","state.apply/cells/revoked-reversed"]},
+  {"id":"M-state-apply-ignores-verdict","record_mutation":null,"forbidden":"a generation applied whatever its candidate verdict","reddens":["state.apply/cells/expired","state.apply/cells/expired-reversed","state.apply/cells/revoked","state.apply/cells/revoked-reversed"]},
+  {"id":"M-state-apply-issued-ignored-snapshot","record_mutation":null,"forbidden":"the snapshot's issued_at left out of the check against the clock","reddens":["state.apply/cells/clock-regressed","state.apply/cells/clock-regressed-reversed"]},
+  {"id":"M-state-apply-judges-the-applied","record_mutation":null,"forbidden":"an apply judged by the applied verdict instead of the candidate","reddens":["state.apply/cells/expired","state.apply/cells/expired-reversed","state.apply/cells/applied-expired","state.apply/cells/applied-expired-reversed"]},
+  {"id":"M-state-apply-returns-the-record-handed","record_mutation":null,"forbidden":"an apply answered with the record it was handed instead of one of the current generation","reddens":["state.apply/cells/last-second","state.apply/cells/last-second-reversed","state.apply/cells/renewal","state.apply/cells/renewal-reversed","state.apply/cells/applied-expired","state.apply/cells/applied-expired-reversed"]},
+  {"id":"M-state-apply-tolerance-doubled","record_mutation":null,"forbidden":"a tolerance wider than five minutes","reddens":["state.apply/cells/clock-regressed","state.apply/cells/clock-regressed-reversed"]}
+] }

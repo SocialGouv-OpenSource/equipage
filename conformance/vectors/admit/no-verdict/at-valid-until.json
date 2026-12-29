@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "admit/no-verdict/at-valid-until",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#6.3","0003#41","0006#10","0005#8","0004#6"],
+  "coverage": ["0002-V17"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-02T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_conflict","document":null,"signer":null,"detail":"missing"},
+  "twin": {"of":"admit/no-verdict/last-second","change":{"op":"member-set","at":"/input/time","value":"2027-02-02T00:00:00Z"},"follows":[]},
+  "mutations": ["M-admit-expiry-second-allowed","M-admit-fallback-unbounded","M-admit-last-second-allowed"],
+  "seen_red": null
+}
