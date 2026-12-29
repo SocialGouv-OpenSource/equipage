@@ -5,10 +5,10 @@
     { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "09d81b407b62771c2e1851ffb5bf116b3131001209228aa8cdc488f700a26145673a0ccca27c1a6fecff67f592858f6e", "len": 98925 },
     { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "85b5d7ef016bae6dff22e6148fbbc17051319065ad2f8d0a9888083e3730b29ffce4d0aecf27fa52cd9bd52b4012737b", "len": 67496 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
-    { "path": "0005-threat-model.md", "sha384": "ceb27bf987e3bba5009c4cf80f934957b905bc52d897a1d295319a12ad74ad39c117ee7e67ac83505e7b2bf7be174be7", "len": 55792 },
-    { "path": "0006-shared-state-protocol.md", "sha384": "280d35d8449db1eaa78e0447ad466d9063d09a34be135a32c5b67b1070643f06a9d6467627add73c8ce8760f300442f3", "len": 65631 },
-    { "path": "0007-annex-traceability.md", "sha384": "d27059da7e7d1c59611addb844e47c947472e5b760192f618e05a2b5441aec4c7ef350f6958465966b1b5ebb9242508f", "len": 52945 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "d59381d43bdd31445fa21eb8e3bb104f0cf83532de59d53ae375efa942cf6241856ae25738b1a05c8a98f8e23991327b", "len": 151993 },
+    { "path": "0005-threat-model.md", "sha384": "a70297f7f65af450145c415008545be96b7f616f95e02d94e016ef34ffb877935533c1a764518e8a2596f6917053d0ae", "len": 56393 },
+    { "path": "0006-shared-state-protocol.md", "sha384": "1edacc90d8522003550137fe72ab1d21f05b2fa67f1479d07413a45e9375caa21ba90dec1867be94ce1a0f8288a4defb", "len": 70119 },
+    { "path": "0007-annex-traceability.md", "sha384": "0a4f2cfd48731ec28a9cca34521989f3e09fc3e13a4ba468fe0369c2a709b087711f79b1ea39a6e6bf053cabc8324cc6", "len": 53106 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "ecd370ec308151b7d6d2993b329d7810d21ea5e18459988f59fe0af1a34bcc88072029189c00665e572fc513449c8ac2", "len": 158460 },
     { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 }
   ]
 }
