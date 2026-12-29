@@ -1,7 +1,7 @@
 # State vectors: the documents, the windows, the traps
 
-The vectors of `state.import`, `state.verdict`, `state.apply`, `state.read`
-and `admit/no-verdict` (#59) assemble the documents below. Reuse them: a
+The vectors of the six `state` operations and of `admit/no-verdict` (#59,
+#60) assemble the documents below. Reuse them: a
 new snapshot costs its signatures, about 10 000 bytes, a new profile
 21 000, a new delegation 31 000, and a new vector about 3 500 in each
 order. The trees are in
@@ -32,6 +32,56 @@ is 2026-11-01.
 | `-floor-11`, `-floor-13` | those of the version | A floor that lets profile 11 through; one that revokes profile 12 |
 | `-withdrawn` | 8 and 10: 2027-01-05, 2027-02-18; 14: 2027-03-16, 2027-04-25 | A floor above every pair issued |
 | `snapshot-10-45-days`, `-45-days-over`, `-ten-years` | from 2027-01-05 | The compiled maximum, one second over it, far over it |
+
+## Stored files, records and trees
+
+None of these costs a signature: each reuses the envelopes above (#60).
+
+| Name | What it is for |
+|---|---|
+| `generation-trust-<document>-version`, `-digest` | One member of `trust` that is not the bundle's, five others that are |
+| `generation-flipped-trust-snapshot-version` | A bad signature and a bad `trust`: the signature is answered |
+| `generation-as-org-b`, `generation-root-2-as-root-1` | A whole generation under the directory of another organisation, of another root, its `org` or `root` rewritten |
+| `generation-writer-64` | A `writer` at its bound |
+| `payloads/state/<fault>.json` | One seed for each fault of the file read alone. `valid.json` is the seed under every edit; `-4-12-10` is the view of that generation, for the twins of a verdict |
+| `payloads/applied/org-a-<delegation>-<profile>-<snapshot>.json` | A record, derived whole from the three documents it names |
+
+Against the golden generation, nine records give an answer of 0006, section
+10: `org-a` is `in-sync`; `4-12-11` and `4-13-9` are `behind`; six are
+`diverged`, three by one digest (`4-fork-12-9`, `4-12-fork-9`,
+`4-12-9-floor-11`), two by their order (`4-13-8`, `4-11-10-floor-11`), and
+`4-fork-12-10` by a digest under later versions, never `behind`.
+
+**Which path proves which check.** `state.read` holds every fault of the
+file, and what an import judges of a bundle and a read does not: a stored
+generation before its issue, under the compiled floor, over the maximum or
+withdrawn is `present`. The other paths each hold one witness of each group.
+
+| Group | Import | Apply, verdict, class |
+|---|---|---|
+| The file alone, the format | `state.tree/orphan/kept-on-…` | `unreadable/`, for a verdict `none/` |
+| The signatures | `state.import/stored/renewal-over-bad-signature` | `bad-signature` |
+| `trust` | `state.tree/publish/no-lock-over-another-trust` | `trust-other-version` |
+| The organisation of the bundle | `state.tree/publish/over-another-bundle` | `…-over-another-bundle` |
+| A mode others can write | `state.tree/publish/…-writable` | `untrusted` |
+| A conflict | the applied record, `state.import/record/` | `state.apply/conflict/` and `cells/missing`, `none/`, `conflict/` |
+
+- **A record twin lists every record its positive serves**, since `clear` is
+  the same on both sides: `class/in-sync` names six files for the records
+  that differ by their order, `class/in-sync-resigned` four for those that
+  differ by one digest.
+- **An environment twin starts from no entry.** An entry stands under a
+  variable whose value is `scratch`, so a tree would be a second change.
+- **A reader that locks shows on a chain without a lock** (`read/no-orgs`),
+  and one that judges what lies above the base on a `.local` others can
+  write (`publish/home-default`, `environment/xdg-empty-home-read`).
+- **The two orders of one generation have two hints.** A record names the
+  digest of the first order, so the vector in the other order turns red too
+  under a core that returns the hint it was handed.
+
+**Silent in 0006, so in no vector:** whether a publication judges a temporary
+file, a link or a mode others can write, before it removes it; and a base
+whose last component is a link.
 
 ## Two faults, a size, a missing base
 
