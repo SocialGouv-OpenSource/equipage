@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/time/below-compiled-floor",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0002#6.6"],
+  "coverage": ["0002-V19","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-10-7-early","sha384":"ebfdd9823cea4a0353ee68f609e197bbcb6c3242be4dda13e9ba677b32e2bbe1e8bea762ff15de79b6195433c4a1b589","len":51893},"identity":{"kind":"absent"},"applied":null,"time":"2026-12-02T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"below_root_floor","document":"snapshot","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.import/time/compiled-floor-edge","change":{"op":"member-set","file":"payloads/org-a/snapshot-7-early.json","at":"/issued_at","value":"2026-10-31T23:59:59Z"},"follows":["payload-reencoded","digest-recomputed","signatures-remade"]},
+  "permutation_of": "state.import/time/below-compiled-floor-reversed",
+  "mutations": ["M-state-import-root-floor-ignored","M-state-import-root-floor-on-clock"],
+  "seen_red": null
+}

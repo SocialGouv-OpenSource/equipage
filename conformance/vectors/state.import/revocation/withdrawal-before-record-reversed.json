@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.import/revocation/withdrawal-before-record-reversed",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0002#5.8"],
+  "coverage": ["0002-V21","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-reversed","sha384":"7563d650691f1faaea2d78ac6d8b70992e32a7f3e0edfdcfb618fe9e6f6ca0ea3f7089c74bfebb28608f2f71b38a9969","len":69900}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-4-12-11.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-12-10-withdrawn-reversed","sha384":"160dd1abd2dc5d8b0872a9b79a916b987381c2ff1dcf6a9491ed157ed98f0b2049ab1f7a096e97222cd15e7f64f80c47","len":51887},"identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a-4-12-11.json"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"rollback","document":"bundle","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-reversed","sha384":"7563d650691f1faaea2d78ac6d8b70992e32a7f3e0edfdcfb618fe9e6f6ca0ea3f7089c74bfebb28608f2f71b38a9969","len":69900}}]},
+  "twin": {"of":"state.import/revocation/withdrawal-with-record-reversed","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a-4-12-11.json"},"follows":[]},
+  "permutation_of": "state.import/revocation/withdrawal-before-record",
+  "mutations": ["M-state-import-order-pair-alone","M-state-import-record-ignored","M-state-import-rollback-ignored","M-state-import-withdrawal-record-ignored","M-state-import-withdrawal-refused"],
+  "seen_red": null
+}

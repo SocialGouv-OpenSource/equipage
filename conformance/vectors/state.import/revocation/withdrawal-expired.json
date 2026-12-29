@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/revocation/withdrawal-expired",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0002#5.8"],
+  "coverage": ["0002-V21","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-5-10-10","sha384":"1517e74f6e34b661990312c311ec60c16e0d73bf49ffe728fefd130f6be95cb0508bb89c4730c5e98b0b1dcbd7aee429","len":69911}}],
+  "input": {"bundle":{"assemble":"org-a/bundle-5-10-14-withdrawn","sha384":"b71292070c523cebc890fe50cc715ee40c06efd3af8d991266f73fdc309ffba62cbe1b80099849908f1ecc3310354352","len":51893},"identity":{"kind":"absent"},"applied":null,"time":"2027-04-25T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"expired","document":"snapshot","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-5-10-10","sha384":"1517e74f6e34b661990312c311ec60c16e0d73bf49ffe728fefd130f6be95cb0508bb89c4730c5e98b0b1dcbd7aee429","len":69911}}]},
+  "twin": {"of":"state.import/revocation/withdrawal-of-expired","change":{"op":"member-set","at":"/input/time","value":"2027-04-25T00:00:00Z"},"follows":[]},
+  "permutation_of": "state.import/revocation/withdrawal-expired-reversed",
+  "mutations": ["M-state-import-expiry-ignored-snapshot","M-state-import-expiry-second-allowed","M-state-import-floor-ignored","M-state-import-floor-profile-alone","M-state-import-withdrawal-dates-kept","M-state-import-withdrawal-dates-skipped"],
+  "seen_red": null
+}

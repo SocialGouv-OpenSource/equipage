@@ -1,0 +1,13 @@
+{
+  "recipe_format": 1,
+  "template": "generation/1",
+  "permutation_of": "org-a/generation-4-12-10-withdrawn",
+  "fill": {
+    "root": {"literal":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","derivation":"root-fingerprint","parts":[{"file":"payloads/roots/test-root-1.json"}]},
+    "org": {"text":"org-a"},
+    "bundle": {"recipe":"org-a/bundle-4-12-10-withdrawn-reversed"},
+    "bundle_sha384": {"literal":"160dd1abd2dc5d8b0872a9b79a916b987381c2ff1dcf6a9491ed157ed98f0b2049ab1f7a096e97222cd15e7f64f80c47"},
+    "trust": {"delegation_version":{"integer":4},"profile_version":{"integer":12},"snapshot_version":{"integer":10},"delegation_sha384":{"literal":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","source":"own"},"profile_sha384":{"literal":"21d1052b50df0f9458164a065c0683b1daba5e686439b1e202bab5f4fba2b7fdb703eb93f87d492d2819c1489594fe99","source":"own"},"snapshot_sha384":{"literal":"7e87ca29fcf573b0160d8eb6381e75fced0c08d506e64b2e1363faa622c599a9d81885c2dc3d418be00a0f433dfbc8f3","source":"own"}},
+    "writer": {"text":"equipage 0.1.0"}
+  }
+}

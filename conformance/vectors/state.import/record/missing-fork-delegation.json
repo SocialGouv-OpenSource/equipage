@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.import/record/missing-fork-delegation",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0006#10.3","0005#1"],
+  "coverage": ["0002-V15","0002-V23","0005-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-fork-12-10","sha384":"d8ba9375a7dc9e9e8150bc7bd96209dcae5834dada8ab0202001282f9ec3a60041a7aee7b8b9c0fd0d10ecc6879c2550","len":51885},"identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a.json"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"version_fork","document":"delegation","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.import/record/missing-renewal","change":{"op":"member-set","file":"payloads/org-a/delegation-4-fork.json","at":"/standby_hosts/0","value":"gateway-other.org-a.example"},"follows":["payload-reencoded","digest-recomputed","length-updated","signatures-remade"]},
+  "permutation_of": "state.import/record/missing-fork-delegation-reversed",
+  "mutations": ["M-state-import-floor-inclusive","M-state-import-fork-ignored-delegation","M-state-import-record-digests-ignored","M-state-import-record-ignored"],
+  "seen_red": null
+}

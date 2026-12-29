@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/revocation/second-withdrawal-same-snapshot-reversed",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0002#5.8"],
+  "coverage": ["0002-V21","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-12-8-withdrawn-reversed","sha384":"bce17216a1a31f70f59dfafe68b4178875afd23c1e600cf7573cec2f6454e917488373823b6fe74e85ddeb36b8b62785","len":69900}}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-13-8-withdrawn-reversed","sha384":"8cf7c868834013fa8246008bcfb6868f4084f61d0f1cb23852cfbec5aa5c36a0dff4ae2291835769fa9190868d5d0926","len":51893},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"rollback","document":"bundle","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-12-8-withdrawn-reversed","sha384":"bce17216a1a31f70f59dfafe68b4178875afd23c1e600cf7573cec2f6454e917488373823b6fe74e85ddeb36b8b62785","len":69900}}]},
+  "twin": {"of":"state.import/revocation/second-withdrawal-reversed","change":{"op":"member-set","file":"payloads/org-a/snapshot-8-withdrawn.json","at":"/version","value":8},"follows":["payload-reencoded","digest-recomputed","length-updated","signatures-remade"]},
+  "permutation_of": "state.import/revocation/second-withdrawal-same-snapshot",
+  "mutations": ["M-state-import-floor-ignored","M-state-import-floor-profile-alone","M-state-import-order-snapshot-alone","M-state-import-withdrawal-refused","M-state-import-withdrawal-snapshot-not-compared"],
+  "seen_red": null
+}

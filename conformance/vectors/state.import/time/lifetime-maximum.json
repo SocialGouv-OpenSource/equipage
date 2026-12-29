@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/time/lifetime-maximum",
+  "kind": "positive",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0002#6.4"],
+  "coverage": ["0002-V14"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-12-10-45-days","sha384":"0a1f143d9d276b36ccacc01ee39124f8026435b2de045a663e06eaacb4df9e92712517e2bbdcfefdb1ad0debccfe0426","len":51887},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"published","generation":{"bundle_sha384":"0a1f143d9d276b36ccacc01ee39124f8026435b2de045a663e06eaacb4df9e92712517e2bbdcfefdb1ad0debccfe0426","position":{"delegation_version":4,"profile_version":12,"snapshot_version":10,"delegation_sha384":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","profile_sha384":"21d1052b50df0f9458164a065c0683b1daba5e686439b1e202bab5f4fba2b7fdb703eb93f87d492d2819c1489594fe99","snapshot_sha384":"ac57b956eacd448779c8f39aa57c81e540fb6138dcddd9147bf94843ca0bae6effa755e04e11fee35723bf465bf9625f"}},"validity":{"state":"valid","cause":null,"valid_until":"2027-02-19T00:00:00Z"},"first_import":true,"binding":{"answer":"declared"},"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-12-10-45-days","sha384":"d9759c5bbf93b087a93597439edcc13841026ddd21cd95a03a387a0a845c05ba84a40d233cdde8fef4229c88cfd12ab0","len":69902}}]},
+  "permutation_of": "state.import/time/lifetime-maximum-reversed",
+  "derived": [{"derivation":"bundle-sha384","at":"/expect/generation/bundle_sha384","parts":[{"assembled":"/input/bundle"}]}],
+  "mutations": ["M-state-import-floor-inclusive","M-state-import-lifetime-exclusive"],
+  "seen_red": null
+}

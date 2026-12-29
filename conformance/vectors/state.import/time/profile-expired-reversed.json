@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/time/profile-expired-reversed",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4"],
+  "coverage": ["0002-V14","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-14-10-reversed","sha384":"500fc8b8c83918139478be7e181bb54e3bcf8cb80fcc08953505bbdc4f7de5d2afb08c6eef667df4406e18785e427565","len":51894},"identity":{"kind":"absent"},"applied":null,"time":"2027-02-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"expired","document":"profile","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.import/time/profile-last-second-reversed","change":{"op":"member-set","at":"/input/time","value":"2027-02-01T00:00:00Z"},"follows":[]},
+  "permutation_of": "state.import/time/profile-expired",
+  "mutations": ["M-state-import-expiry-ignored-profile","M-state-import-expiry-second-allowed"],
+  "seen_red": null
+}

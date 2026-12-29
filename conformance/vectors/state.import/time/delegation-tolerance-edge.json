@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/time/delegation-tolerance-edge",
+  "kind": "positive",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4"],
+  "coverage": ["0002-V14"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-5-10-10","sha384":"b6e3da8bed14a2a8bdcd3f02417234f637cb606db6f5c6917ef928d47ec57e0d2887c1d82f30d4932027756559f9273c","len":51894},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-04T23:55:00Z"},
+  "expect": {"outcome":"published","generation":{"bundle_sha384":"b6e3da8bed14a2a8bdcd3f02417234f637cb606db6f5c6917ef928d47ec57e0d2887c1d82f30d4932027756559f9273c","position":{"delegation_version":5,"profile_version":10,"snapshot_version":10,"delegation_sha384":"5b63cc88dfd0cd88f880cd0e10155708aa1bfeb94d937044ef14dc6bea29a9a8ecbe1555924c4ff0c4323b44565d63ff","profile_sha384":"e2853597617864803fb67637e66c575cb7d55723e7bf91902cebbd5c9e62fb141c618e301edf81daac91d09a98923482","snapshot_sha384":"cecc50c76700881c4d24efa89fca16124fadf51a158028b5c970e3b77032c0010fe8f52c00ff8b4d1c46723b3dd4bfa5"}},"validity":{"state":"valid","cause":null,"valid_until":"2027-02-18T00:00:00Z"},"first_import":true,"binding":{"answer":"declared"},"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-5-10-10","sha384":"1517e74f6e34b661990312c311ec60c16e0d73bf49ffe728fefd130f6be95cb0508bb89c4730c5e98b0b1dcbd7aee429","len":69911}}]},
+  "permutation_of": "state.import/time/delegation-tolerance-edge-reversed",
+  "derived": [{"derivation":"bundle-sha384","at":"/expect/generation/bundle_sha384","parts":[{"assembled":"/input/bundle"}]}],
+  "mutations": ["M-state-import-floor-profile-alone","M-state-import-tolerance-dropped"],
+  "seen_red": null
+}

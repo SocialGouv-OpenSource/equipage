@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/time/lifetime-ten-years-reversed",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0002#6.4"],
+  "coverage": ["0002-V14","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-12-10-ten-years-reversed","sha384":"ed2b67a2cc9fc87b976527329dd548afccf66089925df796c21c4a33ee5589c51a8f86d10ac17b2deedfbbaa7c30da11","len":51887},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"lifetime_exceeded","document":"snapshot","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.import/time/lifetime-maximum-reversed","change":{"op":"member-set","file":"payloads/org-a/snapshot-10-ten-years.json","at":"/expires_at","value":"2037-01-05T00:00:00Z"},"follows":["payload-reencoded","digest-recomputed","signatures-remade"]},
+  "permutation_of": "state.import/time/lifetime-ten-years",
+  "mutations": ["M-state-import-lifetime-ignored"],
+  "seen_red": null
+}

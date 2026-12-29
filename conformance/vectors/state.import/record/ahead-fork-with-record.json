@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.import/record/ahead-fork-with-record",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0006#10.3","0005#1"],
+  "coverage": ["0002-V15","0002-V23","0005-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-10-floor-11","sha384":"5e2dc35e303c4d67dc7f31ea751d6213a3e0570bb3cdfbd02edefcdbffe82f7ce779e713fdfef9023c5f8b163c4f9a59","len":69911}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-4-fork-12-9.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-13-10-floor-11","sha384":"812472e6944f8d91eecf28fd86d78f97861883064fe690a59416457a7fc03a6ff02a53fa2073d63bdc30681782badb2a","len":51894},"identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a-4-fork-12-9.json"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"version_fork","document":"delegation","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-10-floor-11","sha384":"5e2dc35e303c4d67dc7f31ea751d6213a3e0570bb3cdfbd02edefcdbffe82f7ce779e713fdfef9023c5f8b163c4f9a59","len":69911}}]},
+  "twin": {"of":"state.import/record/ahead-unchanged","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a-4-fork-12-9.json"},"follows":[]},
+  "permutation_of": "state.import/record/ahead-fork-with-record-reversed",
+  "mutations": ["M-state-import-fork-ignored-delegation","M-state-import-record-digests-ignored","M-state-import-record-ignored","M-state-import-unchanged-before-record","M-state-import-unchanged-on-versions"],
+  "seen_red": null
+}

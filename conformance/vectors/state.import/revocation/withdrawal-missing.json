@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.import/revocation/withdrawal-missing",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0002#5.8"],
+  "coverage": ["0002-V21","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-12-10-withdrawn","sha384":"5c520d8f1d701914bc8034122eee5e98d5c972e49beb8ce5ee36c49252a21837654d87513321794d20df038b9984ab7d","len":51887},"identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a.json"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"revoked","document":"snapshot","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.import/record/missing-renewal","change":{"op":"member-set","file":"payloads/org-a/snapshot-10-withdrawn.json","at":"/floor/delegation","value":6},"follows":["payload-reencoded","digest-recomputed","signatures-remade"]},
+  "permutation_of": "state.import/revocation/withdrawal-missing-reversed",
+  "mutations": ["M-state-import-floor-ignored","M-state-import-floor-profile-alone","M-state-import-withdrawal-with-missing","M-state-import-withdrawal-with-none-stored"],
+  "seen_red": null
+}

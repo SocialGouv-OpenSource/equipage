@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/order/fork-before-rollback",
+  "kind": "order",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0005#1"],
+  "coverage": ["0002-V15","0002-V23","0005-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation","sha384":"be5251412787b83666d16ffce74b7d3bd07b350a1c78bb629e9589f41ee5da3c187af7c8440cbbc7a9adc077f725ea6e","len":69900}}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-11-9-floor-11","sha384":"b8d706c4ee3d6959be8449d150664539b2f687671b7df91e08d588406fe1ec6b7aaa553bfd5687601d77dcc470f51ae2","len":51893},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"version_fork","document":"snapshot","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation","sha384":"be5251412787b83666d16ffce74b7d3bd07b350a1c78bb629e9589f41ee5da3c187af7c8440cbbc7a9adc077f725ea6e","len":69900}}]},
+  "twin": [{"of":"state.import/order/fork-snapshot","change":{"op":"member-set","file":"payloads/org-a/profile-11.json","at":"/version","value":11},"follows":["payload-reencoded","digest-recomputed","signatures-remade"]},{"of":"state.import/order/older-pair","change":{"op":"member-set","file":"payloads/org-a/snapshot-9-floor-11.json","at":"/version","value":9},"follows":["payload-reencoded","digest-recomputed","length-updated","signatures-remade"]}],
+  "permutation_of": "state.import/order/fork-before-rollback-reversed",
+  "mutations": ["M-state-import-fork-ignored-snapshot","M-state-import-rollback-before-fork"],
+  "seen_red": null
+}

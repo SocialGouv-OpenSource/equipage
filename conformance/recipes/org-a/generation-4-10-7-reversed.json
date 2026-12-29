@@ -1,0 +1,13 @@
+{
+  "recipe_format": 1,
+  "template": "generation/1",
+  "permutation_of": "org-a/generation-4-10-7",
+  "fill": {
+    "root": {"literal":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","derivation":"root-fingerprint","parts":[{"file":"payloads/roots/test-root-1.json"}]},
+    "org": {"text":"org-a"},
+    "bundle": {"recipe":"org-a/bundle-4-10-7-reversed"},
+    "bundle_sha384": {"literal":"f36f22637fe464da342bac0e81b78fa50e29c0bb9245a28c499efc062ca5be60d0011516951303eb7514ce7297c4fc10"},
+    "trust": {"delegation_version":{"integer":4},"profile_version":{"integer":10},"snapshot_version":{"integer":7},"delegation_sha384":{"literal":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","source":"own"},"profile_sha384":{"literal":"0943480c6b0a257a8df9cabff67442c5bc9877db9e8ed01448dd8c4581a6d969c46308ae5f5ca3f4547064c61116b077","source":"own"},"snapshot_sha384":{"literal":"93a9977d05e7c6a561d81b59581be3a71c3f385e0a41b5e6c7a798de8cbb5ecdefe41f13795563950bc04c0195b3ea86","source":"own"}},
+    "writer": {"text":"equipage 0.1.0"}
+  }
+}

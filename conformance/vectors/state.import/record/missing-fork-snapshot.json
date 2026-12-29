@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.import/record/missing-fork-snapshot",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4","0006#10.3","0005#1"],
+  "coverage": ["0002-V15","0002-V23","0005-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-13-9-floor-11","sha384":"e566b3da37f7a8dceeb08297c91fd0ae0d53f72b1b9c7ab15b5851bf05da615d6eba229efff52327cf1c541a79b49e4c","len":51893},"identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a.json"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"version_fork","document":"snapshot","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.import/record/missing-later","change":{"op":"member-set","file":"payloads/org-a/snapshot-9-floor-11.json","at":"/version","value":9},"follows":["payload-reencoded","digest-recomputed","length-updated","signatures-remade"]},
+  "permutation_of": "state.import/record/missing-fork-snapshot-reversed",
+  "mutations": ["M-state-import-fork-ignored-snapshot","M-state-import-record-digests-ignored","M-state-import-record-ignored"],
+  "seen_red": null
+}

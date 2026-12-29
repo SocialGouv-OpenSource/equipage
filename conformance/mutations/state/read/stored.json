@@ -1,0 +1,4 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-state-read-stored-expiry-refused","record_mutation":"0002-V16","forbidden":"an expired stored generation neither read nor replaced","reddens":["state.read/stored/expired","state.read/stored/expired-reversed"]},
+  {"id":"M-state-read-stored-not-verified","record_mutation":"0006-V11","forbidden":"the signatures of a stored bundle not verified again","reddens":["state.read/stored/bad-signature","state.read/stored/bad-signature-reversed"]}
+] }

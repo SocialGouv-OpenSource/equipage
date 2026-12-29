@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.import/time/delegation-not-yet-reversed",
+  "kind": "negative",
+  "operation": "state/import",
+  "layer": "state",
+  "rules": ["0002#5.4"],
+  "coverage": ["0002-V14","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-5-10-10-reversed","sha384":"3b52faec5d8c4778893fa502a4780d4fb07eeccf23e9b3d715b3452c37ddf111cc7c4e80b6088e748abdf081bb461ee8","len":51894},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-04T23:54:59Z"},
+  "expect": {"outcome":"refused","code":"not_yet_valid","document":"delegation","signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.import/time/delegation-tolerance-edge-reversed","change":{"op":"member-set","at":"/input/time","value":"2027-01-04T23:54:59Z"},"follows":[]},
+  "permutation_of": "state.import/time/delegation-not-yet",
+  "mutations": ["M-state-import-issued-ignored-delegation","M-state-import-last-document-named","M-state-import-tolerance-doubled"],
+  "seen_red": null
+}
