@@ -2,13 +2,13 @@
   "lock_format": 1,
   "records": [
     { "path": "0001-shape-and-scope.md", "sha384": "45306996c01390506ee92bbea67eaea8bf571e18f10862c14883e7161a1f17610987f41fb61d32e008d415874403c8b8", "len": 39073 },
-    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "983ffa959345297151d804dc8a50f1c63070a6cfb1c60c7aad07e12ab0ece95db2d12327a50a9b0820332bd03c52d364", "len": 97832 },
+    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "09d81b407b62771c2e1851ffb5bf116b3131001209228aa8cdc488f700a26145673a0ccca27c1a6fecff67f592858f6e", "len": 98925 },
     { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "85b5d7ef016bae6dff22e6148fbbc17051319065ad2f8d0a9888083e3730b29ffce4d0aecf27fa52cd9bd52b4012737b", "len": 67496 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
     { "path": "0005-threat-model.md", "sha384": "ceb27bf987e3bba5009c4cf80f934957b905bc52d897a1d295319a12ad74ad39c117ee7e67ac83505e7b2bf7be174be7", "len": 55792 },
     { "path": "0006-shared-state-protocol.md", "sha384": "280d35d8449db1eaa78e0447ad466d9063d09a34be135a32c5b67b1070643f06a9d6467627add73c8ce8760f300442f3", "len": 65631 },
-    { "path": "0007-annex-traceability.md", "sha384": "77ae7fa90a305575a711f4ecc74062c42b6266ea86f709cf9504d67141105d1537185af66409ceea1687f758323fc918", "len": 52773 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "9bf81b3b4f393c460992d5ec1ef5603344548c43c794ab0c83eadc2104362e37a74928bdaa375b1d758ff1c24571f17f", "len": 151161 },
+    { "path": "0007-annex-traceability.md", "sha384": "d27059da7e7d1c59611addb844e47c947472e5b760192f618e05a2b5441aec4c7ef350f6958465966b1b5ebb9242508f", "len": 52945 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "d59381d43bdd31445fa21eb8e3bb104f0cf83532de59d53ae375efa942cf6241856ae25738b1a05c8a98f8e23991327b", "len": 151993 },
     { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 }
   ]
 }
