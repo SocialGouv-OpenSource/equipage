@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007. Amended on 2026-12-29: rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answer on #152, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -1039,6 +1039,14 @@ one on another server: the next admission is refused".
    and the refusal of signatures made outside pure mode or with a context,
    under the mapping of rule 9.4: it gives no positive case.
 
+   *Amended on 2026-12-29 by the owner's answer on #152, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The two ACVP files are an extract that keeps whole
+   test groups, those of ML-DSA-87 whose cases give a message. Their source
+   record also gives the length and SHA-384 of each upstream file, the groups
+   kept, and the date and nature of the change. The Wycheproof files stay
+   copied unchanged.
+
 2. The converse is a witness too: an envelope made by Equipage's signer
    verifies with OpenSSL 3.5.
 3. Each negative vector has a valid twin that differs by one field, and an
@@ -1091,6 +1099,13 @@ one on another server: the next admission is refused".
    `testPassed`. Both `unjudged` classes are set aside before any signature
    is declared, each with its count pinned in the mapping (decision record
    0007, section 4, rule 5).
+
+   *Amended on 2026-12-29 by the owner's answer on #152, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The extract of rule 9.1 holds no case of the two
+   `unjudged` classes, and the mapping no longer has them. A group of another
+   parameter set, or whose `externalMu` is true, is refused. The rules of the
+   other ML-DSA-87 cases stand.
 
 ### 10. Not built in the first slice
 
@@ -1249,6 +1264,10 @@ page of #42.*
 *Amended on 2026-12-23 by the owner's answers E1 and E2, recorded in
 [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md):
 the row "Independent vectors".*
+
+*Amended on 2026-12-29 by the owner's answer on #152: in the row "Independent
+vectors", the mapping no longer has the two `unjudged` classes; the extract
+of rule 9.1 holds no case of either, and a group of either kind is refused.*
 
 *Amended on 2026-12-26 by the owner's answers on the plan of #51, recorded
 in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
