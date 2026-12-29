@@ -3310,3 +3310,24 @@ In the sandbox, each on its own test, then restored and green.
 | --- | --- |
 | Accept a group of another parameter set; accept one whose `externalMu` is true | `a_group_the_extract_left_out_is_refused_when_it_comes_back` |
 | Ignore the upstream length, its digest, the groups, the date or the change of the source record; accept an entry with no `extract` | `what_an_extract_says_of_itself_is_held_to_the_pin` |
+
+### Two forms of the state vectors (#153)
+
+In the sandbox, each on its own test of `tests/lint.rs`, then restored and
+green.
+
+| Mutation | Test |
+| --- | --- |
+| `recipes.rs`: want a reject fixture for white space too | `json_white_space_after_an_incoming_bundle_is_an_accepted_layout` |
+| `recipes.rs`: take any suffix, or Unicode white space, for JSON white space; accept a fixture beside it | `only_json_white_space_goes_without_a_reject_fixture` |
+| `trees.rs`: let a tree reach a recipe that holds an operation | `a_stored_generation_never_holds_a_padded_bundle` |
+| `recipes.rs`: refuse the trust digest of the changed document | `the_digests_of_a_changed_stored_document_follow_it` |
+| `recipes.rs`: let a trust digest whose source is not `own` follow | `a_trust_digest_of_another_document_does_not_follow` |
+| `recipes.rs`: let the trust digest follow undeclared | `the_followed_digests_are_declared` |
+| `relational.rs`: refuse the previewed position | `the_digests_of_a_changed_stored_document_follow_it` |
+| `relational.rs`: accept any previewed position | `a_digest_of_a_stored_document_that_does_not_follow_it_is_red` |
+| `relational.rs`: take the changed recipe for the one the apply reads | `the_position_of_a_changed_orphan_does_not_follow` |
+| `relational.rs`: follow a generation that does not come from the changed input | `the_position_of_a_document_the_change_does_not_name_does_not_follow` |
+| `relational.rs`: follow a trust digest whose source is not `own` | `the_position_of_a_trust_digest_of_another_payload_does_not_follow` |
+| `relational.rs`: read the starting tree for every step; leave the publications of earlier steps out | `the_previewed_position_follows_the_generation_an_earlier_step_published` |
+| `recipes.rs`: give a padded container the exemptions of a broken one | `a_padded_container_keeps_the_rules_of_a_standard_one` |

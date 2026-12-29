@@ -74,6 +74,9 @@ segment encodes; a root slot its literal and the derivation
   clear file or of a vector's input differs by one item added or removed
   (`item-added`, at the item in the vector that holds it; `item-removed`,
   at the item in the twin), the rest equal in order;
+- rule 4, a changed document of a stored generation: under
+  `digest-recomputed`, its own digest in `trust` and in the `input.position`
+  of `state/apply` may follow it, in the generation that apply reads;
 - rule 4, a signature kept over the changed input: a signature entry whose
   signing input holds the slot a change replaces and whose segment is the
   twin's is a declared dependent, and MUST be declared `fails`, its
@@ -114,7 +117,9 @@ segment encodes; a root slot its literal and the derivation
   form, `const` or `enum` for a literal replaced) at the kind of place the operation names (the container, a nested
   container, the array of entries, an entry, or the slot), each recipe
   judged on its own operation, a member repeated or bytes appended bound
-  by the name of the fixture alone.
+  by the name of the fixture alone. Bytes appended that are JSON white
+  space alone name no fixture, since the container is accepted: an input,
+  such as the import that answers `unchanged`, never a stored generation;
   The fixture of a member added fails for the member of the operation's
   name (a name the schema defines has no such fixture), that of a member
   removed for the member the recipe removes, and that of an entry removed

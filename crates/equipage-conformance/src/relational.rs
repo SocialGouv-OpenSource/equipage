@@ -785,6 +785,34 @@ impl<'a> Transition<'a> {
             })
     }
 
+    /// The input the generation this operation reads comes from: the bundle
+    /// of the last earlier step that published it, else its entry in the
+    /// starting tree.
+    fn comes_from(&self, inputs: &Inputs<'_>, vector: &Json) -> Option<String> {
+        let (root, path) = self.target.as_ref().ok()?.key();
+        let key = (root.to_string(), path);
+        let steps = lint::operations(vector);
+        let earlier = steps
+            .iter()
+            .take_while(|(prefix, _)| *prefix != self.prefix);
+        let published = earlier
+            .map(|(prefix, op)| Transition::new(inputs, vector, prefix.clone(), op))
+            .filter(|run| run.visible_at(&key))
+            .last();
+        if let Some(run) = published {
+            return Some(format!("{}{}", run.prefix, run.incoming?));
+        }
+        let place = vector
+            .get("tree")
+            .and_then(Json::as_array)?
+            .iter()
+            .position(|entry| {
+                entry.get("root").and_then(Json::as_str) == Some(key.0.as_str())
+                    && entry.get("path").and_then(Json::as_str) == Some(key.1.as_str())
+            })?;
+        Some(format!("/tree/{place}/content"))
+    }
+
     fn stored(&self, vector: &Json) -> Result<String, String> {
         let before = self
             .before
@@ -2916,8 +2944,21 @@ fn recipe_twin(
     );
     let mut holders = BTreeSet::new();
     let mut kinds = BTreeSet::new();
+    let mut positions = Vec::new();
     for (place, _) in found {
         let (parent, last) = place.rsplit_once('/').unwrap_or(("", place.as_str()));
+        if last.ends_with("_sha384")
+            && let Some(at) = parent.strip_suffix("/input/position")
+            && [vector, &other.vector].iter().all(|vector| {
+                vector
+                    .pointer(&format!("{at}/operation"))
+                    .and_then(Json::as_str)
+                    == Some("state/apply")
+            })
+        {
+            positions.push(place);
+            continue;
+        }
         let assembled = |vector: &Json| {
             vector
                 .pointer(parent)
@@ -2970,6 +3011,35 @@ fn recipe_twin(
             .to_string()
     };
     let (mine, theirs) = (name(vector), name(&other.vector));
+    // The position an apply previewed follows the declared change alone: on
+    // each side, the generation that apply reads comes from the very input
+    // the change is at, and the position is its trust digest of the document.
+    for place in &positions {
+        let (at, member) = place
+            .split_once("/input/position/")
+            .unwrap_or((place.as_str(), ""));
+        for vector in [vector, &other.vector] {
+            let digest = vector.pointer(at).and_then(|op| {
+                let read = Transition::new(inputs, vector, at.to_string(), op);
+                if read.comes_from(inputs, vector).as_ref() != Some(holder) {
+                    return None;
+                }
+                let content = vector.pointer(&read.stored(vector).ok()?)?;
+                let recipe = content.get("assemble").and_then(Json::as_str)?;
+                let built = inputs.library.build(inputs.dir, recipe);
+                let trust = format!("/trust/{member}");
+                let slot = built.slots.into_iter().find(|slot| slot.pointer == trust)?;
+                (slot.fill.get("source").and_then(Json::as_str) == Some("own"))
+                    .then_some(slot.bytes)
+            });
+            let previewed = vector.pointer(place).and_then(Json::as_str);
+            if digest.is_none() || digest.as_deref() != previewed.map(str::as_bytes) {
+                findings.push(format!(
+                    "{place}: a second difference from `{of}`: it is not the digest of the changed document in the generation the apply reads"
+                ));
+            }
+        }
+    }
     let valid_twin = matches!(kind(&other.vector), "positive" | "limit");
     let (details, found) = crate::recipes::compare_twin(
         inputs.library,

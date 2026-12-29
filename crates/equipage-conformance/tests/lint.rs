@@ -7360,7 +7360,7 @@ fn an_operation_without_its_fixture_is_red() {
         &header,
         &golden_signature(),
         "\"verifies\"",
-        r#""operation": { "op": "bytes-appended", "text": " " }, "#,
+        r#""operation": { "op": "bytes-appended", "text": " x" }, "#,
     );
     assert_eq!(
         one(&mini.check()),
@@ -17320,4 +17320,617 @@ fn publication_sibling_different_time() {
         "2027-01-02T00:00:00Z",
     );
     publication_red(&mini, "7:", "time");
+}
+
+const APPLY_VALID: &str = "conformance/vectors/state.apply/probe/valid.json";
+const APPLY_REVOKED: &str = "conformance/vectors/state.apply/probe/revoked.json";
+const APPLY_FOLLOWS: &str =
+    r#""follows": ["payload-reencoded", "digest-recomputed", "signatures-remade"]"#;
+
+/// Applies of the golden generation and of one whose snapshot withdraws the
+/// pair, each with its sibling: the second is the negative of the first, by
+/// one member of the stored snapshot. The signatures made again are stand-ins,
+/// which the lint never verifies.
+fn with_revoked_apply(name: &str) -> Mini {
+    let mini = with_generation(name, "w");
+    for relative in [
+        "conformance/format/host-operations.schema.json",
+        "conformance/format/operations/state/apply",
+        "conformance/payloads/applied/test-root-1.json",
+        "crates/equipage-contract/schemas",
+    ] {
+        copy_into(&mini, relative);
+    }
+    let golden = mini.read("conformance/payloads/org-a/snapshot.json");
+    let withdrawn = golden.replacen("\"delegation\": 4", "\"delegation\": 6", 1);
+    assert_ne!(golden, withdrawn);
+    let file = "payloads/org-a/snapshot-withdrawn.json";
+    mini.write(&format!("conformance/{file}"), &withdrawn);
+    let digest = |text: &str| sha384_hex(&mini, text.as_bytes());
+    let (old, new) = (digest(&golden), digest(&withdrawn));
+    for (order, other) in [("", "-reversed"), ("-reversed", "")] {
+        let recipe = |id: &str| format!("conformance/recipes/org-a/{id}{order}.json");
+        let sibling = |id: &str| format!(r#""permutation_of": "org-a/{id}{other}""#);
+        let mut text = mini
+            .read(&recipe("snapshot"))
+            .replace("payloads/org-a/snapshot.json", file)
+            .replace(&sibling("snapshot"), &sibling("snapshot-withdrawn"));
+        let named: Vec<String> = text
+            .split('"')
+            .filter(|word| word.starts_with("segments/signature/"))
+            .map(str::to_string)
+            .collect();
+        for segment in named {
+            let bytes = mini.read(&format!("conformance/{segment}"));
+            let first = if bytes.starts_with('A') { "B" } else { "A" };
+            let made = format!(
+                "segments/org-a/again-{}",
+                segment.rsplit('/').next().expect("a name")
+            );
+            mini.write(
+                &format!("conformance/{made}"),
+                &format!("{first}{}", &bytes[1..]),
+            );
+            text = text.replace(&segment, &made);
+        }
+        mini.write(&recipe("snapshot-withdrawn"), &text);
+        let text = mini
+            .read(&recipe("bundle"))
+            .replace(r#""org-a/snapshot"#, r#""org-a/snapshot-withdrawn"#)
+            .replace(&sibling("bundle"), &sibling("bundle-withdrawn"));
+        mini.write(&recipe("bundle-withdrawn"), &text);
+        let bundle = format!("org-a/bundle-withdrawn{order}");
+        mini.write(
+            &recipe("generation-withdrawn"),
+            &generation_recipe(
+                &format!("org-a/generation-withdrawn{other}"),
+                &bundle,
+                &sha384_hex(&mini, &assembled_bytes(&mini, &bundle)),
+                &generation_trust(&mini).replace(&old, &new),
+                "w",
+            ),
+        );
+    }
+    let record = mini.read("conformance/payloads/applied/test-root-1.json");
+    let golden_position = position_of(&mini);
+    for (order, other) in [("", "-reversed"), ("-reversed", "")] {
+        let held = sha384_hex(
+            &mini,
+            &assembled_bytes(&mini, &format!("org-a/bundle{order}")),
+        );
+        let (head, rest) = record.split_once(r#""position":"#).expect("a position");
+        let (_, tail) = rest
+            .split_once(r#","delegation_expires_at""#)
+            .expect("its end");
+        let (tail, _) = tail.rsplit_once(r#""bundle_sha384":""#).expect("the hint");
+        let applied = format!(
+            r#"{}"position":{golden_position},"delegation_expires_at"{tail}"bundle_sha384":"{held}"}}"#,
+            head.replace("example-org", "org-a")
+        );
+        for (file, id, position, expect, twin) in [
+            (
+                APPLY_VALID,
+                "valid",
+                golden_position.clone(),
+                format!(r#""outcome": "applied", "applied": {applied}"#),
+                String::new(),
+            ),
+            (
+                APPLY_REVOKED,
+                "revoked",
+                golden_position.replace(&old, &new),
+                r#""outcome": "refused", "code": "revoked", "document": "snapshot", "signer": null, "detail": null"#.to_string(),
+                format!(
+                    r#"
+  "twin": {{ "of": "state.apply/probe/valid{order}", "change": {{ "op": "member-set", "file": "{file}", "at": "/floor/delegation", "value": 6 }}, {APPLY_FOLLOWS} }},"#
+                ),
+            ),
+        ] {
+            let generation = if id == "valid" { "generation" } else { "generation-withdrawn" };
+            let tree = publication_tree(
+                &generation_content(&mini, &format!("org-a/{generation}{order}")),
+                "berfoOGL",
+            );
+            let (kind, mutations, derived) = if id == "valid" {
+                (
+                    "positive",
+                    "",
+                    r#", "derived": [{ "derivation": "bundle-sha384", "at": "/expect/applied/bundle_sha384", "parts": [{ "assembled": "/tree/6/content", "nested": "/bundle" }] }]"#,
+                )
+            } else {
+                ("negative", r#""M-revoked""#, "")
+            };
+            mini.write(
+                &file.replace(".json", &format!("{order}.json")),
+                &format!(
+                    r#"{{
+  "vector_format": 1, "id": "state.apply/probe/{id}{order}", "kind": "{kind}",
+  "operation": "state/apply", "layer": "state",
+  "rules": ["0002#6.3"], "coverage": [], "provisional": null, "requires": ["time"],
+  "build": "test-root-1", "seen_red": null, "mutations": [{mutations}],
+  "environment": {{ "HOME": "scratch" }},
+  "tree": {tree},
+  "input": {{ "organisation": "org-a", "identity": {{ "kind": "absent" }}, "applied": null, "position": {position}, "time": "2027-01-01T00:00:00Z" }},
+  "expect": {{ {expect}, "tree": {tree} }},{twin}
+  "permutation_of": "state.apply/probe/{id}{other}"{derived}
+}}
+"#
+                ),
+            );
+        }
+    }
+    mini.write(
+        "conformance/mutations/state/apply/probe.json",
+        r#"{ "mutations_format": 1, "entries": [ { "id": "M-revoked", "record_mutation": null, "forbidden": "a revoked generation applied", "reddens": ["state.apply/probe/revoked", "state.apply/probe/revoked-reversed"] } ] }
+"#,
+    );
+    mini
+}
+
+#[test]
+fn the_digests_of_a_changed_stored_document_follow_it() {
+    publication_green(&with_revoked_apply("apply-revoked"), "control");
+}
+
+#[test]
+fn a_digest_of_a_stored_document_that_does_not_follow_it_is_red() {
+    let mini = with_revoked_apply("apply-position");
+    let position = |mini: &Mini, member: &str| {
+        let text = mini.read(APPLY_REVOKED);
+        let input = &text[text.find(r#""position""#).expect("the position")..];
+        let at = input.find(member).expect("the member") + member.len() + 4;
+        input[at..at + 96].to_string()
+    };
+    let (snapshot, profile) = (
+        position(&mini, "snapshot_sha384"),
+        position(&mini, "profile_sha384"),
+    );
+    // Neither the digest of the twin's document nor another digest is the
+    // one the generation holds.
+    let golden = sha384_hex(
+        &mini,
+        mini.read("conformance/payloads/org-a/snapshot.json")
+            .as_bytes(),
+    );
+    for (name, from, to, member) in [
+        (
+            "other",
+            snapshot.as_str(),
+            "0".repeat(96),
+            "snapshot_sha384",
+        ),
+        (
+            "profile",
+            profile.as_str(),
+            "0".repeat(96),
+            "profile_sha384",
+        ),
+    ] {
+        let mini = with_revoked_apply(&format!("apply-{name}"));
+        mini.edit(
+            APPLY_REVOKED,
+            &format!(r#""{member}": "{from}""#),
+            &format!(r#""{member}": "{to}""#),
+        );
+        let lines = red(&mini.check());
+        assert!(
+            lines.iter().any(|line| line.starts_with(APPLY_REVOKED)
+                && line.contains(&format!("/input/position/{member}: a second difference"))),
+            "{name}: {lines:#?}"
+        );
+    }
+    assert_ne!(snapshot, golden);
+}
+
+/// Rewrites both vectors of [`with_revoked_apply`], in both orders.
+fn rewrite_applies(mini: &Mini, rewrite: &dyn Fn(&str, &str, &str) -> String) {
+    for file in [APPLY_VALID, APPLY_REVOKED] {
+        for order in ["", "-reversed"] {
+            let path = file.replace(".json", &format!("{order}.json"));
+            let text = mini.read(&path);
+            let changed = rewrite(&text, file, order);
+            assert_ne!(text, changed, "{path}");
+            mini.write(&path, &changed);
+        }
+    }
+}
+
+fn red_position(mini: &Mini) {
+    let lines = red(&mini.check());
+    assert!(
+        lines.iter().any(|line| line.starts_with(APPLY_REVOKED)
+            && line.contains("/input/position/snapshot_sha384: a second difference")),
+        "{lines:#?}"
+    );
+}
+
+/// The apply of `text` as the second step of a sequence, after an import of
+/// `bundle` that answers `outcome` and leads from the tree `start` to `after`,
+/// where the apply reads the generation at entry 6.
+fn after_import(
+    mini: &Mini,
+    text: &str,
+    (outcome, bundle, held): (&str, &str, &str),
+    (tree, start, after): (&str, &str, &str),
+) -> String {
+    let (head, rest) = text.split_once("  \"input\": ").expect("an input");
+    let (input, rest) = rest
+        .split_once(",\n  \"expect\": ")
+        .expect("an expectation");
+    let (expect, tail) = rest.split_once("},\n").expect("its end");
+    let position = &input[input.find(r#""position": "#).expect("a position") + 12..];
+    let position = &position[..=position.find('}').expect("its end")];
+    let digest = sha384_hex(mini, &assembled_bytes(mini, held));
+    let import = publication_answer(mini, outcome, &digest, after, !start.contains("generation"))
+        .replace(&position_of(mini), position);
+    let part = if outcome == "published" {
+        r#"{ "assembled": "/steps/0/input/bundle" }"#
+    } else {
+        r#"{ "assembled": "/tree/6/content", "nested": "/bundle" }"#
+    };
+    let derived = format!(
+        r#"{{ "derivation": "bundle-sha384", "at": "/steps/0/expect/generation/bundle_sha384", "parts": [{part}] }}"#
+    );
+    let tail = tail
+        .replace("/expect/applied/", "/steps/1/expect/applied/")
+        .replace("\"/tree/6/content\"", "\"/steps/0/expect/tree/6/content\"");
+    let tail = if tail.contains("\"derived\": [") {
+        tail.replace("\"derived\": [", &format!("\"derived\": [{derived}, "))
+    } else {
+        format!(
+            "{}, \"derived\": [{derived}]\n}}\n",
+            tail.trim_end().trim_end_matches('}').trim_end()
+        )
+    };
+    format!(
+        r#"{}  "steps": [ {{ "operation": "state/import", "input": {{ "bundle": {}, "identity": {{ "kind": "absent" }}, "applied": null, "time": "2027-01-01T00:00:00Z" }}, "expect": {import} }}, {{ "operation": "state/apply", "input": {input}, "expect": {}}} }} ],
+{tail}"#,
+        head.replace(tree, start),
+        generation_content(mini, bundle),
+        expect.replace(tree, after),
+    )
+}
+
+#[test]
+fn the_previewed_position_follows_the_generation_an_earlier_step_published() {
+    // The starting tree holds no generation: the import of the first step
+    // publishes the one the apply of the second reads.
+    let mini = with_revoked_apply("apply-steps");
+    copy_into(&mini, "conformance/format/operations/state/import");
+    rewrite_applies(&mini, &|text, file, order| {
+        let suffix = if file == APPLY_VALID {
+            ""
+        } else {
+            "-withdrawn"
+        };
+        let bundle = format!("org-a/bundle{suffix}{order}");
+        let tree = publication_tree(
+            &generation_content(&mini, &format!("org-a/generation{suffix}{order}")),
+            "berfoOGL",
+        );
+        after_import(
+            &mini,
+            text,
+            ("published", &bundle, &bundle),
+            (&tree, &publication_tree("", "b"), &tree),
+        )
+    });
+    publication_green(&mini, "an import, then an apply");
+}
+
+#[test]
+fn the_position_of_a_changed_orphan_does_not_follow() {
+    // The generation read is the same on both sides: the orphan beside it
+    // changes, which no apply reads.
+    let mini = with_revoked_apply("apply-orphan");
+    rewrite_applies(&mini, &|text, file, order| {
+        let content = |id: &str| generation_content(&mini, &format!("org-a/{id}{order}"));
+        let changed = if file == APPLY_VALID {
+            "generation"
+        } else {
+            "generation-withdrawn"
+        };
+        let read = publication_tree(&content("generation"), "berfoOGL");
+        let orphan = publication_tree(&content(changed), "T")
+            .replace(r#"{ "empty": true }"#, &content(changed));
+        text.replace(
+            &publication_tree(&content(changed), "berfoOGL"),
+            &format!(
+                "{}, {}",
+                read.trim_end_matches(" ]"),
+                orphan.trim_start_matches("[ ")
+            ),
+        )
+    });
+    red_position(&mini);
+}
+
+#[test]
+fn the_position_of_a_document_the_change_does_not_name_does_not_follow() {
+    // The same bundle is imported over the same generation, and one side
+    // alone expects it published: each apply previews the generation it then
+    // reads. The declared change is the one of an orphan of another
+    // organisation, which explains neither.
+    let mini = with_revoked_apply("apply-elsewhere");
+    copy_into(&mini, "conformance/format/operations/state/import");
+    rewrite_applies(&mini, &|text, file, order| {
+        let (own, outcome, held) = if file == APPLY_VALID {
+            ("generation", "unchanged", "bundle")
+        } else {
+            ("generation-withdrawn", "published", "bundle-withdrawn")
+        };
+        let content = |id: &str| generation_content(&mini, &format!("org-a/{id}{order}"));
+        let elsewhere = publication_tree(&content(own), "F")
+            .replace("/generation.json\"", "/generation.json.tmp\"");
+        let beside = |tree: &str| {
+            format!(
+                "{}, {}",
+                tree.trim_end_matches(" ]"),
+                elsewhere.trim_start_matches("[ ")
+            )
+        };
+        let tree = publication_tree(&content(own), "berfoOGL");
+        after_import(
+            &mini,
+            text,
+            (
+                outcome,
+                &format!("org-a/bundle-withdrawn{order}"),
+                &format!("org-a/{held}{order}"),
+            ),
+            (
+                &tree,
+                &beside(&publication_tree(&content("generation"), "berfoOGL")),
+                &beside(&tree),
+            ),
+        )
+    });
+    let lines = red(&mini.check());
+    assert!(
+        lines.iter().all(
+            |line| line.starts_with("conformance/vectors/state.apply/probe/revoked")
+                && line.contains("/steps/1/input/position/snapshot_sha384: a second difference")
+        ),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn the_position_of_a_trust_digest_of_another_payload_does_not_follow() {
+    // No stored document changes: the trust digest names another payload.
+    let mini = with_revoked_apply("apply-trust-source");
+    let digest = |file: &str| {
+        sha384_hex(
+            &mini,
+            mini.read(&format!("conformance/payloads/org-a/{file}.json"))
+                .as_bytes(),
+        )
+    };
+    let (own, other) = (digest("snapshot"), digest("snapshot-withdrawn"));
+    for (order, sibling) in [("", "-reversed"), ("-reversed", "")] {
+        let text = mini.read(&format!("conformance/recipes/org-a/generation{order}.json"));
+        let changed = text
+            .replace(
+                &format!(r#""permutation_of": "org-a/generation{sibling}""#),
+                &format!(r#""permutation_of": "org-a/generation-withdrawn{sibling}""#),
+            )
+            .replace(
+                &format!(r#""literal": "{own}", "source": "own""#),
+                &format!(
+                    r#""literal": "{other}", "source": {{ "payload": "payloads/org-a/snapshot-withdrawn.json" }}"#
+                ),
+            );
+        assert_ne!(text, changed);
+        mini.write(
+            &format!("conformance/recipes/org-a/generation-withdrawn{order}.json"),
+            &changed,
+        );
+        let path = APPLY_REVOKED.replace(".json", &format!("{order}.json"));
+        let text = mini.read(&path);
+        let (start, end) = (
+            text.find(r#"  "twin": "#).expect("a twin"),
+            text.find("\n  \"permutation_of\"").expect("its end"),
+        );
+        let content = generation_content(&mini, &format!("org-a/generation-withdrawn{order}"));
+        let held = &text[text.find(r#""content": { "assemble""#).expect("a content")..];
+        let held = &held[..held.find(" }").expect("its end") + 2];
+        mini.write(
+            &path,
+            &format!(
+                r#"{}  "twin": {{ "of": "state.apply/probe/valid{order}", "change": {{ "op": "member-set", "file": "recipes/org-a/generation-withdrawn{order}.json", "at": "/fill/trust/snapshot_sha384/source", "value": {{ "payload": "payloads/org-a/snapshot-withdrawn.json" }} }}, "follows": ["digest-recomputed"] }},{}"#,
+                &text[..start],
+                &text[end..]
+            )
+            .replace(held, &format!(r#""content": {content}"#)),
+        );
+    }
+    red_position(&mini);
+}
+
+#[test]
+fn the_followed_digests_are_declared() {
+    let mini = with_revoked_apply("apply-follows");
+    mini.edit(
+        APPLY_REVOKED,
+        APPLY_FOLLOWS,
+        r#""follows": ["payload-reencoded", "signatures-remade"]"#,
+    );
+    let lines = red(&mini.check());
+    for detail in [
+        "`follows` does not declare `digest-recomputed`",
+        "the digest slot at `/trust/snapshot_sha384` differs",
+    ] {
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.starts_with(APPLY_REVOKED) && line.contains(detail)),
+            "{detail}: {lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_trust_digest_of_another_document_does_not_follow() {
+    // A trust digest names another payload file: a second difference, which
+    // the change of the stored snapshot does not explain, even at the digest
+    // of the snapshot itself.
+    for (kind, from, to) in [
+        ("profile", "\"version\": 12", "\"version\": 13"),
+        ("snapshot", "\"version\": 9", "\"version\": 8"),
+    ] {
+        let mini = with_revoked_apply(&format!("apply-other-{kind}"));
+        let other = format!("payloads/org-a/{kind}-other.json");
+        let stored = if kind == "snapshot" {
+            "conformance/payloads/org-a/snapshot-withdrawn.json"
+        } else {
+            "conformance/payloads/org-a/profile.json"
+        };
+        let own = mini.read(stored);
+        let text = own.replacen(from, to, 1);
+        assert_ne!(own, text);
+        mini.write(&format!("conformance/{other}"), &text);
+        for order in ["", "-reversed"] {
+            mini.edit(
+                &format!("conformance/recipes/org-a/generation-withdrawn{order}.json"),
+                &format!(
+                    r#""literal": "{}", "source": "own""#,
+                    sha384_hex(&mini, own.as_bytes())
+                ),
+                &format!(
+                    r#""literal": "{}", "source": {{ "payload": "{other}" }}"#,
+                    sha384_hex(&mini, text.as_bytes())
+                ),
+            );
+        }
+        let lines = red(&mini.check());
+        assert!(
+            lines.iter().any(|line| line.starts_with(APPLY_REVOKED)
+                && line.contains(&format!(
+                    "the digest slot at `/trust/{kind}_sha384` differs"
+                ))),
+            "{kind}: {lines:#?}"
+        );
+    }
+}
+
+/// The `unchanged` import of a bundle followed by `suffix`, in both orders.
+fn with_padded_import(name: &str, suffix: &str, fixture: &str) -> Mini {
+    let mini = publication_pair(name, "unchanged", false, "berfoOGL", "berfoOGL");
+    for (file, order, _) in PUBLICATION_ORDERS {
+        let recipe = |id: &str| format!("conformance/recipes/org-a/{id}{order}.json");
+        let text = mini
+            .read(&recipe("bundle"))
+            .replace(
+                r#""permutation_of": "org-a/bundle"#,
+                r#""permutation_of": "org-a/bundle-padded"#,
+            )
+            .replacen(
+                r#""template": "bundle/1","#,
+                &format!(
+                    r#""template": "bundle/1", "operation": {{ "op": "bytes-appended", "text": "{suffix}" }},{fixture}"#
+                ),
+                1,
+            );
+        mini.write(&recipe("bundle-padded"), &text);
+        let content = |id: &str| generation_content(&mini, &format!("org-a/{id}{order}"));
+        mini.edit(
+            file,
+            &format!(r#""bundle": {}"#, content("bundle")),
+            &format!(r#""bundle": {}"#, content("bundle-padded")),
+        );
+    }
+    mini
+}
+
+#[test]
+fn json_white_space_after_an_incoming_bundle_is_an_accepted_layout() {
+    for (name, suffix) in [("space", " "), ("all", " \\t\\n\\r")] {
+        publication_green(&with_padded_import(name, suffix, ""), name);
+    }
+}
+
+#[test]
+fn only_json_white_space_goes_without_a_reject_fixture() {
+    let fixture = r#" "fixture": "format/fixtures/bundle/reject-kind.json","#;
+    for (name, suffix, named, detail) in [
+        (
+            "nbsp",
+            "\\u00a0",
+            "",
+            "`operation` and `fixture` go together",
+        ),
+        ("null", " null", "", "`operation` and `fixture` go together"),
+        (
+            "vertical",
+            "\\u000b",
+            "",
+            "`operation` and `fixture` go together",
+        ),
+        (
+            "named",
+            " ",
+            fixture,
+            "JSON white space after a container is accepted",
+        ),
+    ] {
+        let lines = red(&with_padded_import(name, suffix, named).check());
+        assert!(
+            lines.iter().any(|line| line
+                .starts_with("conformance/recipes/org-a/bundle-padded.json: lint-8")
+                && line.contains(detail)),
+            "{name}: {lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_padded_container_keeps_the_rules_of_a_standard_one() {
+    let mini = with_padded_import("padded-standard", " ", "");
+    let envelope = mini.read(GOLDEN);
+    let (head, rest) = envelope
+        .split_once("\"signatures\": [")
+        .expect("the entries");
+    let tail = &rest[rest.rfind(']').expect("their end")..];
+    mini.write(
+        "conformance/recipes/golden/padded-empty.json",
+        &format!("{head}\"signatures\": [{tail}")
+            .replacen(
+                "\"template\": \"envelope/1\",",
+                r#""template": "envelope/1", "operation": { "op": "bytes-appended", "text": " " },"#,
+                1,
+            )
+            .replacen("  \"permutation_of\": \"golden/envelope-reversed\",\n", "", 1),
+    );
+    let lines = red(&mini.check());
+    let path = "conformance/recipes/golden/padded-empty.json: lint-8";
+    for detail in [
+        "0 entries, and the template asks",
+        "is the one recipe that pins its bytes",
+    ] {
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.starts_with(path) && line.contains(detail)),
+            "{detail}: {lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn a_stored_generation_never_holds_a_padded_bundle() {
+    let mini = with_padded_import("stored", " ", "");
+    for (_, order, _) in PUBLICATION_ORDERS {
+        mini.edit(
+            &format!("conformance/recipes/org-a/generation{order}.json"),
+            &format!(r#""recipe": "org-a/bundle{order}""#),
+            &format!(r#""recipe": "org-a/bundle-padded{order}""#),
+        );
+    }
+    let lines = red(&mini.check());
+    assert!(
+        lines.iter().any(|line| line.contains(
+            "reaches `org-a/bundle-padded`, which holds `operation`: every recipe a tree reaches is standard"
+        )),
+        "{lines:#?}"
+    );
 }

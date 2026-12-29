@@ -210,8 +210,12 @@ impl Recipe {
         self.text("fixture")
     }
 
+    /// Whether an operation breaks the shape of its container. JSON white
+    /// space after it does not: every rule of a standard recipe stands.
     pub fn is_free_shape(&self) -> bool {
-        self.document.get("operation").is_some()
+        self.document
+            .get("operation")
+            .is_some_and(|operation| !appends_white_space(operation))
     }
 }
 
@@ -1907,10 +1911,32 @@ fn first_difference(left: &[u8], right: &[u8]) -> usize {
         .unwrap_or(left.len().min(right.len()))
 }
 
+/// Whether an operation appends JSON white space alone: the container is
+/// then accepted (record 0002, rule 3.1), under other bytes.
+fn appends_white_space(operation: &Json) -> bool {
+    operation.get("op").and_then(Json::as_str) == Some("bytes-appended")
+        && operation
+            .get("text")
+            .and_then(Json::as_str)
+            .is_some_and(|text| {
+                !text.is_empty()
+                    && text
+                        .bytes()
+                        .all(|byte| matches!(byte, b' ' | b'\t' | b'\n' | b'\r'))
+            })
+}
+
 fn free_shape_rules(library: &Library, inputs: &Inputs<'_>, recipe: &Recipe, out: &mut Outcome) {
     let path = shown(&recipe.path);
+    let accepted = recipe.document.get("operation").is_some() && !recipe.is_free_shape();
     match (recipe.document.get("operation").is_some(), recipe.fixture()) {
         (false, None) => {}
+        (true, None) if accepted => {}
+        (true, Some(_)) if accepted => out.violations.push(Violation::new(
+            &path,
+            RULE_ASSEMBLY,
+            "/fixture: JSON white space after a container is accepted: its recipe names no reject fixture",
+        )),
         (true, None) | (false, Some(_)) => out.violations.push(Violation::new(
             &path,
             RULE_ASSEMBLY,
@@ -3089,6 +3115,18 @@ fn twin_findings(
                         if matches!((left, right), (Some(l), Some(r)) if l.bytes != r.bytes) {
                             continue;
                         }
+                    }
+                    // The trust digest of the changed document follows it. Its
+                    // source is `own` on both sides, so rule 8 recomputes each,
+                    // and another document that differs is a finding at its own
+                    // payload.
+                    let own = |slot: &Slot| {
+                        slot.fill.get("source").and_then(Json::as_str) == Some("own")
+                    };
+                    if x.role == SlotRole::Digest && y.role == SlotRole::Digest && x.of == y.of
+                        && follows.contains(&"digest-recomputed") && own(x) && own(y)
+                    {
+                        continue;
                     }
                     if allowed.contains(place) && same_declared && x.role == SlotRole::Signature && remade {
                         remade_seen = true;
