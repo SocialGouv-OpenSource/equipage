@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007. Amended on 2026-12-29: rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answer on #152, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007. Amended on 2026-12-29: rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answer on #152, recorded in decision record 0007. Amended on 2026-12-29: rules 5.8 and 6.3, by the owner's answers on the second plan review of #59, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -767,6 +767,14 @@ one on another server: the next admission is refused".
    | Under the lock | A generation is still stored; the bundle's position is after it and its snapshot version is greater | `revoked` when none is left; `unchanged` for the same position; else `version_fork` or `rollback`, as in rule 4 |
    | Under the lock | The second group of rule 4, the applied record included | Its own refusal |
 
+   *Amended on 2026-12-29 by the owner's answers on the second plan review
+   of #59, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A bundle whose pair is after the stored one
+   and whose snapshot is the stored one, same version and same digest, is
+   refused with `rollback`, naming `bundle`: rule 4 finds no fork and no
+   earlier position there, and a withdrawal still wants a newer snapshot.
+
    The bundle is then published whole, as any generation is: the stored
    snapshot, hence the floor, is the newer one. The answer is `published`
    and says that the generation is `revoked`. Nothing else is applied: the
@@ -848,6 +856,15 @@ one on another server: the next admission is refused".
    0004, rule 6, states for a Sepia session already open, which has no
    such point until it is resumed, starts a delegated agent or ends. It is
    not a permission to skip a later point of selection.
+
+   *Amended on 2026-12-29 by the owner's answers on the second plan review
+   of #59, recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* `valid_until` is an excluded bound, with a
+   verdict or without one. A send is allowed strictly before it and refused
+   from that second on, as rule 6.1 expires a position the time has reached.
+   "Until" and "after it", in the row "No verdict" and in the paragraph
+   above, read that way.
 
    *Amended on 2026-12-23 by the owner's answer to decision 10 of the design
    page of #42.*
