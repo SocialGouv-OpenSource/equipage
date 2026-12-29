@@ -11,7 +11,7 @@
     {"line": "0002-V13", "ticket": "#57", "disposition": {"planned": "#57"}}
   ],
   "pairs": [
-    {"code": "document_too_large", "detail": null, "disposition": {"planned": "#57"}},
+    {"code": "document_too_large", "detail": null, "disposition": {"planned": "#57"}, "share": [{"vectors": ["state.read/strict-file/size-over-bound"], "by": "#60"}], "note": "Landed: the generation file over its bound (#60); owed: the documents of a bundle (#57)"},
     {"code": "document_invalid", "detail": null, "disposition": {"planned": "#57"}},
     {"code": "chain_mismatch", "detail": null, "disposition": {"planned": "#57"}},
     {"code": "host_not_delegated", "detail": null, "disposition": {"planned": "#57"}},

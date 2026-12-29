@@ -2,9 +2,9 @@
   "coverage_format": 1, "record": "0003", "ticket": "#60",
   "lines": [],
   "pairs": [
-    {"code": "state_conflict", "detail": "missing", "disposition": {"planned": "#60"}},
-    {"code": "state_conflict", "detail": "behind", "disposition": {"planned": "#60"}},
-    {"code": "state_conflict", "detail": "diverged", "disposition": {"planned": "#60"}}
+    {"code": "state_conflict", "detail": "missing", "disposition": {"vectors": ["state.continuity/conflict/missing", "state.verdict/none/missing", "state.apply/cells/missing", "admit/no-verdict/at-valid-until"]}},
+    {"code": "state_conflict", "detail": "behind", "disposition": {"vectors": ["state.continuity/conflict/behind-profile", "state.continuity/conflict/behind-snapshot", "state.verdict/none/behind", "state.apply/conflict/behind", "admit/no-verdict/behind-at-valid-until"]}},
+    {"code": "state_conflict", "detail": "diverged", "disposition": {"vectors": ["state.continuity/conflict/behind-with-fork", "state.continuity/conflict/diverged-delegation-digest", "state.continuity/conflict/diverged-profile-digest", "state.continuity/conflict/diverged-profile-older", "state.continuity/conflict/diverged-snapshot-digest", "state.continuity/conflict/diverged-snapshot-older", "state.continuity/conflict/later-profile-other-snapshot", "state.continuity/conflict/later-snapshot-other-profile", "state.verdict/none/later-fork", "state.apply/conflict/later-fork"]}}
   ],
   "rules": []
 }

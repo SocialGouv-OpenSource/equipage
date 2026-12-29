@@ -1,8 +1,8 @@
 {
   "coverage_format": 1, "record": "0006", "ticket": "#59",
   "lines": [
-    {"line": "0006-V11", "ticket": "#59", "disposition": {"vectors": ["state.read/stored/bad-signature", "state.read/stored/expired"]}},
-    {"line": "0006-V12", "ticket": "#59", "disposition": {"vectors": ["state.import/stored/renewal-of-expired", "state.import/stored/renewal-over-bad-signature"]}}
+    {"line": "0006-V11", "ticket": "#59", "disposition": {"vectors": ["state.read/stored/bad-signature", "state.read/stored/expired", "state.read/stored/signature-before-trust", "state.continuity/unreadable/bad-signature", "state.verdict/none/bad-signature", "state.apply/unreadable/bad-signature"]}},
+    {"line": "0006-V12", "ticket": "#59", "disposition": {"vectors": ["state.read/stored/below-the-compiled-floor", "state.read/stored/over-the-maximum", "state.read/stored/withdrawn-before-its-issue", "state.import/stored/renewal-of-expired", "state.import/stored/renewal-over-bad-signature"]}}
   ],
   "pairs": [],
   "rules": [
