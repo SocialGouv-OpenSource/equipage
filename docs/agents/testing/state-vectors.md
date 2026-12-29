@@ -155,6 +155,12 @@ not (a publication creates it). The lint also refuses a symbolic link at
   `/input/applied/file`, since a record is an exact file. Both files stand
   in `clear`, in one order, in the vector and in its twin; the two files
   differ by the position and by the digest of the bundle that holds it.
+- **A twin that hands a record its schema refuses** changes the member of
+  its own file: `{ "op": "member-set", "file": <that file>, "at":
+  "/applied_format", "value": 2 }`. Each side names its own record alone in
+  `clear`, the refused one with `fails_at`, and the two documents differ
+  there and nowhere else (#137). For an order with a twin by name, every
+  `clear` lists the valid record first, then the vector's own.
 - **A record is derived from its own profile**: destination, notice,
   dates and digest. A record copied from another organisation's passes the
   schema and lies.

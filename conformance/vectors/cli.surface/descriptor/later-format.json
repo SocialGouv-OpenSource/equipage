@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/descriptor/later-format",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0002#5.7","0001#3.2"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "input": {"arguments":["org","status","example-org","--applied-record-fd","3"],"descriptors":[{"fd":3,"applied":{"file":"payloads/applied/test-root-1-later-format.json"}}]},
+  "expect": {"outcome":"refused","code":"applied_record_invalid","document":null,"signer":null,"detail":null},
+  "clear": [{"file":"payloads/applied/test-root-1-later-format.json","schema":"urn:equipage:contract:applied-record:1","fails_at":"/applied_format"}],
+  "twin": {"of":"cli.surface/descriptor/record-file","change":{"op":"member-set","file":"payloads/applied/test-root-1-later-format.json","at":"/applied_format","value":2},"follows":[]},
+  "mutations": ["M-cli-descriptor-later-format-as-none","M-cli-descriptor-later-format-read","M-cli-org-status-descriptor-refused"],
+  "seen_red": null
+}

@@ -236,29 +236,36 @@ pub fn unread_change(vector: &Json, change: &Json) -> Option<String> {
 }
 
 /// Lint rule 4 over an order vector whose two twins, like itself, hold a
-/// seed at one entry: what tells the vector from one twin lies where the
-/// other twin differs from its own. Everywhere else the vector is that other
-/// twin, so it holds its fault there too, value included: a change that takes
-/// a fault away is no order of two faults. Each twin comes with its entry of
-/// `twin`, the first one at `/twin/0`.
+/// seed at one entry, or carry a record their schema refuses: what tells the
+/// vector from one twin lies where the other twin differs from its own.
+/// Everywhere else the vector is that other twin, so it holds its fault there
+/// too, value included: a change that takes a fault away is no order of two
+/// faults. Each twin comes with its entry of `twin`, the first one at
+/// `/twin/0`.
 pub fn order_faults(vector: &Json, first: (&Json, &Json), second: (&Json, &Json)) -> Vec<String> {
     let places =
         |vector: &Json| -> Vec<String> { seeds(vector).into_iter().map(|(at, _, _)| at).collect() };
     let (left, right) = (places(first.1), places(second.1));
-    if !places(vector)
+    let seeded = places(vector)
         .iter()
-        .any(|at| at.starts_with("/tree/") && left.contains(at) && right.contains(at))
-    {
-        return Vec::new();
-    }
+        .any(|at| at.starts_with("/tree/") && left.contains(at) && right.contains(at));
+    // A twin whose fault is a member of the record it carries says so by the
+    // file it changes; one that hands another whole record says it by a name.
+    let in_a_record = |other: &Json| {
+        other
+            .pointer("/twin/change/file")
+            .and_then(Json::as_str)
+            .is_some_and(|file| crate::relational::carries(other, file))
+    };
     [(0, first.0, second.1), (1, second.0, first.1)]
         .into_iter()
         .filter(|(_, declared, other)| {
-            declared.pointer("/change/at") != other.pointer("/twin/change/at")
+            (seeded || in_a_record(other))
+                && declared.pointer("/change/at") != other.pointer("/twin/change/at")
         })
         .map(|(position, _, other)| {
             format!(
-                "/twin/{position}/change/at: not the place `{}` differs from its own twin at: between seeds, an order vector differs from one twin by the fault of the other",
+                "/twin/{position}/change/at: not the place `{}` differs from its own twin at: between two files, an order vector differs from one twin by the fault of the other",
                 other.get("id").and_then(Json::as_str).unwrap_or("")
             )
         })

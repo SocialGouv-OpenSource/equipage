@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/descriptor/record-file",
+  "kind": "positive",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0002#5.7","0001#3.2"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "input": {"arguments":["org","status","example-org","--applied-record-fd","3"],"descriptors":[{"fd":3,"applied":{"file":"payloads/applied/test-root-1.json"}}]},
+  "expect": {"outcome":"refused","code":"state_conflict","document":null,"signer":null,"detail":"missing"},
+  "clear": [{"file":"payloads/applied/test-root-1.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "mutations": ["M-cli-descriptor-record-refused","M-cli-org-status-descriptor-refused"],
+  "seen_red": null
+}

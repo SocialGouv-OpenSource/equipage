@@ -1,16 +1,17 @@
 {
   "$id": "urn:equipage:conformance:operation:admit:expect",
-  "$comment": "0003#41 The projection of admit: the members of urn:equipage:contract:admission-answer:1, which a runner validates the actual answer against first, then compares member for member; or the refusal of the first check that fails. The entry of the resource, which org admit adds, is #52's.",
+  "$comment": "0003#41 The projection of admit: the members of urn:equipage:contract:admission-answer:1, which a runner validates the actual answer against first, then compares member for member; or the refusal of the first check that fails. The member entry is the one org admit adds: the answer in process carries none, and that binding leaves it out of the comparison.",
   "oneOf": [
     {
       "type": "object",
       "additionalProperties": false,
-      "required": ["outcome", "destination", "applied_verdict", "applied"],
+      "required": ["outcome", "destination", "applied_verdict", "applied", "entry"],
       "properties": {
         "outcome": { "$comment": "0003#41 Every check passed.", "const": "admitted" },
         "destination": { "$comment": "0003#41 The description of the destination.", "$ref": "urn:equipage:contract:admission-answer:1#/$defs/destination" },
         "applied_verdict": { "$comment": "0002#6.3 The applied verdict that allows the send, or null with no verdict.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:admission-answer:1#/$defs/sendable_verdict" }] },
-        "applied": { "$comment": "0002#5.7 The refreshed record, or null with no verdict.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1" }] }
+        "applied": { "$comment": "0002#5.7 The refreshed record, or null with no verdict.", "oneOf": [{ "type": "null" }, { "$ref": "urn:equipage:contract:applied-record:1" }] },
+        "entry": { "$comment": "0003#41 The entry of the record handed in for the resource, which org admit answers and the adapter compares with its consents (0003#42).", "$ref": "urn:equipage:contract:consent:1" }
       },
       "oneOf": [
         {

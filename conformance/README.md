@@ -76,6 +76,8 @@ and one that counts a double. A runner:
    projection.** A view without `core_version` fails here. After each state
    operation or step, refusals included, compare the whole actual tree
    with the expected one by key, including types, modes and link targets.
+   The `entry` of an admission is compared by the binary alone, whose
+   answer carries it (record 0003, rule 41).
    Keep the actual tree before each operation: `admit` and `resolve`
    project no tree and must leave that tree intact. Compare preserved
    files byte for byte with that snapshot, `writer` included, even on

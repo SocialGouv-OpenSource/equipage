@@ -737,6 +737,296 @@ fn with_applied(mini: &Mini, applied: &str) {
     );
 }
 
+/// The negative `semantic` and its twin `accepted`, each carrying a record at
+/// `applied`: the valid one, and `text` as `payloads/other.json`, named in
+/// `clear` with `entry` beside its file, the change `change`.
+fn with_carried_pair(name: &str, text: &str, entry: &str, change: &str) -> Mini {
+    let mini = Mini::new(name);
+    with_applied_schemas(&mini);
+    without_bad_scheme(&mini);
+    mini.write("conformance/payloads/other.json", text);
+    let input = "\"input\": { \"endpoint\": \"https://a.example/v1\" }";
+    let clear =
+        r#"{ "file": "payloads/endpoint-good.json", "schema": "urn:mini:contract:endpoint" }"#;
+    for (file, record, entry) in [
+        (ACCEPTED_FILE, "applied", ""),
+        (SEMANTIC_FILE, "other", entry),
+    ] {
+        mini.edit(
+            file,
+            input,
+            &format!(
+                "\"input\": {{ \"endpoint\": \"https://a.example/v1\", \"applied\": {{ \"file\": \"payloads/{record}.json\" }} }}"
+            ),
+        );
+        mini.edit(
+            file,
+            clear,
+            &format!(
+                r#"{{ "file": "payloads/{record}.json", "schema": "urn:equipage:contract:applied-record:1"{entry} }}"#
+            ),
+        );
+    }
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"environment\": { \"LANG\": \"unset\" },",
+        "",
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        r#"{ "op": "member-added", "at": "/environment" }"#,
+        change,
+    );
+    mini
+}
+
+/// The applied record of the fixture with `from` replaced by `to`, once.
+fn applied_with(from: &str, to: &str) -> String {
+    let mini = Mini::new("applied-text");
+    with_applied_schemas(&mini);
+    let text = mini.read("conformance/payloads/applied.json");
+    assert_eq!(text.matches(from).count(), 1, "{from}");
+    text.replacen(from, to, 1)
+}
+
+const LATER: &str =
+    r#"{ "op": "member-set", "file": "payloads/other.json", "at": "/applied_format", "value": 2 }"#;
+const AT_FORMAT: &str = r#", "fails_at": "/applied_format""#;
+
+fn later_record() -> String {
+    applied_with(r#""applied_format": 1"#, r#""applied_format": 2"#)
+}
+
+#[test]
+fn a_twin_by_a_record_its_schema_refuses_passes() {
+    let run = with_carried_pair("carried-later", &later_record(), AT_FORMAT, LATER).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_twin_by_a_refused_record_differs_by_its_declared_member_alone() {
+    let twice = later_record().replacen(r#""org": ""#, r#""org": "x"#, 1);
+    let lines = red(&with_carried_pair("carried-twice", &twice, AT_FORMAT, LATER).check());
+    assert_eq!(
+        lines,
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: `payloads/other.json` /org: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents"
+        )]
+    );
+}
+
+#[test]
+fn a_twin_by_a_record_that_validates_is_the_change_of_its_name() {
+    // Another organisation: a whole record, so the change is the file the
+    // input names and no member of it.
+    let other = applied_with(r#""org": ""#, r#""org": "x"#);
+    let change = r#"{ "op": "member-set", "file": "payloads/other.json", "at": "/org" }"#;
+    let lines = red(&with_carried_pair("carried-valid", &other, "", change).check());
+    let line = format!(
+        "{SEMANTIC_FILE}: lint-4: /twin: /input/applied/file: a second difference from `endpoint/basic/accepted`, outside the declared change and its dependents"
+    );
+    assert!(lines.contains(&line), "{lines:#?}");
+}
+
+/// Adds to `mini` the vector `id` that carries `text` at `applied` as
+/// `payloads/<id>.json`, with `rest` after its `clear`.
+fn with_record_vector(mini: &Mini, id: &str, kind: &str, text: &str, rest: &str) {
+    mini.write(&format!("conformance/payloads/{id}.json"), text);
+    let (refused, mutations) = if kind == "positive" {
+        ("", String::new())
+    } else {
+        mini.edit(
+            MUTATION_SHARD,
+            "\n] }",
+            &format!(
+                ",\n  {{ \"id\": \"M-mini-{id}\", \"record_mutation\": null, \"forbidden\": \"the record {id} read\", \"reddens\": [\"endpoint/basic/{id}\"] }}\n] }}"
+            ),
+        );
+        (AT_FORMAT, format!("\"M-mini-{id}\""))
+    };
+    let refused = if text.contains(r#""applied_format": 2"#) {
+        refused
+    } else {
+        ""
+    };
+    let expect = if kind == "positive" {
+        r#"{ "outcome": "accepted", "canonical": "https://a.example/v1" }"#
+    } else {
+        r#"{ "outcome": "refused" }"#
+    };
+    mini.write(
+        &format!("{VECTOR_DIR}/{id}.json"),
+        &vector(
+            id,
+            kind,
+            "semantic",
+            "null",
+            &format!(
+                "\"mutations\": [{mutations}],\n  \"input\": {{ \"endpoint\": \"https://a.example/v1\", \"applied\": {{ \"file\": \"payloads/{id}.json\" }} }},\n  \"expect\": {expect},\n  \"clear\": [{{ \"file\": \"payloads/{id}.json\", \"schema\": \"urn:equipage:contract:applied-record:1\"{refused} }}]{rest}"
+            ),
+        ),
+    );
+}
+
+/// The twin of a vector `with_record_vector` writes: `of` by the change of
+/// the member `at` of the record `file`.
+fn by_member(of: &str, file: &str, at: &str) -> String {
+    format!(
+        r#"{{ "of": "endpoint/basic/{of}", "change": {{ "op": "member-set", "file": "payloads/{file}.json", "at": "{at}" }}, "follows": [] }}"#
+    )
+}
+
+#[test]
+fn an_order_vector_of_two_records_with_one_fault_is_red() {
+    // Two valid records, two twins of the same fault, and a vector that holds
+    // that fault alone, one valid member of each record.
+    let until = |text: &str| text.replacen("2027-01-21T10:00:00Z", "2027-01-20T10:00:00Z", 1);
+    let org = |text: &str| text.replacen(r#""org": ""#, r#""org": "x"#, 1);
+    let later = |text: &str| text.replacen(r#""applied_format": 1"#, r#""applied_format": 2"#, 1);
+    let valid = applied_with(r#""applied_format": 1"#, r#""applied_format": 1"#);
+    let mini = with_carried_pair("carried-one-fault", &later(&valid), AT_FORMAT, LATER);
+    with_record_vector(&mini, "second", "positive", &org(&until(&valid)), "");
+    with_record_vector(
+        &mini,
+        "second-later",
+        "negative",
+        &later(&org(&until(&valid))),
+        &format!(
+            ",\n  \"twin\": {}",
+            by_member("second", "second-later", "/applied_format")
+        ),
+    );
+    with_record_vector(
+        &mini,
+        "both",
+        "order",
+        &later(&until(&valid)),
+        &format!(
+            ",\n  \"twin\": [{}, {}]",
+            by_member("semantic", "both", "/valid_until"),
+            by_member("second-later", "both", "/org")
+        ),
+    );
+    assert_eq!(
+        red(&mini.check()),
+        [("0", "second-later"), ("1", "semantic")].map(|(position, other)| format!(
+            "{ORDER_FILE}: lint-4: /twin/{position}/change/at: not the place `endpoint/basic/{other}` differs from its own twin at: between two files, an order vector differs from one twin by the fault of the other"
+        ))
+    );
+}
+
+#[test]
+fn an_order_vector_of_another_record_and_a_refused_one_passes() {
+    // One twin hands another whole record, a change of its name; the other a
+    // record of a later format. The vector holds the two faults.
+    let org = |text: &str| text.replacen(r#""org": ""#, r#""org": "x"#, 1);
+    let valid = applied_with(r#""applied_format": 1"#, r#""applied_format": 1"#);
+    let mini = with_carried_pair("carried-order", &later_record(), AT_FORMAT, LATER);
+    with_record_vector(&mini, "second", "positive", &valid, "");
+    let both = r#"{ "file": "payloads/another.json", "schema": "urn:equipage:contract:applied-record:1" }"#;
+    let own_record =
+        r#"{ "file": "payloads/second.json", "schema": "urn:equipage:contract:applied-record:1" }"#;
+    with_record_vector(
+        &mini,
+        "another",
+        "negative",
+        &org(&valid),
+        ",\n  \"twin\": { \"of\": \"endpoint/basic/second\", \"change\": { \"op\": \"member-set\", \"at\": \"/input/applied/file\", \"value\": \"payloads/another.json\" }, \"follows\": [] }",
+    );
+    for (id, held) in [("second", own_record), ("another", both)] {
+        mini.edit(
+            &format!("{VECTOR_DIR}/{id}.json"),
+            &format!("\"clear\": [{held}]"),
+            &format!("\"clear\": [{own_record}, {both}]"),
+        );
+    }
+    with_record_vector(
+        &mini,
+        "both",
+        "order",
+        &org(&later_record()),
+        &format!(
+            ",\n  \"twin\": [{}, {}]",
+            by_member("another", "both", "/applied_format"),
+            by_member("semantic", "both", "/org")
+        ),
+    );
+    // The two records of the twin by name stand in `clear`, so every vector
+    // here names the first of them before its own.
+    for (id, own) in [
+        ("accepted", "payloads/applied.json"),
+        ("semantic", "payloads/other.json"),
+        ("both", "payloads/both.json"),
+    ] {
+        let entry = format!(r#""clear": [{{ "file": "{own}""#);
+        mini.edit(
+            &format!("{VECTOR_DIR}/{id}.json"),
+            &entry,
+            &entry.replacen('[', &format!("[{own_record}, "), 1),
+        );
+    }
+    let run = mini.check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn an_admission_answers_the_entry_of_its_resource() {
+    // The vector is of the repository, its answer edited in a copy: another
+    // destination, then no entry of the record for the resource asked.
+    let entry_line = |text: &str, from: &str, to: &str| {
+        assert!(text.matches(from).count() >= 1, "{from}");
+        text.replace(from, to)
+    };
+    let file = "conformance/vectors/admit/no-verdict/last-second.json";
+    for (name, from, to) in [
+        (
+            "entry-moved",
+            r#""destination":"https://gateway.org-a.example/llm""#,
+            r#""destination":"https://gateway.org-a.example/llm-next""#,
+        ),
+        (
+            "entry-of-no-resource",
+            r#""resource":"llm-main","identity""#,
+            r#""resource":"llm-other","identity""#,
+        ),
+    ] {
+        let mini = with_admission(name);
+        let text = entry_line(&mini.read(file), from, to);
+        mini.write(file, &text);
+        let resource = if name == "entry-moved" {
+            "llm-main"
+        } else {
+            "llm-other"
+        };
+        let line = format!(
+            "{file}: lint-9: /expect/entry: not the one entry the record handed in lists for the resource `{resource}`: an admission answers that entry, which the consent covers"
+        );
+        let lines = red(&mini.check());
+        assert!(lines.contains(&line), "{name}: {lines:#?}");
+    }
+    let lines = red(&with_admission("entry-right").check());
+    assert!(
+        !lines.iter().any(|line| line.contains("/expect/entry")),
+        "{lines:#?}"
+    );
+}
+
+/// The miniature beside one admission of the repository, with the record it
+/// hands in and the schemas both reach.
+fn with_admission(name: &str) -> Mini {
+    let mini = Mini::new(name);
+    for path in [
+        "conformance/format/host-operations.schema.json",
+        "conformance/format/operations/admit",
+        "crates/equipage-contract/schemas",
+        "conformance/payloads/applied/org-a.json",
+        "conformance/vectors/admit/no-verdict/last-second.json",
+    ] {
+        copy_into(&mini, path);
+    }
+    mini
+}
+
 const UNPINNED: &str = "a role with no pinned schema in `CARRIER_SCHEMAS`: a carried file is accepted only where the contract schema of its document is pinned";
 
 #[test]
@@ -16210,7 +16500,7 @@ fn an_order_vector_of_seeds_that_takes_the_faults_away_is_red() {
     assert_eq!(
         red(&mini.check()),
         [("0", "org"), ("1", "root")].map(|(position, other)| format!(
-            "{ORDER_FILE}: lint-4: /twin/{position}/change/at: not the place `endpoint/basic/{other}` differs from its own twin at: between seeds, an order vector differs from one twin by the fault of the other"
+            "{ORDER_FILE}: lint-4: /twin/{position}/change/at: not the place `endpoint/basic/{other}` differs from its own twin at: between two files, an order vector differs from one twin by the fault of the other"
         ))
     );
 }
@@ -17028,6 +17318,14 @@ fn admit_destination(org: &str) -> String {
         .replace("ORG", org)
 }
 
+/// The entry of the record of `org` for its one resource.
+fn admit_entry(org: &str) -> String {
+    let record = admit_record(org, "");
+    let (_, rest) = record.split_once(r#""resources":["#).expect("resources");
+    let (entry, _) = rest.split_once(r#"],"binding""#).expect("their end");
+    entry.to_string()
+}
+
 /// The two siblings in the other order of an `admit` of the record of
 /// `org` (its own hint, the clear file `payloads/applied.json`): `admit`
 /// stores `org-a/generation` and `admit-reversed`
@@ -17071,9 +17369,10 @@ fn with_admit_pair(
     ] {
         let tree = generation_tree(&generation_content(&mini, recipe));
         let admitted = format!(
-            r#"{{ "outcome": "admitted", "destination": {}, "applied_verdict": {ADMIT_VERDICT}, "applied": {} }}"#,
+            r#"{{ "outcome": "admitted", "destination": {}, "applied_verdict": {ADMIT_VERDICT}, "applied": {}, "entry": {} }}"#,
             admit_destination(org),
-            expected(&digest)
+            expected(&digest),
+            admit_entry(org)
         );
         let (run, at, read) = if before {
             let read = read_expect(&probe, &digest).replace("TREE", &tree);
@@ -17870,12 +18169,12 @@ fn publication_after_flush_failure() -> Mini {
             )
         };
         mini.edit(file, " } ],\n  \"permutation_of\"", &format!(r#" }},
-    {{ "operation": "admit", "input": {ADMIT_INPUT}, "expect": {{ "outcome": "admitted", "destination": {}, "applied_verdict": {ADMIT_VERDICT}, "applied": {} }} }},
+    {{ "operation": "admit", "input": {ADMIT_INPUT}, "expect": {{ "outcome": "admitted", "destination": {}, "applied_verdict": {ADMIT_VERDICT}, "applied": {}, "entry": {} }} }},
     {{ "operation": "state/read", "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }}, "expect": {read} }},
     {{ "operation": "state/import", "input": {input}, "expect": {unchanged} }} ],
   "clear": [{{ "file": "{RECORD_FILE}", "schema": "{RECORD_SCHEMA}" }}],
   "derived": [{}, {}, {}],
-  "permutation_of""#, admit_destination("org-a"), admit_record("org-a", &digest), derived(1, "applied", 0), derived(2, "generation", 0), derived(3, "generation", 2)));
+  "permutation_of""#, admit_destination("org-a"), admit_record("org-a", &digest), admit_entry("org-a"), derived(1, "applied", 0), derived(2, "generation", 0), derived(3, "generation", 2)));
     }
     mini
 }

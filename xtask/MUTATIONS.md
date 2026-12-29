@@ -3382,3 +3382,17 @@ then restored.
 
 The three mutants of `scripts/corpus.py` are in
 [its table](#corpus-storage-and-reconciliation-145).
+
+### A record its schema refuses, and the entry of an admission (#137)
+
+In the sandbox, each alone on a copy of the workspace, on the test named,
+then restored.
+
+| Mutation in `equipage-conformance` | Test |
+| --- | --- |
+| `relational.rs`: count the names of the two records two twins carry as a second difference | `a_twin_by_a_record_its_schema_refuses_passes` |
+| `relational.rs`: pair two records that both validate | `a_twin_by_a_record_that_validates_is_the_change_of_its_name` |
+| `relational.rs`: take a file at any member for a carried record; look for none inside a list | `a_record_is_carried_at_its_role_wherever_the_input_holds_it` |
+| `lint.rs`: do not judge the entry of an admission; compare it by its resource alone; look for it under any resource of the record | `an_admission_answers_the_entry_of_its_resource` |
+| `seeds.rs`: do not ask an order vector for the fault of the other twin when that fault is in a record; ask it when the other twin hands another whole record | `an_order_vector_of_two_records_with_one_fault_is_red`, `an_order_vector_of_another_record_and_a_refused_one_passes` |
+| `admit/expect.schema.json`: an admission without its entry | `the_expectations_of_admit_and_of_the_reads_hold_their_forms` |

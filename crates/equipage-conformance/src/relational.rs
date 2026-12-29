@@ -2285,6 +2285,55 @@ fn clear_document(inputs: &Inputs<'_>, file: &str, out: &mut Outcome) -> Option<
     )
 }
 
+/// Where a vector and its twin each carry a file at one input, at a role a
+/// contract schema is pinned to, `file` being the vector's and refused by that
+/// schema: the place of the name of the file, and the file of the twin there.
+/// Each side names its own in `clear`, since a vector whose record is read
+/// names no file its schema refuses. A change between two files that validate
+/// is the name of the file, a `member-set` at that place.
+fn carried_pair(vector: &Json, twin: &Json, file: &str) -> Option<(String, String)> {
+    clear_entries_json(vector)
+        .into_iter()
+        .find(|entry| entry.get("file").and_then(Json::as_str) == Some(file))?
+        .get("fails_at")?;
+    let mut places = Vec::new();
+    carried_files(&subject(vector), "", &mut places);
+    let (place, _) = places.into_iter().find(|(_, name)| name == file)?;
+    let paired = subject(twin).pointer(&place)?.as_str()?.to_string();
+    Some((place, paired))
+}
+
+/// Whether `vector` carries `file` at such a role.
+pub(crate) fn carries(vector: &Json, file: &str) -> bool {
+    let mut places = Vec::new();
+    carried_files(&subject(vector), "", &mut places);
+    places.iter().any(|(_, name)| name == file)
+}
+
+/// The files `value` carries at a role a contract schema is pinned to, each
+/// with the place of its name.
+fn carried_files(value: &Json, at: &str, out: &mut Vec<(String, String)>) {
+    match value {
+        Json::Object(members) => {
+            for (name, held) in members {
+                let place = child(at, name);
+                if lint::CARRIER_SCHEMAS.iter().any(|(role, _)| role == name)
+                    && let Some(file) = held.get("file").and_then(Json::as_str)
+                {
+                    out.push((child(&place, "file"), file.to_string()));
+                }
+                carried_files(held, &place, out);
+            }
+        }
+        Json::Array(items) => {
+            for (position, held) in items.iter().enumerate() {
+                carried_files(held, &index(at, position), out);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Whether `value` names a file a runner reads or fills: a recipe or the
 /// exact bytes of an output of the core.
 fn names_a_file(value: &Json) -> bool {
@@ -2423,11 +2472,17 @@ fn compare_twin(
     let declared = change.get("value");
     let mut differences: Vec<(String, String)> = Vec::new();
     let mut judged: Option<ClearChange> = None;
-    // An order vector and a twin may each hold a seed at one entry: the two
-    // names differ there with the change of the file.
-    let renamed = change_file
-        .filter(|_| kind(vector) == "order")
-        .and_then(|file| crate::seeds::seed_pair(vector, &other.vector, file));
+    // An order vector and a twin may each hold a seed at one entry, and two
+    // twins may each carry a record at one input: the two names differ there
+    // with the change of the file.
+    let renamed = change_file.and_then(|file| {
+        let seeds = if kind(vector) == "order" {
+            crate::seeds::seed_pair(vector, &other.vector, file)
+        } else {
+            None
+        };
+        seeds.or_else(|| carried_pair(vector, &other.vector, file))
+    });
     // An input that names its files tells which of them a runner reads; one
     // of literals alone names none, and its clear files are not compared with
     // it.
@@ -3197,6 +3252,21 @@ fn assembled_dependent(vector: &Json, file: &str, place: &str) -> Option<&'stati
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_record_is_carried_at_its_role_wherever_the_input_holds_it() {
+        let text = r#"{"input":{"descriptors":[{"fd":3,"applied":{"file":"payloads/a.json"}}],"other":{"file":"payloads/b.json"}}}"#;
+        let value = crate::reader::parse_bytes(text.as_bytes(), Role::Payload).expect("JSON");
+        let mut places = Vec::new();
+        carried_files(&value, "", &mut places);
+        assert_eq!(
+            places,
+            [(
+                "/input/descriptors/0/applied/file".to_string(),
+                "payloads/a.json".to_string()
+            )]
+        );
+    }
 
     #[test]
     fn an_input_names_a_recipe_or_the_file_of_an_output() {

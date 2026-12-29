@@ -2254,9 +2254,11 @@ fn state_tree_takes_the_input_of_an_import_or_of_a_read_and_answers_one_of_three
 fn the_expectations_of_admit_and_of_the_reads_hold_their_forms() {
     let record = fixture_text("applied-record/accept");
     let destination = r#"{ "organisation": { "id": "example-org", "name": "Example Organisation" }, "resource": "llm-main", "endpoint": { "origin": "https://llm.example.org", "root": "https://llm.example.org/gateway", "openai_v1": "https://llm.example.org/gateway/v1" }, "network": "public", "valid_until": "2027-01-21T10:00:00Z" }"#;
+    let entry = r#"{ "root": "ROOT", "organisation": { "id": "example-org", "name": "Example Organisation" }, "resource": "llm-main", "destination": "https://llm.example.org/gateway", "network": "public", "notice": null }"#
+        .replace("ROOT", &"a".repeat(96));
     let admitted = |verdict: &str, applied: &str| {
         format!(
-            r#"{{ "outcome": "admitted", "destination": {destination}, "applied_verdict": {verdict}, "applied": {applied} }}"#
+            r#"{{ "outcome": "admitted", "destination": {destination}, "applied_verdict": {verdict}, "applied": {applied}, "entry": {entry} }}"#
         )
     };
     let verdict = |state: &str, cause: &str| {
@@ -2264,6 +2266,12 @@ fn the_expectations_of_admit_and_of_the_reads_hold_their_forms() {
             r#"{{ "state": "{state}", "cause": {cause}, "valid_until": "2027-01-21T10:00:00Z" }}"#
         )
     };
+    let whole = admitted("null", "null");
+    assert!(operation_accepts("admit:expect", &whole));
+    assert!(!operation_accepts(
+        "admit:expect",
+        &whole.replace(&format!(r#", "entry": {entry}"#), "")
+    ));
     assert!(operation_accepts(
         "admit:expect",
         &admitted(&verdict("valid", "null"), &record)

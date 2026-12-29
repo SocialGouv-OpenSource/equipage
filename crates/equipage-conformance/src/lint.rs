@@ -1074,6 +1074,7 @@ impl Judged<'_> {
 
     /// Lint rule 9 over one vector.
     fn consistency(&self, path: &str, vector: &Json, places: &[String], out: &mut Outcome) {
+        self.admitted_entries(path, vector, out);
         let mut add = |detail: String| {
             out.violations
                 .push(Violation::new(path, RULE_CONSISTENCY, detail))
@@ -1739,6 +1740,58 @@ impl Judged<'_> {
             });
         }
         records
+    }
+}
+
+impl Judged<'_> {
+    /// Lint rule 9 over an admission: the entry the answer carries is the one
+    /// the record handed in lists for the resource, member for member. An
+    /// adapter compares its consents with that entry and nothing else (0003
+    /// rule 41), so an entry of another resource would let a send through.
+    fn admitted_entries(&self, path: &str, vector: &Json, out: &mut Outcome) {
+        for (prefix, part) in operations(vector) {
+            let operation = part.get("operation").or_else(|| vector.get("operation"));
+            if operation.and_then(Json::as_str) != Some("admit")
+                || part.pointer("/expect/outcome").and_then(Json::as_str) != Some("admitted")
+            {
+                continue;
+            }
+            let applied = part.pointer("/input/applied");
+            let bytes = applied
+                .and_then(|applied| applied.get("file"))
+                .and_then(Json::as_str)
+                .and_then(|file| std::fs::read(self.dir.join(file)).ok())
+                .or_else(|| carried_bytes(applied).map(|(_, bytes)| bytes));
+            let resource = part.pointer("/input/resource").and_then(Json::as_str);
+            let listed: Vec<Json> = bytes
+                .and_then(|bytes| reader::parse_bytes(&bytes, Role::Payload).ok())
+                .and_then(|record| {
+                    Some(
+                        record
+                            .get("resources")?
+                            .as_array()?
+                            .iter()
+                            .filter(|entry| {
+                                entry.get("resource").and_then(Json::as_str) == resource
+                            })
+                            .cloned()
+                            .collect(),
+                    )
+                })
+                .unwrap_or_default();
+            let answered = part.pointer("/expect/entry");
+            if !matches!(listed.as_slice(), [entry] if answered.is_some_and(|held| held.same(entry)))
+            {
+                out.violations.push(Violation::new(
+                    path,
+                    RULE_CONSISTENCY,
+                    format!(
+                        "{prefix}/expect/entry: not the one entry the record handed in lists for the resource `{}`: an admission answers that entry, which the consent covers",
+                        resource.unwrap_or("")
+                    ),
+                ));
+            }
+        }
     }
 }
 
