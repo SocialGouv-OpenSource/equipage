@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/publish/base-writable-reversed",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#4"],
+  "coverage": ["0006-V18","0002-V23","0006-V15"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0720"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-reversed","sha384":"eb02d10d7dcb97a0c26860b949aa8e2060fe9dca6c54d2312b05991cdab01b0dc135d27489f6f96b7534b6a24b7ddb90","len":51886},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_dir_untrusted","document":null,"signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0720"}]},
+  "twin": {"of":"state.tree/publish/first-reversed","change":{"op":"member-set","at":"/tree/0/mode","value":"0720"},"follows":[]},
+  "permutation_of": "state.tree/publish/base-writable",
+  "mutations": ["M-state-tree-base-judged-last","M-state-tree-group-write-ignored","M-state-tree-mode-ignored-base"],
+  "seen_red": null
+}

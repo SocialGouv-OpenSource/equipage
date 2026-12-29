@@ -5,7 +5,7 @@
   "operation": "state/import",
   "layer": "state",
   "rules": ["0002#5.4"],
-  "coverage": ["0002-V14","0002-V23"],
+  "coverage": ["0002-V14","0002-V23","0006-V18"],
   "provisional": null,
   "requires": ["time"],
   "build": "test-root-1",

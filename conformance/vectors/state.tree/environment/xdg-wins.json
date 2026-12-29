@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/environment/xdg-wins",
+  "kind": "positive",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#2.2","0006#2.1"],
+  "coverage": ["0006-V22"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"scratch"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"HOME","path":".local","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state","type":"directory","mode":"0720"}],
+  "input": {"organisation":"org-a","applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"read","read":"absent","generation":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"HOME","path":".local","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state","type":"directory","mode":"0720"}]},
+  "mutations": ["M-state-tree-home-preferred","M-state-tree-missing-directory-refused","M-state-tree-read-creates"],
+  "seen_red": null
+}

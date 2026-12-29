@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/read/no-roots",
+  "kind": "positive",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#6.1"],
+  "coverage": ["0006-V15"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"elsewhere","type":"directory","mode":"0700"}],
+  "input": {"organisation":"org-a","applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"read","read":"absent","generation":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"elsewhere","type":"directory","mode":"0700"}]},
+  "mutations": ["M-state-tree-missing-directory-refused","M-state-tree-read-creates"],
+  "seen_red": null
+}

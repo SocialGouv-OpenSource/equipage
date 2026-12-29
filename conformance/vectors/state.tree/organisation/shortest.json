@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/organisation/shortest",
+  "kind": "positive",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#2.4"],
+  "coverage": ["0006-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"unset","HOME":"scratch"},
+  "tree": [],
+  "input": {"organisation":"a","applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"read","read":"absent","generation":null,"tree":[]},
+  "mutations": ["M-state-tree-home-ignored","M-state-tree-missing-base-refused","M-state-tree-org-single-refused","M-state-tree-read-creates"],
+  "seen_red": null
+}

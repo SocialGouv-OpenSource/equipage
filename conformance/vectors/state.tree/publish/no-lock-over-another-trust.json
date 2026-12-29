@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/publish/no-lock-over-another-trust",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#7.3","0006#7.4","0006#3.2"],
+  "coverage": ["0006-V18","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-trust-snapshot-version","sha384":"3422a6929983346cabe727daa66c00d43e52a295439d91acaa43adf2d0a27a78c40ba74ba8ba7fed079d5ce3ac07e7fb","len":69900}}],
+  "input": {"bundle":{"assemble":"org-a/bundle-4-12-10","sha384":"2dd46e8588a6ed51c1ee6d52f003b42f89fcac254ac35c212c2535637912260b473bb621d68798586f328f1f6bc8f48a","len":51887},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_corrupt","document":null,"signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-trust-snapshot-version","sha384":"3422a6929983346cabe727daa66c00d43e52a295439d91acaa43adf2d0a27a78c40ba74ba8ba7fed079d5ce3ac07e7fb","len":69900}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}}]},
+  "twin": {"of":"state.tree/publish/no-lock-over-a-generation","change":{"op":"member-set","file":"recipes/org-a/generation-trust-snapshot-version.json","at":"/fill/trust/snapshot_version/integer","value":8},"follows":["digest-recomputed"]},
+  "permutation_of": "state.tree/publish/no-lock-over-another-trust-reversed",
+  "mutations": ["M-state-tree-corrupt-replaced","M-state-tree-created-readable","M-state-tree-judged-before-lock","M-state-tree-lock-missing-refused","M-state-tree-refusal-undoes"],
+  "seen_red": null
+}

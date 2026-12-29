@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/organisation/capitals",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#2.4"],
+  "coverage": ["0006-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"unset","HOME":"scratch"},
+  "tree": [],
+  "input": {"organisation":"ORG-A","applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_org_invalid","document":null,"signer":null,"detail":null,"tree":[]},
+  "twin": {"of":"state.tree/read/base-absent","change":{"op":"member-set","at":"/input/organisation","value":"ORG-A"},"follows":[]},
+  "mutations": ["M-state-tree-org-lowered","M-state-tree-org-unchecked"],
+  "seen_red": null
+}

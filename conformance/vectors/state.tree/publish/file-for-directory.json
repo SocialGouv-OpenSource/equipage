@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/publish/file-for-directory",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#4","0006#7.2"],
+  "coverage": ["0006-V18","0002-V23","0006-V15"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"file","mode":"0600","content":{"empty":true}}],
+  "input": {"bundle":{"assemble":"org-a/bundle","sha384":"d632e47b338916a8df76cf5bd713eac9fb47c67cebc3c534e36750f2474f958a972b62d811cdfd6b0f1ea0767d0d30ac","len":51886},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_dir_untrusted","document":null,"signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"file","mode":"0600","content":{"empty":true}}]},
+  "twin": {"of":"state.tree/publish/first","change":{"op":"item-added","at":"/tree/1","value":{"root":"XDG_STATE_HOME","path":"equipage","type":"file","mode":"0600","content":{"empty":true}}},"follows":[]},
+  "permutation_of": "state.tree/publish/file-for-directory-reversed",
+  "mutations": ["M-state-tree-chain-file-as-io","M-state-tree-type-unchecked"],
+  "seen_red": null
+}

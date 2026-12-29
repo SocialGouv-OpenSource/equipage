@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/publish/base-parent-is-a-file-reversed",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#7.2"],
+  "coverage": ["0006-V18","0006-V22","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"unset","HOME":"scratch"},
+  "tree": [{"root":"HOME","path":".local","type":"file","mode":"0600","content":{"empty":true}}],
+  "clear": [{"file":"payloads/applied/org-a-4-12-11.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-reversed","sha384":"eb02d10d7dcb97a0c26860b949aa8e2060fe9dca6c54d2312b05991cdab01b0dc135d27489f6f96b7534b6a24b7ddb90","len":51886},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_io","document":null,"signer":null,"detail":{"step":2,"uncertain":false},"tree":[{"root":"HOME","path":".local","type":"file","mode":"0600","content":{"empty":true}}]},
+  "twin": {"of":"state.tree/publish/base-created-reversed","change":{"op":"item-added","at":"/tree/0","value":{"root":"HOME","path":".local","type":"file","mode":"0600","content":{"empty":true}}},"follows":[]},
+  "permutation_of": "state.tree/publish/base-parent-is-a-file",
+  "mutations": ["M-state-tree-base-not-created","M-state-tree-home-ignored","M-state-tree-parent-file-untrusted"],
+  "seen_red": null
+}

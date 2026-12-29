@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/publish/base-left-by-a-refusal",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#7.2","0006#7.5"],
+  "coverage": ["0006-V18","0006-V22","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"unset","HOME":"scratch"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a-4-12-11.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle","sha384":"d632e47b338916a8df76cf5bd713eac9fb47c67cebc3c534e36750f2474f958a972b62d811cdfd6b0f1ea0767d0d30ac","len":51886},"identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a-4-12-11.json"},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"rollback","document":"bundle","signer":null,"detail":null,"tree":[{"root":"HOME","path":".local","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state/equipage","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state/equipage/roots","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state/equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state/equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"HOME","path":".local/state/equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"}]},
+  "twin": {"of":"state.tree/publish/base-created","change":{"op":"member-set","at":"/input/applied","value":{"file":"payloads/applied/org-a-4-12-11.json"}},"follows":[]},
+  "permutation_of": "state.tree/publish/base-left-by-a-refusal-reversed",
+  "mutations": ["M-state-tree-base-not-created","M-state-tree-created-readable","M-state-tree-home-ignored","M-state-tree-lock-missing-refused","M-state-tree-missing-directory-refused","M-state-tree-organisation-before-decision","M-state-tree-record-ignored","M-state-tree-refusal-undoes","M-state-tree-rollback-ignored","M-state-tree-temporary-before-decision"],
+  "seen_red": null
+}

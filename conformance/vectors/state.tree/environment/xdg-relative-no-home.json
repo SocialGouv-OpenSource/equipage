@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/environment/xdg-relative-no-home",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#2.2"],
+  "coverage": ["0006-V22"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"relative","HOME":"unset"},
+  "tree": [],
+  "input": {"organisation":"org-a","applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_dir_unavailable","document":null,"signer":null,"detail":null,"tree":[]},
+  "twin": {"of":"state.tree/environment/xdg-alone","change":{"op":"member-set","at":"/environment/XDG_STATE_HOME","value":"relative"},"follows":[]},
+  "mutations": ["M-state-tree-home-unset-taken","M-state-tree-xdg-relative-taken"],
+  "seen_red": null
+}

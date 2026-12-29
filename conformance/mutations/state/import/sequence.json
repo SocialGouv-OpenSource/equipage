@@ -1,0 +1,3 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-state-import-decided-on-an-older-read","record_mutation":null,"forbidden":"the state read once and kept, so that a second import decides on what the first one found","reddens":["state.import/sequence/11-then-12","state.import/sequence/11-then-12-reversed","state.import/sequence/12-then-13","state.import/sequence/12-then-13-reversed","state.import/sequence/13-then-12","state.import/sequence/13-then-12-reversed"]}
+] }

@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/publish/base-not-created-reversed",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#7.1","0002#3.9"],
+  "coverage": ["0006-V18","0006-V22","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"unset","HOME":"scratch"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a-4-12-11.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-flipped-reversed","sha384":"77154a6e2207a552e47b95bbf62a6c593402e6ced61a0803e4005d89c2c2bf609648520fed39258094c1962477b7be10","len":51886},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null,"tree":[]},
+  "twin": {"of":"state.tree/publish/base-created-reversed","change":{"op":"segment-replaced","file":"recipes/org-a/bundle-flipped-reversed.json","at":"/snapshot/signatures/0/signature"},"follows":["digest-recomputed"]},
+  "permutation_of": "state.tree/publish/base-not-created",
+  "mutations": ["M-state-tree-directories-first","M-state-tree-incoming-not-verified"],
+  "seen_red": null
+}

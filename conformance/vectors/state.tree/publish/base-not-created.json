@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.tree/publish/base-not-created",
+  "kind": "negative",
+  "operation": "state/tree",
+  "layer": "state",
+  "rules": ["0006#7.1","0002#3.9"],
+  "coverage": ["0006-V18","0006-V22","0002-V23"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"unset","HOME":"scratch"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a-4-12-11.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"bundle":{"assemble":"org-a/bundle-flipped","sha384":"13971bd512b51055ca3418a88ba0bacc505cd9e4899294374cd8d1cc5c93c103705209bde0f7531ed8529ee32debc1d6","len":51886},"identity":{"kind":"absent"},"applied":null,"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null,"tree":[]},
+  "twin": {"of":"state.tree/publish/base-created","change":{"op":"segment-replaced","file":"recipes/org-a/bundle-flipped.json","at":"/snapshot/signatures/1/signature"},"follows":["digest-recomputed"]},
+  "permutation_of": "state.tree/publish/base-not-created-reversed",
+  "mutations": ["M-state-tree-directories-first","M-state-tree-incoming-not-verified"],
+  "seen_red": null
+}
