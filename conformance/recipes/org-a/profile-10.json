@@ -1,0 +1,88 @@
+{
+  "recipe_format": 1,
+  "template": "envelope/1",
+  "permutation_of": "org-a/profile-10-reversed",
+  "fill": {
+    "payload": {
+      "clear": "payloads/org-a/profile-10.json"
+    },
+    "signatures": [
+      {
+        "protected": {
+          "segment": "segments/protected/239914cb9af3835f17238d4d21b1307dbb67d50a163a061cacc765b803dbbb03bbf8de92e5d23d66be6d3982ea558a32.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"cMz_pPa0E9fpmDqLSXNAzaOcZkZsEOxJDf4HtNdcjowclsr_pfQMIdtM2kHQqqt0\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/f210c024c6998bd155b9075e65dd3c59ce511aafe8208b0c346bf205b3a0064b9a53202bed1909a0b02a75d3d3799ae6.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "org-a-signer-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/protected/de1914c63eb861beafb65b10de61e218ab26712fdc4e222fef9779fa3ad7492af33847d07797bd9e4251481125351f9e.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"QwqkNi3CtudQ7E5OB37T_YUpuj0aI1qOH5MbIWIUPeuFgZ59dGLmXg3PhWfRSfvq\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/87329bde961072da8a866d3d33c25b6a4268b70e70d86043095557e364674a41c5e1a63ae259706022b9c2e0b92e271c.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "org-a-signer-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/protected/6f6f888d59780c20cd3de5a48771e75db02e5a7e3908c465ae2456dca6e17021f10f9bb42001ed6432b82ea23755504a.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"vAOGUbrW1gADUmQAyUsskQSLSONPv1CDIv9jZi5HUTgtVhkqvh8AV2QwAbk61cWP\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/9afef75b5b6bafe3a345fa3f62eb8f091a3e9b4195ddd28762c443e422f15c71facdc87c99b7dcc4b58c5aa525d9c507.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "org-a-signer-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/protected/a36bfc15202edc70f60a7dd02c2b04469d5484a47152948b14cd83d7948cfe0b6fd2edc6db39c22302d1e507191e0d85.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"XAog86Swxx8U5HpriDU3PMAYBZkUtRLCNf4AdYjLVjfbqEVarzp8cUC113PMjaQp\",\"typ\":\"equipage-profile-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/a16c44c16369d522523e476419fe6403275ca1061a9185a4f1b5c92b077c959b754249d20cf37c7d97122b95381379cf.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "org-a-signer-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      }
+    ]
+  }
+}

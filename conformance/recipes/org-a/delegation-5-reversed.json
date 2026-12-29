@@ -1,0 +1,88 @@
+{
+  "recipe_format": 1,
+  "template": "envelope/1",
+  "permutation_of": "org-a/delegation-5",
+  "fill": {
+    "payload": {
+      "clear": "payloads/org-a/delegation-5.json"
+    },
+    "signatures": [
+      {
+        "protected": {
+          "segment": "segments/protected/2c185961d3a7cb72f5b42aa6624068d0ebf064e530401da9e0efdaf8c533d99a71f253bde6e6b31b61e9b40a8fc33f6d.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"nj3qL9xzq-SU0aUEU9aCIoiM4rsLkKkGwEnPcs1C47zTIeCpisq4C36vyc9TUW_k\",\"typ\":\"equipage-delegation-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/f12d52248c151bce5a9d0ab5761fabe20f07067a2acb8b4c3dd4f78423b0a6f5d262b58ae60e62e5a0e329dd2716511f.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "test-root-1-root-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/protected/34930ad5178390929eb1c69eef4880d1fa6346f3a9ffb3dc9fb073d15752d414513b65371468531edabb5a51014199b7.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"QR9U6V1kTHOqpVXg6Mklt5ZQGhjvPfekkC0eLZn9N9w8uxTYWc2QoyHe3exZ_VxG\",\"typ\":\"equipage-delegation-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/92980a2af0071359c4b2fb5e04c0b63f215e19dfac2096833e7e822e19ccb1e129f45c78eacc53f21f6ec21da242b22b.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "test-root-1-root-2"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/protected/1c1c8b23ad82c0b176fe5c3884588f15454557428b77b89d409ffc6cc20f96b225a419aeb94dcf4163cdac02baffa99a.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"N8RI5XGbOh2jFCntdrvb700Lcr_9OKHx7OfSRKGBdHkhWZc8ocIaLCKBhhGPVD4i\",\"typ\":\"equipage-delegation-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/b9d012b201d441cb28708795aee8ace721748c549ca077e42a1607c7f1ecd3d65ed635276683710059018d195296f13f.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "test-root-1-root-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/protected/255492a65e7fa8c8eddc04751154c4af1bf77d0aef0a3e4ba450305296686bc1c618c1e69532e55a522a843b6ae2b5a9.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"p35fL6xJa2MPIkaRWNJj9oAeeQBeurIUWlr38dgWiyvfZ6iECroa0xbDWj_SGlo_\",\"typ\":\"equipage-delegation-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/d2c853a6f521cf951c3563286fc11d80546f49056e3ab1c141837166e844401254fed66410de149e96f3cc81fe4e56ea.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "test-root-1-root-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      }
+    ]
+  }
+}

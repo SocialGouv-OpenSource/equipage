@@ -1,0 +1,25 @@
+{
+  "recipe_format": 1,
+  "template": "bundle/1",
+  "permutation_of": "org-a/bundle-root-2",
+  "fill": {
+    "root": {
+      "literal": "a686284e24e805bc4b522d8ac2f47ec2c1ed9b073ec2f9e52ffb871153494394efb9f46c954f0a71d1688f659806b955",
+      "derivation": "root-fingerprint",
+      "parts": [
+        {
+          "file": "payloads/roots/test-root-2.json"
+        }
+      ]
+    },
+    "delegation": {
+      "recipe": "org-a/delegation-root-2-reversed"
+    },
+    "profile": {
+      "recipe": "org-a/profile-reversed"
+    },
+    "snapshot": {
+      "recipe": "org-a/snapshot-root-2-reversed"
+    }
+  }
+}

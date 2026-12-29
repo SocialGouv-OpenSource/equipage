@@ -1,0 +1,11 @@
+{
+  "schema": "equipage.snapshot/1",
+  "org": "org-a",
+  "version": 7,
+  "issued_at": "2026-10-31T23:59:59Z",
+  "expires_at": "2026-12-10T00:00:00Z",
+  "floor": {
+    "delegation": 4,
+    "profile": 10
+  }
+}

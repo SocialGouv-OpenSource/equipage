@@ -1,0 +1,50 @@
+{
+  "recipe_format": 1,
+  "template": "envelope/1",
+  "permutation_of": "org-a/snapshot-10-45-days-reversed",
+  "fill": {
+    "payload": {
+      "clear": "payloads/org-a/snapshot-10-45-days.json"
+    },
+    "signatures": [
+      {
+        "protected": {
+          "segment": "segments/protected/72157be20523852205789b5ee0e9ca75d9457436289896e49d91ecbbee824b5e5fb781f5300908b1410db4dec15bfbd8.b64u",
+          "header": "{\"alg\":\"ML-DSA-87\",\"kid\":\"f45w-cdb-zDFexUKKI00pH4USHTHj2FRSX7p-zxk64edQwhcXHsH09YC7KvPpHQD\",\"typ\":\"equipage-snapshot-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/5259892cbbaff8cc603e96ddac70406d6e8127d7ce9c41d86e496f62afa1c222381aa638219abf9968851a346144105d.b64u",
+          "alg": "ML-DSA-87",
+          "key": {
+            "signer": "test-root-1-snapshot-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      },
+      {
+        "protected": {
+          "segment": "segments/protected/e355eaaaa34b5fb3c7bf6b3a1e44314ab42f410031d9f0a582028570da86958a600af96107d0aebb63291d221dc06029.b64u",
+          "header": "{\"alg\":\"ES384\",\"kid\":\"RCGNqgVv0sNaJr5URLL4D47AitXEr_5_rwGcOhDl2Q2DCCv2gZWG13HXE10q6vYu\",\"typ\":\"equipage-snapshot-v1+json\"}"
+        },
+        "signature": {
+          "segment": "segments/signature/d9a3e33fb40e4dbfcd26dce02d08b0550f5bd42b9112c6bb2a7f797a450e7d64181c0c7d794d7b55f6a093badf6efc68.b64u",
+          "alg": "ES384",
+          "key": {
+            "signer": "test-root-1-snapshot-1"
+          },
+          "signs": [
+            "protected",
+            "2E",
+            "payload"
+          ],
+          "expect": "verifies"
+        }
+      }
+    ]
+  }
+}
