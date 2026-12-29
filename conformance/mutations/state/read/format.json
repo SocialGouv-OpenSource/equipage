@@ -1,0 +1,10 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-state-read-format-as-corrupt","record_mutation":"0006-V08","forbidden":"a format the build does not read answered as corrupt","reddens":["state.read/format/later","state.read/format/later-with-unknown-member","state.read/format/zero"]},
+  {"id":"M-state-read-format-by-value","record_mutation":"0006-V10","forbidden":"a state_format with a fraction or an exponent read by its value","reddens":["state.read/format/exponent","state.read/format/fraction"]},
+  {"id":"M-state-read-format-defaulted","record_mutation":"0006-V08","forbidden":"a missing state_format taken for the current format","reddens":["state.read/format/missing"]},
+  {"id":"M-state-read-format-from-string","record_mutation":"0006-V08","forbidden":"a state_format written as a string read as a number","reddens":["state.read/format/string"]},
+  {"id":"M-state-read-format-last","record_mutation":null,"forbidden":"the format judged after the other members","reddens":["state.read/format/later-with-unknown-member"]},
+  {"id":"M-state-read-format-later-read","record_mutation":"0006-V08","forbidden":"a later format read as the current one","reddens":["state.read/format/later","state.read/format/later-with-unknown-member"]},
+  {"id":"M-state-read-format-spelling-unsupported","record_mutation":"0006-V10","forbidden":"a state_format with a fraction or an exponent answered as another format","reddens":["state.read/format/exponent","state.read/format/fraction"]},
+  {"id":"M-state-read-format-zero-read","record_mutation":"0006-V08","forbidden":"the format 0 read as the current one","reddens":["state.read/format/zero"]}
+] }

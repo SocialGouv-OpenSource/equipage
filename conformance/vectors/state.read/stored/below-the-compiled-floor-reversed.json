@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.read/stored/below-the-compiled-floor-reversed",
+  "kind": "positive",
+  "operation": "state/read",
+  "layer": "state",
+  "rules": ["0006#6.4"],
+  "coverage": ["0006-V12"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-10-7-early-reversed","sha384":"44220f8ddd6cc4a345cb72ce498f6ed3de772d7c9516baf7afea919b60a618eece95d71e2e943fbb42adda2fa9c2416c","len":69909}}],
+  "input": {"organisation":"org-a","applied":null,"time":"2027-02-02T00:00:00Z"},
+  "expect": {"outcome":"read","read":"present","generation":{"bundle_sha384":"ef9f975aac44b72eba89c37f3363f0b18d9adab83bb9d3bbeaf1e04e03e652ff099c63f6181a29a8e3e45cbedfbdb733","position":{"delegation_version":4,"profile_version":10,"snapshot_version":7,"delegation_sha384":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","profile_sha384":"0943480c6b0a257a8df9cabff67442c5bc9877db9e8ed01448dd8c4581a6d969c46308ae5f5ca3f4547064c61116b077","snapshot_sha384":"da2be33ad4b7185ba99530b7521054f0ba949a35699ae4087f8f91811a68f1cae00c74dd55483ec55e0c3202c4bf11c0"}},"tree":[{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-10-7-early-reversed","sha384":"44220f8ddd6cc4a345cb72ce498f6ed3de772d7c9516baf7afea919b60a618eece95d71e2e943fbb42adda2fa9c2416c","len":69909}}]},
+  "permutation_of": "state.read/stored/below-the-compiled-floor",
+  "derived": [{"derivation":"bundle-sha384","at":"/expect/generation/bundle_sha384","parts":[{"assembled":"/tree/6/content","nested":"/bundle"}]}],
+  "mutations": ["M-state-read-stored-expiry-refused","M-state-read-stored-floor-judged"],
+  "seen_red": null
+}
