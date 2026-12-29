@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007. Amended on 2026-12-29: section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13, by the owner's answers R1, R7, R8 and O3 on the plan of #60, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007. Amended on 2026-12-29: section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13, by the owner's answers R1, R7, R8 and O3 on the plan of #60, recorded in decision record 0007. Amended on 2026-12-29: section 7, by the owner's answer on the review of #60, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -495,6 +495,15 @@ refusals.
    - A directory that cannot be created is `state_io`, `step` 2 and
      `uncertain` false, as above; a file that stands where one is needed,
      at `.local` for instance, is among the causes.
+
+   *Amended on 2026-12-29 by the owner's answer on the review of #60,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A file in the place of a directory is that cause
+   above the base alone. The base itself, and each directory from
+   `equipage/` down, is judged by section 4: when what stands in its place
+   is not a directory, the answer is `state_dir_untrusted`, as a read gives
+   it, and nothing is created there.
 4. Under the lock, read `generation.json` as section 6 does; an absent
    organisation directory is the answer `absent`. What is stored must be
    authentic, and that it has expired refuses nothing. Nothing read before
