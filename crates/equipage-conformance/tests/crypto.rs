@@ -346,7 +346,7 @@ fn the_repository_keys_pass_and_the_member_says_what_it_judged() {
     assert_eq!(output.stdout, b"");
     assert!(
         stderr.contains(
-            "conformance:crypto: ok (23 signer(s), 46 key(s) compared, 46 imported in a fresh scratch, 46 kid(s) recomputed; 46 positive control(s) verified, 2 negative control(s) failed exactly; triples: 28 verified, 0 failed, 0 not judged by their form; 56 recipe entr(y/ies), 28 of them shared with another recipe and judged once; "
+            "conformance:crypto: ok (23 signer(s), 46 key(s) compared, 46 imported in a fresh scratch, 46 kid(s) recomputed; 46 positive control(s) verified, 2 negative control(s) failed exactly; triples: 96 verified, 1 failed, 0 not judged by their form; 196 recipe entr(y/ies), 99 of them shared with another recipe and judged once; "
         ),
         "{stderr}"
     );

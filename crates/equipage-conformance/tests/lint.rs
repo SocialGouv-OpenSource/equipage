@@ -485,7 +485,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[14],
-        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 191 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled place(s), no bundle; 2 record(s) locked, 336 annex line(s) in 69 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 191 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled place(s), no bundle; 2 record(s) locked, 336 annex line(s) in 70 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -6735,7 +6735,10 @@ fn a_reduction_without_record_0007_is_not_judged_and_is_red() {
 // the bundle of `org-a` under the first test root.
 
 /// What the recipe miniatures copy from the repository, files or trees.
-const RECIPE_COPIES: [&str; 14] = [
+/// The miniature holds the golden documents of `org-a` alone, whose segments
+/// `with_recipes` copies: a dated document of the state vectors would bring
+/// its own segments and the second test root.
+const RECIPE_COPIES: [&str; 23] = [
     "conformance/format/templates",
     "conformance/format/fixtures/envelope",
     "conformance/format/fixtures/bundle",
@@ -6744,9 +6747,18 @@ const RECIPE_COPIES: [&str; 14] = [
     "crates/equipage-contract/schemas/bundle.schema.json",
     "crates/equipage-contract/schemas/generation-file.schema.json",
     "conformance/recipes/golden",
-    "conformance/recipes/org-a",
+    "conformance/recipes/org-a/bundle.json",
+    "conformance/recipes/org-a/bundle-reversed.json",
+    "conformance/recipes/org-a/delegation.json",
+    "conformance/recipes/org-a/delegation-reversed.json",
+    "conformance/recipes/org-a/profile.json",
+    "conformance/recipes/org-a/profile-reversed.json",
+    "conformance/recipes/org-a/snapshot.json",
+    "conformance/recipes/org-a/snapshot-reversed.json",
     "conformance/payloads/golden",
-    "conformance/payloads/org-a",
+    "conformance/payloads/org-a/delegation.json",
+    "conformance/payloads/org-a/profile.json",
+    "conformance/payloads/org-a/snapshot.json",
     "conformance/payloads/roots/test-root-1.json",
     "conformance/keys/test/manifest.json",
     "conformance/keys/test/golden/envelope.bytes",

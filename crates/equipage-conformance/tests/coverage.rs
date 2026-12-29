@@ -101,7 +101,7 @@ fn dispositions() -> BTreeMap<(&'static str, String), usize> {
             }
         }
     }
-    assert_eq!(shards, 69, "the shards of the repository");
+    assert_eq!(shards, 70, "the shards of the repository");
     found
 }
 
@@ -110,17 +110,19 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
     let found = dispositions();
     let pinned: BTreeMap<(&str, String), usize> = [
         (("row", "guard"), 7),
-        (("row", "planned"), 62),
-        (("row", "not-data"), 48),
-        (("pair", "planned"), 107),
-        (("pair", "vectors"), 1),
+        (("row", "vectors"), 10),
+        (("row", "planned"), 51),
+        (("row", "not-data"), 49),
+        (("pair", "planned"), 100),
+        (("pair", "vectors"), 8),
         (("pair", "waiver"), 12),
         (("rule", "guard"), 20),
-        (("rule", "planned"), 65),
+        (("rule", "vectors"), 4),
+        (("rule", "planned"), 61),
         (("rule", "not-data"), 4),
         (("rule", "waiver"), 7),
-        (("row", "share"), 13),
-        (("rule", "share"), 4),
+        (("row", "share"), 20),
+        (("rule", "share"), 10),
     ]
     .into_iter()
     .map(|((family, kind), number)| ((family, kind.to_string()), number))

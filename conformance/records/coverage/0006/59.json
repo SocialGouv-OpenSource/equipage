@@ -1,13 +1,12 @@
 {
   "coverage_format": 1, "record": "0006", "ticket": "#59",
   "lines": [
-    {"line": "0006-V11", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0006-V12", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0006-V13", "ticket": "#59", "disposition": {"planned": "#59"}}
+    {"line": "0006-V11", "ticket": "#59", "disposition": {"vectors": ["state.read/stored/bad-signature", "state.read/stored/expired"]}},
+    {"line": "0006-V12", "ticket": "#59", "disposition": {"vectors": ["state.import/stored/renewal-of-expired", "state.import/stored/renewal-over-bad-signature"]}}
   ],
   "pairs": [],
   "rules": [
-    {"rule": "0006#10.3", "disposition": {"planned": "#59"}},
-    {"rule": "0006#7.1", "disposition": {"planned": "#59"}}
+    {"rule": "0006#10.3", "disposition": {"vectors": ["state.import/record/ahead-fork-with-both", "state.import/record/ahead-fork-with-record", "state.import/record/ahead-fork-with-state", "state.import/record/ahead-unchanged", "state.import/record/behind-between", "state.import/record/behind-later", "state.import/record/missing-fork-delegation", "state.import/record/missing-fork-profile", "state.import/record/missing-fork-snapshot", "state.import/record/missing-later", "state.import/record/missing-older", "state.import/record/missing-renewal", "state.import/record/missing-same-resigned"]}},
+    {"rule": "0006#7.1", "disposition": {"vectors": ["state.import/order/unchanged-padded", "state.import/order/unchanged-resigned", "state.import/order/unchanged", "state.import/revocation/withdrawal-again"]}}
   ]
 }

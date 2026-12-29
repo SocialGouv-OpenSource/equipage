@@ -1,14 +1,9 @@
 {
   "coverage_format": 1, "record": "0005", "ticket": "#59",
   "lines": [
-    {"line": "0005-V02", "ticket": "#59, #60", "disposition": {"planned": "#59"}},
-    {"line": "0005-V04", "ticket": "#59, #61", "disposition": {"planned": "#59"}},
-    {"line": "0005-V07", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0005-V08", "ticket": "#59", "disposition": {"planned": "#59"}}
+    {"line": "0005-V07", "ticket": "#59", "disposition": {"vectors": ["state.read/stored/bad-signature", "state.read/stored/expired"]}},
+    {"line": "0005-V08", "ticket": "#59", "disposition": {"vectors": ["state.verdict/limit/put-back-last-second", "state.verdict/limit/put-back-renewed-last-second", "state.verdict/limit/put-back-renewed-profile-expired", "state.verdict/limit/put-back-snapshot-expired"]}}
   ],
   "pairs": [],
-  "rules": [
-    {"rule": "0005#1", "disposition": {"planned": "#59"}},
-    {"rule": "0005#8", "disposition": {"planned": "#59"}}
-  ]
+  "rules": []
 }

@@ -5,5 +5,8 @@
     {"line": "0004-V03", "ticket": "#61, #52", "disposition": {"planned": "#61"}, "share": [{"vectors": ["cli.surface/refused/consent"], "by": "#52"}], "note": "Landed: the consent given as an option of org admit is a usage refusal of the binary (#52); owed: the rest of the row (#61)"}
   ],
   "pairs": [],
-  "rules": []
+  "rules": [
+    {"rule": "0004#6", "disposition": {"planned": "#61"}, "share": [{"vectors": ["state.verdict/applied/profile-expired", "state.verdict/applied/revoked-by-floor", "admit/no-verdict/at-valid-until", "admit/no-verdict/behind-at-valid-until", "admit/no-verdict/behind-last-second", "admit/no-verdict/clock-edge", "admit/no-verdict/clock-regressed", "admit/no-verdict/last-second"], "by": "#59"}], "note": "Landed: the applied verdict a site of the table obtains, and the row with no verdict of admit (#59); owed: the Send cells; the comparison of the binding is the host's, lots 4 and 5 (#61)"},
+    {"rule": "0004#8", "disposition": {"planned": "#61"}, "share": [{"vectors": ["state.verdict/applied/revoked-by-floor", "state.verdict/applied/superseded"], "by": "#59"}], "note": "Landed: the applied position and its destination under a newer profile that moves it, without and with a raised floor (#59); owed: the destination admit answers from the applied record (#61)"}
+  ]
 }

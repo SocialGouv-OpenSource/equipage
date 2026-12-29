@@ -4,30 +4,25 @@
     {"line": "0002-D29", "ticket": "#59"},
     {"line": "0002-D32", "ticket": "#59, #51"},
     {"line": "0002-D34", "ticket": "#59, #61"},
-    {"line": "0002-V14", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0002-V15", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0002-V16", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0002-V17", "ticket": "#59, #61", "disposition": {"planned": "#59"}},
-    {"line": "0002-V19", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0002-V20", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0002-V21", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0002-V22", "ticket": "#59", "disposition": {"planned": "#59"}},
-    {"line": "0002-V23", "ticket": "#59, #60", "disposition": {"planned": "#59"}},
-    {"line": "0002-V25", "ticket": "#59, #61", "disposition": {"planned": "#59"}}
+    {"line": "0002-V14", "ticket": "#59", "disposition": {"vectors": ["state.import/time/delegation-expired", "state.import/time/delegation-last-second", "state.import/time/delegation-not-yet", "state.import/time/delegation-tolerance-edge", "state.import/time/first", "state.import/time/lifetime-maximum", "state.import/time/lifetime-one-second-over", "state.import/time/lifetime-ten-years", "state.import/time/profile-expired", "state.import/time/profile-last-second", "state.import/time/profile-not-yet", "state.import/time/profile-tolerance-edge", "state.import/time/root-expired", "state.import/time/root-not-yet", "state.import/time/snapshot-expired", "state.import/time/snapshot-last-second", "state.import/time/snapshot-not-yet", "state.import/time/snapshot-tolerance-edge"]}},
+    {"line": "0002-V15", "ticket": "#59", "disposition": {"vectors": ["state.import/order/expired-before-rollback", "state.import/order/fork-before-rollback", "state.import/order/fork-delegation", "state.import/order/fork-profile", "state.import/order/fork-snapshot", "state.import/order/later-delegation-same-profile-version", "state.import/order/later-delegation", "state.import/order/later-pair-expired", "state.import/order/later-pair-older-snapshot", "state.import/order/later-pair-over-low-floor", "state.import/order/later-pair-same-snapshot", "state.import/order/later-pair", "state.import/order/older-pair", "state.import/order/older-snapshot", "state.import/order/renewal", "state.import/order/unchanged-padded", "state.import/order/unchanged-resigned", "state.import/order/unchanged", "state.import/record/ahead-fork-with-both", "state.import/record/ahead-fork-with-record", "state.import/record/ahead-fork-with-state", "state.import/record/ahead-unchanged", "state.import/record/behind-between", "state.import/record/behind-later", "state.import/record/missing-fork-delegation", "state.import/record/missing-fork-profile", "state.import/record/missing-fork-snapshot", "state.import/record/missing-later", "state.import/record/missing-older", "state.import/record/missing-renewal", "state.import/record/missing-same-resigned"]}},
+    {"line": "0002-V16", "ticket": "#59", "disposition": {"vectors": ["state.import/stored/renewal-of-expired", "state.import/stored/renewal-over-bad-signature", "state.read/stored/bad-signature", "state.read/stored/expired"]}},
+    {"line": "0002-V19", "ticket": "#59", "disposition": {"vectors": ["state.import/time/below-compiled-floor", "state.import/time/compiled-floor-edge", "state.verdict/applied/below-compiled-floor"]}},
+    {"line": "0002-V20", "ticket": "#59", "disposition": {"vectors": ["state.import/limit/clock-set-back"]}},
+    {"line": "0002-V21", "ticket": "#59", "disposition": {"not-data": "lots 4 and 5", "reason": "The fake gateway and the files of the tool are host witnesses"}, "share": [{"vectors": ["state.import/revocation/none-stored", "state.import/revocation/second-withdrawal-older-pair", "state.import/revocation/second-withdrawal-same-snapshot", "state.import/revocation/second-withdrawal", "state.import/revocation/withdrawal-again-fork-with-record", "state.import/revocation/withdrawal-again", "state.import/revocation/withdrawal-before-record", "state.import/revocation/withdrawal-expired", "state.import/revocation/withdrawal-fork", "state.import/revocation/withdrawal-missing", "state.import/revocation/withdrawal-none-stored", "state.import/revocation/withdrawal-of-expired", "state.import/revocation/withdrawal-older-snapshot", "state.import/revocation/withdrawal-with-record", "state.import/revocation/withdrawal"], "by": "#59"}], "note": "Landed: the import, its codes, its tree and the verdicts it gives, and the two mutations of the row (#59)"},
+    {"line": "0002-V22", "ticket": "#59", "disposition": {"vectors": ["state.import/limit/superseded-expired", "state.import/limit/superseded-last-second", "state.import/limit/superseded-under-floor"]}}
   ],
   "pairs": [
-    {"code": "not_yet_valid", "detail": null, "disposition": {"planned": "#59"}},
-    {"code": "expired", "detail": null, "disposition": {"planned": "#59"}},
-    {"code": "below_root_floor", "detail": null, "disposition": {"planned": "#59"}},
-    {"code": "revoked", "detail": null, "disposition": {"planned": "#59"}},
-    {"code": "version_fork", "detail": null, "disposition": {"planned": "#59"}},
-    {"code": "rollback", "detail": null, "disposition": {"planned": "#59"}},
-    {"code": "clock_regressed", "detail": null, "disposition": {"planned": "#59"}}
+    {"code": "not_yet_valid", "detail": null, "disposition": {"vectors": ["state.import/time/delegation-not-yet", "state.import/time/profile-not-yet", "state.import/time/root-not-yet", "state.import/time/snapshot-not-yet"]}},
+    {"code": "expired", "detail": null, "disposition": {"vectors": ["state.import/limit/clock-set-back", "state.import/limit/superseded-expired", "state.import/order/expired-before-rollback", "state.import/order/later-pair-expired", "state.import/revocation/withdrawal-expired", "state.import/time/delegation-expired", "state.import/time/profile-expired", "state.import/time/root-expired", "state.import/time/snapshot-expired", "state.apply/cells/expired"]}},
+    {"code": "below_root_floor", "detail": null, "disposition": {"vectors": ["state.import/time/below-compiled-floor"]}},
+    {"code": "revoked", "detail": null, "disposition": {"vectors": ["state.import/limit/superseded-under-floor", "state.import/revocation/withdrawal-missing", "state.import/revocation/withdrawal-none-stored", "state.apply/cells/revoked"]}},
+    {"code": "version_fork", "detail": null, "disposition": {"vectors": ["state.import/order/fork-before-rollback", "state.import/order/fork-delegation", "state.import/order/fork-profile", "state.import/order/fork-snapshot", "state.import/record/ahead-fork-with-both", "state.import/record/ahead-fork-with-record", "state.import/record/ahead-fork-with-state", "state.import/record/missing-fork-delegation", "state.import/record/missing-fork-profile", "state.import/record/missing-fork-snapshot", "state.import/revocation/withdrawal-again-fork-with-record", "state.import/revocation/withdrawal-fork"]}},
+    {"code": "rollback", "detail": null, "disposition": {"vectors": ["state.import/order/later-pair-older-snapshot", "state.import/order/older-pair", "state.import/order/older-snapshot", "state.import/record/behind-between", "state.import/record/missing-older", "state.import/revocation/second-withdrawal-older-pair", "state.import/revocation/second-withdrawal-same-snapshot", "state.import/revocation/withdrawal-before-record", "state.import/revocation/withdrawal-older-snapshot"]}},
+    {"code": "clock_regressed", "detail": null, "disposition": {"vectors": ["state.verdict/clock/delegation-regressed", "state.verdict/clock/profile-regressed", "state.verdict/clock/root-regressed", "state.verdict/clock/snapshot-regressed", "state.apply/cells/clock-regressed", "admit/no-verdict/clock-regressed"]}}
   ],
   "rules": [
-    {"rule": "0002#5.8", "disposition": {"planned": "#59"}},
-    {"rule": "0002#6.1", "disposition": {"planned": "#59"}},
-    {"rule": "0002#6.3", "disposition": {"planned": "#59"}},
-    {"rule": "0002#6.6", "disposition": {"planned": "#59"}}
+    {"rule": "0002#5.8", "disposition": {"vectors": ["state.import/revocation/none-stored", "state.import/revocation/second-withdrawal-older-pair", "state.import/revocation/second-withdrawal-same-snapshot", "state.import/revocation/second-withdrawal", "state.import/revocation/withdrawal-again-fork-with-record", "state.import/revocation/withdrawal-again", "state.import/revocation/withdrawal-before-record", "state.import/revocation/withdrawal-expired", "state.import/revocation/withdrawal-fork", "state.import/revocation/withdrawal-missing", "state.import/revocation/withdrawal-none-stored", "state.import/revocation/withdrawal-of-expired", "state.import/revocation/withdrawal-older-snapshot", "state.import/revocation/withdrawal-with-record", "state.import/revocation/withdrawal"]}},
+    {"rule": "0002#6.6", "disposition": {"vectors": ["state.import/limit/clock-set-back", "state.import/time/below-compiled-floor", "state.import/time/compiled-floor-edge", "state.verdict/applied/below-compiled-floor"]}}
   ]
 }
