@@ -115,8 +115,9 @@ tasks:
       - cargo run -q -p equipage-conformance -- crypto
 
   conformance:corpora:
-    desc: 'Judge with the pinned openssl every case of the foreign corpora copied under conformance/corpora (Wycheproof ML-DSA-87 and ECDSA P-384, ACVP ML-DSA sigVer) against the expectation corpora/mapping.json gives it, after the inventory, the SHA-384 of each copied file against its pin and its source record, and the controls of each algorithm and command form (record 0007, section 4, rules 4 and 5); a disagreement is listed, never excluded; exit 2 when an outcome is neither the exact success nor an exact failure'
+    desc: 'Judge with the pinned openssl every case of the foreign corpora under conformance/corpora (Wycheproof ML-DSA-87 and ECDSA P-384, the extract of ACVP ML-DSA sigVer) against the expectation corpora/mapping.json gives it, after the inventory, the SHA-384 of each file against its pin and its source record, and the controls of each algorithm and command form (record 0007, section 4, rules 4 and 5); a disagreement is listed, never excluded; exit 2 when an outcome is neither the exact success nor an exact failure'
     cmds:
+      - '{{.XTASK}} sandbox --root target/corpus-tests -- python3 -I {{shellQuote (print .ROOT_DIR "/scripts/test_extract_acvp.py")}}'
       - cargo run -q -p equipage-conformance -- corpora
 
   conformance:index:

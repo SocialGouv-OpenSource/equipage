@@ -120,6 +120,7 @@ const BODIES: [(&str, &[&str]); 15] = [
         "conformance:corpora",
         &[
             "cmds:",
+            r#"  - '{{.XTASK}} sandbox --root target/corpus-tests -- python3 -I {{shellQuote (print .ROOT_DIR "/scripts/test_extract_acvp.py")}}'"#,
             "  - cargo run -q -p equipage-conformance -- corpora",
         ],
     ),

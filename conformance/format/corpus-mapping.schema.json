@@ -144,8 +144,6 @@
             "key-length",
             "signature-length",
             "context-not-empty",
-            "parameter-set",
-            "external-mu",
             "outside-pure-mode",
             "rest"
           ]
@@ -167,12 +165,10 @@
               ],
               "properties": {
                 "unjudged": {
-                  "$comment": "0007#4.5 The closed reasons: a key that does not load, a signature of another length, another parameter set, a case that gives no message.",
+                  "$comment": "0007#4.5 The closed reasons: a key that does not load, a signature of another length.",
                   "enum": [
                     "key-load",
-                    "signature-length",
-                    "parameter-set",
-                    "no-message"
+                    "signature-length"
                   ]
                 }
               }

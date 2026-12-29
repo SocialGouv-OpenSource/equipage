@@ -7,16 +7,30 @@
     {
       "path": "gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json",
       "copied_as": "corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json",
-      "bytes": 13956,
-      "sha384": "a2c724299b17a7cd55f4fd236095fce1c6d2552c9c866d774f8fea547c7afd16b72c2b0290a223946f14e38fe9c166a7",
-      "licence": "NIST-software-notice"
+      "bytes": 3583,
+      "sha384": "293d33cccbd6c0972b8a3f9f7576e2ab5ceb043858bf68c53437ef53ed4cc47e076d0c6cb0696b6aaf89f14c9b28354b",
+      "licence": "NIST-software-notice",
+      "extract": {
+        "upstream_bytes": 13956,
+        "upstream_sha384": "a2c724299b17a7cd55f4fd236095fce1c6d2552c9c866d774f8fea547c7afd16b72c2b0290a223946f14e38fe9c166a7",
+        "groups": [5, 6, 12],
+        "date": "2026-12-29",
+        "change": "Extract of a file of the National Institute of Standards and Technology: the test groups of ML-DSA-44 and ML-DSA-65, and those whose externalMu is true, are removed whole; nothing else is changed."
+      }
     },
     {
       "path": "gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json",
       "copied_as": "corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json",
-      "bytes": 3233913,
-      "sha384": "302d496e3ed8afcbd20d34b5c5de60a21293af03562fc31c49922e7b806fe11d3be30ff9dfa24feaf5ec1c2bb7190cdf",
-      "licence": "NIST-software-notice"
+      "bytes": 1051228,
+      "sha384": "e1cd0f6d4994ce025b32458f1589bfe4f5b1f18c14ec14475aea45a5c51d8302fd556d9c04713bec65aebfae3f19a123",
+      "licence": "NIST-software-notice",
+      "extract": {
+        "upstream_bytes": 3233913,
+        "upstream_sha384": "302d496e3ed8afcbd20d34b5c5de60a21293af03562fc31c49922e7b806fe11d3be30ff9dfa24feaf5ec1c2bb7190cdf",
+        "groups": [5, 6, 12],
+        "date": "2026-12-29",
+        "change": "Extract of a file of the National Institute of Standards and Technology: the test groups of ML-DSA-44 and ML-DSA-65, and those whose externalMu is true, are removed whole; nothing else is changed."
+      }
     }
   ],
   "notice": {

@@ -82,30 +82,10 @@
       "kind": "acvp-mldsa-sigver",
       "file": "corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json",
       "alg": "ML-DSA-87",
-      "cases": 180,
-      "file_accepted": 36,
-      "file_refused": 144,
+      "cases": 45,
+      "file_accepted": 9,
+      "file_refused": 36,
       "classes": [
-        {
-          "name": "parameter-set",
-          "select": "parameter-set",
-          "expect": {
-            "unjudged": "parameter-set"
-          },
-          "count": 120,
-          "file_accepted": 24,
-          "reason": "This format verifies ML-DSA-87 alone: a case of ML-DSA-44 or ML-DSA-65 is set aside before any signature is declared (record 0002 rule 9.4)."
-        },
-        {
-          "name": "external-mu",
-          "select": "external-mu",
-          "expect": {
-            "unjudged": "no-message"
-          },
-          "count": 15,
-          "file_accepted": 3,
-          "reason": "A case whose externalMu is true gives mu and no message: it is not run, and is set aside before any signature is declared."
-        },
         {
           "name": "outside-pure-mode",
           "select": "outside-pure-mode",

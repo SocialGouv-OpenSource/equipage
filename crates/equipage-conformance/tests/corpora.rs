@@ -24,6 +24,10 @@ const COPIED: [&str; 2] = ["keys", "payloads/controls"];
 const MAPPING: &str = "conformance/corpora/mapping.json";
 const WYCHEPROOF_RECORD: &str = "conformance/corpora/wycheproof/source.json";
 const ACVP_RECORD: &str = "conformance/corpora/acvp/source.json";
+const ACVP_PROMPT: &str =
+    "conformance/corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json";
+const ACVP_RESULTS: &str =
+    "conformance/corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json";
 const LICENCE: &str = "conformance/corpora/wycheproof/LICENSE";
 const NOTICE: &str = "conformance/corpora/acvp/LICENSE-NIST.md";
 
@@ -238,7 +242,7 @@ fn the_corpora_agree_case_by_case_and_the_member_says_what_it_judged() {
     assert_eq!(output.stdout, b"");
     assert!(
         stderr.contains(
-            "conformance:corpora: ok (701 case(s) read, 540 agreed with their expectation, 0 disagreement(s), 161 set aside by a class, 4 of those by a key that does not load; 107 key(s) under a valid case of their own, 58 key(s) holding 60 judged case(s) under the controls of their algorithm; 2 positive control(s) and 2 negative control(s) of the pkeyutl form, 4 of the dgst form; "
+            "conformance:corpora: ok (566 case(s) read, 540 agreed with their expectation, 0 disagreement(s), 26 set aside by a class, 4 of those by a key that does not load; 107 key(s) under a valid case of their own, 58 key(s) holding 60 judged case(s) under the controls of their algorithm; 2 positive control(s) and 2 negative control(s) of the pkeyutl form, 4 of the dgst form; "
         ),
         "{stderr}"
     );
@@ -403,6 +407,85 @@ fn a_source_record_is_held_to_its_schema_and_to_its_pin() {
         "{}",
         run.stdout
     );
+}
+
+/// The first test group of an ACVP file, as its text.
+fn first_group(text: &str) -> &str {
+    let start = text.find("    {\n      \"tgId\"").expect("a group");
+    let end = start + text[start..].find("\n    }").expect("its end") + "\n    }".len();
+    &text[start..end]
+}
+
+#[test]
+fn a_group_the_extract_left_out_is_refused_when_it_comes_back() {
+    for (from, to, detail) in [
+        (
+            "\"parameterSet\": \"ML-DSA-87\"",
+            "\"parameterSet\": \"ML-DSA-65\"",
+            "tgId 99: the parameter set is `ML-DSA-65`: the extract keeps ML-DSA-87 alone",
+        ),
+        (
+            "\"tgId\": 99,",
+            "\"tgId\": 99,\n      \"externalMu\": true,",
+            "tgId 99: `externalMu` is not false: the extract keeps the groups that give a message",
+        ),
+    ] {
+        let mini = Mini::without("group", &[ACVP_PROMPT, ACVP_RESULTS]);
+        for file in [ACVP_PROMPT, ACVP_RESULTS] {
+            let text = String::from_utf8(Mini::original(file)).expect("UTF-8");
+            let group = first_group(&text).to_string();
+            let mut other = group.replacen("\"tgId\": 5", "\"tgId\": 99", 1);
+            // Identifiers of their own, so that the group itself is refused.
+            other = other.replace("\"tcId\": ", "\"tcId\": 9");
+            if file == ACVP_PROMPT {
+                assert!(other.contains(from), "{from}");
+                other = other.replacen(from, to, 1);
+            }
+            mini.write(
+                file,
+                text.replacen(&group, &format!("{group},\n{other}"), 1)
+                    .as_bytes(),
+            );
+        }
+        let run = mini.run();
+        assert_ne!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+        assert!(
+            format!("{}{}", run.stdout, run.stderr).contains(detail),
+            "{detail}\n{}\n{}",
+            run.stdout,
+            run.stderr
+        );
+    }
+}
+
+#[test]
+fn what_an_extract_says_of_itself_is_held_to_the_pin() {
+    let record = String::from_utf8(Mini::original(ACVP_RECORD)).expect("UTF-8");
+    let whole = {
+        let start = record.find(",\n      \"extract\"").expect("an extract");
+        let end = start + record[start..].find("\n      }").expect("its end") + "\n      }".len();
+        record[start..end].to_string()
+    };
+    for (from, to) in [
+        ("\"upstream_bytes\": 13956", "\"upstream_bytes\": 13957"),
+        ("\"upstream_sha384\": \"a2c7", "\"upstream_sha384\": \"a2c8"),
+        ("\"groups\": [5, 6, 12]", "\"groups\": [5, 6]"),
+        ("\"date\": \"2026-12-29\"", "\"date\": \"2026-12-28\""),
+        ("removed whole; nothing else", "removed; nothing else"),
+        (whole.as_str(), ""),
+    ] {
+        let mini = Mini::without("extract", &[ACVP_RECORD]);
+        assert!(record.contains(from), "{from}");
+        mini.write(ACVP_RECORD, record.replacen(from, to, 1).as_bytes());
+        let run = mini.run();
+        red(&run);
+        assert!(
+            run.stdout
+                .contains("does not say of its extract what the pin does"),
+            "{from}: {}",
+            run.stdout
+        );
+    }
 }
 
 #[test]

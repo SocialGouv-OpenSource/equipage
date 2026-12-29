@@ -1,7 +1,7 @@
 # The foreign corpora, their mapping and `task conformance:corpora`
 
 The test vectors of [record 0002, rule 9.1](../../adr/0002-trust-chain-and-signed-envelope.md)
-that other people wrote, copied unchanged under `conformance/corpora/`, and
+that other people wrote, under `conformance/corpora/`, and
 the member of the gate that judges every case of them with the pinned
 OpenSSL ([record 0007, section 4](../../adr/0007-conformance-vectors-and-the-tools-of-lot-1.md#4-external-tools-exact-outcomes-and-positive-controls),
 rules 3 to 5). The command lines and their outcomes are those of
@@ -13,11 +13,32 @@ and any claim that a host passed it, are not here.
 | Path, from `conformance/` | What it holds |
 |---|---|
 | `corpora/wycheproof/` | `LICENSE` (Apache-2.0) and `testvectors_v1/mldsa_87_verify_test.json`, `testvectors_v1/ecdsa_secp384r1_sha384_p1363_test.json`, at the upstream paths of C2SP/wycheproof, commit `cb2308fa…` |
-| `corpora/acvp/` | `gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json` and `expectedResults.json` of usnistgov/ACVP-Server, commit `3adf0837…`, and `LICENSE-NIST.md`, lines 290 to 297 of its README (the whole "License" section, verbatim: that repository has no licence file) |
-| `corpora/<source>/source.json` | The source record (`format/corpus-source.schema.json`): repository, commit, and per file its upstream path, copy, length, SHA-384 and licence; for ACVP also the digests of the README and of the section |
+| `corpora/acvp/` | an extract of `gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json` and `expectedResults.json` of usnistgov/ACVP-Server, commit `3adf0837…`: test groups 5, 6 and 12, the 45 cases of ML-DSA-87 that give a message; and `LICENSE-NIST.md`, lines 290 to 297 of its README (the whole "License" section, verbatim: that repository has no licence file) |
+| `corpora/<source>/source.json` | The source record (`format/corpus-source.schema.json`): repository, commit, and per file its upstream path, copy, length, SHA-384 and licence, and for an extract the length and SHA-384 of the upstream file, the groups kept, the date and the change; for ACVP also the digests of the README and of the section |
 | `corpora/mapping.json` | The mapping (`format/corpus-mapping.schema.json`) |
 
-Files are copied byte for byte. `internalProjection.json` (it holds private
+The Wycheproof files are copied byte for byte. The two ACVP files keep whole
+test groups and lose the others, 135 cases of 180 that this format never
+runs: ML-DSA-44, ML-DSA-65, and the groups whose `externalMu` is true, which
+give no message. `scripts/extract_acvp.py` makes the extract from the pinned
+upstream files, and no other input. It first writes each file again whole and
+wants the same bytes, so that nothing but whole groups can leave. The
+upstream files are also in the history of this repository. To make the
+extract again and compare it with the files of the tree:
+
+```sh
+( set -e
+  from=conformance/corpora/acvp/gen-val/json-files/ML-DSA-sigVer-FIPS204
+  mkdir -p target && new=$(mktemp -d target/acvp-XXXXXX)
+  for name in prompt expectedResults; do git show 4dc462a:$from/$name.json > $new/$name.json; done
+  devbox run -- python3 -I scripts/extract_acvp.py $new/prompt.json $new/expectedResults.json $new/extract
+  diff -r $new/extract $from && echo same )
+```
+
+The gate cannot run it, since its checkout holds no history. It holds the
+files to their pins, and wants the extraction to leave them as they are.
+
+`internalProjection.json` (it holds private
 keys), `registration.json` and `validation.json` of ACVP are not copied. The
 hosts the copied text cites are exact entries of `xtask/public-hosts.txt`:
 `eprint.iacr.org` (a note of the ML-DSA file) and `www.apache.org` (the
@@ -29,8 +50,7 @@ A source of the mapping is a corpus file with **ordered classes**: a case
 falls in the first class that selects it, and the order is part of the
 rule. Selectors are a closed list the member evaluates; `expect` is
 `file-result` (the result the file states), `refused` (whatever the file
-says) or `{"unjudged": <reason>}` (`key-load`, `signature-length`,
-`parameter-set`, `no-message`). Every class pins `count` and `file_accepted`,
+says) or `{"unjudged": <reason>}` (`key-load`, `signature-length`). Every class pins `count` and `file_accepted`,
 the source pins `cases`, `file_accepted` and `file_refused`, the mapping
 pins the keys (below), and the classes of each kind must be the ones record 0002 rule 9.4 gives, in that
 order. No member names a case: nothing is excluded, a disagreement can only
@@ -40,10 +60,11 @@ be fixed by the mapping the record gives or by the owner.
 |---|---|
 | `wycheproof/ml-dsa-87` | `key-length` (public key other than 2 592 bytes: OpenSSL's key load is run and its exact failure classified, `unjudged key-load`), `signature-length` (other than 4 627, `unjudged`, never handed to OpenSSL), `context-not-empty` (`ctx` present and not empty: refused, whatever the file says), `rest` |
 | `wycheproof/ecdsa-secp384r1-sha384-p1363` | `signature-length` (other than 96), `rest` |
-| `acvp/ml-dsa-sigver` | `parameter-set` (not ML-DSA-87), `external-mu` (no message: `unjudged no-message`), `outside-pure-mode` (internal, or preHash: refused), `context-not-empty` (refused), `rest` (pure, empty context: keeps `testPassed`) |
+| `acvp/ml-dsa-sigver` | `outside-pure-mode` (internal, or preHash: refused), `context-not-empty` (refused), `rest` (pure, empty context: keeps `testPassed`) |
 
 The mode of an ACVP case is read from its test group in `prompt.json`
-(`signatureInterface`, `preHash`, `externalMu`), `testPassed` is joined from
+(`signatureInterface`, `preHash`; a group of another parameter set, or whose
+`externalMu` is not false, is refused: the extract holds none), `testPassed` is joined from
 `expectedResults.json` by `tcId`. Every case with a context is run with the
 empty one: OpenSSL's default.
 
@@ -98,7 +119,9 @@ infinity), no other.
 ## Refreshing a pin
 
 A new upstream commit is a new pin: fetch the files into `.repos/` (never
-execute them), compare their SHA-384, copy them unchanged, update the pins
+execute them), compare their SHA-384, copy the Wycheproof files unchanged and
+extract the ACVP ones (`python3 -I scripts/extract_acvp.py <prompt.json>
+<expectedResults.json> <new directory>`, its pins first), update the pins
 in `crypto/corpora.rs`, the source records and the mapping counts, run
 `task conformance:index`. A count that moves is a decision to read, never to
 fix by editing the mapping alone.

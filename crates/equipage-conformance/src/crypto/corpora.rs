@@ -1,10 +1,12 @@
 //! The corpus phase of `conformance:crypto`: the foreign test vectors of
-//! record 0002 rule 9.1, copied unchanged under `corpora/`, judged by the
-//! pinned OpenSSL against the expectation each case maps to (rule 9.4; record
+//! record 0002 rule 9.1, under `corpora/`: the Wycheproof files copied
+//! unchanged, the ACVP files an extract that keeps whole test groups. The
+//! pinned OpenSSL judges them against the expectation each case maps to (rule 9.4; record
 //! 0007, section 4, rules 3 to 5).
 //!
 //! - **Identity.** Three corpus files and the notice are pinned in this
-//!   module: repository, commit, upstream path, length and SHA-384. The
+//!   module: repository, commit, upstream path, length and SHA-384, and for
+//!   an extract the same of the upstream file and what was kept. The
 //!   files under `corpora/`, the two source records and `mapping.json` are
 //!   held to that inventory in both directions. Each file is parsed from the
 //!   bytes that were hashed.
@@ -37,7 +39,21 @@ struct PinFile {
     bytes: usize,
     sha384: &'static str,
     licence: &'static str,
+    extract: Option<PinExtract>,
 }
+
+/// What a file that is not a whole copy keeps of the upstream one.
+struct PinExtract {
+    upstream_bytes: usize,
+    upstream_sha384: &'static str,
+    groups: &'static [i64],
+    date: &'static str,
+    change: &'static str,
+}
+
+/// The change of the ACVP extract, as the notice of its licence asks.
+const ACVP_CHANGE: &str = "Extract of a file of the National Institute of Standards and Technology: the test groups of ML-DSA-44 and ML-DSA-65, and those whose externalMu is true, are removed whole; nothing else is changed.";
+const ACVP_GROUPS: &[i64] = &[5, 6, 12];
 
 /// The notice of a repository that has no licence file.
 struct PinNotice {
@@ -82,6 +98,7 @@ const PINS: [Pin; 2] = [
                 bytes: 11357,
                 sha384: "5ac14e80b9bd5b7342bd026b1099074ac3ad21dd9e65bf2379b3fdccd5927550ddeb45782bf2309e043be67d1568c066",
                 licence: "Apache-2.0",
+                extract: None,
             },
             PinFile {
                 path: "testvectors_v1/ecdsa_secp384r1_sha384_p1363_test.json",
@@ -89,6 +106,7 @@ const PINS: [Pin; 2] = [
                 bytes: 283550,
                 sha384: "7561a6da0bc3a6c4ce631d710cd5227f2db38fb19c53adaadf4fac74e685038057b2894db726f128f44b227b6261d82d",
                 licence: "Apache-2.0",
+                extract: None,
             },
             PinFile {
                 path: "testvectors_v1/mldsa_87_verify_test.json",
@@ -96,6 +114,7 @@ const PINS: [Pin; 2] = [
                 bytes: 2590324,
                 sha384: "dbf746e06522c64e9d7d48df2551ac3bd26282732fc26fa1fbb606ebda9b0f0a09044934edf58a337c39211616db59cf",
                 licence: "Apache-2.0",
+                extract: None,
             },
         ],
         notice: None,
@@ -109,16 +128,30 @@ const PINS: [Pin; 2] = [
             PinFile {
                 path: "gen-val/json-files/ML-DSA-sigVer-FIPS204/expectedResults.json",
                 copied_as: ACVP_EXPECTED,
-                bytes: 13956,
-                sha384: "a2c724299b17a7cd55f4fd236095fce1c6d2552c9c866d774f8fea547c7afd16b72c2b0290a223946f14e38fe9c166a7",
+                bytes: 3583,
+                sha384: "293d33cccbd6c0972b8a3f9f7576e2ab5ceb043858bf68c53437ef53ed4cc47e076d0c6cb0696b6aaf89f14c9b28354b",
                 licence: "NIST-software-notice",
+                extract: Some(PinExtract {
+                    upstream_bytes: 13956,
+                    upstream_sha384: "a2c724299b17a7cd55f4fd236095fce1c6d2552c9c866d774f8fea547c7afd16b72c2b0290a223946f14e38fe9c166a7",
+                    groups: ACVP_GROUPS,
+                    date: "2026-12-29",
+                    change: ACVP_CHANGE,
+                }),
             },
             PinFile {
                 path: "gen-val/json-files/ML-DSA-sigVer-FIPS204/prompt.json",
                 copied_as: ACVP_PROMPT,
-                bytes: 3233913,
-                sha384: "302d496e3ed8afcbd20d34b5c5de60a21293af03562fc31c49922e7b806fe11d3be30ff9dfa24feaf5ec1c2bb7190cdf",
+                bytes: 1051228,
+                sha384: "e1cd0f6d4994ce025b32458f1589bfe4f5b1f18c14ec14475aea45a5c51d8302fd556d9c04713bec65aebfae3f19a123",
                 licence: "NIST-software-notice",
+                extract: Some(PinExtract {
+                    upstream_bytes: 3233913,
+                    upstream_sha384: "302d496e3ed8afcbd20d34b5c5de60a21293af03562fc31c49922e7b806fe11d3be30ff9dfa24feaf5ec1c2bb7190cdf",
+                    groups: ACVP_GROUPS,
+                    date: "2026-12-29",
+                    change: ACVP_CHANGE,
+                }),
             },
         ],
         notice: Some(PinNotice {
@@ -182,8 +215,6 @@ const MAPPED: [Mapped; 3] = [
         file: ACVP_PROMPT,
         alg: Alg::MlDsa87,
         classes: &[
-            ("parameter-set", "unjudged:parameter-set"),
-            ("external-mu", "unjudged:no-message"),
             ("outside-pure-mode", "refused"),
             ("context-not-empty", "refused"),
             ("rest", "file-result"),
@@ -235,8 +266,6 @@ struct Facts {
     key_len: usize,
     signature_len: usize,
     context_not_empty: bool,
-    other_parameter_set: bool,
-    external_mu: bool,
     outside_pure_mode: bool,
 }
 
@@ -330,8 +359,6 @@ fn selects(select: &str, alg: Alg, facts: &Facts) -> bool {
         "key-length" => facts.key_len != alg.raw_len(),
         "signature-length" => facts.signature_len != alg.signature_len(),
         "context-not-empty" => facts.context_not_empty,
-        "parameter-set" => facts.other_parameter_set,
-        "external-mu" => facts.external_mu,
         "outside-pure-mode" => facts.outside_pure_mode,
         "rest" => true,
         _ => false,
@@ -488,18 +515,13 @@ impl Run<'_> {
             if read.len() != bytes {
                 self.finding(
                     &path,
-                    format!(
-                        "{} bytes, not the {bytes} of the pinned upstream file: a corpus is copied unchanged",
-                        read.len()
-                    ),
+                    format!("{} bytes, not the {bytes} of its pin", read.len()),
                 );
             }
             if digest != sha {
                 self.finding(
                     &path,
-                    format!(
-                        "its SHA-384 is {digest}, not the {sha} of the pinned upstream file: a corpus is copied unchanged"
-                    ),
+                    format!("its SHA-384 is {digest}, not the {sha} of its pin"),
                 );
             }
             loaded.insert(path, Loaded { bytes: read });
@@ -584,6 +606,28 @@ impl Run<'_> {
                     {
                         differences.push(format!(
                             "the entry of `{}` is not its pinned path, length, SHA-384 and licence",
+                            pinned.copied_as
+                        ));
+                    }
+                    let extract = file.get("extract");
+                    let held = match (&pinned.extract, extract) {
+                        (None, None) => true,
+                        (Some(kept), Some(extract)) => {
+                            let groups: Option<Vec<i64>> = extract
+                                .get("groups")
+                                .and_then(Json::as_array)
+                                .map(|groups| groups.iter().filter_map(Json::as_integer).collect());
+                            number(extract, "upstream_bytes") == kept.upstream_bytes as i64
+                                && text(extract, "upstream_sha384") == kept.upstream_sha384
+                                && groups.as_deref() == Some(kept.groups)
+                                && text(extract, "date") == kept.date
+                                && text(extract, "change") == kept.change
+                        }
+                        _ => false,
+                    };
+                    if !held {
+                        differences.push(format!(
+                            "the entry of `{}` does not say of its extract what the pin does: the upstream length and SHA-384, the groups kept, the date and the change",
                             pinned.copied_as
                         ));
                     }
@@ -1416,7 +1460,13 @@ impl Run<'_> {
                 let mut by_pk: BTreeMap<Vec<u8>, usize> = BTreeMap::new();
                 let mut seen: BTreeSet<i64> = BTreeSet::new();
                 for group in groups {
+                    let group_id = group.get("tgId").and_then(Json::as_integer).unwrap_or(-1);
                     let set = text(group, "parameterSet")?;
+                    if set != "ML-DSA-87" {
+                        return Err(format!(
+                            "tgId {group_id}: the parameter set is `{set}`: the extract keeps ML-DSA-87 alone"
+                        ));
+                    }
                     let interface = text(group, "signatureInterface")?;
                     let internal = match interface.as_str() {
                         "internal" => true,
@@ -1436,11 +1486,11 @@ impl Run<'_> {
                     if !internal && group.get("preHash").is_none() {
                         return Err("an external group with no `preHash`".to_string());
                     }
-                    let external_mu = match group.get("externalMu") {
-                        None => false,
-                        Some(Json::Bool(value)) => *value,
-                        Some(_) => return Err("an `externalMu` that is not a boolean".to_string()),
-                    };
+                    if !matches!(group.get("externalMu"), None | Some(Json::Bool(false))) {
+                        return Err(format!(
+                            "tgId {group_id}: `externalMu` is not false: the extract keeps the groups that give a message"
+                        ));
+                    }
                     for test in group
                         .get("tests")
                         .and_then(Json::as_array)
@@ -1460,31 +1510,21 @@ impl Run<'_> {
                             Some(_) => bytes(test, "context")?,
                             None => Vec::new(),
                         };
-                        let message = match (test.get("message"), external_mu) {
-                            (Some(_), _) => bytes(test, "message")?,
-                            (None, true) => Vec::new(),
-                            (None, false) => {
-                                return Err(format!("tcId {id}: no message and no externalMu"));
-                            }
-                        };
+                        let message = bytes(test, "message")
+                            .map_err(|error| format!("tcId {id}: {error}"))?;
                         let key = *by_pk.entry(raw.clone()).or_insert_with(|| {
                             keys.push(CorpusKey::new(None, raw.clone()));
                             keys.len() - 1
                         });
                         cases.push(Case {
                             id,
-                            label: format!(
-                                "{set}, {interface}, tgId {}",
-                                group.get("tgId").and_then(Json::as_integer).unwrap_or(-1)
-                            ),
+                            label: format!("{set}, {interface}, tgId {group_id}"),
                             key,
                             message,
                             facts: Facts {
                                 key_len: raw.len(),
                                 signature_len: signature.len(),
                                 context_not_empty: !context.is_empty(),
-                                other_parameter_set: set != "ML-DSA-87",
-                                external_mu: set == "ML-DSA-87" && external_mu,
                                 outside_pure_mode: internal || prehash,
                             },
                             signature,
@@ -1533,11 +1573,6 @@ mod tests {
 
     fn acvp() -> Vec<Class> {
         vec![
-            class(
-                "parameter-set",
-                Expect::Unjudged("parameter-set".to_string()),
-            ),
-            class("external-mu", Expect::Unjudged("no-message".to_string())),
             class("outside-pure-mode", Expect::Refused),
             class("context-not-empty", Expect::Refused),
             class("rest", Expect::FileResult),
@@ -1546,32 +1581,17 @@ mod tests {
 
     #[test]
     fn the_first_class_that_selects_a_case_decides_it() {
-        let both = Facts {
-            other_parameter_set: true,
-            external_mu: true,
-            outside_pure_mode: true,
-            context_not_empty: true,
-            key_len: 2592,
-            signature_len: 4627,
-        };
-        let (position, want) =
-            classify_case(&acvp(), Alg::MlDsa87, &case(both, true)).expect("a class");
-        assert_eq!(
-            (position, want),
-            (0, Want::Unjudged("parameter-set".to_string()))
-        );
         let mode = Facts {
             outside_pure_mode: true,
             context_not_empty: true,
             key_len: 2592,
             signature_len: 4627,
-            ..Facts::default()
         };
         let (position, want) =
             classify_case(&acvp(), Alg::MlDsa87, &case(mode, true)).expect("a class");
         assert_eq!(
             (position, want),
-            (2, Want::Refused),
+            (0, Want::Refused),
             "refused whatever the file says"
         );
         let plain = Facts {
@@ -1581,11 +1601,11 @@ mod tests {
         };
         assert_eq!(
             classify_case(&acvp(), Alg::MlDsa87, &case(plain.clone(), true)),
-            Some((4, Want::Accepted))
+            Some((2, Want::Accepted))
         );
         assert_eq!(
             classify_case(&acvp(), Alg::MlDsa87, &case(plain, false)),
-            Some((4, Want::Refused))
+            Some((2, Want::Refused))
         );
     }
 

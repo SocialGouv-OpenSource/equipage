@@ -3292,3 +3292,21 @@ then restores the source and reruns the control.
 
 The gate reader removes each member, including `conformance:ownership`,
 and replaces the inventory command with `true` in its input copy.
+
+### The extract of the ACVP files (#152)
+
+In the sandbox, each on its own test, then restored and green.
+
+| Mutation in `scripts/extract_acvp.py` | Test in `scripts/test_extract_acvp.py` |
+| --- | --- |
+| Keep another parameter set; keep the groups whose `externalMu` is true; drop the groups where it is false | `test_only_whole_groups_leave` |
+| Filter one file alone | `test_only_whole_groups_leave` |
+| Skip the proof that a file comes back whole | `test_a_layout_that_does_not_come_back_is_refused` |
+| Accept two files of other groups | `test_files_of_other_groups_are_refused` |
+| Accept an extract with no group | `test_an_empty_extract_is_refused` |
+| Skip the pinned digest of the prompt, or of the results | `test_only_the_pinned_files_are_read` |
+
+| Mutation in `crypto/corpora.rs` | Test in `tests/corpora.rs` |
+| --- | --- |
+| Accept a group of another parameter set; accept one whose `externalMu` is true | `a_group_the_extract_left_out_is_refused_when_it_comes_back` |
+| Ignore the upstream length, its digest, the groups, the date or the change of the source record; accept an entry with no `extract` | `what_an_extract_says_of_itself_is_held_to_the_pin` |
