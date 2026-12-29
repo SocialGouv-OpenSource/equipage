@@ -1,6 +1,6 @@
 # 0005 — Threat model
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42. Amended on 2026-12-24: the bullet of "Not verified" in the sources on how each host's release is authenticated; Alpaga's consent row in section 3; rule 4 (the Alpaga row of its table, point 2 and a point 4); the risk R2 of section 8; and four rows of the open questions (consent in Alpaga, each host's delivery channel and the tools of Alpaga's summary run, amended; a private address for Alpaga's engine, added), by the owner's decision on #75, from Alpaga's public issues. Amended on 2026-12-24: rule 5, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-25: rule 5, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 5, by the owner's answer on the plan of #52, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: the rows of T1 ("another organisation") and T8 ("Intercept or redirect") in section 1, Alpaga's identity row in section 3, and rule 5 (its scope and the row "The identity"), by the owner's answers on #42. Amended on 2026-12-24: the bullet of "Not verified" in the sources on how each host's release is authenticated; Alpaga's consent row in section 3; rule 4 (the Alpaga row of its table, point 2 and a point 4); the risk R2 of section 8; and four rows of the open questions (consent in Alpaga, each host's delivery channel and the tools of Alpaga's summary run, amended; a private address for Alpaga's engine, added), by the owner's decision on #75, from Alpaga's public issues. Amended on 2026-12-24: rule 5, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-25: rule 5, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-29: the row "Ownership and mode" of the Verification table, by the owner's answer R8 on the plan of #60, recorded in decision record 0007.
 
 This record says who may attack Equipage, what each attacker can do, which
 guard answers, and what no guard answers. MUST and MUST NOT are used as in
@@ -495,6 +495,13 @@ Each negative witness goes red on the mutation named, and the commit says so.
 | Transport inputs (rule 6.6) | One record per stack at the network gate: the sources of its certificate store and of its proxy settings, as qualified on what ships | Not a test of this repository: a host that sends for an organisation's resource without that record fails the gate in review |
 | Release channel (T4) | None today: owed by the record that defines the release manifest (0002, rule 8.6). Then: the consumer's CI verifies a release with the pinned version and with OpenSSL 3.5 | Owed by that record: a release asset altered after signing |
 | Nothing internal in public (T9) | The gate passes on the tree | A value of the deny-list planted in a fixture |
+
+*Amended on 2026-12-29 by the owner's answer R8 on the plan of #60, recorded
+in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* in the row "Ownership and mode", the path a planted link
+is refused on is the one 0006 section 4, point 2 opens: `equipage/` and what
+is below it. What lies above the base is not judged, and a link there is
+followed (0006, section 4, point 4 and section 7, step 2).
 
 The live layer (a real install, the real gateway) runs in no public CI: the
 pull request names the target that ran, or says "not re-proven".

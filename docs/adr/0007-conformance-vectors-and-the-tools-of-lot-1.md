@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record. Answered on 2026-12-26: the plan of #126, by the owner on #126, which amends section 2 rules 2 and 6, section 3 rule 2 (the rows `twin` and `permutation_of`), section 4 rule 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record. Answered on 2026-12-27: the twins of a command line, by the owner on #52, which amends section 3 rule 2 (the row `twin`) and section 6 (the row of lint rule 4) of this record. Answered on 2026-12-27: the reader of the applied record's descriptor, and the JSON text of the record, by the owner on #136, which amends 0002 rule 5.7 and its Verification row "Applied record". Answered on 2026-12-27: the plan review of #59, by the owner on #59, which amends clauses 4 and 7 of rule 8 of section 3 and the row of lint rule 4 in section 6 of this record, and 0002 rules 6.2 and 7.5; and the plan of stage 1 of #142, by the owner on #142, which amends section 2 rules 1, 6 and 7, section 3 rule 2 (the rows "Bytes", "Tree and environment", `twin` and `permutation_of`) and section 6 (the rows of lint rules 1, 4, 7, 8 and 9) of this record, 0002 rule 6.2, and 0006 section 3 point 2 and section 6 point 4. Answered on 2026-12-28: the plan of #144, by the owner on #144, which amends section 3 rule 2 (the rows "Tree and environment", `expect` and `permutation_of`), clause 4 of rule 8 and section 6 (the rows of lint rules 7 and 9) of this record, and 0006 section 7. Answered on 2026-12-28: the plan of #145 amends section 2 rules 1 and 4 and section 6 (the row of lint rule 8) (clear payloads and shared segments). Answered on 2026-12-29: the weight of the vectors of #59, by the owner on #152, which amends section 4 rule 5 and the answer E1 of this record, and 0002 rules 9.1 and 9.4. Answered on 2026-12-29: two forms of the vectors of #59, by the owner on #153, which amends section 2 rule 2 and section 3 rule 2 (the row `twin`) of this record. Answered on 2026-12-29: the second plan review of #59, by the owner on #59, which amends 0002 rules 5.8 and 6.3 and the row 0002-V21 of the annex of this record.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record. Answered on 2026-12-26: the plan of #126, by the owner on #126, which amends section 2 rules 2 and 6, section 3 rule 2 (the rows `twin` and `permutation_of`), section 4 rule 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record. Answered on 2026-12-27: the twins of a command line, by the owner on #52, which amends section 3 rule 2 (the row `twin`) and section 6 (the row of lint rule 4) of this record. Answered on 2026-12-27: the reader of the applied record's descriptor, and the JSON text of the record, by the owner on #136, which amends 0002 rule 5.7 and its Verification row "Applied record". Answered on 2026-12-27: the plan review of #59, by the owner on #59, which amends clauses 4 and 7 of rule 8 of section 3 and the row of lint rule 4 in section 6 of this record, and 0002 rules 6.2 and 7.5; and the plan of stage 1 of #142, by the owner on #142, which amends section 2 rules 1, 6 and 7, section 3 rule 2 (the rows "Bytes", "Tree and environment", `twin` and `permutation_of`) and section 6 (the rows of lint rules 1, 4, 7, 8 and 9) of this record, 0002 rule 6.2, and 0006 section 3 point 2 and section 6 point 4. Answered on 2026-12-28: the plan of #144, by the owner on #144, which amends section 3 rule 2 (the rows "Tree and environment", `expect` and `permutation_of`), clause 4 of rule 8 and section 6 (the rows of lint rules 7 and 9) of this record, and 0006 section 7. Answered on 2026-12-28: the plan of #145 amends section 2 rules 1 and 4 and section 6 (the row of lint rule 8) (clear payloads and shared segments). Answered on 2026-12-29: the weight of the vectors of #59, by the owner on #152, which amends section 4 rule 5 and the answer E1 of this record, and 0002 rules 9.1 and 9.4. Answered on 2026-12-29: two forms of the vectors of #59, by the owner on #153, which amends section 2 rule 2 and section 3 rule 2 (the row `twin`) of this record. Answered on 2026-12-29: the second plan review of #59, by the owner on #59, which amends 0002 rules 5.8 and 6.3 and the row 0002-V21 of the annex of this record. Answered on 2026-12-29: R1, R7, R8 and O3, the budget of `conformance/` and five forms of the vectors of #60, by the owner on the plan of #60, which amend section 2 rule 7, section 3 rule 2 (the rows "Bytes", "Tree and environment", `bound` and `twin`), clause 3 of rule 8 and section 6 (the rows of lint rules 1, 3, 4, 7, 8, 9 and 12, and rule 9) of this record, its annex, and 0006 section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -482,6 +482,14 @@ the rule are therefore fixed here:
    most 4 096 bytes. Its twin is the assembled file, through the dependent
    `bundle-withheld` (section 3, rule 2, row `twin`). No committed byte of
    a seed is a signed container or a part of one.
+
+   *Amended on 2026-12-29 by the owner's answer on the plan of #60,
+   recorded under "What stays open":* a seed may be written **by position**,
+   whole or at `trust` alone: the array of the values of the object, in the
+   order of the template and none missing. A reader that maps a JSON object
+   to a record may take such an array for the record; 0006 section 3 point 2
+   refuses it. Each value keeps its closed source, read by the name of its
+   place.
 8. **The lint's JSON reader** refuses duplicate names in the files the
    repository authors, and never reads bytes of the `bytes` layer: a
    byte-order mark, invalid UTF-8, trailing bytes, a repeated name or a
@@ -785,6 +793,44 @@ the rule are therefore fixed here:
    change of an orphan, a trust digest that names another payload, or another
    value stays a second difference.
 
+   *Amended on 2026-12-29 by the owner's answer on the plan of #60,
+   recorded under "What stays open": the rows "Bytes", "Tree and
+   environment", `bound` and `twin`.*
+   - **Bytes.** The content `assemble` of a tree entry may hold `padding`,
+     a count of spaces (U+0020) a runner writes after the assembled bytes,
+     from 1 to 1 048 576. `sha384` and `len` are those of the whole file,
+     spaces included. A space is whitespace around the JSON text, so the
+     file stays valid at any size its bound allows. An `edit` has two
+     classes more: `fraction` inserts `.0` and `exponent` inserts `e0`,
+     each right after the digits of `state_format`; both need a seed whose
+     `state_format` is an integer.
+   - **`bound`.** The place measured may be the content of a stored
+     generation of the starting tree that holds `padding`, beside a place of
+     an input; an orphan or a foreign file, which no reader opens, has no
+     bound. A `padding` in the starting tree stands at that place and at no
+     other.
+     In an expected tree it stands where the entry is left in place, never
+     in a new generation.
+   - **Tree and environment.** Under `HOME`, the starting tree may lack
+     `.local/state`, or `.local` with it. A publication creates what is
+     missing at step 2 of 0006 section 7, `.local` first, mode 0700, before
+     `equipage/`; a file at `.local` is the refusal `state_io`, `step` 2,
+     with nothing created. The mode of a directory that exists above the
+     base is neither judged nor changed. A variable whose value is
+     `scratch` names a directory that exists, so no vector holds a `$HOME`
+     or an `$XDG_STATE_HOME` that does not, and the lint, which resolves
+     no link target, refuses a link above the base: lot 2 owes these three,
+     seen red.
+   - **`twin`.** An order vector and its two twins may each hold a seed at
+     one entry. The seed of the order vector fails its schema at exactly
+     the places its twins declare for theirs, and `fails_at` names one of
+     them; what tells it from one twin lies at the
+     place where the other twin differs from its own twin. A `member-set`
+     at a `padding` is one change, the length and the digest of the file
+     following it under `length-updated` and `digest-recomputed`; two
+     siblings hold the same count. A `member-set` of a whole seed or of its
+     `trust` may give the values by position (section 2, rule 7).
+
 3. **Operations, closed.** Fifteen host operations: `verify/bundle`,
    `resolve`, `endpoint.canonical`, `endpoint.equal`, `id.slug`, `bind`,
    `admit`, `consent.cover`, `state/apply`, `state/import`, `state/read`,
@@ -961,6 +1007,15 @@ the rule are therefore fixed here:
    exception is neither a licence to omit it nor a change to the
    comparison of entry names, types, modes or link targets. On the next
    operation the actual file, including its writer, is the baseline.
+
+   *Amended on 2026-12-29 by the owner's answer on the plan of #60,
+   recorded under "What stays open":* clause 3. Before an operation runs,
+   the runner builds the starting tree and nothing else: it writes the
+   spaces of a `padding` after the assembled bytes and checks the digest and
+   the length on the whole file, and it creates no directory the tree does
+   not list, `.local` and `.local/state` included. Clause 4 does not
+   change: the spaces of a file left in place are compared as its other
+   bytes are.
 
    *Amended on 2026-12-27 by the owner's answer on the plan review of #59,
    recorded under "What stays open":* clause 7. A twin whose change is a
@@ -1301,6 +1356,24 @@ which check refuses nor computes the next trust state.
   assemblies undergo the same digest and length checks as inputs but do
   not count as inputs.
 
+*Amended on 2026-12-29 by the owner's answers on the plan of #60, recorded
+under "What stays open":* rule 1 judges where a `padding` stands and its
+count. Rule 3 judges the seed of an order vector against the places its two
+twins declare. Rule 4 judges what tells that seed from each twin, the change
+of a `padding` with its two dependents, and a seed written by position; it
+recomputes the two edit classes added. It compares the seed of an order
+vector with the seed its twin holds at the same entry, whatever `clear`
+lists. It refuses two changes that reach no reader: one in a clear file
+when the input names its files and is the same as its twin's, since a
+runner would hand the operation one input and expect two answers; and one
+of a seed that stands in the temporary file of a generation. Rule 7 holds two siblings to one
+count. Rule 8 checks the digest and the length of a padded file with its
+spaces, and rule 12 measures that length at the place of the `bound`, which
+rule 9 allows there. In the list above, the line on the base reads: require
+the base for an effect below it, existing in the tree before or, under
+`HOME`, created at step 2 with what is missing of its path, every directory
+listed. Rule 9 refuses a `padding` in a new generation.
+
    `conformance:crypto` applies section 4 to every declared triple, and
    from #54 on to the triples recipes declare.
 3. **The state of a contract.** A contract is one row of
@@ -1379,6 +1452,10 @@ which check refuses nor computes the next trust state.
 
    *Amended on 2026-12-26 by the owner's answer on the corpora of #55,
    recorded under "What stays open":* 8 MB is 8 000 000 bytes.
+
+   *Amended on 2026-12-29 by the owner's answer on the plan of #60,
+   recorded under "What stays open":* the budget is 12 000 000 bytes, in
+   place of 8 000 000. `scripts/corpus.py` refuses a candidate over it.
 
 ## Annex
 
@@ -1842,6 +1919,42 @@ publication cases here, without deciding R8 (0006 section 7; section 6,
 rules 7 and 9 here). Clause 4 of section 3 rule 8 specifies the comparison
 of a new generation. Fault injection and the runner remain in lot 2.
 
+**The plan of #60 is answered.** On 2026-12-29 the owner answered the four
+points the last state vectors wait for, each on its recommended option, and
+with them R1, R7, R8 and O3 leave the tables below.
+
+- **R1 and R7, what is a corrupt file.** Once the bundle is authenticated,
+  the organisation its delegation names is compared with the directory the
+  reader selected; a difference is `state_corrupt`. The owner chose it over
+  a stated limit of 0006 section 14: every other member of a copied
+  generation is judged. `state_format` is an integer when it is written in
+  decimal digits, without fraction or exponent; `1.0` and `1e0` are
+  `state_corrupt`, and `0` stays `state_format_unsupported`. The owner chose
+  it over reading them as format 1, which would leave the answer to the
+  number type of each reader (0006 section 3, points 2 and 6). No member of
+  `generation-file.schema.json` is provisional any more.
+- **R8, the base that does not exist.** A publication creates what is
+  missing of its path and judges it; `$HOME` itself is never created; a read
+  creates nothing (0006 section 2 point 2 and section 7). The owner chose it
+  over `state_dir_unavailable`, which would refuse the first import on an
+  account that has never held a state directory.
+- **O3, a fork.** A generation that forks from the applied record is
+  `diverged` whatever its versions (0006 section 10). By the table as it
+  stood, a profile changed under an unchanged number, beside a newer
+  snapshot, was classed `ahead` and announced as a renewal: the tool kept
+  the position it had applied and never said that something had changed.
+- **The budget of `conformance/`** is 12 000 000 bytes (section 6, rule 9).
+  The tree is forecast at about 11.1 million bytes at the close of the lot.
+  The owner chose it over deriving the sibling in the other order and the
+  unchanged tree, about 9.5 million bytes, which every runner of every host
+  would have to expand before it compares anything.
+- **Five forms of the format** (section 2, rule 7; section 3, rule 2; #157):
+  an order vector between two seeds, the edit classes `fraction` and
+  `exponent`, the `padding` of a stored generation, the base created under
+  `HOME`, and a seed written by position. Without them the bound of a
+  generation file has no valid twin, and the first import of an account
+  that has no `.local/state` yet has no witness.
+
 *These block a freeze or the close of the lot.*
 
 | Point | Question | Who answers | Until then |
@@ -1849,23 +1962,18 @@ of a new generation. Fault injection and the runner remain in lot 2.
 | E3 | When the `url` crate and Node's `URL` are checked against the endpoint positives: in lots 4 and 5 with the parser each client ships, or in lot 1 | The owner | Lot 1 fixes the expected strings; the row "One constructor" of record 0003 cannot close at #62 |
 | W1 | Whether vectors entered and not seen red are debt of lot 1, or an obligation of lot 2's definition of done ("every lot 1 vector seen red on its entry", with the count pinned by layer) | The owner | The [debt balance](../agents/workflow/debt-balance.md) of #62 is not written |
 
-*These amend a record.* A record contradicts itself or is silent. Each
-witness vector is `provisional`, its contested member `unset`, until the
-answer; the contract named cannot freeze on it.
+*These amend a record.* No point is open. A record contradicts itself or is
+silent. Each witness vector is `provisional`, its contested member `unset`,
+until the answer; the contract named cannot freeze on it. A point that
+arises later stands here in a table of its question, the record and rule it
+amends, its witness vector and the contract that waits.
 
-| Point | Question | Amends, record and rule | Witness vector | Contract that waits |
-| --- | --- | --- | --- | --- |
-| R1 | A generation of `org-b` copied under the directory of `org-a`, with `org` rewritten, passes every check of 0006 section 3: is it read, or `state_corrupt` because the stored delegation names another organisation, or a stated limit? | 0006 section 3 point 2, or section 14 | `state/strict-file/org-rewritten-over-another-bundle` (#60) | The generation file |
-| R7 | What does a `state_format` of `1` written `1.0` or `1e0` answer: `state_corrupt`, or format 1? (A `state_format` of `0` is answered by 0006 section 3 point 1.) | 0006 section 3 point 6, one sentence | `state/format/state-format-fraction` and `state/format/state-format-exponent` (#60), two `bytes` twins | The generation file |
-| R8 | The base directory is determined and does not exist: does a publication create it, mode 0700, then judge it, or refuse with `state_dir_unavailable`? | [0006 section 7](0006-shared-state-protocol.md#7-publishing) step 2, and its list of what a refused writer leaves | `state/tree/base-determined-and-absent` (#60) | The state tree vectors |
-
-*These block nothing.* For O1, O3 and O4 the current rule is definite and its
+*These block nothing.* For O1 and O4 the current rule is definite and its
 vectors follow it; an answer after the freeze is a new major.
 
 | Point | Question | Who answers | Until then |
 | --- | --- | --- | --- |
 | O1 | Whether to bound the canonical `root` of an endpoint instead of its input (0003 rule 20) | The owner | The input is bounded: 1 024 bytes accepted, 1 025 refused |
-| O3 | Whether a later position that forks from a tool's applied record is classed `diverged` rather than `ahead` ([0006 section 10](0006-shared-state-protocol.md#10-continuity-the-shared-state-and-what-a-tool-applied)) | The owner | `ahead`, by the table of 0006 section 10 |
 | O4 | Whether to reword two Verification rows the rules contradict: "not greater: `rollback`" (0002, against the table of rule 5.8) and the alias chain whose mutation cannot turn red (0003, rule 31) | The owner | The vectors follow the rules |
 | W2 | Which value of the board's area field the tickets of lot 1 take | The owner | They are filed under `contract` |
 | W3 | Whether the review of this record stands as the plan review of each ticket whose text is unchanged at its claim | The owner | Each ticket of the lot that touches a contract gets its own plan review |

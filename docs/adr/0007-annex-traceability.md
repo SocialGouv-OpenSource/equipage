@@ -27,7 +27,7 @@ of record 0007 (section 6) holds the data and the records to each other.
   marks a member that stays `provisional`, and its vectors `blocked`, until
   the owner answers (record 0007, section 6, the state of a contract). The
   decisions are those of "What stays open" in record 0007; A1 to A4, A6, A7,
-  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, R3 and R6 on #85, and R4, R5, O2, A5 and R2 on #50. A bare R1 to R8 names a decision of group R of
+  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, R3 and R6 on #85, R4, R5, O2, A5 and R2 on #50, and R1, R7, R8 and O3 on #60. A bare R1 to R8 names a decision of group R of
   record 0007; a residual risk of record 0005 is written "risk R*n*".
 - "No lot 1 oracle" in a note: the vector is entered with `seen_red: null`;
   its mutation is a mutation of the core, owed by lot 2.
@@ -462,7 +462,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 
 | ID | Rule | Item | Disposition | Note |
 |---|---|---|---|---|
-| 0006-D01 | section 3 | Generation file `generation.json`, format 1 | #49 | Schema only. The base64 of `bundle` as strict as 0002 rule 1.3, by R6; the organisation of the stored bundle: R1 |
+| 0006-D01 | section 3 | Generation file `generation.json`, format 1 | #49 | Schema only. The base64 of `bundle` as strict as 0002 rule 1.3, by R6; the organisation of the stored bundle compared with the directory, by R1 |
 | 0006-D02 | section 3 point 4; section 10 | `trust` object: the position | #49, #50 |  |
 | 0006-D03 | section 10; section 7 step 9 | Answer member `generation` | #50 |  |
 | 0006-D04 | section 2 points 3, 5, 6 | State directory layout | #60, #45 | Trees as data: the form in #45, the layouts in #60 |
@@ -478,7 +478,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-D14 | section 7; section 5 point 4 | What a refused writer may leave | #60 | One fixture per case of section 7 |
 | 0006-D15 | section 10 | Continuity classes and conflict reasons | #51, #60, #47 | The class as an answer type in #51 (`{ class, renewal }`, by the owner's answer B3 on #42; a read in conflict is a refusal with its reason); vectors of the seven rows of the table of section 10 (four classes, and the conflict with its three reasons) in #60; reasons as a detail in #47 |
 | 0006-D16 | section 13 | Eleven codes: ten state codes, and `document_too_large` reused from 0002 | #47 |  |
-| 0006-D17 | section 9 | Format version rules | #47, #60 | Evolution table; "the format row". `0` is `state_format_unsupported` by section 3 point 1; `1.0` and `1e0`, which the record does not place: R7 |
+| 0006-D17 | section 9 | Format version rules | #47, #60 | Evolution table; "the format row". `0` is `state_format_unsupported` by section 3 point 1; `1.0` and `1e0` are `state_corrupt` by section 3 point 6, by R7 |
 | 0006-D18 | section 6 point 6 | Light read answers | not lot 1: lots 4 and 5 | Read by the host's own code; the record gives the answers no identifier |
 | 0006-D19 | section 10; section 11 point 3 | Applied record, as 0006 constrains it | #51 | Where a tool stores it is lots 4 and 5 |
 | 0006-D20 | section 11 | What the shared state holds and never holds | #49 | The closed schema |
@@ -487,7 +487,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 
 | ID | Rule | Code | Registry | Witness | Note |
 |---|---|---|---|---|---|
-| 0006-C01 | section 2 point 2; section 13 | `state_dir_unavailable` | #47 | #60 | See 0006-V22; a base that is determined and absent: R8 |
+| 0006-C01 | section 2 point 2; section 13 | `state_dir_unavailable` | #47 | #60 | See 0006-V22; a publication under a `$HOME` that does not exist, by R8, is owed by lot 2 |
 | 0006-C02 | section 4; section 13 | `state_dir_untrusted` | #47 | #60 | Modes and links are data, see 0006-V15; a second user is not |
 | 0006-C03 | section 5; section 13 | `state_locked` | #47 | waiver: lot 2 | Needs a held lock |
 | 0006-C04 | section 5 point 4; section 13 | `state_lock_unsupported` | #47 | waiver: lot 2 | The record names no witness |
@@ -515,18 +515,18 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-V07 | section 7 steps 6 to 8; row 7 | What is flushed, in order | not lot 1: lot 2 | A system-call trace |
 | 0006-V08 | sections 3, 9; row 8 | Format refused without change | #60 | "The format row" |
 | 0006-V09 | section 9 points 2, 3; row 9 | Two versions, from the second format on | not lot 1: when a second format is frozen | No fixture can exist today |
-| 0006-V10 | section 3 points 2, 3, 6; row 10 | Strict file | #60 | One fixture per refusal of section 3, a lone surrogate escape (`state_corrupt`, by R3) among them; the bundle of another organisation: R1 |
+| 0006-V10 | section 3 points 2, 3, 6; row 10 | Strict file | #60 | One fixture per refusal of section 3, a lone surrogate escape (`state_corrupt`, by R3) among them; the bundle of another organisation (`state_corrupt`, by R1) |
 | 0006-V11 | section 6 point 4; section 14; row 11 | Stored bytes are authenticated again | #59 | Same group as 0002-V16 |
 | 0006-V12 | section 6 point 4; section 7 step 4; row 12 | An expired generation is read and replaced | #59 | Same group as 0002-V16 |
 | 0006-V13 | sections 3, 7, 10; row 13 | One identity | #59, #60 | Through 0002 rules 5.4 and 5.6: re-signed variants keep their payload digests (#59); the class `in-sync` of a generation whose bytes differ from the record's hint in #60 |
 | 0006-V14 | section 6 point 5; row 14 | Read again before a tool's own writes | not lot 1: lots 4 and 5 | Each adapter |
 | 0006-V15 | section 4; row 15 | Permissions and handles | #60 | Modes and a link in place of a directory, as tree data; another user and the rename under an open handle are lot 2 |
 | 0006-V16 | section 4 point 4; section 14; row 16 | The rename between two writers | not lot 1: lots 2 and 3a | Two processes, a second user |
-| 0006-V17 | section 10; row 17 | A disappearance is a conflict | #60 | The seven rows of the table; a later position that forks from the record is `ahead` by the table (O3) |
+| 0006-V17 | section 10; row 17 | A disappearance is a conflict | #60 | The seven rows of the table; a position that forks from the record is `diverged`, whatever its versions, by O3 |
 | 0006-V18 | section 7; section 5 point 4; row 18 | What a refusal leaves | #60 | The `state_locked` case needs a held lock: lot 2 |
 | 0006-V19 | section 2 point 6; section 11; row 19 | Nothing but the generation is shared | not lot 1: lot 3b |  |
 | 0006-V20 | Verification row 20 | One state for two tools | not lot 1: lot 3b |  |
 | 0006-V21 | section 13 | Implied: the eleven codes in the registry, with the reason of `state_conflict` and the detail of `state_io` | #47 |  |
-| 0006-V22 | section 2 points 1, 2 | Implied: the base directory from the environment alone, or refused | #60 | The environment as data; `state_dir_unavailable`; a base that is determined and absent: R8 |
+| 0006-V22 | section 2 points 1, 2 | Implied: the base directory from the environment alone, or refused | #60 | The environment as data; `state_dir_unavailable`; a base that is determined and absent, created by a publication, by R8 |
 | 0006-V23 | section 2 point 4 | Implied: the state layer checks the organisation identifier itself | #60 | Its refusal is `state_org_invalid` (0006-C12) |
 | 0006-V24 | section 6 point 6 | Implied: the light read gives one of three answers | not lot 1: lots 4 and 5 | The host's own code, no binding of Equipage |

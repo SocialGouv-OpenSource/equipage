@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007. Amended on 2026-12-29: section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13, by the owner's answers R1, R7, R8 and O3 on the plan of #60, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -157,6 +157,15 @@ Not verified:
 2. When no base directory can be determined (`$HOME` unset, empty or
    relative with no valid `$XDG_STATE_HOME`), the answer is
    `state_dir_unavailable`. No other location is tried.
+
+   *Amended on 2026-12-29 by the owner's answer R8 on the plan of #60,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* A base that is determined and does not exist is not
+   this case: a read answers `absent` (section 6, point 2) and a
+   publication creates it (section 7, step 2). `$HOME` itself is the
+   exception, for a publication alone: when the base comes from `$HOME`
+   and `$HOME` does not exist, the answer is `state_dir_unavailable`.
 3. Below the base directory:
 
    ```
@@ -236,6 +245,15 @@ the binary and for one made in process.
    of `trust` with what the core computes from that authenticated bundle.
    A refusal of the first group is `state_corrupt` before any byte of the
    bundle is interpreted.
+
+   *Amended on 2026-12-29 by the owner's answer R1 on the plan of #60,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* The second group compares one thing more, once the
+   bundle is authenticated: the organisation its delegation names is the
+   one of the directory the reader selected. A difference is
+   `state_corrupt`. A generation copied under the directory of another
+   organisation, its `org` rewritten, is refused this way.
 3. There is no member a reader may ignore. Any change to the members of the
    file, the members of `trust` included, is a new format.
 4. The **identity** of a generation is its position, the six members of
@@ -260,6 +278,16 @@ the binary and for one made in process.
    takes the same lock on the same file. A file that is not a JSON object,
    or whose `state_format` is absent or is not an integer, is
    `state_corrupt`, since no reader could tell which format refused it.
+
+   *Amended on 2026-12-29 by the owner's answer R7 on the plan of #60,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* `state_format` is an integer when it is written in
+   decimal digits, without fraction or exponent. Any other spelling of a
+   number, `1.0` and `1e0` among them, is `state_corrupt`. The rule judges
+   how the number is written, as decision record 0003, rule 10 does for a
+   signed document, but does not take the range of that rule: `0` is an
+   integer, so a format, and stays `state_format_unsupported` (point 1).
 
 ### 4. Permissions
 
@@ -448,6 +476,25 @@ refusals.
    "What stays open":* A directory of step 2 or the lock file of step 3 that
    cannot be created is answered `state_io`, with `step` 2 or 3 and
    `uncertain` false.
+
+   *Amended on 2026-12-29 by the owner's answer R8 on the plan of #60,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* Step 2 starts with the base itself.
+
+   - The missing directories of the path of the base are created one by
+     one, mode 0700, each flushed into its parent; then the base is judged
+     as section 4 does. When the base comes from `$HOME` they are `.local`
+     and `.local/state`; `$HOME` itself is then never created, nor anything
+     above it: a publication under an absolute `$HOME` that does not exist
+     is `state_dir_unavailable`, and creates nothing.
+   - A valid `$XDG_STATE_HOME` is created the same way, every missing
+     directory of its path, whatever `$HOME` is.
+   - What exists above the base is used as it is. Its mode is neither
+     judged nor changed, and a link there is followed: section 4, point 4.
+   - A directory that cannot be created is `state_io`, `step` 2 and
+     `uncertain` false, as above; a file that stands where one is needed,
+     at `.local` for instance, is among the causes.
 4. Under the lock, read `generation.json` as section 6 does; an absent
    organisation directory is the answer `absent`. What is stored must be
    authentic, and that it has expired refuses nothing. Nothing read before
@@ -520,6 +567,12 @@ For `state_io` at steps 6 to 8, when the process answers:
   the temporary name is absent. The answer is a refusal, not a success
   with a generation. Uncertainty concerns durability, not which file a
   reader sees now.
+
+*Amended on 2026-12-29 by the owner's answer R8 on the plan of #60,
+recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* The directories of the path of the base that step 2
+created join what a writer refused after step 1 may leave, and what an
+`unchanged` answer keeps. A refusal of step 1 still leaves nothing.
 
 ### 8. After an interruption
 
@@ -623,6 +676,18 @@ rollback, and no second order exists.
 | Present, position before the record's | Present | conflict, `behind` | See below |
 | Present, neither same, after nor before | Present | conflict, `diverged` | See below |
 
+*Amended on 2026-12-29 by the owner's answer O3 on the plan of #60,
+recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* **a fork is judged before the order.** The shared
+generation forks from the applied record when a document of the same
+version, for the profile of the same pair, has another digest: the
+predicate of decision record 0002, rule 5.4, and no other. A generation
+that forks is `diverged`, whether its versions are after the record's,
+before them or the same. The order of rule 5.3 there does not change, and
+the rows `in-sync`, `ahead` and `behind` read it only when nothing forks.
+An import keeps its own answer to a fork, `version_fork`, and as in every
+conflict there is no verdict (0002, rule 6.3).
+
 In a conflict, which is what a state that disappeared or was restored looks
 like from a tool that had applied one:
 
@@ -711,6 +776,13 @@ are added; `document_too_large` is the code of decision record 0002, rule
 [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
 "What stays open":* The row `state_position_changed` is added, the code of
 section 6 point 5.
+
+*Amended on 2026-12-29 by the owner's answers R1 and R8 on the plan of #60,
+recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* `state_dir_unavailable` is also the answer of a
+publication whose base comes from a `$HOME` that does not exist (section 7,
+step 2). `state_corrupt` covers the organisation of the stored delegation
+(section 3, point 2).
 
 ### 14. What this protocol does not protect against
 
