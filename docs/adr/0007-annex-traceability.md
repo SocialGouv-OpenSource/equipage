@@ -253,7 +253,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0002-V18 | 5.7 | Applied record | #61 | "An invalid applied record" |
 | 0002-V19 | 5.4; 6.6 | Compiled floor | #59 | One fixture |
 | 0002-V20 | 6.6 | The stated limit of the clock | #59 | A `limit` vector |
-| 0002-V21 | 5.8; 6.7 | Revocation import | #59 | A lower snapshot version: `rollback`; an equal one: `unchanged` or `version_fork`, by the table of rule 5.8 (wording of the row: O4). The fake gateway part is a host witness |
+| 0002-V21 | 5.8; 6.7 | Revocation import | #59 | A lower snapshot version: `rollback`; an equal one: `unchanged` or `version_fork`, by the table of rule 5.8 (wording of the row: O4), and `rollback` when the pair alone advances (its amendment of 2026-12-29). The fake gateway part is a host witness |
 | 0002-V22 | 6.8 | The stated bound | #59 | A `limit` vector |
 | 0002-V23 | 7.1 | A refusal applies nothing | #59, #60 | The untouched tree is part of each import expectation (#59); "what a refusal leaves" in #60; the hosts' files are lots 4 and 5 |
 | 0002-V24 | 7.2 | No way past a refusal | #52 | The twelve refused inputs of the surface |
@@ -518,7 +518,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-V10 | section 3 points 2, 3, 6; row 10 | Strict file | #60 | One fixture per refusal of section 3, a lone surrogate escape (`state_corrupt`, by R3) among them; the bundle of another organisation: R1 |
 | 0006-V11 | section 6 point 4; section 14; row 11 | Stored bytes are authenticated again | #59 | Same group as 0002-V16 |
 | 0006-V12 | section 6 point 4; section 7 step 4; row 12 | An expired generation is read and replaced | #59 | Same group as 0002-V16 |
-| 0006-V13 | sections 3, 7, 10; row 13 | One identity | #59 | Through 0002 rules 5.4 and 5.6: re-signed variants keep their payload digests |
+| 0006-V13 | sections 3, 7, 10; row 13 | One identity | #59, #60 | Through 0002 rules 5.4 and 5.6: re-signed variants keep their payload digests (#59); the class `in-sync` of a generation whose bytes differ from the record's hint in #60 |
 | 0006-V14 | section 6 point 5; row 14 | Read again before a tool's own writes | not lot 1: lots 4 and 5 | Each adapter |
 | 0006-V15 | section 4; row 15 | Permissions and handles | #60 | Modes and a link in place of a directory, as tree data; another user and the rename under an open handle are lot 2 |
 | 0006-V16 | section 4 point 4; section 14; row 16 | The rename between two writers | not lot 1: lots 2 and 3a | Two processes, a second user |
