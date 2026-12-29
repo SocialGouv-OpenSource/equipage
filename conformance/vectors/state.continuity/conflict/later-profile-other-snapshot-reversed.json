@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.continuity/conflict/later-profile-other-snapshot-reversed",
+  "kind": "negative",
+  "operation": "state/continuity",
+  "layer": "state",
+  "rules": ["0006#10","0005#2.5","0005#8"],
+  "coverage": ["0006-V17","0005-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-9-floor-11-reversed","sha384":"69e0b937955da534c00532e788e4997504a26286f01edcb350c76d33d187759a9b9c488c46f7b9e4609d0c05d114bc0d","len":69909}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-4-12-9-floor-11.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"organisation":"org-a","applied":{"file":"payloads/applied/org-a.json"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_conflict","document":null,"signer":null,"detail":"diverged","tree":[{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-9-floor-11-reversed","sha384":"69e0b937955da534c00532e788e4997504a26286f01edcb350c76d33d187759a9b9c488c46f7b9e4609d0c05d114bc0d","len":69909}}]},
+  "twin": {"of":"state.continuity/class/ahead-profile-same-snapshot-reversed","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a.json"},"follows":[]},
+  "permutation_of": "state.continuity/conflict/later-profile-other-snapshot",
+  "mutations": ["M-state-continuity-fork-after-order","M-state-continuity-fork-ignored-snapshot"],
+  "seen_red": null
+}

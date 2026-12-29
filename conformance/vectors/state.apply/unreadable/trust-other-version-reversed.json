@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.apply/unreadable/trust-other-version-reversed",
+  "kind": "negative",
+  "operation": "state/apply",
+  "layer": "state",
+  "rules": ["0006#3.2","0002#5.5","0002#6.3"],
+  "coverage": ["0006-V10","0002-V17"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-trust-snapshot-version-reversed","sha384":"35b50a0c55ef3dcde95139888229712cee22775b9a71fee7f08d8c725ff630a93b4d74dacc55531fada41613ad34357b","len":69900}}],
+  "input": {"organisation":"org-a","identity":{"kind":"absent"},"applied":null,"position":{"delegation_version":4,"profile_version":12,"snapshot_version":9,"delegation_sha384":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","profile_sha384":"21d1052b50df0f9458164a065c0683b1daba5e686439b1e202bab5f4fba2b7fdb703eb93f87d492d2819c1489594fe99","snapshot_sha384":"b97d50d12300f00b820eb3ee7267953a36289c16cd2d79f005a94b39ee8bcc5be02b64d34435e69610b51cb6bbb403fc"},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_corrupt","document":null,"signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-trust-snapshot-version-reversed","sha384":"35b50a0c55ef3dcde95139888229712cee22775b9a71fee7f08d8c725ff630a93b4d74dacc55531fada41613ad34357b","len":69900}}]},
+  "twin": {"of":"state.apply/position/first-apply-reversed","change":{"op":"member-set","file":"recipes/org-a/generation-trust-snapshot-version-reversed.json","at":"/fill/trust/snapshot_version/integer","value":8},"follows":["digest-recomputed"]},
+  "permutation_of": "state.apply/unreadable/trust-other-version",
+  "mutations": ["M-state-apply-trust-not-compared","M-state-apply-unreadable-as-missing"],
+  "seen_red": null
+}

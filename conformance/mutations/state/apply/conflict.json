@@ -1,0 +1,4 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-state-apply-conflict-ignored","record_mutation":"0006-V17","forbidden":"a generation applied in a conflict","reddens":["state.apply/conflict/behind","state.apply/conflict/behind-reversed","state.apply/conflict/later-fork","state.apply/conflict/later-fork-reversed"]},
+  {"id":"M-state-apply-fork-after-order","record_mutation":null,"forbidden":"the digests of one version compared only when no version tells the two apart","reddens":["state.apply/conflict/later-fork","state.apply/conflict/later-fork-reversed"]}
+] }

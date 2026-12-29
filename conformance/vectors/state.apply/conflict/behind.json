@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.apply/conflict/behind",
+  "kind": "negative",
+  "operation": "state/apply",
+  "layer": "state",
+  "rules": ["0002#6.3","0006#10"],
+  "coverage": ["0002-V17","0006-V17"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-12-10","sha384":"0dba9b364ea5e0c463f4f6c80b41c867220eb2f25f64b2bcee315e29fed1df39bf6561eb19b8ff444e75716ceb8d4c21","len":69902}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-4-12-11.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-4-fork-12-9.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"organisation":"org-a","identity":{"kind":"absent"},"applied":{"file":"payloads/applied/org-a-4-12-11.json"},"position":{"delegation_version":4,"profile_version":12,"snapshot_version":10,"delegation_sha384":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","profile_sha384":"21d1052b50df0f9458164a065c0683b1daba5e686439b1e202bab5f4fba2b7fdb703eb93f87d492d2819c1489594fe99","snapshot_sha384":"cecc50c76700881c4d24efa89fca16124fadf51a158028b5c970e3b77032c0010fe8f52c00ff8b4d1c46723b3dd4bfa5"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_conflict","document":null,"signer":null,"detail":"behind","tree":[{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-12-10","sha384":"0dba9b364ea5e0c463f4f6c80b41c867220eb2f25f64b2bcee315e29fed1df39bf6561eb19b8ff444e75716ceb8d4c21","len":69902}}]},
+  "twin": {"of":"state.apply/cells/renewal","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a-4-12-11.json"},"follows":[]},
+  "permutation_of": "state.apply/conflict/behind-reversed",
+  "mutations": ["M-state-apply-conflict-ignored","M-state-apply-falls-back-on-record"],
+  "seen_red": null
+}
