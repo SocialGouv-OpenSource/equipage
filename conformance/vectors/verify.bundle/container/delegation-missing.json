@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/delegation-missing",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/delegation-missing","sha384":"bb1b7ab97ac068c7abe159a78ab4296b63d4cb8a4fdb4b07e00e050e827ef46f48cb8bb5750600d2be3f70fe5507ae60","len":23085},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-delegation-missing.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"member-removed","file":"recipes/verify/container/delegation-missing.json","at":"/delegation"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/container/delegation-missing-reversed",
+  "mutations": ["M-verify-bundle-missing-envelope-named"],
+  "seen_red": null
+}

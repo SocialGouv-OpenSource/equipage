@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/bundle-missing-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/bundle-missing-reversed","sha384":"9697ae58d6458c72c696472079b41d88f241a7c1f9df0a8eda22cda4cdce7703ce78cfb9502454251f79ed1e18144142","len":51857},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-bundle-missing.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"member-removed","file":"recipes/verify/container/bundle-missing-reversed.json","at":"/bundle"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/container/bundle-missing",
+  "mutations": ["M-verify-bundle-container-kind-not-judged"],
+  "seen_red": null
+}

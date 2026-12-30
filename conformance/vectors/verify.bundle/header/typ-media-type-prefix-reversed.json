@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/typ-media-type-prefix-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.7"],
+  "coverage": ["0002-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/typ-media-type-prefix-reversed","sha384":"7f7f3155213d47c883eead275e09a8e0186875149ff43facc6f058a1be923fd1c8c1ae7158b033768be0a90612959f1b","len":51902},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"typ_mismatch","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/header/typ-media-type-prefix-reversed.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/typ-media-type-prefix",
+  "mutations": ["M-verify-bundle-typ-media-type-prefix-removed","M-verify-bundle-typ-not-compared"],
+  "seen_red": null
+}

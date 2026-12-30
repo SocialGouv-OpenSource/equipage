@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/forbidden-cty-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6","0002#7.5"],
+  "coverage": ["0002-V01","0002-V31"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/forbidden-cty-reversed","sha384":"3e39ccade52313765191920737f9cfba732ef6fab7ad37fbd3257c261e7b4db2acd3120af076f7ce56b5802bd4dd315b","len":51903},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_forbidden","document":"snapshot","signer":null,"detail":"cty"},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/header/forbidden-cty-reversed.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/forbidden-cty",
+  "mutations": ["M-verify-bundle-forbidden-names-cut-short","M-verify-bundle-header-members-ignored"],
+  "seen_red": null
+}

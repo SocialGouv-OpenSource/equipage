@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/signatures-empty",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/signatures-empty","sha384":"cd822a90205273d8b806a9f9fb77afd3b57534f59751d268bc50bc53dca8c86e04cc97e567b59fde4e25254e8a75b224","len":45194},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"signatures-empty"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"value-replaced","file":"recipes/verify/envelope/signatures-empty-snapshot.json","at":"/snapshot/signatures","value":[]},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/signatures-empty-reversed",
+  "mutations": ["M-verify-bundle-no-signature-as-a-member-fault","M-verify-bundle-no-signature-counted"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/forbidden-x5c",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6","0002#7.5"],
+  "coverage": ["0002-V01","0002-V31"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/forbidden-x5c","sha384":"60c04a6c7ad011322d2a5bf4bc224e69664eeea47da712b2a6b08ba02fbc60f2a518421e318867e82d1f80ecd957e612","len":51903},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_forbidden","document":"snapshot","signer":null,"detail":"x5c"},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/forbidden-x5c.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/forbidden-x5c-reversed",
+  "mutations": ["M-verify-bundle-header-members-ignored"],
+  "seen_red": null
+}

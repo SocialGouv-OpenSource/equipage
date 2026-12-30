@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/alg-es256",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.8"],
+  "coverage": ["0002-V03"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/alg-es256","sha384":"bb12d0a49bf450aed3b005699a77cae9c53908070b927b1aeae4e51423bdf3608ed99994c0696e280cee7a7e66e0230c","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"alg_unsupported","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/alg-es256.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/header/alg-es256-reversed",
+  "mutations": ["M-verify-bundle-alg-not-judged"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/forbidden-jwk",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6","0002#7.5"],
+  "coverage": ["0002-V01","0002-V31"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/forbidden-jwk","sha384":"5f11888d112812beaaf0b0d988dec884173337ece585ef98fea86329851415f34bf7cac4b3481760a5095aa110d255ce","len":51911},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_forbidden","document":"snapshot","signer":null,"detail":"jwk"},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/forbidden-jwk.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/forbidden-jwk-reversed",
+  "mutations": ["M-verify-bundle-header-members-ignored"],
+  "seen_red": null
+}

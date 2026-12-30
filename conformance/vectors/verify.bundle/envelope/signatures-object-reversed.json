@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/signatures-object-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/signatures-object-reversed","sha384":"0c91b8fdd4cf15aec330e074c57e7e0b240cc1d138b97aeb1fbd2958cd644249607ada95c4bfccf9369c0da50db6f5af","len":45194},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"envelope-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-orders-mixed-reversed","change":{"op":"value-replaced","file":"recipes/verify/envelope/signatures-object-snapshot.json","at":"/snapshot/signatures","value":{}},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/signatures-object",
+  "mutations": ["M-verify-bundle-object-as-no-signature"],
+  "seen_red": null
+}

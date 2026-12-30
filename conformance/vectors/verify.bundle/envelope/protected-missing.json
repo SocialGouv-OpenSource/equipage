@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/protected-missing",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/protected-missing","sha384":"0e79d4d0d6d6b4b469f18db7f9d8b4faddcc5ee31ac9afe1de52aa9e2baa574e1503685708c94bdc07de296d6de7bbf0","len":51703},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"entry-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"member-removed","file":"recipes/verify/envelope/protected-missing-snapshot.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/protected-missing-reversed",
+  "mutations": ["M-verify-bundle-missing-member-as-empty"],
+  "seen_red": null
+}

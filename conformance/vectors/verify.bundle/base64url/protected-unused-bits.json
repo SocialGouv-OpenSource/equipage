@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/base64url/protected-unused-bits",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.3"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/base64url/protected-unused-bits","sha384":"81c7c27b9c36f5f0a091199c5cd72dcfbbc5a56b66913963ecbaefae34474cf758224b9b45316f51be2365e0e33c944a","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"base64url"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"slot-form","file":"recipes/verify/base64url/protected-unused-bits-snapshot.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/base64url/protected-unused-bits-reversed",
+  "mutations": ["M-verify-bundle-base64-lenient-protected","M-verify-bundle-unused-bits-accepted"],
+  "seen_red": null
+}

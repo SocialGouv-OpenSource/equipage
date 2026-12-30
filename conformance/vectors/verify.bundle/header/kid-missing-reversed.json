@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/kid-missing-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/kid-missing-reversed","sha384":"b07e583084a77be8422c46e8f74cb171260f27d3499163db168d2fc8eeaa01152d09cdbfbf7cbaa6399c2f7a7d8e4923","len":51789},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_invalid","document":"snapshot","signer":null,"detail":"kid"},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/header/kid-missing-reversed.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/kid-missing",
+  "mutations": ["M-verify-bundle-header-member-missing-passed"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/one-signer-and-a-half",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.d"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/one-signer-and-a-half","sha384":"19a772490cde8122316e64f5f91afa2b061537aad5fc8e52561d5821fffffb76b7b940fdf6d39413058464261ac1dcfd","len":34414},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_incomplete","document":"delegation","signer":"test-root-1-root-3","detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"entry-removed","file":"recipes/verify/counting/one-signer-and-a-half.json","at":"/delegation/signatures/3"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/one-signer-and-a-half-reversed",
+  "mutations": ["M-verify-bundle-ml-dsa-alone-counts","M-verify-bundle-one-half-counts"],
+  "seen_red": null
+}

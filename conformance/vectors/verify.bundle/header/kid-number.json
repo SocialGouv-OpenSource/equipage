@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/kid-number",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/kid-number","sha384":"0c2c34a62ee50fc4088119e8051fc0f3160acd2aee4f2ff4e89a43f0e7ff8426b3692dd0e25ae19151d4d4f14c7b0bdd","len":51800},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_invalid","document":"snapshot","signer":null,"detail":"kid"},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/kid-number.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/kid-number-reversed",
+  "mutations": ["M-verify-bundle-header-member-type-passed"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/typ-media-type-prefix",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.7"],
+  "coverage": ["0002-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/typ-media-type-prefix","sha384":"96ead8fffd90c7a9c8905f27a2fe695fab8adf9e82da89f06ee9a32df2e90cf1ef38b1b350ed1c2e0a6397e20b42ca43","len":51902},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"typ_mismatch","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/typ-media-type-prefix.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/typ-media-type-prefix-reversed",
+  "mutations": ["M-verify-bundle-typ-media-type-prefix-removed","M-verify-bundle-typ-not-compared"],
+  "seen_red": null
+}

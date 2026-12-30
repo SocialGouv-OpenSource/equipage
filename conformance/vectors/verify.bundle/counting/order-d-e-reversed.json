@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/order-d-e-reversed",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.d","0002#2.4.e"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/order-d-e-reversed","sha384":"6cf8ab2ca518d38179081fc9152932edf08d600fb3ea5f92470bdaabd4b236e5eca897048e319da7cb9032e2b432cb40","len":34414},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_incomplete","document":"delegation","signer":"test-root-1-root-3","detail":null},
+  "twin": [{"of":"verify.bundle/counting/one-signer-and-a-half-reversed","change":{"op":"segment-replaced","file":"recipes/verify/counting/order-d-e-reversed.json","at":"/delegation/signatures/1/signature"},"follows":["digest-recomputed"]},{"of":"verify.bundle/counting/es384-invalid-on-delegation-reversed","change":{"op":"entry-removed","file":"recipes/verify/counting/order-d-e-reversed.json","at":"/delegation/signatures/0"},"follows":["digest-recomputed","length-updated"]}],
+  "permutation_of": "verify.bundle/counting/order-d-e",
+  "mutations": ["M-verify-bundle-ml-dsa-alone-counts","M-verify-bundle-one-half-counts","M-verify-bundle-step-e-before-d"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/forbidden-x5t-s256-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6","0002#7.5"],
+  "coverage": ["0002-V01","0002-V31"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/forbidden-x5t-s256-reversed","sha384":"2563c121e476f65686606de00d7ea5ca5f5d2a46d5e3547e6c0a9c659773fa4d16a8424dedfa9283dcb6fb7e518928d6","len":51908},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_forbidden","document":"snapshot","signer":null,"detail":"x5t#S256"},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/header/forbidden-x5t-s256-reversed.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/forbidden-x5t-s256",
+  "mutations": ["M-verify-bundle-forbidden-names-cut-short","M-verify-bundle-header-members-ignored"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/table/third-key",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.1","0002#2.2","0002#7.5"],
+  "coverage": ["0002-V07"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"org-b/bundle-one-signer-third-key","sha384":"8c53e78031a38fdc7c9fc1fac081dda18878fbc168478642cdb68be894e98da1f9f717fe993e2dbde2042dd63de4a5d3","len":34770},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_table_invalid","document":"delegation","signer":null,"detail":"keys-shape"},
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"member-added","file":"payloads/org-b/delegation-one-signer-third-key.json","at":"/signers/0/keys/ES256","value":"AA"},"follows":["payload-reencoded","signatures-remade","digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/table/third-key-reversed",
+  "mutations": ["M-verify-bundle-table-refusal-names-the-signer","M-verify-bundle-third-key-ignored"],
+  "seen_red": null
+}

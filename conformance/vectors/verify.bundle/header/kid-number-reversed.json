@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/kid-number-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/kid-number-reversed","sha384":"86f1311a25691539b52fee826e9f0a7d1756b9f68352e7b142fb18777e0c692c248d88119e6f2c89bbc8f07d2686a205","len":51800},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_invalid","document":"snapshot","signer":null,"detail":"kid"},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/header/kid-number-reversed.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/kid-number",
+  "mutations": ["M-verify-bundle-header-member-type-passed"],
+  "seen_red": null
+}

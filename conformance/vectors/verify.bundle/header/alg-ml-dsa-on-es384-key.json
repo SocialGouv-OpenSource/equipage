@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/alg-ml-dsa-on-es384-key",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.b"],
+  "coverage": ["0002-V03"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/alg-ml-dsa-on-es384-key","sha384":"f3ad6f7c8381742fb907d9909d19e417098b537877fa3849ac40d24e6fa4a46daf318348ab656c88567160fa7769ad0a","len":51891},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"alg_key_mismatch","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/alg-ml-dsa-on-es384-key.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/alg-ml-dsa-on-es384-key-reversed",
+  "mutations": ["M-verify-bundle-algorithm-taken-from-the-key"],
+  "seen_red": null
+}

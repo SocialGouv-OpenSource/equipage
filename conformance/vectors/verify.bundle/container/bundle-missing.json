@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/bundle-missing",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/bundle-missing","sha384":"be2415fea5cf63835fe551d4c7a327b411c03e1f6c55043172ce3b88248da48133034a5d68e717b4b0c0bd10ff4ff767","len":51857},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-bundle-missing.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"member-removed","file":"recipes/verify/container/bundle-missing.json","at":"/bundle"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/container/bundle-missing-reversed",
+  "mutations": ["M-verify-bundle-container-kind-not-judged"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/kid-of-the-delegation-s-own-signer",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.a"],
+  "coverage": ["0002-V06"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/kid-of-the-delegation-s-own-signer","sha384":"9ac7cbb8b139c0d2f42242c45abb7a38db91c32b118294777829726c5457dcde116da495d227cf729c15a017a7765768","len":34740},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"kid_unknown","document":"delegation","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"segment-replaced","file":"recipes/verify/counting/kid-of-the-delegation-s-own-signer.json","at":"/delegation/signatures/2/protected"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/counting/kid-of-the-delegation-s-own-signer-reversed",
+  "mutations": ["M-verify-bundle-one-pool-of-signers","M-verify-bundle-table-of-the-document-itself"],
+  "seen_red": null
+}

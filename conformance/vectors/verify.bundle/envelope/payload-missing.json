@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/payload-missing",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/payload-missing","sha384":"2ad19de035a1bcae1d1f6871b46ca2a2acd1b40a1ab5bbbe35ad3ee3c70dde40cc4aa22a4b1207ba2d220a109226fec3","len":51595},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"envelope-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"member-removed","file":"recipes/verify/envelope/payload-missing-snapshot.json","at":"/snapshot/payload"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/payload-missing-reversed",
+  "mutations": ["M-verify-bundle-missing-member-as-empty"],
+  "seen_red": null
+}

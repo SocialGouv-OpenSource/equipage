@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/root-before-envelope",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.7"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/order/header-in-delegation-under-root-2","sha384":"03508fac1a4f762ca654d1f22afbb0b33c463d4c956049929ed8499f293a798312e29bb79d545dc6abd5181c307b1e73","len":51898},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"root_mismatch","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": [{"of":"verify.bundle/container/root-other","change":{"op":"member-added","file":"recipes/verify/order/header-in-delegation-under-root-2-delegation.json","at":"/delegation/signatures/0/header","value":{}},"follows":["digest-recomputed","length-updated"]},{"of":"verify.bundle/order/header-in-delegation-under-root-2","change":{"op":"member-set","at":"/build","value":"test-root-1"},"follows":[]}],
+  "permutation_of": "verify.bundle/order/root-before-envelope-reversed",
+  "mutations": ["M-verify-bundle-envelope-before-the-root","M-verify-bundle-root-not-compared"],
+  "seen_red": null
+}

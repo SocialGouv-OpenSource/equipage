@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/es384-der-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "crypto",
+  "rules": ["0002#1.10","0002#2.4.e"],
+  "coverage": ["0002-V08"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/es384-der-reversed","sha384":"ec42a193693554b8eceb4c3b632747abb1bf82842149ea54ccbb0fb89a97df01dac9a2adcfe9aafc6481e4da315381e1","len":51897},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/counting/es384-der-reversed.json","at":"/snapshot/signatures/0/signature"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/es384-der",
+  "mutations": ["M-verify-bundle-der-signature-accepted","M-verify-bundle-invalid-entry-not-counted"],
+  "seen_red": null
+}

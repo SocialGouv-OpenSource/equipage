@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/without-ml-dsa-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.d"],
+  "coverage": ["0002-V05","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/without-ml-dsa-reversed","sha384":"1c195a017e8d2e2bd184b2bdf73fbe0d212ac8d41412931c821b1cbaf15d7ab7f2a36ff783450c8f179f119610822d1f","len":45516},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_incomplete","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"entry-removed","file":"recipes/verify/counting/without-ml-dsa-reversed.json","at":"/snapshot/signatures/1"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/without-ml-dsa",
+  "mutations": ["M-verify-bundle-es384-alone-counts","M-verify-bundle-one-half-counts"],
+  "seen_red": null
+}

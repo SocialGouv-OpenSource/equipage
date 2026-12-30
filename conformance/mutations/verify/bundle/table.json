@@ -1,0 +1,7 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-verify-bundle-one-key-of-two-signers-accepted","record_mutation":"0002-V07","forbidden":"one key under two signers accepted","reddens":["verify.bundle/table/one-key-of-two-signers-reversed","verify.bundle/table/one-key-of-two-signers"]},
+  {"id":"M-verify-bundle-signer-id-twice-accepted","record_mutation":"0002-V07","forbidden":"two signers of one id accepted","reddens":["verify.bundle/table/two-signers-of-one-id-reversed","verify.bundle/table/two-signers-of-one-id"]},
+  {"id":"M-verify-bundle-table-refusal-names-the-signer","record_mutation":null,"forbidden":"a signer of the refused table named","reddens":["verify.bundle/table/one-key-of-two-signers-reversed","verify.bundle/table/one-key-of-two-signers","verify.bundle/table/third-key-reversed","verify.bundle/table/third-key","verify.bundle/table/two-signers-of-one-id-reversed","verify.bundle/table/two-signers-of-one-id"]},
+  {"id":"M-verify-bundle-third-key-ignored","record_mutation":"0002-V07","forbidden":"a third member of keys ignored","reddens":["verify.bundle/table/third-key-reversed","verify.bundle/table/third-key"]},
+  {"id":"M-verify-bundle-threshold-above-the-signers-accepted","record_mutation":"0002-V07","forbidden":"a threshold above the number of signers accepted","reddens":["verify.bundle/order/table-before-profile-envelope-reversed","verify.bundle/order/table-before-profile-envelope","verify.bundle/table/threshold-2-of-1-reversed","verify.bundle/table/threshold-2-of-1"]}
+] }

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/entry-repeated-delegation-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.c"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/entry-repeated-delegation-reversed","sha384":"7559c8bed2b5c462cd05f6522cd36bbfe3fdf72136f40c899d81d56248fcd7075b46b2a2adc267dff2231f1a656b637d","len":41113},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_duplicate","document":"delegation","signer":"test-root-1-root-1","detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer-reversed","change":{"op":"entry-repeated","file":"recipes/verify/counting/entry-repeated-delegation-reversed.json","at":"/delegation/signatures/3"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/entry-repeated-delegation",
+  "mutations": ["M-verify-bundle-duplicate-ignored"],
+  "seen_red": null
+}

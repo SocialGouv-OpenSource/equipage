@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/spare-signer-invalid-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "crypto",
+  "rules": ["0002#2.4.e"],
+  "coverage": ["0002-V05","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/spare-signer-invalid-reversed","sha384":"f2e93a5b3b64e7623805057cff4658a8105374d240b15935f06c4f17965cdcb8efc4efc1a1111cfdfefa9561827ac18a","len":58579},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"snapshot","signer":"test-root-1-snapshot-2","detail":null},
+  "twin": {"of":"verify.bundle/counting/two-signers-interleaved-reversed","change":{"op":"segment-replaced","file":"recipes/verify/counting/spare-signer-invalid-reversed.json","at":"/snapshot/signatures/0/signature"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/counting/spare-signer-invalid",
+  "mutations": ["M-verify-bundle-es384-not-verified","M-verify-bundle-invalid-entry-not-counted","M-verify-bundle-signatures-not-verified-snapshot"],
+  "seen_red": null
+}

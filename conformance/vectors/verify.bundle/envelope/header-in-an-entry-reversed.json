@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/header-in-an-entry-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.5"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/header-in-an-entry-reversed","sha384":"52698c2b6f9497799a1abb2b7832a87bea5f62430ba8b12161504558f8a408bdfca64ac15e62ca74750e0fb31914baa0","len":51898},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_unprotected","document":"snapshot","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"member-added","file":"recipes/verify/envelope/header-in-an-entry-snapshot-reversed.json","at":"/snapshot/signatures/1/header","value":{}},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/header-in-an-entry",
+  "mutations": ["M-verify-bundle-header-as-an-unknown-member","M-verify-bundle-header-ignored-in-an-entry"],
+  "seen_red": null
+}

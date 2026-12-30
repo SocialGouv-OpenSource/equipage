@@ -1,0 +1,17 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/two-signers-interleaved-reversed",
+  "kind": "positive",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.d","0002#2.4.f"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/two-signers-interleaved-reversed","sha384":"3db0fdbad51dcb179e260ee09f521d40c120113671eae35bd7c078190530e765ed1083dd82652edd0a85a1bdefee56b7","len":58579},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"authentic","org":"org-a","versions":{"delegation":4,"profile":12,"snapshot":9}},
+  "permutation_of": "verify.bundle/counting/two-signers-interleaved",
+  "mutations": [],
+  "seen_red": null
+}

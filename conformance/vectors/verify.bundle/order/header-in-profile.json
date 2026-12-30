@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/header-in-profile",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.5"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/order/header-in-profile","sha384":"cbdcea729c05093d3409fb303de6bc4f36b5f6ede3cf8a974865246c94428fe284674df5b9995a2cb84feee112eac8e3","len":34752},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_unprotected","document":"profile","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"member-added","file":"recipes/verify/order/header-in-profile-profile.json","at":"/profile/signatures/0/header","value":{}},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/order/header-in-profile-reversed",
+  "mutations": ["M-verify-bundle-header-as-an-unknown-member","M-verify-bundle-header-ignored-in-an-entry"],
+  "seen_red": null
+}

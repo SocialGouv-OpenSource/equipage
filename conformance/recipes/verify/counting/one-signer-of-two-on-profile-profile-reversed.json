@@ -1,0 +1,9 @@
+{
+  "recipe_format": 1,
+  "template": "envelope/1",
+  "permutation_of": "verify/counting/one-signer-of-two-on-profile-profile",
+  "fill": {
+    "payload": {"clear":"payloads/org-a/profile.json"},
+    "signatures": [{"protected":{"segment":"segments/protected/de1914c63eb861beafb65b10de61e218ab26712fdc4e222fef9779fa3ad7492af33847d07797bd9e4251481125351f9e.b64u","header":"{\"alg\":\"ES384\",\"kid\":\"QwqkNi3CtudQ7E5OB37T_YUpuj0aI1qOH5MbIWIUPeuFgZ59dGLmXg3PhWfRSfvq\",\"typ\":\"equipage-profile-v1+json\"}"},"signature":{"segment":"segments/signature/1c8dffbf91251c23fb13b4be6a62e8e1c9b054d7da3acf72527d8ba84d3a346dfa477eadd3208510627bc2f2d3b488df.b64u","alg":"ES384","key":{"signer":"org-a-signer-1"},"signs":["protected","2E","payload"],"expect":"verifies"}},{"protected":{"segment":"segments/protected/239914cb9af3835f17238d4d21b1307dbb67d50a163a061cacc765b803dbbb03bbf8de92e5d23d66be6d3982ea558a32.b64u","header":"{\"alg\":\"ML-DSA-87\",\"kid\":\"cMz_pPa0E9fpmDqLSXNAzaOcZkZsEOxJDf4HtNdcjowclsr_pfQMIdtM2kHQqqt0\",\"typ\":\"equipage-profile-v1+json\"}"},"signature":{"segment":"segments/signature/8373153631e891dad65fbc40981df927031c20d9bcb3ac976e19289a5b32a6c88d5668046826dd9eec3c05a005ff5aec.b64u","alg":"ML-DSA-87","key":{"signer":"org-a-signer-1"},"signs":["protected","2E","payload"],"expect":"verifies"}}]
+  }
+}

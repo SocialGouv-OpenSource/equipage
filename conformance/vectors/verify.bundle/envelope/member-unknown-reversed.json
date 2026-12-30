@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/member-unknown-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/member-unknown-reversed","sha384":"73431695af3e3cf5cb031264b990e227f838f1e7be5c211c202bf528b39eacad28eb1890f6ec7c8a24cd4fd387665777","len":51897},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"envelope-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"member-added","file":"recipes/verify/envelope/member-unknown-snapshot-reversed.json","at":"/snapshot/note","value":"x"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/member-unknown",
+  "mutations": ["M-verify-bundle-unknown-member-ignored-envelope-members"],
+  "seen_red": null
+}

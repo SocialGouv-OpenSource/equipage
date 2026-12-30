@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/alg-none-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.8"],
+  "coverage": ["0002-V03"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/alg-none-reversed","sha384":"b03f14c164167900bf8e17e0b6943685eab9af41f2f7ee26161225498b04ca138de7aaba6919a6de396143c7aefaa4d8","len":51880},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"alg_unsupported","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/header/alg-none-reversed.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/alg-none",
+  "mutations": ["M-verify-bundle-alg-none-accepted","M-verify-bundle-alg-not-judged"],
+  "seen_red": null
+}

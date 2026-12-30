@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/table/threshold-2-of-1",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.2","0002#7.5"],
+  "coverage": ["0002-V07"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"org-b/bundle-one-signer-threshold-2","sha384":"f524dcab442bcdefc2d72becd2ae2207b8154dde2fb67aeb4c747347a3c2fc2eb0bf98b26d7cf58161399ee3b1cd83c3","len":34740},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_table_invalid","document":"delegation","signer":null,"detail":"threshold-range"},
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"member-set","file":"payloads/org-b/delegation-one-signer-threshold-2.json","at":"/threshold","value":2},"follows":["payload-reencoded","signatures-remade","digest-recomputed"]},
+  "permutation_of": "verify.bundle/table/threshold-2-of-1-reversed",
+  "mutations": ["M-verify-bundle-profile-envelope-before-the-delegation-s-table","M-verify-bundle-threshold-above-the-signers-accepted"],
+  "seen_red": null
+}

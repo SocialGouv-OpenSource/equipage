@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/typ-number-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/typ-number-reversed","sha384":"61fbc8ab69c9b51f37606133808910e90645539cabfee1eb6fe5779cbaa1970febdfc5411fa835ab23d07dcc3ee9561a","len":51851},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_invalid","document":"snapshot","signer":null,"detail":"typ"},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/header/typ-number-reversed.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/typ-number",
+  "mutations": ["M-verify-bundle-header-member-type-passed"],
+  "seen_red": null
+}

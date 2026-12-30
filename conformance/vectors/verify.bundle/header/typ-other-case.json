@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/typ-other-case",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.7"],
+  "coverage": ["0002-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/typ-other-case","sha384":"a083f6309cce5a1a97dc25b777c7b27e3e5ae5591ddae023c8cfbfd03032b15796e91babed4c9b23c2e7ed5fa101046d","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"typ_mismatch","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/typ-other-case.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/header/typ-other-case-reversed",
+  "mutations": ["M-verify-bundle-typ-case-folded","M-verify-bundle-typ-not-compared"],
+  "seen_red": null
+}

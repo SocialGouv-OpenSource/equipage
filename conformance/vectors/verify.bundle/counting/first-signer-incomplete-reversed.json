@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/first-signer-incomplete-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.d"],
+  "coverage": ["0002-V05","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/first-signer-incomplete-reversed","sha384":"af5bcb9b201d42cecf4f835669fe5af0de04ea5b167d5d825e1af6d4fb238578d8fca48ede75c69d25fd6929e5431e64","len":58256},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_incomplete","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/counting/two-signers-interleaved-reversed","change":{"op":"entry-removed","file":"recipes/verify/counting/first-signer-incomplete-reversed.json","at":"/snapshot/signatures/1"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/first-signer-incomplete",
+  "mutations": ["M-verify-bundle-ml-dsa-alone-counts","M-verify-bundle-one-half-counts"],
+  "seen_red": null
+}

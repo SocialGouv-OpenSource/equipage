@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/order-header-a",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6","0002#2.4.a"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/order-header-a","sha384":"fd636124d981219ef05396b492b48e9d27a68cc13a97e61d2d44acc7f42829d1166f6e53571377cf5b550a0dd102bc97","len":51906},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_forbidden","document":"snapshot","signer":null,"detail":"crit"},
+  "twin": [{"of":"verify.bundle/counting/kid-of-a-root-signer-on-snapshot","change":{"op":"segment-replaced","file":"recipes/verify/counting/order-header-a.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},{"of":"verify.bundle/header/forbidden-crit","change":{"op":"segment-replaced","file":"recipes/verify/counting/order-header-a.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed"]}],
+  "permutation_of": "verify.bundle/counting/order-header-a-reversed",
+  "mutations": ["M-verify-bundle-header-members-ignored","M-verify-bundle-step-a-before-the-header"],
+  "seen_red": null
+}

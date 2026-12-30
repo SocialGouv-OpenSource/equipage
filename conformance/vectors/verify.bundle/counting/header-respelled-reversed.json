@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/header-respelled-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.9","0002#2.4.e"],
+  "coverage": ["0002-V05","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/header-respelled-reversed","sha384":"ee4ec9d01da24c53e0c2d9d87a56cee22ebd6a41827daf5ebcd73bca3f69684d7add6386ff0309af2fe523b8fa967cd3","len":51893},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/counting/header-respelled-reversed.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/header-respelled",
+  "mutations": ["M-verify-bundle-header-written-again-before-its-verification","M-verify-bundle-invalid-entry-not-counted","M-verify-bundle-ml-dsa-not-verified","M-verify-bundle-signatures-not-verified-snapshot"],
+  "seen_red": null
+}

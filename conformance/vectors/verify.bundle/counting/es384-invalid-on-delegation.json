@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/es384-invalid-on-delegation",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "crypto",
+  "rules": ["0002#1.10","0002#2.4.e"],
+  "coverage": ["0002-V05","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/es384-invalid-on-delegation","sha384":"3afec628b31b55a6d97be47bedd12176ffe3e431861a131febe6e7ddee0931a85f213b69a9bae525ee077f75eb269574","len":34740},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"delegation","signer":"test-root-1-root-1","detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"segment-replaced","file":"recipes/verify/counting/es384-invalid-on-delegation.json","at":"/delegation/signatures/1/signature"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/counting/es384-invalid-on-delegation-reversed",
+  "mutations": ["M-verify-bundle-es384-not-verified","M-verify-bundle-invalid-entry-not-counted","M-verify-bundle-signatures-not-verified-delegation"],
+  "seen_red": null
+}

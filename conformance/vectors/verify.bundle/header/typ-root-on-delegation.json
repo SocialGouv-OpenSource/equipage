@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/typ-root-on-delegation",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.7"],
+  "coverage": ["0002-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/typ-root-on-delegation","sha384":"1fde3b2810c0b0ae68594c5f945dd31d05fd0b2218c9fd45d9faa7c3ca0aecd9c4e2a2a4c00ca466c2d3ea2c100cdb64","len":34732},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"typ_mismatch","document":"delegation","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"segment-replaced","file":"recipes/verify/header/typ-root-on-delegation.json","at":"/delegation/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/typ-root-on-delegation-reversed",
+  "mutations": ["M-verify-bundle-typ-not-compared","M-verify-bundle-typ-of-any-kind-accepted"],
+  "seen_red": null
+}

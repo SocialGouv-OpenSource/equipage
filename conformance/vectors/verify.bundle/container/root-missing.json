@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/root-missing",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/root-missing","sha384":"a5df0fbfbb32c856541bd16df3fc6f513c5563d8ca1acf98c72e946fcf465ab15869e180e29ced547097ab5a1de0e650","len":51780},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-root-missing.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"member-removed","file":"recipes/verify/container/root-missing.json","at":"/root"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/container/root-missing-reversed",
+  "mutations": ["M-verify-bundle-container-root-optional"],
+  "seen_red": null
+}

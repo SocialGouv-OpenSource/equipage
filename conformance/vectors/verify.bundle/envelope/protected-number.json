@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/protected-number",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/protected-number","sha384":"38abd854aa160fbaf55699f8e496491c27aab889e3a72fc94cf4bdab356de6239f86dc11be03ec882a54dff94ae97730","len":51722},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"entry-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"value-replaced","file":"recipes/verify/envelope/protected-number-snapshot.json","at":"/snapshot/signatures/1/protected","value":1},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/protected-number-reversed",
+  "mutations": ["M-verify-bundle-number-as-text"],
+  "seen_red": null
+}

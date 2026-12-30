@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/signature-before-table-reversed",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "crypto",
+  "rules": ["0002#3.7"],
+  "coverage": ["0002-V05","0002-V07"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/order/signature-before-table-reversed","sha384":"5c7579c2cb9b129eac309cee5aee3252772dab282beb2d0d0728cbb1ec51e4559d66b395aeda6ab4c4b262d671b6a7a3","len":34740},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"delegation","signer":"test-root-1-root-1","detail":null},
+  "twin": [{"of":"verify.bundle/table/threshold-2-of-1-reversed","change":{"op":"segment-replaced","file":"recipes/verify/order/signature-before-table-reversed.json","at":"/delegation/signatures/2/signature"},"follows":["digest-recomputed"]},{"of":"verify.bundle/counting/es384-invalid-on-delegation-reversed","change":{"op":"member-set","file":"payloads/org-b/delegation-one-signer-threshold-2.json","at":"/threshold","value":2},"follows":["payload-reencoded","signatures-remade","digest-recomputed"]}],
+  "permutation_of": "verify.bundle/order/signature-before-table",
+  "mutations": ["M-verify-bundle-es384-not-verified","M-verify-bundle-invalid-entry-not-counted","M-verify-bundle-payload-before-its-signatures","M-verify-bundle-signatures-not-verified-delegation"],
+  "seen_red": null
+}

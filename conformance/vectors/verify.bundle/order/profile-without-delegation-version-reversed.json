@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/profile-without-delegation-version-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#3.3"],
+  "coverage": ["0002-V11"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"org-b/bundle-one-signer-no-delegation-version-reversed","sha384":"e9fa58412ed4901d49f4c4bafc26ed1dc4854c9b61e8b831e017a7373f51a2256b0ddc8f3ab81705343894835b8c750f","len":34704},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"profile_invalid","document":"profile","signer":null,"detail":"member-missing"},
+  "twin": {"of":"verify.bundle/table/one-signer-reversed","change":{"op":"member-removed","file":"payloads/org-b/profile-no-delegation-version.json","at":"/delegation_version"},"follows":["payload-reencoded","signatures-remade","digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/order/profile-without-delegation-version",
+  "mutations": ["M-verify-bundle-delegation-version-optional","M-verify-bundle-threshold-two-everywhere"],
+  "seen_red": null
+}

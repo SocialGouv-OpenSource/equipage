@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/bytes-after-the-bundle",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.11"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/bytes-after-the-bundle","sha384":"047c9d5fc0e5232b0d3b5e3924fb718de395e907f4dd1f64a87b55a710273a5a7051b3dafeba3da31082d27aad17cb61","len":51887},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"json_trailing_bytes","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-bytes-appended.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"bytes-appended","file":"recipes/verify/envelope/bytes-after-the-bundle.json","at":"","value":"x"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/bytes-after-the-bundle-reversed",
+  "mutations": ["M-verify-bundle-trailing-bytes-ignored"],
+  "seen_red": null
+}

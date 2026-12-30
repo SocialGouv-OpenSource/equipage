@@ -1,0 +1,17 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/root-2-valid",
+  "kind": "positive",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#3.6","0002#3.7"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-2",
+  "input": {"bundle":{"assemble":"org-a/bundle-root-2","sha384":"f970a0700cf1d6e2f09275aa1fd8b53989bb0c198962bd2276fd409bfe4d007260a55e1438d30e9232bf1d3d3c714330","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"authentic","org":"org-a","versions":{"delegation":4,"profile":12,"snapshot":9}},
+  "permutation_of": "verify.bundle/container/root-2-valid-reversed",
+  "mutations": ["M-verify-bundle-threshold-two-everywhere"],
+  "seen_red": null
+}

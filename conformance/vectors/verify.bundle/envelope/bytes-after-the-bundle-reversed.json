@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/bytes-after-the-bundle-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.11"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/bytes-after-the-bundle-reversed","sha384":"c05d4d660282a64e55b3bd596aa0bae737d77fadfae618370350ead66fd863f5e55c1c62a2ec118090710c5562864e27","len":51887},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"json_trailing_bytes","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-bytes-appended.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"bytes-appended","file":"recipes/verify/envelope/bytes-after-the-bundle-reversed.json","at":"","value":"x"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/bytes-after-the-bundle",
+  "mutations": ["M-verify-bundle-trailing-bytes-ignored"],
+  "seen_red": null
+}

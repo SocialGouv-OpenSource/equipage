@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/second-signature-of-one-key-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "crypto",
+  "rules": ["0002#2.4.c"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/second-signature-of-one-key-reversed","sha384":"a0d37afe43c0a813d6d198ac24d6e4489ecffc2f85564bcc44e05e452db4f9b8494daa8ec431d48e528034c34f090cb2","len":52209},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_duplicate","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"entry-added","file":"recipes/verify/counting/second-signature-of-one-key-reversed.json","at":"/snapshot/signatures/0"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/second-signature-of-one-key",
+  "mutations": ["M-verify-bundle-duplicate-by-its-bytes","M-verify-bundle-duplicate-ignored"],
+  "seen_red": null
+}

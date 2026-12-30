@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/ml-dsa-context-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "crypto",
+  "rules": ["0002#1.10","0002#2.4.e"],
+  "coverage": ["0002-V08"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/ml-dsa-context-reversed","sha384":"ec7cad5b02d28d0aa2c7926067299335bd6a196feb4370d11006b1241cc2c6e4a01681aafcea32f8803e5ddbf7e0544f","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/counting/ml-dsa-context-reversed.json","at":"/snapshot/signatures/1/signature"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/counting/ml-dsa-context",
+  "mutations": ["M-verify-bundle-context-accepted","M-verify-bundle-invalid-entry-not-counted","M-verify-bundle-ml-dsa-not-verified","M-verify-bundle-signatures-not-verified-snapshot"],
+  "seen_red": null
+}

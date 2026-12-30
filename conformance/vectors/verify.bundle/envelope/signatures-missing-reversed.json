@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/signatures-missing-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/signatures-missing-reversed","sha384":"68c526e248808f5a2667e9c1efd41cfe6ac967ff8b6a1f61b93ca8c4bb776afee0c5d99b4d632cc11f66eb602d642a13","len":45178},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"envelope-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-orders-mixed-reversed","change":{"op":"member-removed","file":"recipes/verify/envelope/signatures-missing-snapshot.json","at":"/snapshot/signatures"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/signatures-missing",
+  "mutations": ["M-verify-bundle-missing-member-as-empty"],
+  "seen_red": null
+}

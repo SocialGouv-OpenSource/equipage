@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/member-added-under-root-2",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-2",
+  "input": {"bundle":{"assemble":"verify/order/member-added-under-root-2","sha384":"b82b58087d9eae8224bd2567c3a12f8a82d986d07c0cef94acfe4ff340a85cb380dc68010f93cdd6f4220358f47ad041","len":51905},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-member-added.json",
+  "twin": {"of":"verify.bundle/container/root-2-valid","change":{"op":"member-added","file":"recipes/verify/order/member-added-under-root-2.json","at":"/root_document","value":{}},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/order/member-added-under-root-2-reversed",
+  "mutations": ["M-verify-bundle-container-member-ignored"],
+  "seen_red": null
+}

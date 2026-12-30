@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/member-repeated-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.11"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/member-repeated-reversed","sha384":"34fcc7b7c39fb09c7646805359b6e7de87a8d2bf4211637d0ea892e276b77b88d5ae392ccee0fb3431efdbc641acef11","len":52177},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"json_duplicate_name","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"member-repeated","file":"recipes/verify/envelope/member-repeated-snapshot-reversed.json","at":"/snapshot/payload"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/member-repeated",
+  "mutations": ["M-verify-bundle-duplicate-name-last-wins"],
+  "seen_red": null
+}

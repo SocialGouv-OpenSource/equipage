@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/alg-number",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.6"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/alg-number","sha384":"580d86efecee7b49370ecb49da8dd6a2a7c2f417ac0f2aa0f8f28d8b8ba6c9df0882a5ab9bab9074b2168684a59eb02c","len":51878},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_member_invalid","document":"snapshot","signer":null,"detail":"alg"},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/alg-number.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/header/alg-number-reversed",
+  "mutations": ["M-verify-bundle-header-member-type-passed"],
+  "seen_red": null
+}

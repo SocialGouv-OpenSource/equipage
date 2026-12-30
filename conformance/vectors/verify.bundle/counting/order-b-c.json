@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/order-b-c",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.b","0002#2.4.c"],
+  "coverage": ["0002-V03","0002-V06"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/order-b-c","sha384":"9b493d3abcb6315ab2a25bf9fe0a632fe16f1171b526ca8fe9b3024f0d332d8d5f237bcb16849ff6e09b42198fd3f379","len":52204},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"alg_key_mismatch","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": [{"of":"verify.bundle/counting/entry-repeated-snapshot","change":{"op":"segment-replaced","file":"recipes/verify/counting/order-b-c.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},{"of":"verify.bundle/header/alg-es384-on-ml-dsa-key","change":{"op":"entry-repeated","file":"recipes/verify/counting/order-b-c.json","at":"/snapshot/signatures/1"},"follows":["digest-recomputed","length-updated"]}],
+  "permutation_of": "verify.bundle/counting/order-b-c-reversed",
+  "mutations": ["M-verify-bundle-algorithm-taken-from-the-key","M-verify-bundle-step-c-before-b"],
+  "seen_red": null
+}

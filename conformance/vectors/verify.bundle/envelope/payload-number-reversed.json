@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/payload-number-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/payload-number-reversed","sha384":"5e03d555bffaf5695c6b19bbd2ad025873c00222ba6d60b4bd771a80e0f452a1691b8a18440ba71c491ebf6675ea9485","len":51607},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"envelope-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"value-replaced","file":"recipes/verify/envelope/payload-number-snapshot-reversed.json","at":"/snapshot/payload","value":1},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/payload-number",
+  "mutations": ["M-verify-bundle-number-as-text"],
+  "seen_red": null
+}

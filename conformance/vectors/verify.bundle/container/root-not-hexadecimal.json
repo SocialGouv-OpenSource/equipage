@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/root-not-hexadecimal",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6","0002#3.7"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/root-not-hexadecimal","sha384":"c63ea8cacf4e0dc28b236ccbbadd25f4d805b3d15d8d60d5acda8f176b6c46f08f92beb30e515fa164bd98a787b72b04","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-root.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"slot-form","file":"recipes/verify/container/root-not-hexadecimal.json","at":"/root"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/container/root-not-hexadecimal-reversed",
+  "mutations": ["M-verify-bundle-malformed-root-as-another"],
+  "seen_red": null
+}

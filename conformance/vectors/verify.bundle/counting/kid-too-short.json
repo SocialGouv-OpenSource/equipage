@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/kid-too-short",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.a"],
+  "coverage": ["0002-V06"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/kid-too-short","sha384":"f71a06ca535c2006cfc29a90ba0e6a317573fbe5353412c962b1e82f21f6f83519c3ff33e9d418fcb33335c09ba15c0c","len":51885},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"kid_unknown","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/counting/kid-too-short.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/kid-too-short-reversed",
+  "mutations": ["M-verify-bundle-kid-compared-by-prefix"],
+  "seen_red": null
+}

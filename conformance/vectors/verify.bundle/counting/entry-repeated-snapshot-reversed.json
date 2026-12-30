@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/entry-repeated-snapshot-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.c"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/entry-repeated-snapshot-reversed","sha384":"dbd26f6f04c48ebe5899a5c15cdd7ab40ef6370775aa5752f69f94423ccffc5177af5c0af11c144763934c2559c3e8b5","len":52209},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_duplicate","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"entry-repeated","file":"recipes/verify/counting/entry-repeated-snapshot-reversed.json","at":"/snapshot/signatures/0"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/entry-repeated-snapshot",
+  "mutations": ["M-verify-bundle-duplicate-ignored"],
+  "seen_red": null
+}

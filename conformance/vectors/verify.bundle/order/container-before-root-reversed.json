@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/container-before-root-reversed",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.7"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/order/member-added-under-root-2-reversed","sha384":"298caab4f96d2ba50cf6dd12c726a273cd33d84a52203d4f1d1e621c6e8b7cbef8efc108c39526673fd40a825501de51","len":51905},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-member-added.json",
+  "twin": [{"of":"verify.bundle/container/root-other-reversed","change":{"op":"member-added","file":"recipes/verify/order/member-added-under-root-2-reversed.json","at":"/root_document","value":{}},"follows":["digest-recomputed","length-updated"]},{"of":"verify.bundle/order/member-added-under-root-2-reversed","change":{"op":"member-set","at":"/build","value":"test-root-1"},"follows":[]}],
+  "permutation_of": "verify.bundle/order/container-before-root",
+  "mutations": ["M-verify-bundle-container-member-ignored","M-verify-bundle-root-before-the-container"],
+  "seen_red": null
+}

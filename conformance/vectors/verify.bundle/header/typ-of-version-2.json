@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/header/typ-of-version-2",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.7"],
+  "coverage": ["0002-V02"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/header/typ-of-version-2","sha384":"78163d9fd566a75f9bf27d66999983be7dcd2bcb064b3e826833a0e86b4397dcab497d93656c4ce0fa33f19704964041","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"typ_mismatch","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/header/typ-of-version-2.json","at":"/snapshot/signatures/0/protected"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/header/typ-of-version-2-reversed",
+  "mutations": ["M-verify-bundle-typ-not-compared","M-verify-bundle-typ-version-not-compared"],
+  "seen_red": null
+}

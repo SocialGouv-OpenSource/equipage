@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/kid-too-short-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.a"],
+  "coverage": ["0002-V06"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/kid-too-short-reversed","sha384":"765376a984af7ffe5e3bc832a32b68da38db416ecdd90942e81d53ddac10b61a244dd315c8d8505a0afb59510f54e200","len":51885},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"kid_unknown","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"segment-replaced","file":"recipes/verify/counting/kid-too-short-reversed.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/kid-too-short",
+  "mutations": ["M-verify-bundle-kid-compared-by-prefix"],
+  "seen_red": null
+}

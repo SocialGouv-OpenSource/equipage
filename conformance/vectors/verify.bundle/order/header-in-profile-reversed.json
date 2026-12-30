@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/header-in-profile-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.5"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/order/header-in-profile-reversed","sha384":"3bf4b08f6a2afc856cc6c108d24cb2119e5b4d5e15062e38e76bdf2bfe56288dfd3df2059569cfe1491d7d15aaed1aed","len":34752},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_unprotected","document":"profile","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/table/one-signer-reversed","change":{"op":"member-added","file":"recipes/verify/order/header-in-profile-profile-reversed.json","at":"/profile/signatures/1/header","value":{}},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/order/header-in-profile",
+  "mutations": ["M-verify-bundle-header-as-an-unknown-member","M-verify-bundle-header-ignored-in-an-entry"],
+  "seen_red": null
+}

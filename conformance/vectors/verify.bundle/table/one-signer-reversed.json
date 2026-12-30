@@ -1,0 +1,17 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/table/one-signer-reversed",
+  "kind": "positive",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#1.3","0002#2.2","0002#2.4.f"],
+  "coverage": ["0002-V01","0002-V05","0002-V06","0002-V07"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"org-b/bundle-one-signer-reversed","sha384":"98d5e98ba033a4104578759f4ae206ef6e9dad4932d1f66e117afe6f03a458ce7b8a3c8ce9dc29f4c0b497c99efe6665","len":34740},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"authentic","org":"org-b","versions":{"delegation":2,"profile":3,"snapshot":5}},
+  "permutation_of": "verify.bundle/table/one-signer",
+  "mutations": ["M-verify-bundle-threshold-two-everywhere"],
+  "seen_red": null
+}

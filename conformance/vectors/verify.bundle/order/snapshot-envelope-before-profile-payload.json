@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/snapshot-envelope-before-profile-payload",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.7"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/order/snapshot-envelope-before-profile-payload","sha384":"b7ff22f3e3fa2ffea5defb75265df71f0fb7abd2728bc3652a6083dd108f83c834dbb0b7d13c93224737be11ffcac0d1","len":34716},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"header_unprotected","document":"snapshot","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": [{"of":"verify.bundle/order/profile-without-delegation-version","change":{"op":"member-added","file":"recipes/verify/order/header-in-snapshot-snapshot.json","at":"/snapshot/signatures/0/header","value":{}},"follows":["digest-recomputed","length-updated"]},{"of":"verify.bundle/order/header-in-snapshot","change":{"op":"member-removed","file":"payloads/org-b/profile-no-delegation-version.json","at":"/delegation_version"},"follows":["payload-reencoded","signatures-remade","digest-recomputed","length-updated"]}],
+  "permutation_of": "verify.bundle/order/snapshot-envelope-before-profile-payload-reversed",
+  "mutations": ["M-verify-bundle-header-as-an-unknown-member","M-verify-bundle-header-ignored-in-an-entry","M-verify-bundle-profile-payload-before-the-snapshot-s-envelope","M-verify-bundle-threshold-two-everywhere"],
+  "seen_red": null
+}

@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/kid-of-a-root-signer-on-snapshot",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.a"],
+  "coverage": ["0002-V06"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/kid-of-a-root-signer-on-snapshot","sha384":"4ebb9059c3a3c8b22236ba19dece597ada3fbb1cc82964d403f4a7f8878448510e7c8b8659fcee640e0c571b15f0bfed","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"kid_unknown","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"segment-replaced","file":"recipes/verify/counting/kid-of-a-root-signer-on-snapshot.json","at":"/snapshot/signatures/1/protected"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/counting/kid-of-a-root-signer-on-snapshot-reversed",
+  "mutations": ["M-verify-bundle-one-pool-of-signers"],
+  "seen_red": null
+}

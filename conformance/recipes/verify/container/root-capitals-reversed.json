@@ -1,0 +1,13 @@
+{
+  "recipe_format": 1,
+  "template": "bundle/1",
+  "permutation_of": "verify/container/root-capitals",
+  "fill": {
+    "root": {"literal":"72A5DB4F7547FF202236A5FCAFC59305B2498F1EEB7579061E4E1E68AE2DD9D728309F2F12C8A0B5BE04C5BEF1783615","form":"uppercase","derivation":"root-fingerprint","parts":[{"file":"payloads/roots/test-root-1.json"}]},
+    "delegation": {"recipe":"org-a/delegation-reversed"},
+    "profile": {"recipe":"org-a/profile-reversed"},
+    "snapshot": {"recipe":"org-a/snapshot-reversed"}
+  },
+  "operation": {"op":"slot-form","at":"/root"},
+  "fixture": "format/fixtures/bundle/reject-root.json"
+}

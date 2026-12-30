@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/root-one-short",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6","0002#3.7"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/root-one-short","sha384":"2ec64eebdb2b3251d0ffce9e43519ed9e0f55aabf3b1767a07a444733b59a37f708374b506b6b7a29921d33500c28d69","len":51885},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-root.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"slot-form","file":"recipes/verify/container/root-one-short.json","at":"/root"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/container/root-one-short-reversed",
+  "mutations": ["M-verify-bundle-malformed-root-as-another"],
+  "seen_red": null
+}

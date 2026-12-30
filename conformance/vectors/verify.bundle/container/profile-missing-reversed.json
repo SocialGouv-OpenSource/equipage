@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/profile-missing-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/profile-missing-reversed","sha384":"a3deb58f3151d2ff192507c9cb57237a847d4b1f9c41f520cfb0b5e57227c086f0a99d12512904a5ad7b308086d0dd0f","len":35949},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-profile-missing.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"member-removed","file":"recipes/verify/container/profile-missing-reversed.json","at":"/profile"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/container/profile-missing",
+  "mutations": ["M-verify-bundle-missing-envelope-named"],
+  "seen_red": null
+}

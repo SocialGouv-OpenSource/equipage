@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/one-signer-of-two-on-profile-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.f","0002#2.5"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/one-signer-of-two-on-profile-reversed","sha384":"292d673a8aaeb1b308a108eb914809a3f4be65c47dd23d5aeccd184243202aea1ebdcb9dd6e93f07c90dd1e61d33961e","len":45195},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"threshold_not_met","document":"profile","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"signer-removed","file":"recipes/verify/counting/one-signer-of-two-on-profile-reversed.json","at":"/profile","signer":"org-a-signer-2"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/one-signer-of-two-on-profile",
+  "mutations": ["M-verify-bundle-entries-counted","M-verify-bundle-threshold-not-compared"],
+  "seen_red": null
+}

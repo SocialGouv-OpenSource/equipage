@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/halves-of-two-signers-reversed",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.d"],
+  "coverage": ["0002-V05","0005-V01","0002-V06"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/halves-of-two-signers-reversed","sha384":"72d3145af4b2f48790c6fe866a15187ad9de27c659fa5838f25cd415f03482a435f550dcf76508c8d21b152edfbeab0f","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_incomplete","document":"snapshot","signer":"test-root-1-snapshot-1","detail":null},
+  "twin": [{"of":"verify.bundle/counting/first-signer-incomplete-reversed","change":{"op":"entry-removed","file":"recipes/verify/counting/halves-of-two-signers-reversed.json","at":"/snapshot/signatures/2"},"follows":["digest-recomputed","length-updated"]},{"of":"verify.bundle/counting/second-signer-incomplete-reversed","change":{"op":"entry-removed","file":"recipes/verify/counting/halves-of-two-signers-reversed.json","at":"/snapshot/signatures/1"},"follows":["digest-recomputed","length-updated"]}],
+  "permutation_of": "verify.bundle/counting/halves-of-two-signers",
+  "mutations": ["M-verify-bundle-halves-of-two-signers-paired","M-verify-bundle-ml-dsa-alone-counts","M-verify-bundle-one-half-counts","M-verify-bundle-signer-named-by-its-entry"],
+  "seen_red": null
+}

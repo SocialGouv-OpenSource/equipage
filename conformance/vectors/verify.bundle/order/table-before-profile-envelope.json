@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/order/table-before-profile-envelope",
+  "kind": "order",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.7"],
+  "coverage": ["0002-V07"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/order/table-before-profile-envelope","sha384":"4c7318b3b76b4197306618dccfae022abb20497f9b87ba52802173e2eaa8163167894acda23cf110ea92cc58c0497bd7","len":34752},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_table_invalid","document":"delegation","signer":null,"detail":"threshold-range"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": [{"of":"verify.bundle/table/threshold-2-of-1","change":{"op":"member-added","file":"recipes/verify/order/header-in-profile-profile.json","at":"/profile/signatures/0/header","value":{}},"follows":["digest-recomputed","length-updated"]},{"of":"verify.bundle/order/header-in-profile","change":{"op":"member-set","file":"payloads/org-b/delegation-one-signer-threshold-2.json","at":"/threshold","value":2},"follows":["payload-reencoded","signatures-remade","digest-recomputed"]}],
+  "permutation_of": "verify.bundle/order/table-before-profile-envelope-reversed",
+  "mutations": ["M-verify-bundle-profile-envelope-before-the-delegation-s-table","M-verify-bundle-threshold-above-the-signers-accepted"],
+  "seen_red": null
+}

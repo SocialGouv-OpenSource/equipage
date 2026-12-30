@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/envelope/protected-number-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.2"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/envelope/protected-number-reversed","sha384":"776c2ace4b777cb3222b3213bb0de6387500decbca59fc69f23067640613ec9ceead50ff636a1100b4485ba07a2f0567","len":51722},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"entry-members"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"value-replaced","file":"recipes/verify/envelope/protected-number-snapshot-reversed.json","at":"/snapshot/signatures/0/protected","value":1},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/envelope/protected-number",
+  "mutations": ["M-verify-bundle-number-as-text"],
+  "seen_red": null
+}

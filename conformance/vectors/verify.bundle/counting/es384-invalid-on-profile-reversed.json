@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/es384-invalid-on-profile-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "crypto",
+  "rules": ["0002#1.10","0002#2.4.e"],
+  "coverage": ["0002-V05","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/es384-invalid-on-profile-reversed","sha384":"77d4ad1b382a63ab1603a77802ac94d7ffffeef5ed45549604debc5c00c11628fb3c0a2ac82cdb03e0dd94302f961500","len":34740},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signature_invalid","document":"profile","signer":"org-b-signer-1","detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer-reversed","change":{"op":"segment-replaced","file":"recipes/verify/counting/es384-invalid-on-profile-reversed.json","at":"/profile/signatures/0/signature"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/counting/es384-invalid-on-profile",
+  "mutations": ["M-verify-bundle-es384-not-verified","M-verify-bundle-invalid-entry-not-counted","M-verify-bundle-signatures-not-verified-profile"],
+  "seen_red": null
+}

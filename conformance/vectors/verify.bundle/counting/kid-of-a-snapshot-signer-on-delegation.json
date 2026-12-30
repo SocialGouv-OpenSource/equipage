@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/kid-of-a-snapshot-signer-on-delegation",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.a"],
+  "coverage": ["0002-V06"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/kid-of-a-snapshot-signer-on-delegation","sha384":"0a11c10d346c43fd90ebb184defcf01d9ba4f17b1b19fb9b97e0cc02173b95cae7e4e8c22de8313d4e4beb53d81d6f73","len":34740},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"kid_unknown","document":"delegation","signer":null,"detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer","change":{"op":"segment-replaced","file":"recipes/verify/counting/kid-of-a-snapshot-signer-on-delegation.json","at":"/delegation/signatures/1/protected"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/counting/kid-of-a-snapshot-signer-on-delegation-reversed",
+  "mutations": ["M-verify-bundle-one-pool-of-signers"],
+  "seen_red": null
+}

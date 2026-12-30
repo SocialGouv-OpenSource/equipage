@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/counting/one-signer-and-a-half-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "semantic",
+  "rules": ["0002#2.4.d"],
+  "coverage": ["0002-V06","0005-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/counting/one-signer-and-a-half-reversed","sha384":"0e90028f6c6bb121b264668a0604a4459f477d82c23300fd72fdc7d92e58df3fa4599c5e8ac626a62487b64ef6ce5d39","len":34414},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"signer_incomplete","document":"delegation","signer":"test-root-1-root-3","detail":null},
+  "twin": {"of":"verify.bundle/table/one-signer-reversed","change":{"op":"entry-removed","file":"recipes/verify/counting/one-signer-and-a-half-reversed.json","at":"/delegation/signatures/0"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/counting/one-signer-and-a-half",
+  "mutations": ["M-verify-bundle-ml-dsa-alone-counts","M-verify-bundle-one-half-counts"],
+  "seen_red": null
+}

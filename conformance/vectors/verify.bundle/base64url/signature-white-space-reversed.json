@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/base64url/signature-white-space-reversed",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#1.3"],
+  "coverage": ["0002-V01"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/base64url/signature-white-space-reversed","sha384":"fd2149e750589659751ad677d5d93bb64a0231458d063e9142946688d98b06fe1571d5af42cf3850b6c89205fabee416","len":51887},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"envelope_invalid","document":"snapshot","signer":null,"detail":"base64url"},
+  "fixture": "format/fixtures/bundle/accept.json",
+  "twin": {"of":"verify.bundle/envelope/valid-reversed","change":{"op":"slot-form","file":"recipes/verify/base64url/signature-white-space-snapshot-reversed.json","at":"/snapshot/signatures/0/signature"},"follows":["digest-recomputed","length-updated"]},
+  "permutation_of": "verify.bundle/base64url/signature-white-space",
+  "mutations": ["M-verify-bundle-base64-lenient-signature","M-verify-bundle-white-space-accepted"],
+  "seen_red": null
+}

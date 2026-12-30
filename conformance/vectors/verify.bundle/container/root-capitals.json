@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "verify.bundle/container/root-capitals",
+  "kind": "negative",
+  "operation": "verify/bundle",
+  "layer": "container",
+  "rules": ["0002#3.6","0002#3.7"],
+  "coverage": ["0002-V30"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "input": {"bundle":{"assemble":"verify/container/root-capitals","sha384":"1f7fc73855739979b89b59669c06d16466a5b74b25fe8f5e9e381bab95348bb75056ecf6ce0525bf573a7ff10271b353","len":51886},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"bundle_invalid","document":"bundle","signer":null,"detail":null},
+  "fixture": "format/fixtures/bundle/reject-root.json",
+  "twin": {"of":"verify.bundle/envelope/valid","change":{"op":"slot-form","file":"recipes/verify/container/root-capitals.json","at":"/root"},"follows":["digest-recomputed"]},
+  "permutation_of": "verify.bundle/container/root-capitals-reversed",
+  "mutations": ["M-verify-bundle-malformed-root-as-another","M-verify-bundle-root-case-folded"],
+  "seen_red": null
+}
