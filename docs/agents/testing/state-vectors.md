@@ -1,11 +1,11 @@
 # State vectors: the documents, the windows, the traps
 
-The vectors of the six `state` operations and of `admit/no-verdict` (#59,
-#60) assemble the documents below. Reuse them: a
-new snapshot costs its signatures, about 10 000 bytes, a new profile
-21 000, a new delegation 31 000, and a new vector about 3 500 in each
-order. The trees are in
-[state-trees.md](state-trees.md), the recipes in [recipes.md](recipes.md).
+The vectors of the six `state` operations and of `admit` (#59 to #61)
+assemble the documents below. Reuse them: a new snapshot costs its
+signatures, about 10 000 bytes, a new profile 21 000, a new delegation
+31 000, and a new vector about 3 500 in each order. The trees are in
+[state-trees.md](state-trees.md), the recipes in [recipes.md](recipes.md),
+the sends in [admission-vectors.md](admission-vectors.md).
 
 ## The documents of `org-a`
 
