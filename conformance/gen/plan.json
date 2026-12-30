@@ -1,6 +1,14 @@
 {
   "plan_format": 1,
-  "variants": [{"name": "flipped", "envelope": "org-a/snapshot", "signer": "test-root-1-snapshot-1", "alg": "ES384", "kind": "signature-byte-flipped", "offset": 0}],
+  "variants": [
+    {"name": "flipped", "envelope": "org-a/snapshot", "signer": "test-root-1-snapshot-1", "alg": "ES384", "kind": "signature-byte-flipped", "offset": 0},
+    {"name": "context", "envelope": "org-a/snapshot", "signer": "test-root-1-snapshot-1", "alg": "ML-DSA-87", "kind": "context-string", "context": "equipage"},
+    {"name": "second-es384", "envelope": "org-a/snapshot", "signer": "test-root-1-snapshot-1", "alg": "ES384", "kind": "second-signature"},
+    {"name": "spare-flipped", "envelope": "org-a/snapshot-two-signers", "signer": "test-root-1-snapshot-2", "alg": "ES384", "kind": "signature-byte-flipped", "offset": 0},
+    {"name": "es384-flipped", "envelope": "org-b/delegation-one-signer", "signer": "test-root-1-root-1", "alg": "ES384", "kind": "signature-byte-flipped", "offset": 0},
+    {"name": "half-flipped", "envelope": "org-b/delegation-one-signer-threshold-2", "signer": "test-root-1-root-1", "alg": "ES384", "kind": "signature-byte-flipped", "offset": 0},
+    {"name": "signer-flipped", "envelope": "org-b/profile", "signer": "org-b-signer-1", "alg": "ES384", "kind": "signature-byte-flipped", "offset": 0}
+  ],
   "builds": {
     "test-root-1": { "root": "payloads/roots/test-root-1.json", "snapshot_not_before": "2026-11-01T00:00:00Z" },
     "test-root-2": { "root": "payloads/roots/test-root-2.json", "snapshot_not_before": "2026-11-01T00:00:00Z" }
@@ -175,7 +183,8 @@
     "payloads/org-a/snapshot-10-45-days-over.json": {"schema": "equipage.snapshot/1", "org": "org-a", "version": 10, "issued_at": "2027-01-05T00:00:00Z", "expires_at": "2027-02-19T00:00:01Z", "floor": {"delegation": 4, "profile": 12}},
     "payloads/org-a/snapshot-10-ten-years.json": {"schema": "equipage.snapshot/1", "org": "org-a", "version": 10, "issued_at": "2027-01-05T00:00:00Z", "expires_at": "2037-01-05T00:00:00Z", "floor": {"delegation": 4, "profile": 12}},
     "payloads/org-a/snapshot-11.json": {"schema": "equipage.snapshot/1", "org": "org-a", "version": 11, "issued_at": "2027-02-20T00:00:00Z", "expires_at": "2027-04-01T00:00:00Z", "floor": {"delegation": 4, "profile": 12}},
-    "payloads/org-a/snapshot-14-withdrawn.json": {"schema": "equipage.snapshot/1", "org": "org-a", "version": 14, "issued_at": "2027-03-16T00:00:00Z", "expires_at": "2027-04-25T00:00:00Z", "floor": {"delegation": 6, "profile": 1}}
+    "payloads/org-a/snapshot-14-withdrawn.json": {"schema": "equipage.snapshot/1", "org": "org-a", "version": 14, "issued_at": "2027-03-16T00:00:00Z", "expires_at": "2027-04-25T00:00:00Z", "floor": {"delegation": 6, "profile": 1}},
+    "payloads/org-b/delegation-one-signer.json": {"schema": "equipage.delegation/1", "org": "org-b", "version": 2, "issued_at": "2026-12-01T00:00:00Z", "expires_at": "2027-12-01T00:00:00Z", "name": "Organisation B, ~ one signer?", "email_domains": ["org-b.example"], "matrix_servers": ["matrix.org-b.example"], "hosts": ["llm.org-b.example"], "standby_hosts": [], "threshold": 1, "signers": [{"$signer": "org-b-signer-1"}]}
   },
   "envelopes": {
     "golden/envelope": { "payload": "payloads/golden/envelope.json", "typ": "equipage-profile-v1+json", "signers": ["org-a-signer-1"], "pinned": "keys/test/golden/envelope.bytes" },
@@ -211,7 +220,14 @@
     "org-a/snapshot-14-withdrawn": {"payload": "payloads/org-a/snapshot-14-withdrawn.json", "typ": "equipage-snapshot-v1+json", "signers": ["test-root-1-snapshot-1"]},
     "org-a/snapshot-resigned": {"payload": "payloads/org-a/snapshot.json", "typ": "equipage-snapshot-v1+json", "signers": ["test-root-1-snapshot-2"]},
     "org-a/delegation-root-2": {"payload": "payloads/org-a/delegation.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-2-root-1", "test-root-2-root-2"]},
-    "org-a/snapshot-root-2": {"payload": "payloads/org-a/snapshot.json", "typ": "equipage-snapshot-v1+json", "signers": ["test-root-2-snapshot-1"]}
+    "org-a/snapshot-root-2": {"payload": "payloads/org-a/snapshot.json", "typ": "equipage-snapshot-v1+json", "signers": ["test-root-2-snapshot-1"]},
+    "org-b/delegation-one-signer": {"payload": "payloads/org-b/delegation-one-signer.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-1-root-1", "test-root-1-root-3"]},
+    "org-b/delegation-one-signer-threshold-2": {"payload": "payloads/org-b/delegation-one-signer-threshold-2.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-1-root-1", "test-root-1-root-3"]},
+    "org-b/delegation-one-signer-same-id": {"payload": "payloads/org-b/delegation-one-signer-same-id.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-1-root-1", "test-root-1-root-3"]},
+    "org-b/delegation-one-signer-shared-key": {"payload": "payloads/org-b/delegation-one-signer-shared-key.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-1-root-1", "test-root-1-root-3"]},
+    "org-b/delegation-one-signer-third-key": {"payload": "payloads/org-b/delegation-one-signer-third-key.json", "typ": "equipage-delegation-v1+json", "signers": ["test-root-1-root-1", "test-root-1-root-3"]},
+    "org-b/profile-no-delegation-version": {"payload": "payloads/org-b/profile-no-delegation-version.json", "typ": "equipage-profile-v1+json", "signers": ["org-b-signer-1"]},
+    "org-a/snapshot-two-signers": {"payload": "payloads/org-a/snapshot.json", "typ": "equipage-snapshot-v1+json", "signers": ["test-root-1-snapshot-1", "test-root-1-snapshot-2"]}
   },
   "bundles": {
     "org-a/bundle": { "root": "payloads/roots/test-root-1.json", "delegation": "org-a/delegation", "profile": "org-a/profile", "snapshot": "org-a/snapshot" },
@@ -247,6 +263,12 @@
     "org-a/bundle-4-13-11": {"root": "payloads/roots/test-root-1.json", "delegation": "org-a/delegation", "profile": "org-a/profile-13", "snapshot": "org-a/snapshot-11"},
     "org-a/bundle-4-13-10-floor-13": {"root": "payloads/roots/test-root-1.json", "delegation": "org-a/delegation", "profile": "org-a/profile-13", "snapshot": "org-a/snapshot-10-floor-13"},
     "org-a/bundle-resigned": {"root": "payloads/roots/test-root-1.json", "delegation": "org-a/delegation", "profile": "org-a/profile", "snapshot": "org-a/snapshot-resigned"},
-    "org-a/bundle-root-2": {"root": "payloads/roots/test-root-2.json", "delegation": "org-a/delegation-root-2", "profile": "org-a/profile", "snapshot": "org-a/snapshot-root-2"}
+    "org-a/bundle-root-2": {"root": "payloads/roots/test-root-2.json", "delegation": "org-a/delegation-root-2", "profile": "org-a/profile", "snapshot": "org-a/snapshot-root-2"},
+    "org-b/bundle-one-signer": {"root": "payloads/roots/test-root-1.json", "delegation": "org-b/delegation-one-signer", "profile": "org-b/profile", "snapshot": "org-b/snapshot"},
+    "org-b/bundle-one-signer-threshold-2": {"root": "payloads/roots/test-root-1.json", "delegation": "org-b/delegation-one-signer-threshold-2", "profile": "org-b/profile", "snapshot": "org-b/snapshot"},
+    "org-b/bundle-one-signer-same-id": {"root": "payloads/roots/test-root-1.json", "delegation": "org-b/delegation-one-signer-same-id", "profile": "org-b/profile", "snapshot": "org-b/snapshot"},
+    "org-b/bundle-one-signer-shared-key": {"root": "payloads/roots/test-root-1.json", "delegation": "org-b/delegation-one-signer-shared-key", "profile": "org-b/profile", "snapshot": "org-b/snapshot"},
+    "org-b/bundle-one-signer-third-key": {"root": "payloads/roots/test-root-1.json", "delegation": "org-b/delegation-one-signer-third-key", "profile": "org-b/profile", "snapshot": "org-b/snapshot"},
+    "org-b/bundle-one-signer-no-delegation-version": {"root": "payloads/roots/test-root-1.json", "delegation": "org-b/delegation-one-signer", "profile": "org-b/profile-no-delegation-version", "snapshot": "org-b/snapshot"}
   }
 }
