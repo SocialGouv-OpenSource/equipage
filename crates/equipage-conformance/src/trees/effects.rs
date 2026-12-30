@@ -50,7 +50,7 @@ fn excludes_pre_read(library: &Library, dir: &Path, incoming: Option<&Json>) -> 
             .slots
             .iter()
             .find(|s| s.pointer == pointer && s.role == crate::recipes::SlotRole::Payload)?;
-        let bytes = crate::recipes::value_of_form(&slot.bytes)?;
+        let bytes = crate::recipes::value_of_segment(&slot.bytes)?;
         crate::reader::parse_bytes(&bytes, crate::reader::Role::Payload).ok()
     };
     let delegation = payload("/delegation/payload")?

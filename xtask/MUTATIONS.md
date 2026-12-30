@@ -3396,3 +3396,37 @@ then restored.
 | `lint.rs`: do not judge the entry of an admission; compare it by its resource alone; look for it under any resource of the record | `an_admission_answers_the_entry_of_its_resource` |
 | `seeds.rs`: do not ask an order vector for the fault of the other twin when that fault is in a record; ask it when the other twin hands another whole record | `an_order_vector_of_two_records_with_one_fault_is_red`, `an_order_vector_of_another_record_and_a_refused_one_passes` |
 | `admit/expect.schema.json`: an admission without its entry | `the_expectations_of_admit_and_of_the_reads_hold_their_forms` |
+
+### The forms of the `verify` vectors (#162)
+
+In the sandbox, each alone on a copy of the workspace, on the test named,
+then restored.
+
+| Mutation in `equipage-conformance` | Test |
+| --- | --- |
+| `assembled.rs`: replace the container itself by a value | `an_operation_at_no_place_of_its_kind_is_refused` |
+| `assembled.rs`: write nothing for a value replaced; `recipe.schema.json`: do not name the operation; `recipes.rs`: bind its fixture to `type` alone | `the_twin_of_a_value_replaced_is_the_operation_with_the_value_it_gives` |
+| `recipes.rs`: accept a string in a slot; an object in the place of an object; a filled array in the place of the entries; the container itself; a value that is no JSON; refuse the empty array; bind the fixture to `minItems` alone | `a_value_replaced_is_of_another_type_than_its_place_holds` |
+| `recipes.rs`: accept a literal of the skeleton | `a_nested_container_is_replaced_by_a_value_that_is_no_object_and_a_literal_is_not` |
+| `recipes.rs`: accept a fixture that holds another value; bind the fixture to nothing | `the_reject_fixture_of_a_value_replaced_holds_that_value_where_the_schema_refuses_it` |
+| `recipes.rs`: count the entries under a value replaced | `the_entries_under_a_value_replaced_ask_no_sibling` |
+| `recipes.rs`, the fixture of a member repeated or of bytes appended: accept one with no fault; one with one fault of any kind; one with the fault beside another; one that is no container without it; judge neither | `the_fixture_of_a_member_repeated_or_of_bytes_appended_is_refused_by_the_reader_for_it` |
+| `reader.rs`, a fixture read past its fault: keep the last value of a member written twice; do not note its name; do not note the bytes after the value; read any white space as JSON's | `a_fixture_is_read_past_a_member_written_twice_and_bytes_after_the_value` |
+| `recipes.rs`: accept a reject fixture refused at two places | `a_reject_fixture_is_refused_at_one_place` |
+| `recipes.rs`: ask no least number of an empty array of entries | `an_empty_array_of_entries_is_red_beside_any_operation` |
+| `recipes.rs`: bind the fixture of an entry replaced to its index; to any place | `an_entry_replaced_keeps_its_fixture_in_the_other_order` |
+| `recipes.rs`: read the index of an entry with a leading zero | `the_place_of_an_entry_is_a_canonical_index` |
+| `recipes.rs`: read a raw control character as a form | `a_raw_control_character_in_a_segment_is_no_form_of_it` |
+| `recipes.rs`: do not read the escape of a line break | `each_form_of_a_segment_holds_the_value_of_the_twins_with_the_same_clear_file` |
+| `recipes.rs`: do not compare the bytes appended with those the change gives | `bytes_appended_to_the_top_recipe_are_the_change_of_a_twin` |
+| `recipes.rs`: accept bytes appended inside a nested container; accept white space alone | `bytes_appended_inside_a_nested_container_or_white_space_alone_are_no_change` |
+| `recipes.rs`, an entry added: accept a place beyond the array on either side; `fails`; a key, or a protected segment, no entry of the twin holds; a copy; `relational.rs`: do not route it to the recipes; `vector.schema.json`: do not name it | `an_entry_added_is_another_valid_signature_under_a_key_of_the_twin` |
+| `relational.rs`: judge a table by the role of the vector whatever the change; by that of the twin under any change | `the_signers_of_a_table_whose_role_is_the_change_are_those_of_the_twins_role` |
+| `verify/table/expect.schema.json`: accept the name of a signer | `a_table_refusal_names_no_signer` |
+| `crypto.rs`: judge no segment of another form | `a_signature_segment_an_operation_names_is_judged_by_the_value_it_holds` |
+| `crypto.rs`: judge it when no operation names it | `a_signature_segment_of_another_form_no_operation_names_is_not_judged` |
+
+| Mutation in `gen/generate.py` | Test in `scripts/test_segments.py` |
+| --- | --- |
+| Another order of the curve; the first signature again; write it over the first; put it before every entry | `test_a_second_signature_is_an_entry_more_that_verifies` |
+| Take an ML-DSA-87 signature | `test_a_second_signature_is_asked_of_es384_alone` |

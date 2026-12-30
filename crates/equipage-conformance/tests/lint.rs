@@ -7977,7 +7977,8 @@ fn halves(mini: &Mini, name: &str, entries: &[&str], extra: &str) -> String {
     for (position, spec) in entries.iter().enumerate() {
         let (spec, signer) = spec.split_once('@').unwrap_or((spec, "org-a-signer-1"));
         // `+sig-<half>` and `+prot-<half>` take that segment from the other half;
-        // `+typ` writes the header of a snapshot, in a protected segment of its own.
+        // `+typ` writes the header of a snapshot, in a protected segment of its own;
+        // `+other` holds another signature of the same length.
         let mut parts = spec.split('+');
         let (half, expect) = parts
             .next()
@@ -7985,9 +7986,14 @@ fn halves(mini: &Mini, name: &str, entries: &[&str], extra: &str) -> String {
             .expect("half:expect");
         let (mut sig_half, mut prot_half) = (half, half);
         let mut snapshot = false;
+        let mut second = false;
         for part in parts {
             if part == "typ" {
                 snapshot = true;
+                continue;
+            }
+            if part == "other" {
+                second = true;
                 continue;
             }
             match part.split_once('-') {
@@ -8002,7 +8008,16 @@ fn halves(mini: &Mini, name: &str, entries: &[&str], extra: &str) -> String {
             "ML-DSA-87"
         };
         let mut protected = segments::golden(prot_half, "protected");
-        let signature = segments::golden(sig_half, "signature");
+        let mut signature = segments::golden(sig_half, "signature");
+        if second {
+            let mut other = mini.read(&format!("conformance/{signature}")).into_bytes();
+            other[9] = if other[9] == b'A' { b'B' } else { b'A' };
+            signature = format!("segments/golden/{name}.{position}.signature.b64u");
+            mini.write(
+                &format!("conformance/{signature}"),
+                std::str::from_utf8(&other).expect("ASCII"),
+            );
+        }
         let header = String::from_utf8(
             base64::engine::general_purpose::URL_SAFE_NO_PAD
                 .decode(mini.read(&format!(
@@ -8473,9 +8488,9 @@ fn a_signer_removed_that_the_twin_does_not_hold_is_red() {
 #[test]
 fn a_twin_change_of_a_word_outside_the_closed_list_is_red() {
     let change =
-        r#"{ "op": "entry-added", "file": "recipes/golden/neg.json", "at": "/signatures/1" }"#;
+        r#"{ "op": "entry-moved", "file": "recipes/golden/neg.json", "at": "/signatures/1" }"#;
     let run = entry_twins(
-        "entry-added",
+        "entry-moved",
         &["ml-dsa-87:verifies"],
         &TWO,
         change,
@@ -10182,7 +10197,7 @@ fn a_change_that_is_not_the_operation_of_a_free_shape_twin_is_red() {
     );
     assert!(
         twin_findings(&run).contains(&red(
-            "/change/value: the value of the member added is not the operation's"
+            "/change/value: the value the change gives is not the operation's"
         )),
         "{}",
         run.stdout
@@ -10798,27 +10813,6 @@ fn a_change_of_the_entries_beside_an_operation_that_names_one_is_refused() {
 }
 
 #[test]
-fn bytes_appended_name_no_place_for_a_twin_change() {
-    let appended = r#"{ "op": "bytes-appended", "text": " x" }"#;
-    let edit = |_: &Mini, valid: &str| format!("{valid} x");
-    let run = operation_twins(
-        "op-appended",
-        appended,
-        "envelope/reject-member-added.json",
-        &edit,
-        ADDED,
-        BOTH_FOLLOWS,
-    )
-    .check();
-    assert_eq!(
-        twin_findings(&run),
-        [format!(
-            "{SEMANTIC_FILE}: lint-4: /twin: `golden/neg` appends bytes, which name no place: the twin of a container with bytes appended is defined with the `bytes` vectors"
-        )]
-    );
-}
-
-#[test]
 fn operations_that_differ_in_their_members_or_their_fixture_are_not_the_same_operation() {
     let second = |extra: &str| {
         let mini = operation_twins(
@@ -11413,7 +11407,7 @@ fn the_twin_of_a_literal_replaced_is_the_operation_with_the_value_it_gives() {
     .check();
     assert_eq!(
         twin_findings(&run),
-        [red("the value of the member added is not the operation's")]
+        [red("the value the change gives is not the operation's")]
     );
     let run = literal_twins("literal-twin-none", &change(""), KIND_OTHER).check();
     assert_eq!(
@@ -11599,7 +11593,7 @@ fn each_form_of_a_segment_holds_the_value_of_the_twins_with_the_same_clear_file(
         ),
         (
             "line break",
-            Box::new(|segment| format!("{}\n{}", &segment[..10], &segment[10..])),
+            Box::new(|segment| format!("{}\\n{}", &segment[..10], &segment[10..])),
         ),
         (
             "alphabet",
@@ -11656,7 +11650,7 @@ fn a_segment_that_holds_no_value_the_lint_can_read_is_red() {
     let (twin, rule8) = value_findings(&mini);
     assert_eq!(
         rule8,
-        ["conformance/recipes/golden/neg.json: lint-8: /fill/payload: the payload segment of another form holds no value the lint can read: removing white space, line breaks and the padding, and reading `+` and `/` as `-` and `_`, what is left is no base64url".to_string()]
+        ["conformance/recipes/golden/neg.json: lint-8: /fill/payload: the payload segment of another form holds no value the lint can read: removing white space, the escapes `\\n`, `\\r` and `\\t` and the padding, and reading `+` and `/` as `-` and `_`, what is left is no base64url (a raw control character is no JSON text)".to_string()]
     );
     assert_eq!(
         twin,
@@ -19560,4 +19554,807 @@ fn a_stored_generation_never_holds_a_padded_bundle() {
         )),
         "{lines:#?}"
     );
+}
+
+// #162: the forms the `verify` vectors need.
+
+const REJECT_EMPTY: &str = "envelope/reject-signatures-empty.json";
+/// The smallest bundle and envelope the container schemas accept.
+const SMALL_ENVELOPE: &str =
+    r#"{ "payload": "e30", "signatures": [{ "protected": "e30", "signature": "AA" }] }"#;
+
+fn small_bundle(profile: &str) -> String {
+    format!(
+        r#"{{ "bundle": "equipage.bundle/1", "root": "{}", "delegation": {SMALL_ENVELOPE}, "profile": {profile}, "snapshot": {SMALL_ENVELOPE} }}"#,
+        "0".repeat(96)
+    )
+}
+
+fn valued(at: &str, value: &str) -> String {
+    format!(
+        r#"{{ "op": "value-replaced", "at": "{at}", "value": "{}" }}"#,
+        value.replace('"', "\\\"")
+    )
+}
+
+/// The findings of lint rule 8 on an envelope of one entry that holds
+/// `operation` and names `fixture`, written with the text `held` when given.
+fn valued_findings(name: &str, operation: &str, fixture: &str, held: Option<&str>) -> Vec<String> {
+    let mini = with_recipes(name);
+    if let Some(held) = held {
+        mini.write(&format!("conformance/format/fixtures/{fixture}"), held);
+    }
+    let header = golden_header(&mini, "equipage-profile-v1+json");
+    one_entry(
+        &mini,
+        "bound",
+        &header,
+        &golden_signature(),
+        "\"verifies\"",
+        &free(operation, fixture),
+    );
+    root_findings(&mini, "bound", "lint-8")
+}
+
+#[test]
+fn the_twin_of_a_value_replaced_is_the_operation_with_the_value_it_gives() {
+    let emptied = |mini: &Mini, valid: &str| {
+        let start = valid.find("\"signatures\":[").expect("entries") + 13;
+        assert!(
+            valid[start..].contains(&mini.read(&format!("conformance/{}", golden_signature())))
+        );
+        format!("{}[]}}", &valid[..start])
+    };
+    let change = |value: &str| {
+        format!(
+            r#"{{ "op": "value-replaced", "file": "recipes/golden/neg.json", "at": "/signatures"{value} }}"#
+        )
+    };
+    let build = |name: &str, value: &str| {
+        operation_twins(
+            name,
+            &valued("/signatures", "[]"),
+            REJECT_EMPTY,
+            &emptied,
+            &change(value),
+            BOTH_FOLLOWS,
+        )
+        .check()
+    };
+    let run = build("value-empty", r#", "value": []"#);
+    assert_eq!(twin_findings(&run), Vec::<String>::new(), "{}", run.stdout);
+    assert_eq!(
+        rule8_of(&run, NEG_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    // The digest of the emptied bytes is the one the vector declares.
+    assert_eq!(
+        rule8_of(&run, SEMANTIC_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    let run = build("value-empty-other", r#", "value": {}"#);
+    assert_eq!(
+        twin_findings(&run),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/value: the value the change gives is not the operation's"
+        )]
+    );
+}
+
+#[test]
+fn a_value_replaced_is_of_another_type_than_its_place_holds() {
+    let ok = [
+        (
+            "/payload",
+            "1",
+            r#"{ "payload": 1, "signatures": [{ "protected": "e30", "signature": "AA" }] }"#,
+        ),
+        (
+            "/signatures",
+            "{}",
+            r#"{ "payload": "e30", "signatures": {} }"#,
+        ),
+        (
+            "/signatures",
+            "[]",
+            r#"{ "payload": "e30", "signatures": [] }"#,
+        ),
+        (
+            "/signatures/0",
+            "null",
+            r#"{ "payload": "e30", "signatures": [null] }"#,
+        ),
+        (
+            "/signatures/0/protected",
+            "{}",
+            r#"{ "payload": "e30", "signatures": [{ "protected": {}, "signature": "AA" }] }"#,
+        ),
+    ];
+    for (position, (at, value, fixture)) in ok.iter().enumerate() {
+        assert_eq!(
+            valued_findings(
+                &format!("value-ok-{position}"),
+                &valued(at, value),
+                "envelope/reject-valued.json",
+                Some(fixture),
+            ),
+            Vec::<String>::new(),
+            "{at} {value}"
+        );
+    }
+    let same = [
+        ("/payload", r#""AA""#),
+        ("/signatures", "[1]"),
+        ("/signatures/0", "{}"),
+        ("/signatures/0/signature", r#""""#),
+    ];
+    for (position, (at, value)) in same.iter().enumerate() {
+        let lines = valued_findings(
+            &format!("value-same-{position}"),
+            &valued(at, value),
+            REJECT_EMPTY,
+            None,
+        );
+        assert!(
+            lines.contains(&format!("conformance/recipes/golden/bound.json: lint-8: /operation/value: `{value}` is of the type `{at}` holds already: a value replaced is of another type, or the empty array in the place of the entries")),
+            "{lines:#?}"
+        );
+    }
+    for (position, at) in ["", "/nothing", "/signatures/1", "/payload/x"]
+        .iter()
+        .enumerate()
+    {
+        let lines = valued_findings(
+            &format!("value-place-{position}"),
+            &valued(at, "1"),
+            REJECT_EMPTY,
+            None,
+        );
+        assert!(
+            lines.contains(&format!("conformance/recipes/golden/bound.json: lint-8: /operation/at: `{at}` names no slot, no entry, no nested container and no array of entries: a value replaced names one of them")),
+            "{lines:#?}"
+        );
+    }
+    let lines = valued_findings(
+        "value-no-json",
+        &valued("/payload", "x"),
+        REJECT_EMPTY,
+        None,
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.contains("/operation/value: `x` is not one JSON value")),
+        "{lines:#?}"
+    );
+}
+
+#[test]
+fn a_nested_container_is_replaced_by_a_value_that_is_no_object_and_a_literal_is_not() {
+    let bundle = |name: &str, at: &str, value: &str| {
+        let mini = with_recipes(name);
+        mini.write(
+            "conformance/format/fixtures/bundle/reject-profile-null.json",
+            &small_bundle("null"),
+        );
+        bundle_over(
+            &mini,
+            "literal",
+            "org-a/profile",
+            Some((&valued(at, value), "bundle/reject-profile-null.json")),
+        );
+        root_findings(&mini, "literal", "lint-8")
+    };
+    assert_eq!(
+        bundle("value-nested", "/profile", "null"),
+        Vec::<String>::new()
+    );
+    let red = |detail: &str| format!("conformance/recipes/golden/literal.json: lint-8: {detail}");
+    let lines = bundle("value-nested-object", "/profile", "{}");
+    assert!(lines.contains(&red("/operation/value: `{}` is of the type `/profile` holds already: a value replaced is of another type, or the empty array in the place of the entries")), "{lines:#?}");
+    // A literal of the skeleton has an operation of its own.
+    let lines = bundle("value-literal", "/bundle", "1");
+    assert!(lines.contains(&red("/operation/at: `/bundle` names no slot, no entry, no nested container and no array of entries: a value replaced names one of them")), "{lines:#?}");
+}
+
+#[test]
+fn the_reject_fixture_of_a_value_replaced_holds_that_value_where_the_schema_refuses_it() {
+    let bound = |name: &str, at: &str, value: &str, fixture: &str| {
+        valued_findings(
+            name,
+            &valued(at, value),
+            "envelope/reject-valued.json",
+            Some(fixture),
+        )
+    };
+    let start = "conformance/recipes/golden/bound.json: lint-8: /fixture: `format/fixtures/envelope/reject-valued.json` is no reject fixture of the operation: ";
+    // The same place, another value of another type.
+    assert_eq!(
+        bound(
+            "value-fixture-other",
+            "/payload",
+            "1",
+            r#"{ "payload": null, "signatures": [{ "protected": "e30", "signature": "AA" }] }"#
+        ),
+        [format!(
+            "{start}the fixture is refused at `/payload`, where it does not hold the value of the operation"
+        )]
+    );
+    // The same value, another place: a slot of an entry, not the payload.
+    let lines = bound(
+        "value-fixture-place",
+        "/payload",
+        "1",
+        r#"{ "payload": "e30", "signatures": [{ "protected": 1, "signature": "AA" }] }"#,
+    );
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(
+        lines[0].contains(
+            "`value-replaced` at `/payload` is bound to a refusal by `type` or `minItems`"
+        ),
+        "{lines:#?}"
+    );
+    // Another keyword: a member the envelope does not name.
+    let lines = bound(
+        "value-fixture-keyword",
+        "/payload",
+        "1",
+        r#"{ "payload": "e30", "signatures": [{ "protected": "e30", "signature": "AA" }], "extra": 1 }"#,
+    );
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+}
+
+#[test]
+fn the_entries_under_a_value_replaced_ask_no_sibling() {
+    let two = |name: &str, at: &str, value: &str, sibling: &str| {
+        let mini = with_recipes(name);
+        halves(
+            &mini,
+            "bound",
+            &TWO,
+            &format!("{sibling}{}", free(&valued(at, value), REJECT_EMPTY)),
+        );
+        root_findings(&mini, "bound", "lint-7")
+    };
+    assert_eq!(
+        two("value-sibling-none", "/signatures", "[]", ""),
+        Vec::<String>::new()
+    );
+    let red = |detail: &str| {
+        [format!(
+            "conformance/recipes/golden/bound.json: lint-7: {detail}"
+        )]
+    };
+    assert_eq!(
+        two(
+            "value-sibling-named",
+            "/signatures",
+            "[]",
+            "\"permutation_of\": \"golden/envelope\", "
+        ),
+        red("/permutation_of: a recipe of 0 signature entry has no other order")
+    );
+    // A value replaced elsewhere leaves both entries, and their two orders.
+    assert_eq!(
+        two("value-sibling-owed", "/payload", "1", ""),
+        red(
+            "2 signature entries and no `permutation_of`: a recipe with two entries or more has its sibling in the other order"
+        )
+    );
+}
+
+#[test]
+fn the_fixture_of_a_member_repeated_or_of_bytes_appended_is_refused_by_the_reader_for_it() {
+    let bound = |name: &str, operation: &str, fixture: &str| {
+        valued_findings(name, operation, "envelope/reject-read.json", Some(fixture))
+    };
+    let twice = r#"{ "op": "member-repeated", "at": "/payload" }"#;
+    let appended = r#"{ "op": "bytes-appended", "text": "x" }"#;
+    let start = "conformance/recipes/golden/bound.json: lint-8: /fixture: `format/fixtures/envelope/reject-read.json` is no reject fixture of the operation: ";
+    let payload_twice = r#"{ "payload": "e30", "payload": "e30", "signatures": [{ "protected": "e30", "signature": "AA" }] }"#;
+    let with_tail = format!("{SMALL_ENVELOPE} x");
+    assert_eq!(
+        bound("read-twice", twice, payload_twice),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        bound("read-tail", appended, &with_tail),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        bound(
+            "read-tail-number",
+            appended,
+            &format!("{SMALL_ENVELOPE} 1.5")
+        ),
+        Vec::<String>::new()
+    );
+    let (repeated, after) = (
+        "the member `payload` written twice in one object",
+        "bytes after the container",
+    );
+    // No fault, the fault of the other operation, another member written twice,
+    // names that hold the words of the refusal, and the fault beside another.
+    let none = "neither a member written twice nor bytes after the container";
+    let words = r#"{ "trailing characters": 0, "trailing characters": 1 }"#;
+    let signatures = r#"{ "payload": "e30", "signatures": [{ "protected": "e30", "signature": "AA" }], "signatures": [] }"#;
+    let both = format!("{payload_twice} x");
+    for (name, operation, fixture, owed, held) in [
+        ("read-twice-clean", twice, SMALL_ENVELOPE, repeated, none),
+        ("read-tail-clean", appended, SMALL_ENVELOPE, after, none),
+        ("read-twice-tail", twice, &with_tail, repeated, after),
+        ("read-tail-twice", appended, payload_twice, after, repeated),
+        (
+            "read-twice-other",
+            twice,
+            signatures,
+            repeated,
+            "the member `signatures` written twice in one object",
+        ),
+        (
+            "read-tail-words",
+            appended,
+            words,
+            after,
+            "the member `trailing characters` written twice in one object",
+        ),
+        (
+            "read-twice-both",
+            twice,
+            &both,
+            repeated,
+            &format!("{repeated}, {after}"),
+        ),
+        (
+            "read-tail-both",
+            appended,
+            &both,
+            after,
+            &format!("{repeated}, {after}"),
+        ),
+    ] {
+        assert_eq!(
+            bound(name, operation, fixture),
+            [format!(
+                "{start}it owes {owed} and no other fault, and it holds {held}"
+            )],
+            "{name}"
+        );
+    }
+    // The fault alone, in what is no whole container without it.
+    for (name, operation, fixture, owed, refused) in [
+        ("read-tail-null", appended, "null x", after, "`type` at ``"),
+        (
+            "read-twice-elsewhere",
+            twice,
+            r#"{ "payload": "e30", "signatures": [{ "protected": "e30", "signature": "AA" }], "other": { "payload": 0, "payload": 1 } }"#,
+            repeated,
+            "`additionalProperties` at `/other`",
+        ),
+    ] {
+        let lines = bound(name, operation, fixture);
+        assert_eq!(lines.len(), 1, "{name}: {lines:#?}");
+        assert!(
+            lines[0].starts_with(&format!("{start}without {owed}, `"))
+                && lines[0].ends_with(&format!(
+                    "` still refuses it by {refused}: it is no whole container"
+                )),
+            "{name}: {lines:#?}"
+        );
+    }
+    // Another fault of the text: nothing is read past it.
+    let lines = bound("read-tail-fraction", appended, r#"{ "payload": 1.5 } x"#);
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(lines[0].contains("it does not read: "), "{lines:#?}");
+}
+
+#[test]
+fn a_reject_fixture_is_refused_at_one_place() {
+    let entries = |items: &str| format!(r#"{{ "payload": "e30", "signatures": [{items}] }}"#);
+    let (null, whole) = ("null", r#"{ "protected": "e30", "signature": "AA" }"#);
+    let padded = r#"{ "protected": "e30=", "signature": "AA" }"#;
+    let slot = r#"{ "op": "slot-form", "at": "/signatures/0/protected" }"#;
+    for (name, operation, fault) in [
+        ("one-place", valued("/signatures/0", "null"), null),
+        ("one-place-slot", slot.to_string(), padded),
+    ] {
+        for (items, places) in [
+            (format!("{fault}, {whole}"), 1),
+            (format!("{fault}, {fault}"), 2),
+        ] {
+            let lines: Vec<String> = valued_findings(
+                name,
+                &operation,
+                "envelope/reject-places.json",
+                Some(&entries(&items)),
+            )
+            .into_iter()
+            .filter(|line| line.contains("no reject fixture"))
+            .collect();
+            assert_eq!(lines.len(), places - 1, "{name}: {lines:#?}");
+            assert!(
+                lines
+                    .iter()
+                    .all(|line| line.contains("the operation makes one fault")),
+                "{name}: {lines:#?}"
+            );
+        }
+    }
+}
+
+/// `semantic` assembles the bundle `golden/bneg`, which holds `operation`,
+/// over the profile `golden/one`; its twin is `golden/btwin`.
+fn appended_twins(name: &str, operation: &str, change: &str) -> Vec<String> {
+    let mini = bundle_twins(name, None, change);
+    bundle_over(
+        &mini,
+        "bneg",
+        "golden/one",
+        Some((operation, "bundle/reject-bytes-appended.json")),
+    );
+    twin_findings(&mini.check())
+}
+
+#[test]
+fn bytes_appended_to_the_top_recipe_are_the_change_of_a_twin() {
+    let change = |at: &str, value: &str| {
+        format!(
+            r#"{{ "op": "bytes-appended", "file": "recipes/golden/bneg.json", "at": "{at}"{value} }}"#
+        )
+    };
+    let appended = r#"{ "op": "bytes-appended", "text": " x" }"#;
+    assert_eq!(
+        appended_twins("appended", appended, &change("", r#", "value": " x""#)),
+        Vec::<String>::new()
+    );
+    let red = |detail: &str| [format!("{SEMANTIC_FILE}: lint-4: /twin: {detail}")];
+    assert_eq!(
+        appended_twins("appended-other", appended, &change("", r#", "value": "x""#)),
+        red("/change/value: the value the change gives is not the operation's")
+    );
+    assert_eq!(
+        appended_twins("appended-none", appended, &change("", "")),
+        red(
+            "/change/value: the operation `bytes-appended` holds a value, and the change names none"
+        )
+    );
+    assert_eq!(
+        appended_twins(
+            "appended-place",
+            appended,
+            &change("/root", r#", "value": " x""#)
+        ),
+        red("/change/at: the operation names `` from the top recipe, and the change names `/root`")
+    );
+}
+
+#[test]
+fn bytes_appended_inside_a_nested_container_or_white_space_alone_are_no_change() {
+    let mini = bundle_twins(
+        "appended-nested",
+        None,
+        r#"{ "op": "bytes-appended", "file": "recipes/golden/neg.json", "at": "/profile", "value": "x" }"#,
+    );
+    mini.edit(
+        NEG_FILE,
+        ADD_EXTRA,
+        r#"{ "op": "bytes-appended", "text": "x" }"#,
+    );
+    assert_eq!(
+        twin_findings(&mini.check()),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: `golden/neg` appends bytes inside the container that nests it, which is then no JSON text: a twin appends them to the top recipe alone"
+        )]
+    );
+    let mini = bundle_twins(
+        "appended-space",
+        None,
+        r#"{ "op": "bytes-appended", "file": "recipes/golden/bneg.json", "at": "", "value": " \n" }"#,
+    );
+    bundle_over(&mini, "bneg", "golden/one", None);
+    mini.edit(
+        "conformance/recipes/golden/bneg.json",
+        "\"template\": \"bundle/1\",",
+        "\"template\": \"bundle/1\", \"operation\": { \"op\": \"bytes-appended\", \"text\": \" \\n\" },",
+    );
+    assert_eq!(
+        twin_findings(&mini.check()),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: `golden/bneg` appends JSON white space alone, which every reader accepts: it is no change a negative makes"
+        )]
+    );
+}
+
+#[test]
+fn a_raw_control_character_in_a_segment_is_no_form_of_it() {
+    for (name, raw) in [
+        ("feed", '\n'),
+        ("return", '\r'),
+        ("tab", '\t'),
+        ("null", '\0'),
+    ] {
+        let mini = payload_form(&format!("raw-{name}"), &|segment| {
+            format!("{}{raw}{}", &segment[..10], &segment[10..])
+        });
+        let (twin, rule8) = value_findings(&mini);
+        assert_eq!(rule8.len(), 1, "{name}: {rule8:#?}");
+        assert!(
+            rule8[0].contains("/fill/payload: the payload segment of another form holds no value the lint can read")
+                && rule8[0].ends_with("(a raw control character is no JSON text)"),
+            "{name}: {rule8:#?}"
+        );
+        assert_eq!(twin.len(), 1, "{name}: {twin:#?}");
+    }
+}
+
+fn added(at: &str) -> String {
+    format!(r#"{{ "op": "entry-added", "file": "recipes/golden/neg.json", "at": "{at}" }}"#)
+}
+
+#[test]
+fn an_entry_added_is_another_valid_signature_under_a_key_of_the_twin() {
+    let build = |name: &str, entries: &[&str], at: &str| {
+        twin_findings(&entry_twins(name, &TWO, entries, &added(at), BOTH_FOLLOWS).check())
+    };
+    let (ml, es, second) = (TWO[0], TWO[1], "es384:verifies+other");
+    // After the entry whose key it shares, before it, and away from it.
+    for (name, entries, at) in [
+        ("added-after", [ml, es, second], "/signatures/2"),
+        ("added-before", [ml, second, es], "/signatures/1"),
+        ("added-first", [second, ml, es], "/signatures/0"),
+    ] {
+        assert_eq!(build(name, &entries, at), Vec::<String>::new(), "{name}");
+    }
+    let red = |detail: &str| [format!("{SEMANTIC_FILE}: lint-4: /twin: /change: {detail}")];
+    assert_eq!(
+        build("added-copy", &[ml, es, es], "/signatures/2"),
+        red(
+            "the entry added at `/signatures/2` is the copy of an entry of the twin: that is an entry repeated"
+        )
+    );
+    assert_eq!(
+        build(
+            "added-fails",
+            &[ml, es, "es384:fails+other"],
+            "/signatures/2"
+        ),
+        red(
+            "the entry added at `/signatures/2` does not declare `verifies`: it is another valid signature under a key of the twin"
+        )
+    );
+    let stranger = "the entry added at `/signatures/2` shares the key, the protected segment and the declarations of no entry of the twin: it is another valid signature under one of its keys";
+    assert_eq!(
+        build(
+            "added-signer",
+            &[ml, es, "es384:verifies+other@org-a-signer-2"],
+            "/signatures/2"
+        ),
+        red(stranger)
+    );
+    assert_eq!(
+        build(
+            "added-header",
+            &[ml, es, "es384:verifies+typ+other"],
+            "/signatures/2"
+        ),
+        red(stranger)
+    );
+    // Another place than the entry's, a place beyond the array, two entries more.
+    let more = |at: &str| {
+        red(&format!(
+            "`golden/neg` is not `golden/twin` with one entry more, at `{at}`, and the others in their order, each with its segments and declarations"
+        ))
+    };
+    assert!(
+        build("added-elsewhere", &[ml, es, second], "/signatures/0")
+            .contains(&more("/signatures/0")[0])
+    );
+    assert_eq!(
+        build("added-beyond", &[ml, es, second], "/signatures/3"),
+        more("/signatures/3")
+    );
+    assert!(build("added-none", &[ml, es], "/signatures/2").contains(&more("/signatures/2")[0]));
+    for at in ["/signatures/2", "/signatures/3"] {
+        assert!(
+            build("added-two", &[ml, es, second, second], at).contains(&more(at)[0]),
+            "{at}"
+        );
+    }
+    // A change that names no recipe is still one of the recipe share.
+    let nameless = added("/signatures/2").replace("\"file\": \"recipes/golden/neg.json\", ", "");
+    let run = entry_twins(
+        "added-nameless",
+        &TWO,
+        &[ml, es, second],
+        &nameless,
+        BOTH_FOLLOWS,
+    );
+    assert_eq!(
+        twin_findings(&run.check()),
+        [format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /change/file: an entry added is a change of the negative's recipe `recipes/golden/neg.json`"
+        )]
+    );
+}
+
+const SNAPSHOT_HEAD: &str = r#""document": "root", "role": "snapshot""#;
+
+/// `accepted` and `semantic` hold one table of the root's role `snapshot`;
+/// `semantic` checks it for the role `root`, which its twin's change sets.
+fn role_twins(name: &str, twin: &str, negative: &str, change: &str) -> Mini {
+    let mini = table_vectors(name, SNAPSHOT_HEAD, twin, negative, change);
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"role\": \"snapshot\"",
+        "\"role\": \"root\"",
+    );
+    mini
+}
+
+const ROLE: &str = r#"{ "op": "member-set", "at": "/input/role", "value": "root" }"#;
+
+#[test]
+fn the_signers_of_a_table_whose_role_is_the_change_are_those_of_the_twins_role() {
+    let table = table_of(&[table_signer("test-root-1-snapshot-1")], 1);
+    let run = role_twins("role-changed", &table, &table, ROLE).check();
+    assert_eq!(
+        rule4_of(&run, SEMANTIC_FILE),
+        Vec::<String>::new(),
+        "{}",
+        run.stdout
+    );
+    // The role alone changes: a signer that changes with it is a second
+    // difference, whichever role it holds.
+    for signer in ["test-root-1-root-1", "test-root-1-snapshot-2"] {
+        let other = table_of(&[table_signer(signer)], 1);
+        let run = role_twins(&format!("role-and-{signer}"), &table, &other, ROLE).check();
+        assert!(
+            !rule4_of(&run, SEMANTIC_FILE).is_empty(),
+            "{signer}: {}",
+            run.stdout
+        );
+    }
+    // The same table and role under another change: no role is exempt.
+    let zero = table_of(&[table_signer("test-root-1-snapshot-1")], 0);
+    let run = role_twins("role-other-change", &table, &zero, THRESHOLD).check();
+    assert!(
+        rule4_of(&run, SEMANTIC_FILE).iter().any(|line| line.contains("`test-root-1-snapshot-1` is no signer of the manifest of the table's role or organisation")),
+        "{}",
+        run.stdout
+    );
+    // The twin holds the wrong signer for its own role: both sides say so.
+    let wrong = table_of(&[table_signer("test-root-1-root-1")], 1);
+    let run = role_twins("role-twin-wrong", &wrong, &wrong, ROLE).check();
+    for file in [ACCEPTED_FILE, SEMANTIC_FILE] {
+        assert!(
+            rule4_of(&run, file).iter().any(|line| line.contains("`test-root-1-root-1` is no signer of the manifest of the table's role or organisation")),
+            "{file}: {}",
+            run.stdout
+        );
+    }
+}
+
+#[test]
+fn a_table_refusal_names_no_signer() {
+    let one = [table_signer("org-a-signer-1")];
+    let mini = table_vectors(
+        "table-signer-named",
+        DELEGATION_HEAD,
+        &table_of(&one, 1),
+        &table_of(&one, 0),
+        THRESHOLD,
+    );
+    mini.edit(
+        SEMANTIC_FILE,
+        "\"signer\": null",
+        "\"signer\": \"org-a-signer-1\"",
+    );
+    let run = mini.check();
+    assert!(
+        run.stdout
+            .lines()
+            .any(|line| line.starts_with(&format!("{SEMANTIC_FILE}: lint-1: /expect: `oneOf`"))),
+        "{}",
+        run.stdout
+    );
+}
+
+#[test]
+fn an_empty_array_of_entries_is_red_beside_any_operation() {
+    let mini = with_recipes("empty-hidden");
+    mini.write(
+        "conformance/format/fixtures/envelope/reject-valued.json",
+        r#"{ "payload": null, "signatures": [{ "protected": "e30", "signature": "AA" }] }"#,
+    );
+    halves(
+        &mini,
+        "bound",
+        &[],
+        &free(&valued("/payload", "null"), "envelope/reject-valued.json"),
+    );
+    assert_eq!(
+        root_findings(&mini, "bound", "lint-8"),
+        [
+            "conformance/recipes/golden/bound.json: lint-8: /fill/signatures: 0 entries, and the template asks 1 at least"
+        ]
+    );
+}
+
+#[test]
+fn an_entry_replaced_keeps_its_fixture_in_the_other_order() {
+    let mini = with_recipes("value-entry-orders");
+    mini.write(
+        "conformance/format/fixtures/envelope/reject-valued.json",
+        r#"{ "payload": "e30", "signatures": [null] }"#,
+    );
+    let (ml, es, second) = (TWO[0], TWO[1], "ml-dsa-87:verifies+other");
+    for (name, sibling, entries, at) in [
+        ("left", "right", [second, ml, es], "/signatures/0"),
+        ("right", "left", [es, ml, second], "/signatures/2"),
+    ] {
+        let extra = format!(
+            "\"permutation_of\": \"golden/{sibling}\", {}",
+            free(&valued(at, "null"), "envelope/reject-valued.json")
+        );
+        halves(&mini, name, &entries, &extra);
+    }
+    for name in ["left", "right"] {
+        for rule in ["lint-7", "lint-8"] {
+            assert_eq!(
+                root_findings(&mini, name, rule),
+                Vec::<String>::new(),
+                "{name} {rule}"
+            );
+        }
+    }
+    // A fixture that replaces the array, or a slot of an entry, is of another kind.
+    for (name, fixture) in [
+        ("array", r#"{ "payload": "e30", "signatures": null }"#),
+        (
+            "slot",
+            r#"{ "payload": "e30", "signatures": [{ "protected": null, "signature": "AA" }] }"#,
+        ),
+    ] {
+        mini.write(
+            "conformance/format/fixtures/envelope/reject-valued.json",
+            fixture,
+        );
+        let lines = root_findings(&mini, "left", "lint-8");
+        assert_eq!(lines.len(), 1, "{name}: {lines:#?}");
+        assert!(
+            lines[0].contains("is bound to a refusal by `type` or `minItems`"),
+            "{lines:#?}"
+        );
+    }
+}
+
+#[test]
+fn the_place_of_an_entry_is_a_canonical_index() {
+    for (name, twin, negative, change) in [
+        (
+            "index-added",
+            &TWO[..],
+            &[TWO[0], TWO[1], "es384:verifies+other"][..],
+            added("/signatures/02"),
+        ),
+        (
+            "index-removed",
+            &TWO[..],
+            &TWO[..1],
+            removed("/signatures/01"),
+        ),
+        (
+            "index-repeated",
+            &TWO[..],
+            &[TWO[0], TWO[1], TWO[1]][..],
+            repeated("/signatures/01"),
+        ),
+    ] {
+        let run = entry_twins(name, twin, negative, &change, BOTH_FOLLOWS).check();
+        assert!(!twin_findings(&run).is_empty(), "{name}: {}", run.stdout);
+    }
 }

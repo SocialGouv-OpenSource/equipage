@@ -1,0 +1,32 @@
+{
+  "bundle": "equipage.bundle/1",
+  "root": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "delegation": {
+    "payload": "e30",
+    "signatures": [
+      {
+        "protected": "e30",
+        "signature": "AA"
+      }
+    ]
+  },
+  "profile": {
+    "payload": "e30",
+    "signatures": [
+      {
+        "protected": "e30",
+        "signature": "AA"
+      }
+    ]
+  },
+  "snapshot": {
+    "payload": "e30",
+    "signatures": [
+      {
+        "protected": "e30",
+        "signature": "AA"
+      }
+    ]
+  }
+}
+x

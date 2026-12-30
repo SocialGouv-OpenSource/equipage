@@ -78,6 +78,15 @@ impl Out {
                 }
                 _ => Err("names no literal of the container".to_string()),
             },
+            Operation::Valued(value) => match self.at_mut(tokens) {
+                Some(node @ (Out::Str(..) | Out::Object(..) | Out::Array(..)))
+                    if !tokens.is_empty() =>
+                {
+                    *node = Out::Raw(value.clone());
+                    Ok(())
+                }
+                _ => Err("names no member and no entry of the container".to_string()),
+            },
             Operation::Added { name, value } => match self.at_mut(tokens) {
                 Some(Out::Object(_, members)) => {
                     // A member the object holds already, written again, is a member
@@ -165,7 +174,7 @@ impl Out {
 }
 
 /// An array index token of a JSON pointer: digits, no leading zero.
-fn entry_index(token: &str) -> Option<usize> {
+pub(crate) fn entry_index(token: &str) -> Option<usize> {
     if token.is_empty()
         || (token.len() > 1 && token.starts_with('0'))
         || !token.bytes().all(|byte| byte.is_ascii_digit())
@@ -189,6 +198,9 @@ pub enum Operation {
     Appended(Vec<u8>),
     /// A literal of the skeleton replaced, in place, by the JSON text.
     Replaced(Vec<u8>),
+    /// The value of a slot, of an entry, of a nested container or of the array
+    /// of entries replaced, in place, by the JSON text.
+    Valued(Vec<u8>),
 }
 
 /// The bytes of one assembled container.
@@ -265,7 +277,7 @@ mod tests {
 
     #[test]
     fn each_operation_edits_the_tree_at_its_place() {
-        let cases: [(Operation, &str, &[u8]); 8] = [
+        let cases: [(Operation, &str, &[u8]); 11] = [
             (
                 Operation::Added { name: "header".into(), value: b"{}".to_vec() },
                 "/signatures/0",
@@ -302,6 +314,21 @@ mod tests {
                 br#"{"payload":"other","signatures":[{"protected":"p1","signature":"s1"},{"protected":"p2","signature":"s2"}]}"#,
             ),
             (
+                Operation::Valued(b"1".to_vec()),
+                "/payload",
+                br#"{"payload":1,"signatures":[{"protected":"p1","signature":"s1"},{"protected":"p2","signature":"s2"}]}"#,
+            ),
+            (
+                Operation::Valued(b"[]".to_vec()),
+                "/signatures",
+                br#"{"payload":"cA","signatures":[]}"#,
+            ),
+            (
+                Operation::Valued(b"null".to_vec()),
+                "/signatures/1",
+                br#"{"payload":"cA","signatures":[{"protected":"p1","signature":"s1"},null]}"#,
+            ),
+            (
                 Operation::Appended(b" x".to_vec()),
                 "",
                 br#"{"payload":"cA","signatures":[{"protected":"p1","signature":"s1"},{"protected":"p2","signature":"s2"}]} x"#,
@@ -316,7 +343,7 @@ mod tests {
 
     #[test]
     fn an_operation_at_no_place_of_its_kind_is_refused() {
-        let cases: [(Operation, &str); 7] = [
+        let cases: [(Operation, &str); 9] = [
             (
                 Operation::Added {
                     name: "x".into(),
@@ -336,6 +363,8 @@ mod tests {
             ),
             (Operation::Replaced(b"1".to_vec()), "/signatures"),
             (Operation::Replaced(b"1".to_vec()), "/absent"),
+            (Operation::Valued(b"1".to_vec()), ""),
+            (Operation::Valued(b"1".to_vec()), "/absent"),
         ];
         for (operation, at) in cases {
             assert!(

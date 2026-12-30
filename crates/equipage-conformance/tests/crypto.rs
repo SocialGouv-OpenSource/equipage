@@ -1518,3 +1518,115 @@ fn an_import_that_exits_with_another_code_could_not_judge() {
         "gives neither success nor a refusal: exit 3",
     );
 }
+
+// #162: a signature segment of another form.
+
+/// A copy of the golden recipe whose first signature segment is `make` of the
+/// golden one, the entry declared `expect`; `named` tells whether a
+/// `slot-form` operation names that slot.
+fn formed(name: &str, make: &dyn Fn(&str) -> String, expect: &str, named: bool) -> Run {
+    let mini = Mini::new(name);
+    let golden = segments::golden("ml-dsa-87", "signature");
+    let segment = String::from_utf8(mini.read(&format!("conformance/{golden}"))).expect("ASCII");
+    mini.write(
+        "conformance/segments/golden/formed.b64u",
+        make(&segment).as_bytes(),
+    );
+    let operation = if named {
+        "\"operation\": { \"op\": \"slot-form\", \"at\": \"/signatures/0/signature\" },\n  \"fixture\": \"format/fixtures/envelope/reject-padding.json\","
+    } else {
+        ""
+    };
+    let recipe = String::from_utf8(mini.read(GOLDEN_RECIPE))
+        .expect("UTF-8")
+        .replace("  \"permutation_of\": \"golden/envelope-reversed\",\n", "")
+        .replace(
+            "  \"pinned\": \"keys/test/golden/envelope.bytes\",\n",
+            operation,
+        )
+        .replace(&golden, "segments/golden/formed.b64u")
+        .replacen("\"verifies\"", &format!("\"{expect}\""), 1);
+    assert!(recipe.contains("segments/golden/formed.b64u"));
+    mini.write(FORMED, recipe.as_bytes());
+    mini.run()
+}
+
+const FORMED: &str = "conformance/recipes/golden/formed.json";
+
+/// What makes a segment of another form out of a strict one.
+type Form = fn(&str) -> String;
+
+#[test]
+fn a_signature_segment_an_operation_names_is_judged_by_the_value_it_holds() {
+    let forms: [(&str, Form); 5] = [
+        ("padding", |segment| format!("{segment}==")),
+        ("space", |segment| {
+            format!("{} {}", &segment[..9], &segment[9..])
+        }),
+        ("line-break", |segment| {
+            format!("{}\\n{}", &segment[..9], &segment[9..])
+        }),
+        ("alphabet", |segment| {
+            segment.replace('-', "+").replace('_', "/")
+        }),
+        ("unused-bits", |segment| {
+            // 4 627 bytes leave four unused bits, zero in the strict form.
+            let last = segment.chars().last().expect("a segment");
+            let other = char::from(last as u8 + 1);
+            format!("{}{other}", &segment[..segment.len() - 1])
+        }),
+    ];
+    for (name, make) in forms {
+        green(&formed(&format!("formed-{name}"), &make, "verifies", true));
+    }
+}
+
+#[test]
+fn a_signature_segment_of_another_form_no_operation_names_is_not_judged() {
+    let run = formed(
+        "formed-unnamed",
+        &|segment| format!("{segment}=="),
+        "verifies",
+        false,
+    );
+    let findings = red(&run);
+    assert!(
+        has(
+            &findings,
+            FORMED,
+            "/fill/signatures/0/signature: the signature segment is not base64url of the strict form of record 0002, rule 1.3, and nothing can be judged of it"
+        ),
+        "{findings:#?}"
+    );
+}
+
+#[test]
+fn a_signature_segment_of_another_form_that_holds_another_value_does_not_verify() {
+    let flipped = |segment: &str| {
+        let mut bytes = segment.as_bytes().to_vec();
+        bytes[3000] = if bytes[3000] == b'A' { b'B' } else { b'A' };
+        format!("{}==", String::from_utf8(bytes).expect("ASCII"))
+    };
+    let run = formed("formed-flipped", &flipped, "verifies", true);
+    let findings = red(&run);
+    assert!(
+        has(
+            &findings,
+            FORMED,
+            "/fill/signatures/0/signature: declared `verifies`, and OpenSSL gives the exact failure outcome under the ML-DSA-87 key of `org-a-signer-1`"
+        ),
+        "{findings:#?}"
+    );
+    // A raw line feed leaves no JSON text: the segment holds no value.
+    let run = formed(
+        "formed-raw",
+        &|segment| format!("{}\n{}", &segment[..9], &segment[9..]),
+        "verifies",
+        true,
+    );
+    assert!(
+        has(&red(&run), FORMED, "nothing can be judged of it"),
+        "{}",
+        run.stdout
+    );
+}

@@ -21,7 +21,12 @@ a fresh output directory, never into the tree it reads:
   context (`context-string`), written as a segment of its own and as a copy
   of the envelope's recipe, with its sibling, that declares the entry
   `fails`. A variant of another length than the algorithm's is refused: it
-  is a case of `not-judged`.
+  is a case of `not-judged`;
+- for the variant `second-signature`, the other valid ES384 signature of an
+  entry: R kept and S replaced by n - S, n the order of P-384, which verifies
+  over the same input. It is written as an entry of its own, after the one it
+  is made from, in a copy of the envelope's recipe that declares both
+  `verifies`: two entries share one `kid` (record 0002, rule 2.4, step c).
 
 It shares no code with Equipage's signer: it is a script, and only the
 `openssl` command line signs and hashes. It never verifies and never
@@ -51,6 +56,9 @@ import tempfile
 ALGS = ("ML-DSA-87", "ES384")
 SIGNATURE_LEN = {"ML-DSA-87": 4627, "ES384": 96}
 SIGNS = ["protected", "2E", "payload"]
+# The order of the base point of P-384 (SEC 2, version 2, section 2.5.1).
+P384_ORDER = int("ffffffffffffffffffffffffffffffffffffffffffffffff"
+                 "c7634d81f4372ddf581a0db248b0a77aecec196accc52973", 16)
 # The `typ` of each kind, by the `schema` of its payload (record 0002, rule 1.1).
 TYP_OF_SCHEMA = {
     "equipage.root/1": "equipage-root-v1+json",
@@ -63,6 +71,12 @@ TYP_OF_SCHEMA = {
 
 class Failure(Exception):
     pass
+
+
+def second_signature(signature):
+    """The other valid ES384 signature over the same input: R, then n - S."""
+    s = int.from_bytes(signature[48:], "big")
+    return signature[:48] + (P384_ORDER - s).to_bytes(48, "big")
 
 
 def reverse_entries(fill):
@@ -253,8 +267,11 @@ def check_plan(plan):
             fields |= {"context"}
             need(spec["alg"] == "ML-DSA-87" and isinstance(spec.get("context"), str) and spec["context"],
                  "variant `%s`: a non-empty `context` for ML-DSA-87" % name)
+        elif kind == "second-signature":
+            need(spec["alg"] == "ES384",
+                 "variant `%s`: only an ES384 signature gives a second one" % name)
         else:
-            need(False, "variant `%s`: `kind` is signature-byte-flipped, input-byte-flipped or context-string" % name)
+            need(False, "variant `%s`: `kind` is signature-byte-flipped, input-byte-flipped, context-string or second-signature" % name)
         need(set(spec) == fields, "variant `%s`: only the members of its kind" % name)
 
 
@@ -376,7 +393,8 @@ class Generator:
         """One invalid half of an envelope: the entry of the signer and the
         algorithm signed over one input or one context other than its own, or
         its signature with one byte flipped, declared `fails` in a copy of the
-        envelope's recipe, with its sibling."""
+        envelope's recipe, with its sibling. A second signature is an entry
+        more, declared `verifies`."""
         name, kind, alg = spec["name"], spec["kind"], spec["alg"]
         info = self.envelopes[spec["envelope"]]
         entry = info["entries"][(spec["signer"], alg)]
@@ -400,13 +418,21 @@ class Generator:
             changed = bytearray(signature)
             changed[spec["offset"]] ^= 0x01
             signature = bytes(changed)
+        elif kind == "second-signature":
+            signature = second_signature(signature)
         segment_path = self.segment("signature", b64u(signature))
         fill = json.loads(json.dumps(info["fill"]))
-        for item in fill["signatures"]:
+        for position, item in enumerate(fill["signatures"]):
             held = item["signature"]
-            if held["key"]["signer"] == spec["signer"] and held["alg"] == alg:
-                held["segment"] = segment_path
-                held["expect"] = "fails"
+            if held["key"]["signer"] != spec["signer"] or held["alg"] != alg:
+                continue
+            if kind == "second-signature":
+                added = json.loads(json.dumps(item))
+                added["signature"]["segment"] = segment_path
+                fill["signatures"].insert(position + 1, added)
+                break
+            held["segment"] = segment_path
+            held["expect"] = "fails"
         self.recipes("%s-%s" % (spec["envelope"], name), "envelope/1", fill, None, reverse_entries)
 
     def bundle(self, name, spec):

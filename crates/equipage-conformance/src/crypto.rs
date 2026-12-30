@@ -1785,10 +1785,17 @@ impl Run<'_> {
                     );
                     continue;
                 };
-                let Some(signature) = std::str::from_utf8(&entry.signature)
-                    .ok()
-                    .and_then(from_b64u)
-                else {
+                // The segment a `slot-form` operation names is judged by the
+                // value it holds: its form is what the vector breaks, never
+                // the signature (record 0007, section 4, rule 3).
+                let held = if built.waived.contains(&entry.pointer) {
+                    crate::recipes::value_of_segment(&entry.signature)
+                } else {
+                    std::str::from_utf8(&entry.signature)
+                        .ok()
+                        .and_then(from_b64u)
+                };
+                let Some(signature) = held else {
                     self.finding(
                         &recipe.path,
                         format!("{at}the signature segment is not base64url of the strict form of record 0002, rule 1.3, and nothing can be judged of it"),

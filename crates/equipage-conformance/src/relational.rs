@@ -364,7 +364,7 @@ pub fn check(
             crate::seeds::seed_rules(inputs, read, seeds, out);
         }
         twin_rule(inputs, read, &known, shapes.as_ref(), seeds.as_ref(), out);
-        table_keys(inputs, read, signers.as_ref(), out);
+        table_keys(inputs, read, &known, signers.as_ref(), out);
     }
     batch.judge(digester, out)
 }
@@ -901,7 +901,7 @@ fn organisation_of(
             })?;
         // The bytes of a payload slot are those of its segment, a base64url
         // form: the document is what it decodes to.
-        let decoded = crate::recipes::value_of_form(&payload.bytes).ok_or_else(|| {
+        let decoded = crate::recipes::value_of_segment(&payload.bytes).ok_or_else(|| {
             format!(
                 "{at}: `{name}` fills a delegation payload that decodes to no bytes: the organisation of the bundle cannot be read"
             )
@@ -2035,10 +2035,13 @@ fn twins_of(vector: &Json) -> Vec<&Json> {
 /// payload it names, is the raw key of the manifest of the table's own
 /// signer: the identifier, the algorithm and the role (or the organisation)
 /// are the manifest entry's. The one place a twin's change puts a string
-/// (a member set or added, an item added) may hold another.
+/// (a member set or added, an item added) may hold another. Where the change
+/// is the role the table is checked for, its signers are those of the twin's
+/// role: the table is the twin's, member for member.
 fn table_keys(
     inputs: &Inputs<'_>,
     read: &ReadVector,
+    known: &Known<'_>,
     signers: Option<&BTreeMap<String, crate::recipes::Signer>>,
     out: &mut Outcome,
 ) {
@@ -2078,7 +2081,10 @@ fn table_keys(
             input.get("document").and_then(Json::as_str),
             input.get("role").and_then(Json::as_str),
         ) {
-            (Some("root"), Some(role)) => Holder::Role(role.to_string()),
+            (Some("root"), Some(role)) => Holder::Role(
+                twin_role(vector, &format!("{prefix}/input/role"), known)
+                    .unwrap_or_else(|| role.to_string()),
+            ),
             (Some("delegation"), _) => Holder::AnyOrg,
             _ => continue,
         };
@@ -2242,6 +2248,16 @@ fn table_keys(
     }
 }
 
+/// The role the twin of `vector` holds at `at`, when the declared change of
+/// `vector` sets it there.
+fn twin_role(vector: &Json, at: &str, known: &Known<'_>) -> Option<String> {
+    let twin = twins_of(vector)
+        .into_iter()
+        .find(|twin| twin.pointer("/change/at").and_then(Json::as_str) == Some(at))?;
+    let other = known.by_id.get(twin.get("of")?.as_str()?)?;
+    other.vector.pointer(at)?.as_str().map(str::to_string)
+}
+
 /// What the signers of a table must be in the manifest.
 enum Holder {
     /// A signer of the root's role.
@@ -2397,7 +2413,7 @@ fn compare_twin(
     let recipe_twins = crate::recipes::clear_twins(inputs.library, inputs.dir, &assembled);
     if matches!(
         op,
-        "segment-replaced" | "signer-removed" | "entry-removed" | "entry-repeated"
+        "segment-replaced" | "signer-removed" | "entry-removed" | "entry-repeated" | "entry-added"
     ) || change_file
         .is_some_and(|file| file.starts_with("recipes/") || recipe_twins.contains(file))
         || follows.iter().any(|follow| RECIPE_FOLLOWS.contains(follow))

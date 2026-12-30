@@ -36,7 +36,7 @@ use std::path::Path;
 
 use base64::Engine as _;
 
-use crate::assembled::{self, AssembledBytes, Operation, Out, Text};
+use crate::assembled::{self, AssembledBytes, Operation, Out, Text, entry_index};
 use crate::crypto::from_b64u;
 use crate::index::Digester;
 use crate::lint::{Outcome, shown, validate_into};
@@ -626,8 +626,7 @@ impl Builder<'_> {
         self.stack.push(id.to_string());
         self.built.reached.insert(id.to_string());
         let fill = recipe.document.get("fill").cloned().unwrap_or(Json::Null);
-        let free = recipe.is_free_shape();
-        let level = self.object(template, &template.members, &fill, pointer, "", id, free);
+        let level = self.object(template, &template.members, &fill, pointer, "", id);
         let mut level = level?;
         let signatures = std::mem::take(&mut level.signatures);
         self.resolve(signatures, &level.scope);
@@ -676,7 +675,9 @@ impl Builder<'_> {
                 }
                 return;
             }
-            "member-added" | "literal-replaced" if operation_value(operation).is_err() => {
+            "member-added" | "literal-replaced" | "value-replaced"
+                if operation_value(operation).is_err() =>
+            {
                 let why = operation_value(operation).err().unwrap_or_default();
                 self.finding(id, format!("/operation/value: {why}"));
                 return;
@@ -752,6 +753,38 @@ impl Builder<'_> {
                         .to_vec(),
                 )
             }
+            "value-replaced" => {
+                let place = format!("{pointer}{at}");
+                let slot = self.built.slots.iter().any(|slot| slot.pointer == place);
+                let value = operation_value(operation).unwrap_or(Json::Null);
+                // Whether the value is of the type its place holds already; an
+                // empty array empties the entries, which hold one at least.
+                let same = match out.at_mut(&tokens) {
+                    Some(Out::Str(..)) if slot => matches!(value, Json::String(_)),
+                    Some(Out::Object(..)) if !tokens.is_empty() => {
+                        matches!(value, Json::Object(_))
+                    }
+                    Some(Out::Array(..)) => {
+                        matches!(&value, Json::Array(items) if !items.is_empty())
+                    }
+                    _ => {
+                        self.finding(
+                            id,
+                            format!("/operation/at: `{at}` names no slot, no entry, no nested container and no array of entries: a value replaced names one of them"),
+                        );
+                        return;
+                    }
+                };
+                let text = operation.get("value").and_then(Json::as_str).unwrap_or("");
+                if same {
+                    self.finding(
+                        id,
+                        format!("/operation/value: `{text}` is of the type `{at}` holds already: a value replaced is of another type, or the empty array in the place of the entries"),
+                    );
+                    return;
+                }
+                Operation::Valued(text.as_bytes().to_vec())
+            }
             "member-removed" => Operation::Removed,
             "member-repeated" => Operation::Repeated,
             _ => Operation::Appended(
@@ -768,7 +801,6 @@ impl Builder<'_> {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     fn object(
         &mut self,
         template: &Template,
@@ -777,7 +809,6 @@ impl Builder<'_> {
         pointer: &str,
         at: &str,
         id: &str,
-        free: bool,
     ) -> Option<Level> {
         let place = |at: &str| format!("/fill{at}");
         let Some(given) = fill.as_object() else {
@@ -841,7 +872,7 @@ impl Builder<'_> {
                         self.finding(id, format!("{}: the object is not filled", place(&here_at)));
                         continue;
                     };
-                    self.object(template, inner, value, &here, &here_at, id, free)?
+                    self.object(template, inner, value, &here, &here_at, id)?
                         .out
                 }
                 Node::Encoded(nested) => {
@@ -925,7 +956,7 @@ impl Builder<'_> {
                         );
                         continue;
                     };
-                    if !free && items.len() < *min {
+                    if items.len() < *min {
                         self.finding(
                             id,
                             format!(
@@ -945,7 +976,6 @@ impl Builder<'_> {
                             &index(&here, position),
                             &index(&here_at, position),
                             id,
-                            free,
                         )?;
                         for mut signature in entry.signatures {
                             signature.envelope = here.clone();
@@ -1318,7 +1348,8 @@ pub fn is_strict_b64u(bytes: &[u8]) -> bool {
 /// removed, the characters `+` and `/` of the standard alphabet read as `-`
 /// and `_`, and unused bits that are not zero allowed. `None` when what is
 /// left is no base64url the lint can read: such a segment holds no value to
-/// compare.
+/// compare. `bytes` are the string as JSON reads it; the bytes of a segment
+/// are read by [`value_of_segment`].
 pub(crate) fn value_of_form(bytes: &[u8]) -> Option<Vec<u8>> {
     let kept: Vec<u8> = bytes
         .iter()
@@ -1338,6 +1369,24 @@ pub(crate) fn value_of_form(bytes: &[u8]) -> Option<Vec<u8>> {
             .with_decode_padding_mode(base64::engine::DecodePaddingMode::RequireNone),
     );
     engine.decode(text).ok()
+}
+
+/// The value of a segment of another form, whose bytes stand between the
+/// quotes of a JSON string as they are written: a line break, a carriage
+/// return and a tab are their escapes `\n`, `\r` and `\t`. A raw control
+/// character makes the container no JSON text (RFC 8259, section 7), which is
+/// another refusal than that of record 0002, rule 1.3: such a segment holds
+/// no value.
+pub(crate) fn value_of_segment(bytes: &[u8]) -> Option<Vec<u8>> {
+    if bytes.iter().any(|byte| *byte < 0x20) {
+        return None;
+    }
+    let text = std::str::from_utf8(bytes).ok()?;
+    let read = text
+        .replace("\\n", "\n")
+        .replace("\\r", "\r")
+        .replace("\\t", "\t");
+    value_of_form(read.as_bytes())
 }
 
 fn is_root_literal(bytes: &[u8]) -> bool {
@@ -2027,12 +2076,60 @@ fn place_kind(template: &Template, pointer: &str) -> &'static str {
     }
 }
 
+/// Why `fixture` is no witness of the one fault the operation makes, which the
+/// lint's reader refuses, when it is not: the member `name` written twice, or
+/// bytes after the container when there is no name. Read past that fault, the
+/// fixture is a whole container its schema accepts (section 2, rule 3).
+fn reader_refusal(
+    inputs: &Inputs<'_>,
+    template: &Template,
+    fixture: &str,
+    name: Option<&str>,
+) -> Option<String> {
+    let twice = |name: &str| format!("the member `{name}` written twice in one object");
+    let after = "bytes after the container".to_string();
+    let owed = name.map_or(after.clone(), twice);
+    let past = match std::fs::read(inputs.dir.join(fixture))
+        .map_err(|error| error.to_string())
+        .and_then(|bytes| reader::read_past(&bytes))
+    {
+        Ok(past) => past,
+        Err(error) => return Some(format!("it does not read: {error}")),
+    };
+    let mut found: Vec<String> = past.repeated.iter().map(|name| twice(name)).collect();
+    found.extend(past.trailing.then_some(after));
+    if found != [owed.as_str()] {
+        return Some(format!(
+            "it owes {owed} and no other fault, and it holds {}",
+            if found.is_empty() {
+                "neither a member written twice nor bytes after the container".to_string()
+            } else {
+                found.join(", ")
+            }
+        ));
+    }
+    match inputs
+        .registry
+        .validate(&template.schema, &past.value, Context::default())
+    {
+        Ok(failures) => failures.first().map(|failure| {
+            format!(
+                "without {owed}, `{}` still refuses it by `{}` at `{}`: it is no whole container",
+                template.schema, failure.keyword, failure.at
+            )
+        }),
+        Err(error) => Some(format!("`{}` cannot judge it: {error}", template.schema)),
+    }
+}
+
 /// Why `fixture` is no reject fixture of `operation`, when it is not: the
 /// container schema refuses it, by the keyword the operation breaks, at the
 /// kind of place the operation names (a member added where the schema
 /// allows none, a member or an entry removed where it requires one, a slot
-/// of another form). Operations that no schema keyword shows (a member
-/// repeated, bytes appended) are bound by the name of their fixture alone.
+/// of another form, a value of another type). No schema keyword shows a member
+/// repeated or bytes appended: the lint's reader refuses their fixture, for
+/// that very fault. An entry repeated leaves a container the schema and the
+/// reader accept, and binds nothing.
 fn fixture_binding(
     inputs: &Inputs<'_>,
     template: &Template,
@@ -2042,11 +2139,17 @@ fn fixture_binding(
 ) -> Option<String> {
     let word = operation.get("op").and_then(Json::as_str).unwrap_or("");
     let at = operation.get("at").and_then(Json::as_str).unwrap_or("");
+    let name = at.rsplit('/').next().unwrap_or("");
     let keywords: &[&str] = match word {
         "member-added" => &["additionalProperties"],
         "member-removed" => &["required", "minItems"],
         "slot-form" => &["pattern"],
         "literal-replaced" => &["const", "enum"],
+        "value-replaced" => &["type", "minItems"],
+        "member-repeated" if entry_index(name).is_none() => {
+            return reader_refusal(inputs, template, fixture, Some(name));
+        }
+        "bytes-appended" => return reader_refusal(inputs, template, fixture, None),
         _ => return None,
     };
     let document = match reader::read_file(&inputs.dir.join(fixture), Role::FormatFixture) {
@@ -2063,6 +2166,13 @@ fn fixture_binding(
     if failures.is_empty() {
         return Some(format!("`{}` accepts it", template.schema));
     }
+    // One operation, one fault: a second place refused is a second fault.
+    if let Some(second) = failures.iter().find(|found| found.at != failures[0].at) {
+        return Some(format!(
+            "`{}` refuses it at `{}` and at `{}`: the operation makes one fault",
+            template.schema, failures[0].at, second.at
+        ));
+    }
     // A literal replaced: the fixture holds the operation's value at the member,
     // so that its refusal by the schema is the refusal of the recipe's own value.
     if word == "literal-replaced"
@@ -2071,6 +2181,21 @@ fn fixture_binding(
     {
         return Some(format!(
             "the fixture holds another value at `{at}` than the operation's: its refusal is not the refusal of the value the recipe writes"
+        ));
+    }
+    // A value replaced: the same, at the place of each refusal, since the entry
+    // the operation names stands elsewhere in the fixture.
+    if word == "value-replaced"
+        && let Ok(value) = operation_value(operation)
+        && let Some(failure) = failures.iter().find(|failure| {
+            !document
+                .pointer(&failure.at)
+                .is_some_and(|held| held.same(&value))
+        })
+    {
+        return Some(format!(
+            "the fixture is refused at `{}`, where it does not hold the value of the operation",
+            failure.at
         ));
     }
     let parent = |pointer: &str| {
@@ -2111,6 +2236,11 @@ fn fixture_binding(
                             failure.keyword == "required"
                                 && failure.subject.as_deref() == Some(last(at).as_str())
                         }
+                }
+                // An entry replaced: the same kind of place, since the sibling
+                // in the other order names it by another index.
+                "value-replaced" if entry_index(name).is_some() => {
+                    place_kind(template, &failure.at) == place_kind(template, at)
                 }
                 _ => last(&failure.at) == last(at),
             };
@@ -2215,14 +2345,14 @@ fn slot_rules(
     }
     let decoded = |bytes: &[u8]| {
         if waived {
-            value_of_form(bytes)
+            value_of_segment(bytes)
         } else {
             std::str::from_utf8(bytes).ok().and_then(from_b64u)
         }
     };
-    if waived && slot.role != SlotRole::Root && value_of_form(&slot.bytes).is_none() {
+    if waived && slot.role != SlotRole::Root && value_of_segment(&slot.bytes).is_none() {
         finding(format!(
-            "the {} segment of another form holds no value the lint can read: removing white space, line breaks and the padding, and reading `+` and `/` as `-` and `_`, what is left is no base64url",
+            "the {} segment of another form holds no value the lint can read: removing white space, the escapes `\\n`, `\\r` and `\\t` and the padding, and reading `+` and `/` as `-` and `_`, what is left is no base64url (a raw control character is no JSON text)",
             slot.role.word()
         ));
         return Ok(());
@@ -2496,15 +2626,16 @@ fn entry_rules(
 }
 
 /// The signature entries that remain once the structural operations are
-/// done: those not under the place of a `member-removed` (a nested container
-/// or an entry removed, nested recipes' operations included). `Built` keeps
+/// done: those not under the place of a `member-removed` or of a
+/// `value-replaced` (a nested container or an entry removed, the array of
+/// entries emptied, nested recipes' operations included). `Built` keeps
 /// them all, the twin comparison and the oracle read them; the order of
 /// the entries that remain is what asks a sibling.
 fn remaining_entries(built: &Built) -> Vec<&Entry> {
     let removed: Vec<String> = built
         .operations
         .iter()
-        .filter(|operation| operation.word() == "member-removed")
+        .filter(|operation| matches!(operation.word(), "member-removed" | "value-replaced"))
         .map(PlacedOperation::place)
         .collect();
     built
@@ -3163,9 +3294,16 @@ fn twin_findings(
     if let Some(operation) = extra {
         let word = operation.word().to_string();
         let place = operation.place();
-        if word == "bytes-appended" {
+        if appends_white_space(&operation.operation) {
             findings.push(format!(
-                "`{}` appends bytes, which name no place: the twin of a container with bytes appended is defined with the `bytes` vectors",
+                "`{}` appends JSON white space alone, which every reader accepts: it is no change a negative makes",
+                operation.recipe
+            ));
+            return findings;
+        }
+        if word == "bytes-appended" && !operation.prefix.is_empty() {
+            findings.push(format!(
+                "`{}` appends bytes inside the container that nests it, which is then no JSON text: a twin appends them to the top recipe alone",
                 operation.recipe
             ));
             return findings;
@@ -3188,13 +3326,19 @@ fn twin_findings(
             ));
         }
         // The change holds a value if and only if the operation holds one, and
-        // the two are the same.
-        match (operation.operation.get("value"), change.get("value")) {
+        // the two are the same; the value of bytes appended is their text.
+        let appended = operation.operation.get("text");
+        match (
+            operation.operation.get("value").or(appended),
+            change.get("value"),
+        ) {
             (Some(_), Some(declared)) => {
-                let held = operation_value(&operation.operation).ok();
+                let held = appended
+                    .cloned()
+                    .or_else(|| operation_value(&operation.operation).ok());
                 if !held.as_ref().is_some_and(|held| held.same(declared)) {
                     findings.push(
-                        "/change/value: the value of the member added is not the operation's"
+                        "/change/value: the value the change gives is not the operation's"
                             .to_string(),
                     );
                 }
@@ -3220,7 +3364,7 @@ fn twin_findings(
                     // changes, never the value (the root is judged by its form,
                     // `parts` and `derivation`).
                     if x.role != SlotRole::Root {
-                        match (value_of_form(&x.bytes), value_of_form(&y.bytes)) {
+                        match (value_of_segment(&x.bytes), value_of_segment(&y.bytes)) {
                             (Some(held), Some(twin)) if held == twin => {}
                             (Some(_), Some(_)) => findings.push(format!(
                                 "/change/at: the segment at `{place}` holds another value than the twin's under its form: a `slot-form` changes the form of a slot, never what it holds"
@@ -3312,10 +3456,11 @@ fn twin_findings(
             }
             remade_seen = compare(at, &|_| false, &mut findings);
         }
-        "signer-removed" | "entry-removed" | "entry-repeated" => {
+        "signer-removed" | "entry-removed" | "entry-repeated" | "entry-added" => {
             let what = match op {
                 "signer-removed" => "a signer removed",
                 "entry-removed" => "an entry removed",
+                "entry-added" => "an entry added",
                 _ => "an entry repeated",
             };
             if file != recipe_path(mine) {
@@ -3330,7 +3475,7 @@ fn twin_findings(
             // `at` for an entry.
             let (array, position) = match (op, at.rsplit_once('/')) {
                 ("signer-removed", _) => (None, None),
-                (_, Some((array, last))) => (Some(array), last.parse::<usize>().ok()),
+                (_, Some((array, last))) => (Some(array), entry_index(last)),
                 _ => (Some(""), None),
             };
             let under = |envelope: &str| match array {
@@ -3351,6 +3496,14 @@ fn twin_findings(
                     let kept: Vec<_> = right.iter().filter(|entry| entry.0 != signer).cloned().collect();
                     (right.len() != kept.len() && !left.iter().any(|entry| entry.0 == signer)).then_some(kept)
                 }
+                // The place of an entry added is its own, in the negative.
+                "entry-added" => position
+                    .filter(|at| *at < left.len() && *at <= right.len())
+                    .map(|at| {
+                        let mut expected = right.clone();
+                        expected.insert(at, left[at].clone());
+                        expected
+                    }),
                 _ => position.filter(|at| *at < right.len()).map(|at| {
                     let mut expected = right.clone();
                     if op == "entry-removed" {
@@ -3367,6 +3520,9 @@ fn twin_findings(
                     "signer-removed" => format!(
                         "/change: `{mine}` at `{at}` is not `{theirs}` with every entry of `{signer}` removed and the others in their order"
                     ),
+                    "entry-added" => format!(
+                        "/change: `{mine}` is not `{theirs}` with one entry more, at `{at}`, and the others in their order, each with its segments and declarations"
+                    ),
                     "entry-removed" => format!(
                         "/change: `{mine}` is not `{theirs}` with the entry at `{at}` removed and the others in their order, each with its segments and declarations"
                     ),
@@ -3374,6 +3530,30 @@ fn twin_findings(
                         "/change: `{mine}` is not `{theirs}` with the entry at `{at}` followed by an exact copy of itself and the others in their order, each with its segments and declarations"
                     ),
                 });
+            }
+            // The entry added is a second signature under a key the twin's
+            // entries hold already (record 0002, rule 2.4, step c).
+            if op == "entry-added"
+                && let Some((_, (fill, signature, protected, _))) =
+                    position.and_then(|at| left.get(at))
+            {
+                let under_its_key: Vec<_> = right
+                    .iter()
+                    .filter(|(_, held)| held.0 == *fill && held.2 == *protected)
+                    .collect();
+                if fill.get("expect").and_then(Json::as_str) != Some("verifies") {
+                    findings.push(format!(
+                        "/change: the entry added at `{at}` does not declare `verifies`: it is another valid signature under a key of the twin"
+                    ));
+                } else if under_its_key.is_empty() {
+                    findings.push(format!(
+                        "/change: the entry added at `{at}` shares the key, the protected segment and the declarations of no entry of the twin: it is another valid signature under one of its keys"
+                    ));
+                } else if under_its_key.iter().any(|(_, held)| held.1 == *signature) {
+                    findings.push(format!(
+                        "/change: the entry added at `{at}` is the copy of an entry of the twin: that is an entry repeated"
+                    ));
+                }
             }
             let envelopes: BTreeSet<String> = a
                 .entries

@@ -12,10 +12,11 @@
 //! `conformance:check` holds that, and review holds that no assembled bytes
 //! reach it by another road (section 2, rule 9).
 
+use std::cell::RefCell;
 use std::fmt;
 use std::path::Path;
 
-use serde::de::{self, Deserialize, Deserializer, MapAccess, SeqAccess, Visitor};
+use serde::de::{self, DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::value::Json;
 
@@ -63,23 +64,60 @@ pub fn read_file(path: &Path, role: Role) -> Result<Json, String> {
 /// Reads the bytes of a clear file in `role`.
 pub fn parse_bytes(bytes: &[u8], role: Role) -> Result<Json, String> {
     let refuse = |what: String| format!("refused as a {}: {what}", role.word());
-    if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
-        return Err(refuse("it starts with a byte-order mark".to_string()));
-    }
-    let text = std::str::from_utf8(bytes)
-        .map_err(|error| refuse(format!("it is not UTF-8 (at byte {})", error.valid_up_to())))?;
+    let text = clear_text(bytes).map_err(refuse)?;
     if let Some((line, number)) = number_with_fraction_or_exponent(text) {
         return Err(refuse(format!(
             "line {line}: the number `{number}` has a fraction or an exponent"
         )));
     }
     let mut deserializer = serde_json::Deserializer::from_str(text);
-    let parsed =
-        Parsed::deserialize(&mut deserializer).map_err(|error| refuse(error.to_string()))?;
+    let value = Value { repeated: None }
+        .deserialize(&mut deserializer)
+        .map_err(|error| refuse(error.to_string()))?;
     deserializer
         .end()
         .map_err(|error| refuse(error.to_string()))?;
-    Ok(parsed.0)
+    Ok(value)
+}
+
+/// What a file holds once the reader steps over the two faults that no value
+/// shows: a member written twice in one object and bytes after the value.
+/// [`parse_bytes`] refuses a file that holds either.
+#[derive(Debug)]
+pub struct Past {
+    /// The value, each member once, as it is written first.
+    pub value: Json,
+    /// The name of each member written once more, in the order of the file.
+    pub repeated: Vec<String>,
+    /// Whether something other than white space follows the value.
+    pub trailing: bool,
+}
+
+/// Reads the bytes of a reject fixture past those two faults. Any other
+/// fault up to the end of the value is an error.
+pub fn read_past(bytes: &[u8]) -> Result<Past, String> {
+    let text = clear_text(bytes)?;
+    let repeated = RefCell::new(Vec::new());
+    let mut deserializer = serde_json::Deserializer::from_str(text);
+    let value = Value {
+        repeated: Some(&repeated),
+    }
+    .deserialize(&mut deserializer)
+    .map_err(|error| error.to_string())?;
+    let end = deserializer.into_iter::<IgnoredAny>().byte_offset();
+    Ok(Past {
+        value,
+        repeated: repeated.into_inner(),
+        trailing: !text[end..].trim_matches([' ', '\t', '\n', '\r']).is_empty(),
+    })
+}
+
+fn clear_text(bytes: &[u8]) -> Result<&str, String> {
+    if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
+        return Err("it starts with a byte-order mark".to_string());
+    }
+    std::str::from_utf8(bytes)
+        .map_err(|error| format!("it is not UTF-8 (at byte {})", error.valid_up_to()))
 }
 
 /// Reads the bytes of a clear payload into a wire type of the contract
@@ -221,18 +259,22 @@ fn number_with_fraction_or_exponent(text: &str) -> Option<(usize, String)> {
     None
 }
 
-/// A value read with duplicate names refused.
-struct Parsed(Json);
+/// A value read with duplicate names refused, or noted in `repeated` and
+/// passed over.
+#[derive(Clone, Copy)]
+struct Value<'a> {
+    repeated: Option<&'a RefCell<Vec<String>>>,
+}
 
-impl<'de> Deserialize<'de> for Parsed {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        deserializer.deserialize_any(ValueVisitor).map(Parsed)
+impl<'de> DeserializeSeed<'de> for Value<'_> {
+    type Value = Json;
+
+    fn deserialize<D: Deserializer<'de>>(self, deserializer: D) -> Result<Json, D::Error> {
+        deserializer.deserialize_any(self)
     }
 }
 
-struct ValueVisitor;
-
-impl<'de> Visitor<'de> for ValueVisitor {
+impl<'de> Visitor<'de> for Value<'_> {
     type Value = Json;
 
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -273,7 +315,7 @@ impl<'de> Visitor<'de> for ValueVisitor {
 
     fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Json, A::Error> {
         let mut items = Vec::new();
-        while let Some(Parsed(item)) = seq.next_element()? {
+        while let Some(item) = seq.next_element_seed(self)? {
             items.push(item);
         }
         Ok(Json::Array(items))
@@ -282,12 +324,17 @@ impl<'de> Visitor<'de> for ValueVisitor {
     fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Json, A::Error> {
         let mut members: Vec<(String, Json)> = Vec::new();
         while let Some(key) = map.next_key::<String>()? {
-            if members.iter().any(|(seen, _)| *seen == key) {
+            let twice = members.iter().any(|(seen, _)| *seen == key);
+            if twice && self.repeated.is_none() {
                 return Err(de::Error::custom(format!(
                     "the member `{key}` is written twice in one object"
                 )));
             }
-            let Parsed(value) = map.next_value()?;
+            let value = map.next_value_seed(self)?;
+            if let Some(repeated) = self.repeated.filter(|_| twice) {
+                repeated.borrow_mut().push(key);
+                continue;
+            }
             members.push((key, value));
         }
         Ok(Json::Object(members))
@@ -393,6 +440,52 @@ mod tests {
         let error = result.unwrap_err();
         assert!(error.contains("the member `x` is written twice"), "{error}");
         assert!(error.starts_with("refused as a vector: "), "{error}");
+    }
+
+    fn parse(text: &str) -> Result<Json, String> {
+        parse_bytes(text.as_bytes(), Role::FormatFixture)
+    }
+
+    #[test]
+    fn a_fixture_is_read_past_a_member_written_twice_and_bytes_after_the_value() {
+        for (bytes, value, repeated, trailing) in [
+            ("{} \t\r\n", "{}", &[][..], false),
+            (r#"{"a": 1, "a": 2}"#, r#"{"a": 1}"#, &["a"], false),
+            (
+                r#"{"o": [{"\u0061": 1, "a": 2, "a": 3}], "b": 0, "b": {}}"#,
+                r#"{"o": [{"a": 1}], "b": 0}"#,
+                &["a", "a", "b"],
+                false,
+            ),
+            ("{} x", "{}", &[], true),
+            ("{} 1.5", "{}", &[], true),
+            ("{}{", "{}", &[], true),
+            ("{}\u{a0}", "{}", &[], true),
+            (r#"{"a": 1, "a": 2} 1e3"#, r#"{"a": 1}"#, &["a"], true),
+            (
+                r#"{"trailing characters": 0, "trailing characters": 1}"#,
+                r#"{"trailing characters": 0}"#,
+                &["trailing characters"],
+                false,
+            ),
+        ] {
+            let past = read_past(bytes.as_bytes()).unwrap();
+            assert_eq!(past.value, parse(value).unwrap(), "{bytes}");
+            assert_eq!(past.repeated, repeated, "{bytes}");
+            assert_eq!(past.trailing, trailing, "{bytes}");
+            let refused = !repeated.is_empty() || trailing;
+            assert_eq!(parse(bytes).is_err(), refused, "{bytes}");
+        }
+        for bytes in [
+            "",
+            "{",
+            r#"{"a": 1.5}"#,
+            r#"{"a": 0, "a": 1e3} x"#,
+            r#"{"a": 18446744073709551615}"#,
+            "\u{feff}{}",
+        ] {
+            assert!(read_past(bytes.as_bytes()).is_err(), "{bytes}");
+        }
     }
 
     #[test]

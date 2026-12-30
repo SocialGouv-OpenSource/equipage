@@ -33,7 +33,10 @@ that differs in two members, an entry not declared `fails` and a twin pair
 rule 4 finds red exempt nothing. A key string of a signer table, in a
 vector's input or in a clear root or delegation payload it names, is the
 raw key of the manifest of the table's own signer, but at the place the
-twin's change names (lint rule 4); the signers of one delegation table
+twin's change names (lint rule 4). A key written twice in a table signs
+nothing and is not held for its vector; where the change is `/input/role` of
+`verify/table`, the signers are those of the twin's role. The signers of one
+delegation table
 belong to one organisation, and a manifest that cannot be read is a
 finding of the lint, not a table left unjudged. Record 0007 fixes the roots,
 the roles and their counts, and the organisations; three signers per

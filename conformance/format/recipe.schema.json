@@ -30,7 +30,7 @@
       "$ref": "#/$defs/operation"
     },
     "fixture": {
-      "$comment": "0007#2.2 The reject fixture of the same operation under format/fixtures/, which the container schema refuses.",
+      "$comment": "0007#2.2 The reject fixture of the same operation under format/fixtures/, which the container schema refuses, or the lint's reader for a member repeated and for bytes appended.",
       "$ref": "urn:equipage:conformance:vector:1#/$defs/path"
     }
   },
@@ -158,8 +158,8 @@
           "additionalProperties": false,
           "required": ["op", "at", "value"],
           "properties": {
-            "op": { "$comment": "0007#2.2 A literal of the skeleton replaced.", "const": "literal-replaced" },
-            "at": { "$comment": "0007#2.2 The member the template fixes as a literal, a pointer into the fill.", "$ref": "urn:equipage:conformance:vector:1#/$defs/pointer" },
+            "op": { "$comment": "0007#2.2 A literal of the skeleton replaced; the value of a slot, of an entry, of a nested container or of the array of entries replaced by one of another type, or that array emptied.", "enum": ["literal-replaced", "value-replaced"] },
+            "at": { "$comment": "0007#2.2 The place replaced, a pointer into the fill: for literal-replaced, a member the template fixes as a literal.", "$ref": "urn:equipage:conformance:vector:1#/$defs/pointer" },
             "value": { "$comment": "0007#2.2 The JSON text of its new value, written as it stands.", "type": "string", "minLength": 1 }
           }
         },

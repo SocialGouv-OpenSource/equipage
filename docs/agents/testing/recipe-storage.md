@@ -97,3 +97,7 @@ and its `target/` on one filesystem.
    that recipe is `segment-replaced` at the signature slot, `follows: []`,
    the declaration the twin's but `expect`, which goes from `verifies` to
    `fails`; the oracle proves `fails`.
+6. `second-signature` is a variant of another nature: an entry more, right
+   after the ES384 entry it names, holding the other valid signature over the
+   same input (R, then n - S). It declares `verifies`, and the twin of that
+   recipe is `entry-added` at the entry.

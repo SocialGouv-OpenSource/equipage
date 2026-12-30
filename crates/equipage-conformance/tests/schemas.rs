@@ -38,7 +38,7 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use equipage_conformance::reader::{Role, parse_bytes, read_file};
+use equipage_conformance::reader::{Role, parse_bytes, read_file, read_past};
 use equipage_conformance::schema::{Context, Registry};
 use equipage_conformance::value::Json;
 
@@ -97,6 +97,11 @@ const WIRES: [&str; 11] = [
 /// The three fixture roots.
 const FIXTURE_ROOTS: [&str; 3] = [CONTAINER_FIXTURES, DOCUMENT_FIXTURES, WIRE_FIXTURES];
 
+/// What stands in the place of a keyword where the lint's reader refuses the
+/// fixture, which no schema then judges: the member written twice is the place.
+const WRITTEN_TWICE: &str = "written twice, by the reader";
+const BYTES_AFTER: &str = "bytes after the value, by the reader";
+
 /// Every fixture, by its path from the repository root: empty when its
 /// schema accepts it, else each place it fails at with the keyword that
 /// refuses it there.
@@ -130,6 +135,10 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     (
         "conformance/format/fixtures/envelope/reject-unused-bits.json",
         &[("/payload", "pattern")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-payload-repeated.json",
+        &[("/payload", WRITTEN_TWICE)],
     ),
     // The protected header (rules 1.6 to 1.8, 2.3).
     (
@@ -181,6 +190,10 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     (
         "conformance/format/fixtures/bundle/reject-envelope-member-added.json",
         &[("/profile/protected", "additionalProperties")],
+    ),
+    (
+        "conformance/format/fixtures/bundle/reject-bytes-appended.json",
+        &[("", BYTES_AFTER)],
     ),
     // The root (rules 2.1, 2.2, 3.1; the owner's answer R6).
     ("conformance/payloads/fixtures/root/accept.json", &[]),
@@ -1267,19 +1280,25 @@ fn every_fixture_gets_the_verdict_its_table_states() {
     let mut wrong = Vec::new();
     for &(relative, expected) in FIXTURES {
         let schema = schema_of(relative);
-        let instance = read_file(&repository().join(relative), Role::Payload)
-            .unwrap_or_else(|error| panic!("{relative}: {error}"));
-        let failures = registry
+        let path = repository().join(relative);
+        let bytes = std::fs::read(&path).unwrap_or_else(|error| panic!("{relative}: {error}"));
+        let past = read_past(&bytes).unwrap_or_else(|error| panic!("{relative}: {error}"));
+        let mut found: Vec<(String, &str)> = registry
             .validate(
                 &format!("urn:equipage:contract:{schema}:1"),
-                &instance,
+                &past.value,
                 Context::default(),
             )
-            .unwrap_or_else(|error| panic!("{relative}: {error}"));
-        let mut found: Vec<(String, &str)> = failures
+            .unwrap_or_else(|error| panic!("{relative}: {error}"))
             .iter()
             .map(|failure| (failure.at.clone(), failure.keyword))
             .collect();
+        for name in past.repeated {
+            found.push((format!("/{name}"), WRITTEN_TWICE));
+        }
+        if past.trailing {
+            found.push((String::new(), BYTES_AFTER));
+        }
         found.sort();
         let mut wanted: Vec<(String, &str)> = expected
             .iter()
