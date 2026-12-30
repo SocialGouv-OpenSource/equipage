@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "admit/no-verdict/bad-signature-last-second-reversed",
+  "kind": "positive",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#3.9","0002#6.3","0003#41","0004#6"],
+  "coverage": ["0002-V17","0003-V08"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-flipped-reversed","sha384":"dacc1925644a26d178ab0730d4dca8a9ab1ba8c0603bb3bb059145ce01e1ff03010c054382c7d4af8af83dfca92c1092","len":69900}}],
+  "clear": [{"file":"payloads/applied/org-a-host-not-listed.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a-host-not-listed.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-01T23:59:59Z"},
+  "expect": {"outcome":"admitted","destination":{"organisation":{"id":"org-a","name":"Organisation A"},"resource":"llm-main","endpoint":{"origin":"https://gateway.elsewhere.example","root":"https://gateway.elsewhere.example/llm","openai_v1":"https://gateway.elsewhere.example/llm/v1"},"network":"public","valid_until":"2027-02-02T00:00:00Z"},"applied_verdict":null,"applied":null,"entry":{"root":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","organisation":{"id":"org-a","name":"Organisation A"},"resource":"llm-main","destination":"https://gateway.elsewhere.example/llm","network":"public","notice":{"id":"llm-content","version":1}}},
+  "permutation_of": "admit/no-verdict/bad-signature-last-second",
+  "mutations": ["M-admit-host-compared-with-an-unread-generation","M-admit-never-falls-back","M-admit-nothing-refused","M-admit-stored-not-verified","M-admit-unreadable-refused"],
+  "seen_red": null
+}

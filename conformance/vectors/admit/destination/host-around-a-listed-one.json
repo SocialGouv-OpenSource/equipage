@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "admit/destination/host-around-a-listed-one",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0003#22","0003#41"],
+  "coverage": ["0003-V08"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-10","sha384":"de44cf2fe801f8d593ae8ed9f72dd9fe0a2da5694de8ec58f11cbdb8492618c5b5419400fc847989bd908b90c4219211","len":69911}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-root-2.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-host-around-a-listed-one.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a-host-around-a-listed-one.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"destination_mismatch","document":null,"signer":null,"detail":null},
+  "twin": {"of":"admit/verdict/superseded","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a-host-around-a-listed-one.json"},"follows":[]},
+  "permutation_of": "admit/destination/host-around-a-listed-one-reversed",
+  "mutations": ["M-admit-floor-inclusive","M-admit-host-by-prefix","M-admit-host-by-suffix","M-admit-host-not-compared","M-admit-superseded-refused"],
+  "seen_red": null
+}

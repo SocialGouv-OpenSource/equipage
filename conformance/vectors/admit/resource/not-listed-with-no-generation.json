@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "admit/resource/not-listed-with-no-generation",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0003#41"],
+  "coverage": ["0003-V08"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a.json"},"resource":"llm-other","identity":{"kind":"absent"},"time":"2027-02-01T23:59:59Z"},
+  "expect": {"outcome":"refused","code":"resource_unknown","document":null,"signer":null,"detail":null},
+  "twin": {"of":"admit/no-verdict/last-second","change":{"op":"member-set","at":"/input/resource","value":"llm-other"},"follows":[]},
+  "mutations": ["M-admit-first-entry","M-admit-never-falls-back"],
+  "seen_red": null
+}

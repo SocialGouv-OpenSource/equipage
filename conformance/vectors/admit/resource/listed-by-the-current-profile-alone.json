@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "admit/resource/listed-by-the-current-profile-alone",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0003#41","0004#8"],
+  "coverage": ["0003-V08"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-12-10","sha384":"0dba9b364ea5e0c463f4f6c80b41c867220eb2f25f64b2bcee315e29fed1df39bf6561eb19b8ff444e75716ceb8d4c21","len":69902}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-other-path.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-other-resource.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a-other-resource.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-17T23:59:59Z"},
+  "expect": {"outcome":"refused","code":"resource_unknown","document":null,"signer":null,"detail":null},
+  "twin": {"of":"admit/verdict/valid","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a-other-resource.json"},"follows":[]},
+  "permutation_of": "admit/resource/listed-by-the-current-profile-alone-reversed",
+  "mutations": ["M-admit-first-entry","M-admit-floor-inclusive","M-admit-lists-the-current-profile"],
+  "seen_red": null
+}

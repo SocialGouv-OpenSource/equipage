@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "admit/record/destination-refused",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#5.7","0003#20"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a-host-not-listed.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-host-over-its-bound.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a-host-over-its-bound.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-01T23:59:59Z"},
+  "expect": {"outcome":"refused","code":"applied_record_invalid","document":null,"signer":null,"detail":null},
+  "twin": {"of":"admit/destination/nothing-to-compare-with","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a-host-over-its-bound.json"},"follows":[]},
+  "mutations": ["M-admit-record-destination-unchecked","M-admit-record-invalid-as-none"],
+  "seen_red": null
+}

@@ -1,0 +1,22 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-admit-record-destination-unchecked","record_mutation":null,"forbidden":"a destination of the record taken without the endpoint constructor","reddens":["admit/record/destination-refused"]},
+  {"id":"M-admit-record-entry-root-compared","record_mutation":null,"forbidden":"the root of an entry compared in place of the root of the record","reddens":["admit/root/before-the-format","admit/root/of-the-record-alone"]},
+  {"id":"M-admit-record-format-before-root","record_mutation":null,"forbidden":"the format of the record judged before its root","reddens":["admit/root/before-the-format"]},
+  {"id":"M-admit-record-format-from-string","record_mutation":"0002-V18","forbidden":"an applied_format written as a string read as a number","reddens":["admit/record/format-string"]},
+  {"id":"M-admit-record-format-later-read","record_mutation":"0002-V18","forbidden":"an applied record of a later format read as the current one","reddens":["admit/record/later-format"]},
+  {"id":"M-admit-record-invalid-as-none","record_mutation":"0002-V18","forbidden":"an applied record that is refused taken for none","reddens":["admit/record/anchor-unknown","admit/record/binding-unknown","admit/record/destination-refused","admit/record/entry-unknown","admit/record/format-string","admit/record/later-format","admit/record/member-missing","admit/record/member-unknown","admit/record/notice-unknown","admit/record/organisation-unknown","admit/record/position-by-place","admit/record/position-missing","admit/record/position-null","admit/record/position-unknown","admit/record/truncated"]},
+  {"id":"M-admit-record-missing-defaulted-position","record_mutation":null,"forbidden":"a missing member of the position given a default","reddens":["admit/record/position-missing"]},
+  {"id":"M-admit-record-missing-defaulted-record","record_mutation":null,"forbidden":"a missing member of the record given a default","reddens":["admit/record/member-missing"]},
+  {"id":"M-admit-record-null-accepted","record_mutation":null,"forbidden":"a null in the place of a digest accepted","reddens":["admit/record/position-null"]},
+  {"id":"M-admit-record-position-by-place","record_mutation":null,"forbidden":"an array read as the position, member by member in order","reddens":["admit/record/position-by-place"]},
+  {"id":"M-admit-record-root-after-the-verdict","record_mutation":null,"forbidden":"the root of the record compared after the verdict, or after the cause of none","reddens":["admit/root/before-the-cause-of-no-verdict","admit/root/before-the-format"]},
+  {"id":"M-admit-record-root-not-compared","record_mutation":"0002-V26","forbidden":"the root of the applied record handed in not compared with the compiled one","reddens":["admit/root/before-the-cause-of-no-verdict","admit/root/before-the-format","admit/root/no-generation","admit/root/of-the-record-alone","admit/root/with-generation","admit/root/with-generation-reversed"]},
+  {"id":"M-admit-record-root-with-a-verdict-alone","record_mutation":"0002-V26","forbidden":"the root of the record compared only where a generation gives a verdict","reddens":["admit/root/before-the-cause-of-no-verdict","admit/root/before-the-format","admit/root/no-generation","admit/root/of-the-record-alone"]},
+  {"id":"M-admit-record-unknown-ignored-anchor","record_mutation":null,"forbidden":"an unknown member of the anchor of the binding ignored","reddens":["admit/record/anchor-unknown"]},
+  {"id":"M-admit-record-unknown-ignored-binding","record_mutation":null,"forbidden":"an unknown member of the binding ignored","reddens":["admit/record/binding-unknown"]},
+  {"id":"M-admit-record-unknown-ignored-entry","record_mutation":null,"forbidden":"an unknown member of an entry of resources ignored","reddens":["admit/record/entry-unknown"]},
+  {"id":"M-admit-record-unknown-ignored-notice","record_mutation":null,"forbidden":"an unknown member of the notice of an entry ignored","reddens":["admit/record/notice-unknown"]},
+  {"id":"M-admit-record-unknown-ignored-organisation","record_mutation":null,"forbidden":"an unknown member of the organisation of an entry ignored","reddens":["admit/record/organisation-unknown"]},
+  {"id":"M-admit-record-unknown-ignored-position","record_mutation":null,"forbidden":"an unknown member of the position ignored","reddens":["admit/record/position-unknown"]},
+  {"id":"M-admit-record-unknown-ignored-record","record_mutation":null,"forbidden":"an unknown member of the record ignored","reddens":["admit/record/member-unknown"]}
+] }

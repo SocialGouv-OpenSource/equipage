@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "admit/record/by-its-bytes",
+  "kind": "positive",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#5.7"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"b64u":"eyJhcHBsaWVkX2Zvcm1hdCI6MSwicm9vdCI6IjcyYTVkYjRmNzU0N2ZmMjAyMjM2YTVmY2FmYzU5MzA1YjI0OThmMWVlYjc1NzkwNjFlNGUxZTY4YWUyZGQ5ZDcyODMwOWYyZjEyYzhhMGI1YmUwNGM1YmVmMTc4MzYxNSIsIm9yZyI6Im9yZy1hIiwicG9zaXRpb24iOnsiZGVsZWdhdGlvbl92ZXJzaW9uIjo0LCJwcm9maWxlX3ZlcnNpb24iOjEyLCJzbmFwc2hvdF92ZXJzaW9uIjo5LCJkZWxlZ2F0aW9uX3NoYTM4NCI6IjEwY2Q4MjllZDZkNGM3NDZlYmJlZmRiOTg3MzM0ZmIzNWU2YmFkYzI0NmQxYWZmNWYxYzZiNGQ1ZmM3YmRhZjY1ZTk1N2ZiMmMzNWU0YWQ1MzM0NTEzZDkwYjQxNGIxNCIsInByb2ZpbGVfc2hhMzg0IjoiMjFkMTA1MmI1MGRmMGY5NDU4MTY0YTA2NWMwNjgzYjFkYWJhNWU2ODY0MzliMWUyMDJiYWI1ZjRmYmEyYjdmZGI3MDNlYjkzZjg3ZDQ5MmQyODE5YzE0ODk1OTRmZTk5Iiwic25hcHNob3Rfc2hhMzg0IjoiYjk3ZDUwZDEyMzAwZjAwYjgyMGViM2VlNzI2Nzk1M2EzNjI4OWMxNmNkMmQ3OWYwMDVhOTRiMzllZThiY2M1YmUwMmI2NGQzNDQzNWU2OTYxMGI1MWNiNmJiYjQwM2ZjIn0sImRlbGVnYXRpb25fZXhwaXJlc19hdCI6IjIwMjctMTItMDFUMDA6MDA6MDBaIiwicHJvZmlsZV9leHBpcmVzX2F0IjoiMjAyNy0wMy0yMFQwMDowMDowMFoiLCJyZXNvdXJjZXMiOlt7InJvb3QiOiI3MmE1ZGI0Zjc1NDdmZjIwMjIzNmE1ZmNhZmM1OTMwNWIyNDk4ZjFlZWI3NTc5MDYxZTRlMWU2OGFlMmRkOWQ3MjgzMDlmMmYxMmM4YTBiNWJlMDRjNWJlZjE3ODM2MTUiLCJvcmdhbmlzYXRpb24iOnsiaWQiOiJvcmctYSIsIm5hbWUiOiJPcmdhbmlzYXRpb24gQSJ9LCJyZXNvdXJjZSI6ImxsbS1tYWluIiwiZGVzdGluYXRpb24iOiJodHRwczovL2dhdGV3YXkub3JnLWEuZXhhbXBsZS9sbG0iLCJuZXR3b3JrIjoicHVibGljIiwibm90aWNlIjp7ImlkIjoibGxtLWNvbnRlbnQiLCJ2ZXJzaW9uIjoxfX1dLCJiaW5kaW5nIjp7ImFuc3dlciI6ImRlY2xhcmVkIn0sInZhbGlkX3VudGlsIjoiMjAyNy0wMi0wMlQwMDowMDowMFoiLCJidW5kbGVfc2hhMzg0IjoiZDYzMmU0N2IzMzg5MTZhOGRmNzZjZjViZDcxM2VhYzlmYjQ3YzY3Y2ViYzNjNTM0ZTM2NzUwZjI0NzRmOTU4YTk3MmI2MmQ4MTFjZGZkNmIwZjFlYTA3NjdkMGQzMGFjIn0"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-01T23:59:59Z"},
+  "expect": {"outcome":"admitted","destination":{"organisation":{"id":"org-a","name":"Organisation A"},"resource":"llm-main","endpoint":{"origin":"https://gateway.org-a.example","root":"https://gateway.org-a.example/llm","openai_v1":"https://gateway.org-a.example/llm/v1"},"network":"public","valid_until":"2027-02-02T00:00:00Z"},"applied_verdict":null,"applied":null,"entry":{"root":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","organisation":{"id":"org-a","name":"Organisation A"},"resource":"llm-main","destination":"https://gateway.org-a.example/llm","network":"public","notice":{"id":"llm-content","version":1}}},
+  "mutations": ["M-admit-never-falls-back","M-admit-nothing-refused"],
+  "seen_red": null
+}

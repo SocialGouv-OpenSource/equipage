@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "admit/record/binding-unknown",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#5.7"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/test-root-1-binding-unknown.json","schema":"urn:equipage:contract:applied-record:1","fails_at":"/binding/x-unknown"}],
+  "input": {"applied":{"file":"payloads/applied/test-root-1-binding-unknown.json"},"resource":"llm-backup","identity":{"kind":"absent"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"applied_record_invalid","document":null,"signer":null,"detail":null},
+  "twin": {"of":"admit/resource/second","change":{"op":"member-added","file":"payloads/applied/test-root-1-binding-unknown.json","at":"/binding/x-unknown","value":null},"follows":[]},
+  "mutations": ["M-admit-record-invalid-as-none","M-admit-record-unknown-ignored-binding"],
+  "seen_red": null
+}

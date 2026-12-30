@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "admit/resource/second",
+  "kind": "positive",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0003#41","0003#42"],
+  "coverage": ["0003-V08"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/test-root-1.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/test-root-1.json"},"resource":"llm-backup","identity":{"kind":"absent"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"admitted","destination":{"organisation":{"id":"example-org","name":"Example Organisation"},"resource":"llm-backup","endpoint":{"origin":"https://backup.example.org","root":"https://backup.example.org","openai_v1":"https://backup.example.org/v1"},"network":"public","valid_until":"2027-01-21T10:00:00Z"},"applied_verdict":null,"applied":null,"entry":{"root":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","organisation":{"id":"example-org","name":"Example Organisation"},"resource":"llm-backup","destination":"https://backup.example.org","network":"public","notice":null}},
+  "mutations": ["M-admit-answers-the-first-entry","M-admit-first-entry","M-admit-never-falls-back","M-admit-nothing-refused"],
+  "seen_red": null
+}

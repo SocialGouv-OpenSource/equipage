@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "admit/verdict/snapshot-expired-reversed",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#6.3","0003#41","0004#6"],
+  "coverage": ["0002-V17","0002-V25","0003-V08","0005-V04"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-10-reversed","sha384":"a5bbcaade7ed78396cfa29c9c636ab0e0c64d90bad07f8684eea51b2ed92c7a10dd2a12bcccde241754659ceb5bb2861","len":69911}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-root-2.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-host-around-a-listed-one.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-18T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"expired","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"admit/verdict/superseded-reversed","change":{"op":"member-set","at":"/input/time","value":"2027-02-18T00:00:00Z"},"follows":[]},
+  "permutation_of": "admit/verdict/snapshot-expired",
+  "mutations": ["M-admit-expiry-ignored-snapshot","M-admit-expiry-second-allowed","M-admit-floor-inclusive"],
+  "seen_red": null
+}

@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "admit/verdict/revoked-by-the-move",
+  "kind": "negative",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#6.3","0003#41","0004#6","0004#8"],
+  "coverage": ["0002-V17","0004-V03","0005-V04"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-10-floor-13","sha384":"286920da6b88fac0b170d23f085b0c7190f53d75e1e41c7ce11d6ad12639e6910019f97a031b88481395570a6ad93696","len":69911}}],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-root-2.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-host-around-a-listed-one.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"revoked","document":"snapshot","signer":null,"detail":null},
+  "twin": {"of":"admit/verdict/superseded","change":{"op":"member-set","file":"payloads/org-a/snapshot-10-floor-13.json","at":"/floor/profile","value":13},"follows":["payload-reencoded","digest-recomputed","signatures-remade"]},
+  "permutation_of": "admit/verdict/revoked-by-the-move-reversed",
+  "mutations": ["M-admit-applied-from-current","M-admit-floor-delegation-alone","M-admit-floor-ignored","M-admit-judges-the-candidate"],
+  "seen_red": null
+}

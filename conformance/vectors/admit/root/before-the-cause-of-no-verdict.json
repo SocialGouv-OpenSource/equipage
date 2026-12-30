@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "admit/root/before-the-cause-of-no-verdict",
+  "kind": "order",
+  "operation": "admit",
+  "layer": "state",
+  "rules": ["0002#5.7","0003#41"],
+  "coverage": ["0002-V26"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-root-2.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-4-fork-12-9-other-root.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"applied":{"file":"payloads/applied/org-a-root-2.json"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-02T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"root_mismatch","document":null,"signer":null,"detail":null},
+  "twin": [{"of":"admit/root/no-generation","change":{"op":"member-set","at":"/input/time","value":"2027-02-02T00:00:00Z"},"follows":[]},{"of":"admit/root/at-valid-until","change":{"op":"member-set","at":"/input/applied/file","value":"payloads/applied/org-a-root-2.json"},"follows":[]}],
+  "mutations": ["M-admit-record-root-after-the-verdict","M-admit-record-root-not-compared","M-admit-record-root-with-a-verdict-alone"],
+  "seen_red": null
+}
