@@ -1,5 +1,7 @@
 # Equipage
 
+[<img src=".github/documentation.png" width="177" height="30" alt="Documentation (FR)">](https://socialgouv-opensource.github.io/equipage/)
+
 Equipage is the parent component of the SocialGouv collaborative suite. A signed
 organisation profile configures the tools of the suite, so that nobody types a
 gateway address or a model name. Bridges between the tools go through open
