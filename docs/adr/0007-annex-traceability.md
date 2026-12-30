@@ -27,7 +27,7 @@ of record 0007 (section 6) holds the data and the records to each other.
   marks a member that stays `provisional`, and its vectors `blocked`, until
   the owner answers (record 0007, section 6, the state of a contract). The
   decisions are those of "What stays open" in record 0007; A1 to A4, A6, A7,
-  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, R3 and R6 on #85, R4, R5, O2, A5 and R2 on #50, and R1, R7, R8 and O3 on #60. A bare R1 to R8 names a decision of group R of
+  W4 and W5 are answered there, B3, C1 and C2 on the design page of #42, B1 and B2 on #78, R3 and R6 on #85, R4, R5, O2, A5 and R2 on #50, R1, R7, R8 and O3 on #60, and N1 to N4 on #173. A bare R1 to R8 names a decision of group R of
   record 0007; a residual risk of record 0005 is written "risk R*n*".
 - "No lot 1 oracle" in a note: the vector is entered with `seen_red: null`;
   its mutation is a mutation of the core, owed by lot 2.
@@ -45,8 +45,8 @@ of record 0007 (section 6) holds the data and the records to each other.
 | 0003 | 22 | 31 | 20 | 73 |
 | 0004 | 9 | 7 | 9 | 25 |
 | 0005 | 18 | 4 | 20 | 42 |
-| 0006 | 20 | 14 | 24 | 58 |
-| Total | 130 | 89 | 117 | 336 |
+| 0006 | 21 | 15 | 25 | 61 |
+| Total | 131 | 90 | 118 | 339 |
 
 By disposition, per record:
 
@@ -57,10 +57,10 @@ By disposition, per record:
 | 0003 | 20 | 2 | 15 | 5 | 31 | 0 | 26 | 1 | 4 | 0 |
 | 0004 | 6 | 3 | 4 | 5 | 7 | 0 | 6 | 0 | 1 | 0 |
 | 0005 | 16 | 2 | 9 | 11 | 4 | 0 | 4 | 0 | 0 | 0 |
-| 0006 | 15 | 5 | 14 | 10 | 14 | 0 | 11 | 0 | 3 | 0 |
-| Total | 118 | 12 | 79 | 38 | 89 | 0 | 80 | 1 | 8 | 0 |
+| 0006 | 16 | 5 | 15 | 10 | 15 | 0 | 11 | 0 | 4 | 0 |
+| Total | 119 | 12 | 80 | 38 | 90 | 0 | 80 | 1 | 9 | 0 |
 
-The 89 code entries hold 64 distinct named strings (1 of 0001, 29 of 0002 section 11, 23 more of 0003, 1 more of 0004, 10 more of 0006); no entry waits for a name since the owner's answer B1. Entry 0002-C30 groups five strings. By distinct string, taking the first entry that names it: 55 get an executable lot 1 vector, 1 is host data (`effort_unsupported_by_host`), 8 carry a waiver (`redirect_refused`, `role_not_offered`, `provider_id_taken`, `view_unsupported`, `key_binding_mismatch`, `state_locked`, `state_lock_unsupported`, `state_io`).
+The 90 code entries hold 65 distinct named strings (1 of 0001, 29 of 0002 section 11, 23 more of 0003, 1 more of 0004, 11 more of 0006); no entry waits for a name since the owner's answer B1. Entry 0002-C30 groups five strings. By distinct string, taking the first entry that names it: 55 get an executable lot 1 vector, 1 is host data (`effort_unsupported_by_host`), 9 carry a waiver (`redirect_refused`, `role_not_offered`, `provider_id_taken`, `view_unsupported`, `key_binding_mismatch`, `state_locked`, `state_lock_unsupported`, `state_io`, `state_read_failed`).
 
 ## Load per ticket
 
@@ -74,7 +74,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | #44 | 1 |  | 1 | 0001: 1 |
 | #45 | 3 |  | 2 | 0001: 2 |
 | #46 | 2 |  | 2 | 0002: 1, 0003: 1 |
-| #47 | 26 | registry: 89 entries, 64 strings | 3 | 0001: 1, 0003: 1, 0006: 1 |
+| #47 | 26 | registry: 90 entries, 65 strings | 3 | 0001: 1, 0003: 1, 0006: 1 |
 | #48 |  |  |  |  |
 | #49 | 31 |  |  |  |
 | #50 | 15 |  |  |  |
@@ -91,7 +91,8 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | #61 | 1 | 4 | 5 | 0002: 2, 0003: 2, 0004: 1 |
 | #62 |  |  |  |  |
 | #63 |  |  |  |  |
-| Total | 118 | 55 (and 1 host data, 8 waivers) | 79 | 0001: 7, 0002: 30, 0003: 15, 0004: 4, 0005: 9, 0006: 14 |
+| #173 | 1 |  | 1 | 0006: 1 |
+| Total | 119 | 55 (and 1 host data, 9 waivers) | 80 | 0001: 7, 0002: 30, 0003: 15, 0004: 4, 0005: 9, 0006: 15 |
 
 ## Record 0001 — shape and scope
 
@@ -103,7 +104,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0001-D02 | section 1 rule 2; section 6 | Crate `equipage-contract`, single owner, `serde` only | #43 | The reading of "`serde` only" with the `derive` feature: A2 |
 | 0001-D03 | section 1 rule 1; section 6 | Contract and schema identifiers | #47 | Identifier and `typ` constants. The two stored formats are integers by 0006 section 3 and 0002 rule 5.7 |
 | 0001-D04 | section 1 rule 3; section 3 rule 2 | Closed registry of error codes, in two forms | #47 | Missing codes: B1; detail names: B2 |
-| 0001-D05 | section 1 rule 5; section 3 rules 1 to 5 | `equipage.cli/1`, the command surface | #52 | Designed in #42 part 2; gated by C1 and C2 |
+| 0001-D05 | section 1 rule 5; section 3 rules 1 to 5 | `equipage.cli/1`, the command surface | #52, #173 | Designed in #42 part 2; gated by C1 and C2; the verb `org list` in #173 |
 | 0001-D06 | section 3 rules 2, 4 | The `version --json` document | #52 | Only `root` and `root_fingerprint` are defined |
 | 0001-D07 | section 3 rules 2, 4; 0002 rule 3.1 | Root kind: `test`, `pilot`, `production` | #47, #49, #52 | Closed vocabulary in #47; `kind` of the root schema in #49; the version document in #52 |
 | 0001-D08 | section 1 rules 1, 5; section 7 | `equipage.resolved/1` | #50 | Defined in 0003 rules 34 to 38 |
@@ -477,11 +478,12 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-D13 | section 7 steps 1 to 9; section 8 | Publication steps | not lot 1: lot 2 | The step numbers are the detail of `state_io` |
 | 0006-D14 | section 7; section 5 point 4 | What a refused writer may leave | #60 | One fixture per case of section 7 |
 | 0006-D15 | section 10 | Continuity classes and conflict reasons | #51, #60, #47 | The class as an answer type in #51 (`{ class, renewal }`, by the owner's answer B3 on #42; a read in conflict is a refusal with its reason); vectors of the seven rows of the table of section 10 (four classes, and the conflict with its three reasons) in #60; reasons as a detail in #47 |
-| 0006-D16 | section 13 | Eleven codes: ten state codes, and `document_too_large` reused from 0002 | #47 |  |
+| 0006-D16 | section 13 | Twelve codes: eleven state codes, and `document_too_large` reused from 0002 | #47 |  |
 | 0006-D17 | section 9 | Format version rules | #47, #60 | Evolution table; "the format row". `0` is `state_format_unsupported` by section 3 point 1; `1.0` and `1e0` are `state_corrupt` by section 3 point 6, by R7 |
 | 0006-D18 | section 6 point 6 | Light read answers | not lot 1: lots 4 and 5 | Read by the host's own code; the record gives the answers no identifier |
 | 0006-D19 | section 10; section 11 point 3 | Applied record, as 0006 constrains it | #51 | Where a tool stores it is lots 4 and 5 |
 | 0006-D20 | section 11 | What the shared state holds and never holds | #49 | The closed schema |
+| 0006-D21 | section 6 point 7 | The list of the organisations of the shared state | #173 | Its answer, its schema and its document; the enumeration is lot 2 |
 
 ### Codes
 
@@ -501,6 +503,7 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-C12 | section 2 point 4; section 13 | `state_org_invalid` | #47 | #60 | Named by B1 in section 13; see 0006-V23 |
 | 0006-C13 | section 3; section 13 | `document_too_large` (owned by 0002) | #47 | #60 | Named by B1 in section 13: the generation file over 262 144 bytes, refused by the state layer |
 | 0006-C14 | section 6 point 5; section 13 | `state_position_changed` | #47 | #60 | Named by the owner's answer on #51: an apply whose position changed since the tool's read |
+| 0006-C15 | section 6 point 8; section 13 | `state_read_failed` | #47 | waiver: lot 2 | Named by the owner's answer on #173. Fault injection |
 
 ### Vectors
 
@@ -526,7 +529,8 @@ D: deliverables whose first ticket it is. C: distinct code strings whose first e
 | 0006-V18 | section 7; section 5 point 4; row 18 | What a refusal leaves | #60 | The `state_locked` case needs a held lock: lot 2 |
 | 0006-V19 | section 2 point 6; section 11; row 19 | Nothing but the generation is shared | not lot 1: lot 3b |  |
 | 0006-V20 | Verification row 20 | One state for two tools | not lot 1: lot 3b |  |
-| 0006-V21 | section 13 | Implied: the eleven codes in the registry, with the reason of `state_conflict` and the detail of `state_io` | #47 |  |
+| 0006-V21 | section 13 | Implied: the twelve codes in the registry, with the reason of `state_conflict` and the detail of `state_io` | #47 |  |
 | 0006-V22 | section 2 points 1, 2 | Implied: the base directory from the environment alone, or refused | #60 | The environment as data; `state_dir_unavailable`; a base that is determined and absent, created by a publication, by R8 |
 | 0006-V23 | section 2 point 4 | Implied: the state layer checks the organisation identifier itself | #60 | Its refusal is `state_org_invalid` (0006-C12) |
 | 0006-V24 | section 6 point 6 | Implied: the light read gives one of three answers | not lot 1: lots 4 and 5 | The host's own code, no binding of Equipage |
+| 0006-V25 | section 6 point 7 | Implied: the list names every organisation once, whole or refused | #173 | The order, the refused entry beside a sound one, the names left alone; that no lock is taken, no other root opened and the time read once, and an enumeration that fails, are lot 2 |

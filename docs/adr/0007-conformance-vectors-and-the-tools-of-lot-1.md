@@ -1,6 +1,6 @@
 # 0007 — Conformance vectors and the tools of lot 1
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record. Answered on 2026-12-26: the plan of #126, by the owner on #126, which amends section 2 rules 2 and 6, section 3 rule 2 (the rows `twin` and `permutation_of`), section 4 rule 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record. Answered on 2026-12-27: the twins of a command line, by the owner on #52, which amends section 3 rule 2 (the row `twin`) and section 6 (the row of lint rule 4) of this record. Answered on 2026-12-27: the reader of the applied record's descriptor, and the JSON text of the record, by the owner on #136, which amends 0002 rule 5.7 and its Verification row "Applied record". Answered on 2026-12-27: the plan review of #59, by the owner on #59, which amends clauses 4 and 7 of rule 8 of section 3 and the row of lint rule 4 in section 6 of this record, and 0002 rules 6.2 and 7.5; and the plan of stage 1 of #142, by the owner on #142, which amends section 2 rules 1, 6 and 7, section 3 rule 2 (the rows "Bytes", "Tree and environment", `twin` and `permutation_of`) and section 6 (the rows of lint rules 1, 4, 7, 8 and 9) of this record, 0002 rule 6.2, and 0006 section 3 point 2 and section 6 point 4. Answered on 2026-12-28: the plan of #144, by the owner on #144, which amends section 3 rule 2 (the rows "Tree and environment", `expect` and `permutation_of`), clause 4 of rule 8 and section 6 (the rows of lint rules 7 and 9) of this record, and 0006 section 7. Answered on 2026-12-28: the plan of #145 amends section 2 rules 1 and 4 and section 6 (the row of lint rule 8) (clear payloads and shared segments). Answered on 2026-12-29: the weight of the vectors of #59, by the owner on #152, which amends section 4 rule 5 and the answer E1 of this record, and 0002 rules 9.1 and 9.4. Answered on 2026-12-29: two forms of the vectors of #59, by the owner on #153, which amends section 2 rule 2 and section 3 rule 2 (the row `twin`) of this record. Answered on 2026-12-29: the second plan review of #59, by the owner on #59, which amends 0002 rules 5.8 and 6.3 and the row 0002-V21 of the annex of this record. Answered on 2026-12-29: R1, R7, R8 and O3, the budget of `conformance/` and five forms of the vectors of #60, by the owner on the plan of #60, which amend section 2 rule 7, section 3 rule 2 (the rows "Bytes", "Tree and environment", `bound` and `twin`), clause 3 of rule 8 and section 6 (the rows of lint rules 1, 3, 4, 7, 8, 9 and 12, and rule 9) of this record, its annex, and 0006 section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13. Answered on 2026-12-29: a file in the place of `equipage/` or of a directory below it during a publication, by the owner on the review of #60, which amends 0006 section 7. Answered on 2026-12-29: an applied record made under another root and one whose destination the constructor refuses, by the owner on the plan of #61, which amend 0002 rule 5.7. Answered on 2026-12-30: the plan of #56, by the owner on #56, which amends section 2 rule 2, section 3 rule 2 (the row `twin`), section 4 rules 3 and 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record, and 0002 rules 2.4, 3.7 and 7.5.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 3, rules 2, 3, 5, 6 and clause 2 of rule 8, by the owner's answers B3, C1 and C2 on #42. Answered on 2026-12-23: E1 and E2, by the owner on the report of step 1 of #55, which amend section 4 rule 5, section 6 rule 9 and the Verification row "The gate stays within its budgets". Answered on 2026-12-24: B1 and B2, by the owner on #78, which amend the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0001 section 3 rule 4, 0002 rules 1.10, 3.7 and 7.5 and section 11, 0003 rules 32, 34, 38 and 40, 0004 rules 6 and 8, 0005 rule 5, and 0006 section 7 and section 13. Answered on 2026-12-24: R3 and R6, by the owner on #85, which amend the annex of this record, 0002 rules 2.1 and 3.2, 0003 rules 9 and 10, and 0006 section 3 and its Verification row "Strict file". Answered on 2026-12-25: R4, R5 and O2, and the precedence of a role's model and effort, by the owner on #50 and #90, which amend the annex of this record, 0002 section 4 and its Verification row "Identity", 0003 rules 4, 27, 34 and 35, and 0005 rule 5. Answered on 2026-12-26: A5, by the owner on #50, which amends section 1 rule 10 and the annex of this record, 0001 section 1 rule 2, and 0003 rule 19. Answered on 2026-12-26: R2, and with it the contract of the identity input and the closed consent entry, by the owner on #50, which amend the annex of this record, 0001 section 1 rule 5 and section 6, 0002 rule 4.1, and 0003 rules 21 and 42. Answered on 2026-12-26: the points the plan review of #51 raised, by the owner on #51, which amend section 3 rule 2 (the rows "Bytes", `expect` and `permutation_of`), clause 4 of rule 8, the row of lint rule 7 in section 6, the section "Annex" and the Verification row "Every line of records 0001 to 0006 is traced once" of this record, its annex, 0002 section 4, rule 5.7, its open item on the bound of the descriptor and its Verification row "Applied record", 0003 rules 41 and 42, and 0006 section 6 point 5, section 10, section 13 and its open item on the bound of the descriptor. Answered on 2026-12-26: the measure of a second command form, the control of a foreign corpus key and the unit of the storage budget, by the owner on #55, which amend section 4 rules 2 and 4 and section 6 rule 9 of this record. Answered on 2026-12-26: the failed verifications of ES384 that the corpora show, by the owner on #55, which amends section 4 rules 2 and 3 of this record. Answered on 2026-12-26: the points the plan review of #52 raised, by the owner on #52, which amend section 3 rule 2 (the row `build`, `input.time`), clauses 2, 3 and 7 of rule 8, the rows of lint rules 9 and 10 in section 6 and the Verification row "Green means every assigned vector ran" of this record, 0001 section 3 rules 2 and 4, 0002 rule 5.7, section 11 and its Verification row "Applied record", 0005 rule 5, and 0006 section 6 point 5. Amended on 2026-12-26: the row "One verifier" of its constraints, by the owner's answer on #130. Answered on 2026-12-26: the bytes of a boundary vector, by the owner on #132, which amends section 3 rule 2 (the rows "Bytes" and `bound`), clause 3 of rule 8 and the rows of lint rules 1 and 12 in section 6 of this record. Answered on 2026-12-26: the plan of #126, by the owner on #126, which amends section 2 rules 2 and 6, section 3 rule 2 (the rows `twin` and `permutation_of`), section 4 rule 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record. Answered on 2026-12-27: the twins of a command line, by the owner on #52, which amends section 3 rule 2 (the row `twin`) and section 6 (the row of lint rule 4) of this record. Answered on 2026-12-27: the reader of the applied record's descriptor, and the JSON text of the record, by the owner on #136, which amends 0002 rule 5.7 and its Verification row "Applied record". Answered on 2026-12-27: the plan review of #59, by the owner on #59, which amends clauses 4 and 7 of rule 8 of section 3 and the row of lint rule 4 in section 6 of this record, and 0002 rules 6.2 and 7.5; and the plan of stage 1 of #142, by the owner on #142, which amends section 2 rules 1, 6 and 7, section 3 rule 2 (the rows "Bytes", "Tree and environment", `twin` and `permutation_of`) and section 6 (the rows of lint rules 1, 4, 7, 8 and 9) of this record, 0002 rule 6.2, and 0006 section 3 point 2 and section 6 point 4. Answered on 2026-12-28: the plan of #144, by the owner on #144, which amends section 3 rule 2 (the rows "Tree and environment", `expect` and `permutation_of`), clause 4 of rule 8 and section 6 (the rows of lint rules 7 and 9) of this record, and 0006 section 7. Answered on 2026-12-28: the plan of #145 amends section 2 rules 1 and 4 and section 6 (the row of lint rule 8) (clear payloads and shared segments). Answered on 2026-12-29: the weight of the vectors of #59, by the owner on #152, which amends section 4 rule 5 and the answer E1 of this record, and 0002 rules 9.1 and 9.4. Answered on 2026-12-29: two forms of the vectors of #59, by the owner on #153, which amends section 2 rule 2 and section 3 rule 2 (the row `twin`) of this record. Answered on 2026-12-29: the second plan review of #59, by the owner on #59, which amends 0002 rules 5.8 and 6.3 and the row 0002-V21 of the annex of this record. Answered on 2026-12-29: R1, R7, R8 and O3, the budget of `conformance/` and five forms of the vectors of #60, by the owner on the plan of #60, which amend section 2 rule 7, section 3 rule 2 (the rows "Bytes", "Tree and environment", `bound` and `twin`), clause 3 of rule 8 and section 6 (the rows of lint rules 1, 3, 4, 7, 8, 9 and 12, and rule 9) of this record, its annex, and 0006 section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13. Answered on 2026-12-29: a file in the place of `equipage/` or of a directory below it during a publication, by the owner on the review of #60, which amends 0006 section 7. Answered on 2026-12-29: an applied record made under another root and one whose destination the constructor refuses, by the owner on the plan of #61, which amend 0002 rule 5.7. Answered on 2026-12-30: the plan of #56, by the owner on #56, which amends section 2 rule 2, section 3 rule 2 (the row `twin`), section 4 rules 3 and 9 and section 6 (the rows of lint rules 4, 7 and 8) of this record, and 0002 rules 2.4, 3.7 and 7.5. Answered on 2026-12-30: the plan of #173, by the owner on #173, which amends section 3 rules 2, 3 and 6 and the section "Annex" of this record, and records 0001, 0002, 0006 and 0009.
 
 This record fixes with which tools the conformance vectors of decision
 records 0001 to 0006 are written, held and judged in lot 1, before any
@@ -799,6 +799,14 @@ the rule are therefore fixed here:
      every member independent of the order. Reversing an expectation
      alone never witnesses an input permutation.
 
+   *Amended on 2026-12-30 by the owner's answers on #173, recorded under
+   "What stays open":* `state/list` answers several generations. Each
+   entry of its expectation that holds a `bundle_sha384` is a carrier of
+   its own, and its target is the generation of the organisation that
+   entry names. An entry the list refuses holds none. A vector whose list
+   holds a refused entry is a negative: its twin is the list where that
+   entry is sound.
+
    *Amended on 2026-12-29 by the owner's answer on #153, recorded under
    "What stays open" (row `twin`):* when the one changed member lies in a
    document of a stored generation, two more digests may follow it under a
@@ -865,10 +873,12 @@ the rule are therefore fixed here:
      siblings hold the same count. A `member-set` of a whole seed or of its
      `trust` may give the values by position (section 2, rule 7).
 
-3. **Operations, closed.** Fifteen host operations: `verify/bundle`,
+3. **Operations, closed.** Sixteen host operations: `verify/bundle`,
    `resolve`, `endpoint.canonical`, `endpoint.equal`, `id.slug`, `bind`,
    `admit`, `consent.cover`, `state/apply`, `state/import`, `state/read`,
-   `state/verdict`, `state/continuity`, `state/tree`, `cli.surface`. C1
+   `state/list`, `state/verdict`, `state/continuity`, `state/tree`,
+   `cli.surface`. The answers on #173 add `state/list`, the list of the
+   organisations of the shared state (0006 section 6, point 7). C1
    adds two of them (decisions 10d and 12 of #42): `consent.cover` holds the
    vectors of the last check of an admission, a consent handed in that
    covers the record's entry or not (0003 rule 41), which `admit` no longer
@@ -917,8 +927,9 @@ the rule are therefore fixed here:
    `must-run`; or `not-assigned`, with the rule of a record that empties it
    or the identifier of an owner's amendment; or `open`. 0001 rule 1.4 and
    0002 rule 9.3 ask for every host's real binding. The owner's answer C1
-   (decision 10 of #42) fixes every cell of a host operation, and A6 the
-   cells of the class `primitive`; no cell is `open`:
+   (decision 10 of #42) fixes every cell of a host operation, N1 (#173)
+   those of `state/list`, and A6 the cells of the class `primitive`; no
+   cell is `open`:
 
    | Operation | `in-process` | `binary` | `core-test` |
    | --- | --- | --- | --- |
@@ -933,6 +944,7 @@ the rule are therefore fixed here:
    | `state/apply` | `must-run` | `must-run`, `org apply` | `not-assigned`, 0001 rule 2.1 |
    | `state/import` | `must-run` | `must-run`, `org import -` | `not-assigned`, 0001 rule 2.1 |
    | `state/read` | `must-run` | `must-run`, `org status` | `not-assigned`, 0001 rule 2.1 |
+   | `state/list` | `must-run` | `must-run`, `org list` | `not-assigned`, 0001 rule 2.1 |
    | `state/verdict` | `must-run` | `must-run`, `org status` | `must-run` |
    | `state/continuity` | `must-run` | `must-run`, `org status` | `must-run` |
    | `state/tree` | `must-run` | `must-run`, `org import -` and `org status` | `not-assigned`, 0001 rule 2.1 |
@@ -957,6 +969,7 @@ the rule are therefore fixed here:
      runs the first six checks of 0003 rule 41 and answers with the record's
      entry for the resource; and `org apply`. `org status`, `resolve` and
      `org apply` take the organisation as an operand (decision 11 of #42).
+     `org list` takes none and carries `state/list` (N1).
      `version --json` carries no operation of its own: `cli.surface` covers
      the whole grammar of the test binary, every verb included.
      Through `in-process`, each operation is carried by the import, read,
@@ -966,7 +979,8 @@ the rule are therefore fixed here:
      operation fills its cells in the same pull request, from that answer,
      and does not write the schema before the answer exists: `resolve` and
      the two endpoint operations in #50; `bind`, `admit`, `consent.cover`
-     and the six state operations in #51; `cli.surface` in #52; the three verify operations in
+     and the six state operations of that day in #51; `cli.surface` in #52;
+     `state/list` in #173; the three verify operations in
      #54. One exception: 0003 rule 17 fixes the input and the answer of
      `id.slug` whatever carries it, so #46 writes its schema first and #50
      fills its cells. No vector ticket writes a schema, and none starts
@@ -1536,6 +1550,11 @@ entry waits for a name.
 code entries hold 64 named strings, `state_position_changed` added, of
 which 55 get an executable vector.
 
+*Amended on 2026-12-30 by the owner's answers on #173, recorded under
+"What stays open":* the annex gives 339 lines (131, 90 and 118); its 90
+code entries hold 65 named strings, `state_read_failed` added, of which 9
+carry a waiver.
+
 ## Consequences
 
 **What it costs.**
@@ -2063,6 +2082,27 @@ review.
   and section 4 rules 3 and 9. The alternative, to give those cases to #57,
   would have moved the witness of `envelope_invalid` in the annex and in the
   registry of codes.
+
+**The plan of #173 is answered.** On 2026-12-30 the owner answered on #173,
+each point on its recommended option, after the plan and its review.
+
+- **N1, how a tool that applied nothing learns the organisation.** `org status`,
+  `resolve` and `org apply` take it as an operand (decision 11 of #42), and
+  no verb gave it. `org list` answers it, in `equipage.cli/1`: no host is
+  built on that major yet. Set aside: no operand, the only organisation
+  present being meant, which a second organisation breaks; an identifier the
+  user types; a host that reads the directory by its own code.
+- **N2, what the entry shows.** Section 4 of 0002 wants the delegation's name,
+  e-mail domains and Matrix servers shown to a user who chooses, and no
+  answer carried the last two. The verdict stands beside them, since rule 6.3
+  of 0002 wants the state visible wherever a tool shows the organisation.
+- **N3, a withdrawn organisation.** Its entry has its identifier, its generation
+  and its verdict alone: rule 5.8 of 0002 lets no tool take a value of the
+  delegation of a revocation import, and stands as written.
+- **N4, a read the system fails.** It had no code, on any path: `state_io` names a
+  step of a publication. `state_read_failed` is new, rather than a step
+  added to a closed detail: a user repairs the two differently. No tree of
+  the vector format makes a disk fail, so lot 2 witnesses it.
 
 *These block a freeze or the close of the lot.*
 
