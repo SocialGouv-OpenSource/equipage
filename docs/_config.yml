@@ -1,0 +1,4 @@
+# GitHub Pages serves the illustrated guide. Read the records in the repository.
+exclude:
+  - adr
+  - agents

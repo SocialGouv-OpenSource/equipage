@@ -5,11 +5,14 @@ organisation profile configures the tools of the suite, so that nobody types a
 gateway address or a model name. Bridges between the tools go through open
 contracts.
 
+[Read the illustrated guide in French](https://socialgouv-opensource.github.io/equipage/)
+for a walkthrough of the planned user journey and the architecture behind it.
+
 ## Status
 
-Bootstrap. The repository holds its rules, the guards that enforce them and
-its [decision records](docs/adr/README.md): no contract and no product code
-yet.
+The [contracts](crates/equipage-contract/) and [conformance vectors](conformance/vectors/)
+are in development. The [decision records](docs/adr/README.md) describe the
+planned core and host integrations.
 
 ## The family
 

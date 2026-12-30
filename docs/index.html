@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Documentation illustrée d’Équipage. Du profil signé aux requêtes d’Alpaga, de Sepia et du moteur iterion.">
+  <title>Équipage · Documentation</title>
+  <link rel="stylesheet" href="./guide.css">
+  <script defer src="./guide.js"></script>
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+<svg class="symbols" aria-hidden="true">
+  <defs>
+    <symbol id="sail" viewBox="0 0 40 40">
+      <path d="M22 1 4 25l14-3z" fill="currentColor"/>
+      <path d="M25 5 21 22l16 5z" fill="currentColor"/>
+      <path d="M1 29q8-5 19-1t19 1l-5 6q-6 4-16-1T4 33z" fill="currentColor"/>
+    </symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="7.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.66 22.6c.58.1.8-.25.8-.56v-2.16c-3.24.71-3.92-1.37-3.92-1.37-.52-1.34-1.29-1.7-1.29-1.7-1.06-.73.08-.71.08-.71 1.17.08 1.78 1.2 1.78 1.2 1.04 1.79 2.73 1.28 3.4.98.1-.75.4-1.26.74-1.55-2.58-.29-5.3-1.29-5.3-5.74 0-1.27.45-2.3 1.2-3.12-.12-.29-.52-1.48.11-3.08 0 0 .99-.32 3.2 1.19a11 11 0 0 1 5.83 0c2.21-1.51 3.19-1.19 3.19-1.19.64 1.6.24 2.79.12 3.08a4.5 4.5 0 0 1 1.2 3.12c0 4.46-2.73 5.44-5.33 5.73.42.36.79 1.07.79 2.16v3.16c0 .32.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/>
+    </symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 13.7A9 9 0 0 1 10.3 3.2a9 9 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1"/></symbol>
+    <symbol id="overview" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="route" viewBox="0 0 24 24"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="18" r="2.5"/><path d="M8 6h10a3 3 0 0 1 0 6H6a3 3 0 0 0 0 6h10"/></symbol>
+    <symbol id="layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2c2 2 6 3.2 8.5 3.5V12q0 6-8.5 10Q3.5 18 3.5 12V5.5Q8 5 12 2Z"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="file" viewBox="0 0 24 24"><path d="M5 21V3c0-.6.4-1 1-1h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1ZM14 2v6h5M9 12h6m-6 4h5"/></symbol>
+    <symbol id="send" viewBox="0 0 24 24"><path d="M21.5 2.5 15 21l-4.1-7.9L3 9zM11 13 21.5 2.5"/></symbol>
+    <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17m6-14v17"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M2 4q6-2 10 1 4-3 10-1v16q-6-2-10 1-4-3-10-1zM12 5v16"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5m0-9v.3"/></symbol>
+    <symbol id="alpaga" viewBox="0 0 56 56">
+      <rect x="1" y="1" width="54" height="54" rx="16" fill="#d9f7ef"/>
+      <path fill="#118d79" d="M13 44q1-8 5-14L14 17q-2-6 0-10 6 2 10 10l5-1q1-6 7-10 3 5 0 13 4 3 4 8l5 5q2 5-2 8-4 3-12 1l-1 6Z"/>
+      <path fill="#fcfffe" d="M20 33q-3-2-1-5-3-3 1-5 0-4 5-3 2-4 5-1 4-2 5 2 4 1 2 5l3 5q-7 0-8 7l-6 1-3 5-5-1z"/>
+      <path fill="#073f3c" d="M31 27a2 2 0 1 0 4 0 2 2 0 1 0-4 0M37 33q3-2 6 0-2 5-6 0Z"/>
+    </symbol>
+    <symbol id="sepia" viewBox="0 0 56 56">
+      <rect x="1" y="1" width="54" height="54" rx="16" fill="#f1e7ff"/>
+      <path fill="#8351d8" d="M28 9c-9 0-15 7-15 16 0 5-6 9-5 10 2 3 6 0 8-2 0 6-6 7-4 10 2 2 7 0 10-6 0 6-3 8-1 10s7-2 7-8c1 6 5 10 7 8s-1-5-1-10c3 6 8 8 10 6 2-3-4-4-4-10 2 2 6 5 8 2 1-1-5-5-5-10 0-9-6-16-15-16Z"/>
+      <g fill="white"><ellipse cx="22" cy="25" rx="4" ry="5"/><ellipse cx="34" cy="25" rx="4" ry="5"/></g>
+      <g fill="#402178"><circle cx="23" cy="26" r="2"/><circle cx="35" cy="26" r="2"/></g>
+    </symbol>
+    <symbol id="iterion" viewBox="0 0 56 56">
+      <rect x="1" y="1" width="54" height="54" rx="16" fill="#fff0db"/>
+      <path d="M17 28h3q5 0 6-6T37 16M20 28q5 0 6 6t11 6" fill="none" stroke="#dc710d" stroke-width="4"/>
+      <g fill="#ec8219"><rect x="9" y="22" width="13" height="13" rx="4"/><rect x="33" y="10" width="13" height="13" rx="4"/><rect x="33" y="33" width="13" height="13" rx="4"/></g>
+    </symbol>
+  </defs>
+</svg>
+<header>
+  <div class="bar">
+    <button class="icon-button mobile enhanced" id="toggle" aria-expanded="false" aria-controls="sidebar" aria-label="Menu"><svg class="icon"><use href="#menu"/></svg></button>
+    <a class="brand" href="#vue"><svg aria-hidden="true"><use href="#sail"/></svg>Équipage</a>
+    <span class="brand-detail">Documentation</span>
+    <button class="search enhanced" aria-label="Rechercher dans la documentation" aria-haspopup="dialog">
+      <svg class="icon"><use href="#search"/></svg><span>Rechercher…</span><kbd>Ctrl K</kbd>
+    </button>
+    <a class="github" href="https://github.com/SocialGouv-OpenSource/equipage" aria-label="Équipage sur GitHub"><svg class="icon"><use href="#github"/></svg><span>GitHub</span><svg class="icon"><use href="#out"/></svg></a>
+    <button class="icon-button enhanced" id="theme" aria-label="Mode sombre" aria-pressed="false"><svg class="icon"><use href="#moon"/></svg></button>
+  </div>
+</header>
+<div class="layout">
+  <div id="backdrop" hidden></div>
+  <aside id="sidebar">
+    <nav aria-label="Chapitres">
+      <h2>Découvrir</h2>
+      <a href="#vue"><svg class="icon"><use href="#overview"/></svg>Vue d’ensemble</a>
+      <a href="#parcours"><svg class="icon"><use href="#route"/></svg>Parcours utilisateur</a>
+      <h2>Fonctionnement</h2>
+      <a href="#architecture"><svg class="icon"><use href="#layers"/></svg>Architecture</a>
+      <a href="#confiance"><svg class="icon"><use href="#shield"/></svg>Chaîne de confiance</a>
+      <a href="#profil"><svg class="icon"><use href="#file"/></svg>Appliquer un profil</a>
+      <a href="#envoi"><svg class="icon"><use href="#send"/></svg>Autoriser un envoi</a>
+      <h2>Ressources</h2>
+      <a href="#suite"><svg class="icon"><use href="#map"/></svg>Feuille de route</a>
+      <a href="#decisions"><svg class="icon"><use href="#book"/></svg>Décisions techniques</a>
+    </nav>
+    <a class="board" href="https://github.com/orgs/SocialGouv-OpenSource/projects/2">
+      <span class="status"></span>Suivre le projet<svg class="icon"><use href="#out"/></svg>
+    </a>
+  </aside>
+  <main id="contenu" tabindex="-1">
+    <div class="toolbar enhanced">
+      <div class="crumb"><svg class="icon"><use href="#book"/></svg><span id="group"></span><svg class="icon"><use href="#next"/></svg><span id="current"></span></div>
+      <button id="share" aria-label="Copier le lien"><svg class="icon"><use href="#copy"/></svg><span aria-live="polite">Copier le lien</span></button>
+    </div>
+    <article id="vue">
+      <h1>Vue d’ensemble</h1>
+      <p class="lead">Équipage permet de configurer les outils de la suite à partir d’un seul profil signé par votre organisation. Chaque outil garde sa propre clé et vous demande votre accord.</p>
+      <figure class="scheme">
+        <div class="figure-tools">
+          <span>Architecture cible</span>
+          <button class="icon-button enhanced" id="zoom" aria-haspopup="dialog" aria-label="Agrandir le schéma"><svg class="icon"><use href="#expand"/></svg></button>
+        </div>
+        <div class="map" role="img" aria-label="Équipage vérifie le profil signé et publie un état partagé. Alpaga et Sepia le relisent pour se configurer. Alpaga via iterion et Sepia envoient directement leurs requêtes à la passerelle IA.">
+          <svg class="wires" viewBox="0 0 960 260" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <defs>
+              <marker id="tip" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="var(--blue)"/></marker>
+              <marker id="tip-ai" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 6 3 0 6Z" fill="var(--violet)"/></marker>
+            </defs>
+            <g stroke="var(--blue)" stroke-width="2" marker-end="url(#tip)">
+              <path d="M163 119H272"/>
+              <path d="M399 119H432Q450 119 450 101V78Q450 60 468 60H502"/>
+              <path d="M399 119H432Q450 119 450 137V174Q450 192 468 192H502"/>
+            </g>
+            <g stroke="var(--violet)" stroke-width="2" stroke-dasharray="6 5">
+              <path d="M693 60H730Q748 60 748 78V101Q748 119 766 119"/>
+              <path d="M693 192H730Q748 192 748 174V137Q748 119 766 119H804" marker-end="url(#tip-ai)"/>
+            </g>
+          </svg>
+          <div class="node source">
+            <svg viewBox="0 0 130 116" aria-hidden="true">
+              <defs>
+                <linearGradient id="sheet" x2=".8" y2="1"><stop stop-color="#f8fcff"/><stop offset="1" stop-color="#acceff"/></linearGradient>
+                <linearGradient id="seal" x2=".5" y2="1"><stop stop-color="#3d98ff"/><stop offset="1" stop-color="#1552ed"/></linearGradient>
+              </defs>
+              <g transform="rotate(-9 64 54)">
+                <rect x="27" y="12" width="66" height="88" rx="8" fill="#8bb4ff" stroke="#467ae3" transform="rotate(-6 60 56)"/>
+                <path d="M40 8h38l22 22v63q0 8-8 8H40q-8 0-8-8V16q0-8 8-8Z" fill="url(#sheet)" stroke="#5187ea" stroke-width="1.8"/>
+                <path d="M78 8v17q0 5 5 5h17" fill="#81afff" stroke="#5187ea" stroke-width="1.5"/>
+                <path d="M46 32h17M46 45h39M46 57h29" stroke="#639cf7" stroke-width="4.3" stroke-linecap="round"/>
+                <path d="M43 82q24-27 17-11t8 5q-1 6 9 4" stroke="#2455c7" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+              </g>
+              <path d="M94 61q8 6 21 7v15q0 14-21 25-21-11-21-25V68q13-1 21-7Z" fill="url(#seal)" stroke="#f4faff" stroke-width="3"/>
+              <path d="m85 83 6 6 12-14" stroke="white" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <strong>Profil signé</strong><small>Organisation</small>
+          </div>
+          <div class="node core">
+            <svg viewBox="0 0 154 136" aria-hidden="true">
+              <defs>
+                <linearGradient id="edge"><stop stop-color="#3166ff"/><stop offset=".5" stop-color="#2043ea"/><stop offset=".51" stop-color="#173acc"/><stop offset="1" stop-color="#0922ae"/></linearGradient>
+                <linearGradient id="top" x2=".85" y2="1"><stop stop-color="#79bcff"/><stop offset=".55" stop-color="#3672ff"/><stop offset="1" stop-color="#1939f7"/></linearGradient>
+                <g id="layer">
+                  <path d="M8 39v9q0 5 7 9l54 27q8 4 16 0l54-27q7-4 7-9v-9Z" fill="url(#edge)"/>
+                  <path d="M14 32 69 5q8-4 16 0l55 27q13 7 0 14L85 73q-8 4-16 0L14 46Q1 39 14 32Z" fill="url(#top)" stroke="#93bcff" stroke-width="1.4"/>
+                  <path d="m14 46 55 27q8 4 16 0l55-27" fill="none" stroke="#bddbff" stroke-width="1.2"/>
+                </g>
+              </defs>
+              <use href="#layer" y="44" opacity=".8"/><use href="#layer" y="22"/><use href="#layer"/>
+              <use href="#sail" x="48" y="11" width="58" height="58" color="white" transform="translate(0 7) skewY(-6)"/>
+            </svg>
+            <strong>Équipage</strong><small>Vérifie et publie</small>
+          </div>
+          <div class="node host first"><svg aria-hidden="true"><use href="#alpaga"/></svg><div><strong>Alpaga</strong><small>avec iterion</small></div></div>
+          <div class="node host second"><svg aria-hidden="true"><use href="#sepia"/></svg><div><strong>Sepia</strong><small>Agent IA</small></div></div>
+          <div class="node gateway">
+            <svg viewBox="0 0 132 112" aria-hidden="true">
+              <defs>
+                <linearGradient id="cloud" x2=".45" y2="1"><stop stop-color="#f5f0ff"/><stop offset="1" stop-color="#b39afa"/></linearGradient>
+                <linearGradient id="server" x2=".9" y2="1"><stop stop-color="#ab87ff"/><stop offset="1" stop-color="#7540e8"/></linearGradient>
+                <path id="cumulus" d="M35 81a24 24 0 0 1-4-48 33 33 0 0 1 64 1 24 24 0 1 1 3 47Z"/>
+                <g id="rack">
+                  <rect width="72" height="21" rx="6" fill="#6035c9"/>
+                  <rect width="72" height="18" rx="6" fill="url(#server)" stroke="#eee6ff" stroke-width="1.2"/>
+                  <circle cx="11" cy="9" r="2.6" fill="white"/><circle cx="20" cy="9" r="2.6" fill="#d9cfff"/>
+                  <path d="M45 9h17" stroke="#dcc9ff" stroke-width="3" stroke-linecap="round"/>
+                </g>
+              </defs>
+              <use href="#cumulus" x="3" y="4" fill="#9670f0"/>
+              <use href="#cumulus" fill="url(#cloud)" stroke="#a886ef" stroke-width="1.5"/>
+              <path d="M36 35Q46 6 73 15" fill="none" stroke="white" stroke-width="3" stroke-linecap="round"/>
+              <use href="#rack" x="30" y="57"/><use href="#rack" x="30" y="81"/>
+            </svg>
+            <strong>Passerelle IA</strong><small>Accès aux modèles</small>
+          </div>
+        </div>
+        <figcaption class="legend"><span>Configuration</span><span>Requêtes IA</span></figcaption>
+      </figure>
+      <h2>Les outils de la suite</h2>
+      <div class="cards">
+        <a href="#alpaga-info"><svg><use href="#alpaga"/></svg><strong>Alpaga</strong><svg class="icon"><use href="#arrow"/></svg><span>Client Tchap et point d’entrée de la suite.</span></a>
+        <a href="#sepia-info"><svg><use href="#sepia"/></svg><strong>Sepia</strong><svg class="icon"><use href="#arrow"/></svg><span>Agent IA pour travailler depuis votre poste.</span></a>
+        <a href="#iterion-info"><svg><use href="#iterion"/></svg><strong>iterion</strong><svg class="icon"><use href="#arrow"/></svg><span>Moteur qui exécute les workflows d’Alpaga.</span></a>
+      </div>
+      <h2>Où en est le projet ?</h2>
+      <p>Le dépôt contient les <a href="https://github.com/SocialGouv-OpenSource/equipage/tree/main/crates/equipage-contract">contrats</a> qui définissent les formats et des <a href="https://github.com/SocialGouv-OpenSource/equipage/tree/main/conformance/vectors">exemples de conformité</a> pour vérifier leur interprétation. L’intégration dans les outils reste à réaliser. Ce guide décrit le fonctionnement prévu pour le pilote sous Linux.</p>
+      <p>Le premier objectif est de pouvoir importer le profil une fois, puis d’utiliser la même passerelle dans Alpaga et Sepia sans recopier son adresse ni les noms des modèles.</p>
+    </article>
+
+    <article id="parcours">
+      <h1>Parcours utilisateur</h1>
+      <p class="lead">Installer Alpaga suffit-il pour utiliser toute la suite ? Pas encore. Voici le parcours prévu pour le pilote Linux, de la connexion à la première synthèse.</p>
+      <ol class="timeline">
+        <li id="alpaga-info"><h2>Se connecter à Alpaga</h2>
+          <p>Alpaga, le client Tchap et Matrix, sert de point d’entrée. Le serveur du compte connecté permet de vérifier que le profil correspond à l’organisation. Cette vérification ne vous connecte à aucun autre service.</p>
+          <a href="https://github.com/SocialGouv-OpenSource/alpaga">Dépôt d’Alpaga ↗</a></li>
+        <li><h2>Choisir le fichier de l’organisation</h2>
+          <p>Pour le pilote, vous importez manuellement le fichier. Équipage vérifie son origine, sa validité et sa compatibilité avec le compte. Si les contrôles aboutissent, le profil est disponible sur le poste.</p></li>
+        <li><h2>Confirmer les réglages</h2>
+          <p>Vous voyez le nom de l’organisation, l’adresse de la passerelle, les modèles proposés et les informations sur les données envoyées. Si vous acceptez, vous saisissez la clé destinée à Alpaga. L’application enregistre ses réglages.</p></li>
+        <li id="iterion-info"><h2>Demander une synthèse avec iterion</h2>
+          <p>Dans le parcours prévu sur ordinateur, Alpaga lance le moteur local iterion et lui fournit les paramètres de la synthèse et sa propre clé. Le moteur appelle la passerelle pour exécuter le workflow.</p>
+          <a href="https://github.com/iterion-cloud/iterion">Dépôt d’iterion ↗</a></li>
+        <li id="sepia-info"><h2>Ajouter Sepia</h2>
+          <p>Vous ouvrez Sepia séparément. À votre demande, cet agent IA relit le profil partagé, présente l’organisation comme déclarée faute d’identité vérifiée, puis demande votre accord et sa propre clé. Aucun réglage d’Alpaga ne vaut accord pour Sepia.</p>
+          <a href="https://github.com/SocialGouv-OpenSource/sepia">Dépôt de Sepia ↗</a></li>
+      </ol>
+      <div class="note"><strong>Sans profil</strong>Chaque outil conserve ses réglages manuels. Les modalités d’installation commune et la découverte automatique du profil restent à définir.</div>
+      <p class="sources">Références <a href="#adr-1">ADR 0001</a> <a href="#adr-8">ADR 0008</a></p>
+    </article>
+    <article id="architecture">
+      <h1>Architecture</h1>
+      <p class="lead">Alpaga peut appeler du code Rust dans son propre processus. Sepia passe par un programme lancé à la demande. Les deux chemins aboutissent au même noyau de décision.</p>
+      <figure class="pipeline">
+        <div class="pair">
+          <div><strong>Alpaga</strong>Appel direct en Rust</div>
+          <div><strong>Sepia</strong>Programme <code>equipage</code> · JSON</div>
+        </div>
+        <div class="box"><strong>equipage-host-std</strong>Horloge, fichiers et verrouillage des écritures</div>
+        <div class="box"><strong>equipage-core</strong>Vérification, choix des réglages et décision d’envoi</div>
+        <div class="box built"><strong>equipage-contract</strong>Types, schémas et codes d’erreur communs</div>
+        <figcaption>Chemins d’appel prévus sur ordinateur. Le contrat en trait plein est déjà présent.</figcaption>
+      </figure>
+      <h2>Ce que fait chaque couche</h2>
+      <p>Le noyau reçoit les données dont il a besoin. Il ne consulte ni disque, ni réseau, ni horloge. La couche hôte gère les accès au système et fournit l’heure. L’adaptateur traduit la réponse dans les réglages de son application.</p>
+      <p>Sepia démarre le programme lors d’une action explicite. Aucun service Équipage n’a besoin de rester en arrière-plan. Pour la première intégration, Alpaga pilote directement iterion.</p>
+      <h2>En dehors des applications</h2>
+      <dl>
+        <dt><code>equipage-conformance</code> · en cours</dt>
+        <dd>Des cas de référence décrivent les réponses attendues pour des données acceptées ou refusées. Ils permettent de vérifier que deux implémentations interprètent le contrat de la même façon.</dd>
+        <dt><code>equipage-signer</code> · prévu</dt>
+        <dd>L’organisation produit ses documents signés en dehors des outils installés sur les postes.</dd>
+      </dl>
+      <p class="sources">Références <a href="#adr-1">ADR 0001</a> <a href="#adr-7">ADR 0007</a></p>
+    </article>
+    <article id="confiance">
+      <h1>Chaîne de confiance</h1>
+      <p class="lead">Comment savoir qui peut déclarer une passerelle ? Le contrôle part d’une racine intégrée au logiciel. Le fichier importé ne peut pas choisir sa propre racine.</p>
+      <figure class="pipeline trust">
+        <div class="box built"><strong>Racine embarquée</strong>Définit les rôles et les seuils de signature</div>
+        <div class="pair">
+          <div><strong>Délégation</strong>Identifie l’organisation, les serveurs et les signataires autorisés
+            <div class="box"><strong>Profil</strong>Indique l’adresse et les modèles proposés</div>
+          </div>
+          <div><strong>Instantané</strong>Un rôle distinct signe les versions minimales acceptables et les révocations.</div>
+        </div>
+        <figcaption>Le fichier réunit les trois documents signés sous la racine. L’instantané fixe un minimum de version, sans garantir que la plus récente est disponible.</figcaption>
+      </figure>
+      <h2>Ce que vérifie Équipage</h2>
+      <ol class="steps">
+        <li><strong>La forme du fichier.</strong> Le lecteur contrôle d’abord sa taille et sa structure, puis la correspondance avec la racine embarquée.</li>
+        <li><strong>Les signatures.</strong> Pour valider la délégation, au moins deux des trois signataires de la racine doivent la signer. Pour compter, un signataire doit fournir les deux signatures requises par le format, ML-DSA-87 et ECDSA P-384.</li>
+        <li><strong>Le périmètre.</strong> L’adresse indiquée dans le profil doit appartenir aux hôtes autorisés par la délégation. Le serveur du compte Matrix est contrôlé lorsque l’outil fournit cette identité.</li>
+        <li><strong>La fraîcheur.</strong> Les dates et les versions sont comparées aux limites signées et à l’historique disponible sur le poste.</li>
+      </ol>
+      <div class="note"><strong>Si le contrôle échoue</strong>Le profil refusé ne modifie aucun réglage. Par exemple, <code>host_not_delegated</code> indique qu’un hôte sort du périmètre délégué. Une révocation authentique peut en revanche être publiée pour bloquer de nouveaux envois.</div>
+      <p class="sources">Références <a href="#adr-2">ADR 0002</a> <a href="#adr-5">ADR 0005</a></p>
+    </article>
+    <article id="profil">
+      <h1>Appliquer un profil</h1>
+      <p class="lead">Un profil publié peut être lu par plusieurs outils sur le même poste. Chacun doit encore vérifier les réglages qui le concernent et obtenir votre accord.</p>
+      <h2>1. Publier sur le poste</h2>
+      <ol class="ribbon"><li>Importer le fichier</li><li>Vérifier la chaîne</li><li>Publier l’état partagé</li></ol>
+      <p>Avec le fichier, Alpaga transmet uniquement le nom du serveur de votre compte Matrix pour vous rattacher à une organisation. Lors d’un import depuis Sepia, l’outil indique explicitement qu’il ne dispose pas d’une identité vérifiée. Après vérification, la couche hôte remplace en une opération le fichier qui contient l’état de l’organisation. À cette étape, aucun outil n’a changé ses réglages.</p>
+      <h2>2. Appliquer dans chaque outil</h2>
+      <ol class="ribbon"><li>Relire et vérifier</li><li>Montrer l’aperçu</li><li>Confirmer et appliquer</li></ol>
+      <p>Équipage calcule une <strong>vue résolue</strong> commune. Chaque outil y sélectionne les paramètres dont il a besoin. Alpaga y trouve le modèle conseillé pour une synthèse. Sepia y trouve ceux de l’agent et du classement.</p>
+      <p>L’outil présente les paramètres et demande les accords nécessaires. Il vérifie ensuite que l’état correspond toujours à l’aperçu avant d’enregistrer sa configuration et la preuve de ce qu’il a appliqué.</p>
+      <div class="note"><strong>Le profil change pendant la confirmation</strong>L’application reçoit <code>state_position_changed</code>. Elle doit présenter un nouvel aperçu. La confirmation précédente ne couvre pas les nouvelles valeurs.</div>
+      <h2>Qu’est-ce qui est partagé ?</h2>
+      <div class="compare"><div><h3>Entre les outils</h3><p>Le fichier signé et les informations nécessaires pour suivre les versions. Avant d’appliquer des réglages, chaque outil fait vérifier à nouveau les documents.</p></div><div><h3>Dans chaque outil</h3><p>Ses réglages, sa clé d’accès, ses consentements et la trace de la version qu’il a appliquée.</p></div></div>
+      <p class="sources">Références <a href="#adr-3">ADR 0003</a> <a href="#adr-4">ADR 0004</a> <a href="#adr-6">ADR 0006</a></p>
+    </article>
+    <article id="envoi">
+      <h1>Autoriser un envoi</h1>
+      <p class="lead">Quand un outil choisit une destination, il doit vérifier que la configuration appliquée permet encore l’envoi. La première réponse négative bloque ce choix.</p>
+      <h2>Les huit contrôles</h2>
+      <p>Ouvrez une étape pour voir qui effectue le contrôle et un exemple de refus.</p>
+      <div class="checks">
+        <details id="controle-1"><summary>La racine correspond-elle ?</summary><p>Équipage compare la racine enregistrée par l’outil à celle du logiciel. En cas d’écart, il renvoie <code>root_mismatch</code>.</p></details>
+        <details id="controle-2"><summary>L’état permet-il une décision ?</summary><p>Équipage considère l’horloge, l’historique partagé et la trace conservée par l’outil. Un recul de l’horloge détecté entraîne <code>clock_regressed</code>.</p></details>
+        <details id="controle-3"><summary>La configuration est-elle encore valable ?</summary><p>Équipage refuse une configuration expirée (<code>expired</code>) ou révoquée (<code>revoked</code>).</p></details>
+        <details id="controle-4"><summary>Le compte correspond-il à l’organisation ?</summary><p>Équipage vérifie le rattachement de l’identité fournie. Un compte incompatible entraîne <code>identity_mismatch</code>. Sepia déclare explicitement l’absence d’identité vérifiée.</p></details>
+        <details id="controle-5"><summary>La ressource est-elle connue ?</summary><p>Équipage recherche la ressource dans ce que l’outil a appliqué. Une ressource absente entraîne <code>resource_unknown</code>.</p></details>
+        <details id="controle-6"><summary>La destination est-elle toujours autorisée ?</summary><p>Avec un état courant vérifié, Équipage contrôle l’adresse appliquée au regard de la délégation et, pour la même version, du profil. Un écart entraîne <code>destination_mismatch</code>.</p></details>
+        <details id="controle-7"><summary>Votre accord couvre-t-il cet usage ?</summary><p>Équipage pour Alpaga, ou l’adaptateur pour Sepia, vérifie l’accord sur la racine, l’organisation, la ressource, la destination, le réseau et la notice. Sinon, <code>consent_required</code> impose un nouvel accord. L’outil vérifie aussi les catégories de données couvertes.</p></details>
+        <details id="controle-8"><summary>La clé est-elle liée à cette destination ?</summary><p>L’outil effectue lui-même cette comparaison. En cas d’écart, <code>key_binding_mismatch</code> empêche la sortie de la clé. Équipage ne la reçoit jamais.</p></details>
+      </div>
+      <h2>Quand la configuration évolue</h2>
+      <dl>
+        <dt>À jour</dt><dd>L’outil peut utiliser la destination approuvée si tous les contrôles passent. Il refuse les redirections.</dd>
+        <dt>Dépassée</dt><dd>L’outil propose la nouvelle version. Tant que les contrôles l’autorisent, il utilise encore l’adresse déjà appliquée.</dd>
+        <dt>Expirée ou révoquée</dt><dd>Les réglages restent sur le poste. Une nouvelle sélection est bloquée. Une session Sepia déjà ouverte est signalée sans être coupée. Le contrôle reprend au prochain choix de destination.</dd>
+        <dt>Sans verdict sur l’état partagé</dt><dd>Aucune nouvelle configuration ne peut être appliquée. Une trace locale valide peut encore permettre l’envoi à l’adresse déjà approuvée strictement avant <code>valid_until</code>, sauf défaut d’horloge ou de racine. Les autres contrôles restent obligatoires.</dd>
+      </dl>
+      <p class="sources">Références <a href="#adr-2">ADR 0002</a> <a href="#adr-3">ADR 0003</a> <a href="#adr-4">ADR 0004</a></p>
+    </article>
+    <article id="suite">
+      <h1>Feuille de route</h1>
+      <p class="lead">Le pilote vise un poste Linux, une organisation et deux outils. Les étapes suivantes dépendent des décisions prises dans chaque projet.</p>
+      <ol class="timeline">
+        <li><h2>Contrats et exemples de conformité</h2><p>Le dépôt définit les formats publics et les codes d’erreur. Les exemples de vérification, d’application et d’envoi sont en cours de constitution. Ils servent de référence pour développer le noyau.</p></li>
+        <li><h2>Premier parcours sur ordinateur</h2><p>L’objectif est de démontrer, sur dix exécutions consécutives, que les deux outils reconnaissent le même profil, utilisent les modèles attendus sur une passerelle de test et laissent l’état partagé et les fichiers de Sepia intacts après un import altéré.</p></li>
+        <li><h2>Exécution hébergée</h2><p>Une seconde étape prévoit qu’Alpaga puisse confier un workflow à une instance iterion de l’organisation. Il faut d’abord établir les conditions d’accès, l’identité, les droits, la prise en charge des appels et l’autorisation d’envoyer les données. Le téléphone exige une validation spécifique.</p></li>
+      </ol>
+      <h2>Autres évolutions envisagées</h2>
+      <dl>
+        <dt>H2 · Passer d’un outil à l’autre</dt><dd>Depuis Alpaga, ouvrir dans Sepia un brouillon choisi par l’utilisateur, sans transmettre de clé ni de consentement. Un essai en onglet dépend des capacités des deux applications.</dd>
+        <dt>H3 · Plusieurs organisations</dt><dd>Introduire une racine de production et retrouver le profil à partir d’une indication signée, puis d’une authentification.</dd>
+        <dt>H4 · Délivrer les clés</dt><dd>Étudier la délivrance d’une clé distincte pour chaque outil afin de remplacer la saisie manuelle.</dd>
+      </dl>
+      <p><a href="https://github.com/orgs/SocialGouv-OpenSource/projects/2">Consulter le tableau de suivi du projet ↗</a></p>
+      <p class="sources">Références <a href="#adr-1">ADR 0001</a> <a href="#adr-8">ADR 0008</a></p>
+    </article>
+    <article id="decisions">
+      <h1>Décisions techniques</h1>
+      <p class="lead">Chaque décision d’architecture (ADR) rassemble le contexte, les options étudiées, la règle retenue et sa méthode de vérification. Les textes de référence sont en anglais sur GitHub.</p>
+      <div class="records">
+        <a id="adr-1" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0001-shape-and-scope.md"><span>0001</span><div><strong>Périmètre et composants</strong>Contrats ouverts, noyau Rust et étapes de livraison.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-2" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0002-trust-chain-and-signed-envelope.md"><span>0002</span><div><strong>Chaîne de confiance</strong>Signataires, compte Matrix, validité et révocation.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-3" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0003-organisation-profile-and-resolved-view.md"><span>0003</span><div><strong>Profil et vue résolue</strong>Passerelle, modèles, destination et consentement.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-4" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0004-one-key-per-tool.md"><span>0004</span><div><strong>Une clé par outil</strong>Conservation, association à une destination et envoi.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-5" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0005-threat-model.md"><span>0005</span><div><strong>Modèle de menace</strong>Limites de confiance, responsabilités et risques résiduels.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-6" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0006-shared-state-protocol.md"><span>0006</span><div><strong>État partagé</strong>Lecture, publication et reprise après interruption.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-7" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0007-conformance-vectors-and-the-tools-of-lot-1.md"><span>0007</span><div><strong>Cas de conformité</strong>Exemples de référence, contrôles et traçabilité.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-8" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0008-alpaga-the-front-door.md"><span>0008</span><div><strong>Alpaga comme point d’entrée</strong>Brouillon vers Sepia et exécution hébergée avec iterion.</div><svg class="icon"><use href="#out"/></svg></a>
+      </div>
+      <p><a href="https://github.com/SocialGouv-OpenSource/equipage/tree/main/docs/adr">Toutes les décisions sur GitHub ↗</a></p>
+    </article>
+    <nav class="pager enhanced" aria-label="Parcourir les chapitres"></nav>
+  </main>
+</div>
+<dialog id="finder" aria-label="Rechercher dans la documentation">
+  <form method="dialog">
+    <svg class="icon"><use href="#search"/></svg>
+    <input autofocus type="search" autocomplete="off" placeholder="Rechercher dans la documentation…" aria-label="Rechercher">
+    <button class="icon-button" aria-label="Fermer"><svg class="icon"><use href="#close"/></svg></button>
+  </form>
+  <span class="sr-only" role="status"></span>
+  <div id="results"></div>
+</dialog>
+<dialog id="viewer" aria-label="Architecture cible">
+  <form method="dialog"><strong>Architecture cible</strong><button class="icon-button" aria-label="Fermer"><svg class="icon"><use href="#close"/></svg></button></form>
+  <div class="zoom-content"></div>
+</dialog>
+<dialog id="permalink" aria-label="Lien du chapitre">
+  <form method="dialog"><strong>Lien à copier</strong><button class="icon-button" aria-label="Fermer"><svg class="icon"><use href="#close"/></svg></button></form>
+  <input readonly aria-label="Lien de cette page">
+</dialog>
+</body>
+</html>
