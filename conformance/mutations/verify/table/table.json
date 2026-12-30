@@ -1,0 +1,21 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-verify-table-compressed-point-accepted","record_mutation":null,"forbidden":"a compressed point accepted","reddens":["verify.table/snapshot/es384-compressed"]},
+  {"id":"M-verify-table-hybrid-point-accepted","record_mutation":null,"forbidden":"a point in the hybrid form accepted, its length checked and not its first byte","reddens":["verify.table/snapshot/es384-hybrid"]},
+  {"id":"M-verify-table-key-length-not-checked-ml-dsa","record_mutation":null,"forbidden":"the length of an ML-DSA-87 key not checked","reddens":["verify.table/snapshot/ml-dsa-one-byte-short","verify.table/snapshot/ml-dsa-wrapped","verify.table/snapshot/two-es384-keys"]},
+  {"id":"M-verify-table-key-of-any-algorithm-accepted","record_mutation":"0002-V07","forbidden":"a key of the other algorithm accepted under a member of keys","reddens":["verify.table/snapshot/two-es384-keys"]},
+  {"id":"M-verify-table-keys-missing-accepted","record_mutation":"0002-V07","forbidden":"a signer without keys accepted","reddens":["verify.table/snapshot/keys-missing"]},
+  {"id":"M-verify-table-line-break-accepted","record_mutation":null,"forbidden":"a line break inside a key skipped","reddens":["verify.table/snapshot/es384-line-break"]},
+  {"id":"M-verify-table-one-key-accepted","record_mutation":"0002-V07","forbidden":"a signer with one key accepted","reddens":["verify.table/snapshot/es384-missing","verify.table/snapshot/ml-dsa-missing"]},
+  {"id":"M-verify-table-padding-accepted","record_mutation":null,"forbidden":"a padding character accepted in a key","reddens":["verify.table/snapshot/es384-padded"]},
+  {"id":"M-verify-table-point-without-first-byte-accepted","record_mutation":null,"forbidden":"a point without its first byte accepted","reddens":["verify.table/snapshot/es384-without-first-byte"]},
+  {"id":"M-verify-table-root-at-least","record_mutation":"0002-V07","forbidden":"three signers and a threshold of two at least for the role root, in place of exactly","reddens":["verify.table/root/three-of-three","verify.table/root/two-of-four"]},
+  {"id":"M-verify-table-root-shape-not-judged","record_mutation":"0002-V07","forbidden":"the shape of the role root not judged","reddens":["verify.table/root/one-of-three","verify.table/root/one-signer","verify.table/root/three-of-three","verify.table/root/two-of-four","verify.table/root/two-of-two"]},
+  {"id":"M-verify-table-root-signers-not-counted","record_mutation":null,"forbidden":"the number of signers of the role root not judged","reddens":["verify.table/root/two-of-four","verify.table/root/two-of-two"]},
+  {"id":"M-verify-table-root-threshold-not-judged","record_mutation":null,"forbidden":"the threshold of the role root not judged","reddens":["verify.table/root/one-of-three","verify.table/root/three-of-three"]},
+  {"id":"M-verify-table-standard-alphabet-alone-key","record_mutation":null,"forbidden":"the keys of a table decoded with the standard alphabet","reddens":["verify.table/root/two-of-three","verify.table/snapshot/one-signer"]},
+  {"id":"M-verify-table-threshold-above-the-signers-accepted","record_mutation":"0002-V07","forbidden":"a threshold above the number of signers accepted","reddens":["verify.table/snapshot/threshold-2"]},
+  {"id":"M-verify-table-threshold-zero-accepted","record_mutation":"0002-V07","forbidden":"a threshold of zero accepted","reddens":["verify.table/snapshot/threshold-0"]},
+  {"id":"M-verify-table-unused-bits-accepted","record_mutation":null,"forbidden":"unused bits that are not zero accepted in a key","reddens":["verify.table/snapshot/es384-unused-bits"]},
+  {"id":"M-verify-table-wrapped-key-accepted-es384","record_mutation":null,"forbidden":"an ES384 key wrapped as a SubjectPublicKeyInfo accepted","reddens":["verify.table/snapshot/es384-wrapped"]},
+  {"id":"M-verify-table-wrapped-key-accepted-ml-dsa","record_mutation":null,"forbidden":"an ML-DSA-87 key wrapped as a SubjectPublicKeyInfo accepted","reddens":["verify.table/snapshot/ml-dsa-wrapped"]}
+] }

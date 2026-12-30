@@ -1,0 +1,17 @@
+{
+  "vector_format": 1,
+  "id": "verify.table/snapshot/ml-dsa-missing",
+  "kind": "negative",
+  "operation": "verify/table",
+  "layer": "semantic",
+  "rules": ["0002#2.1","0002#2.2"],
+  "coverage": ["0002-V07"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "input": {"document":"root","role":"snapshot","table":{"threshold":1,"signers":[{"id":"test-root-1-snapshot-1","keys":{"ES384":"BDfAo2zepNoLPLrz7kRqJTF-kW7MlsS3u5tW31I0DcJyY7EnuluibXAgKm_c5UNIJtuseyIwEQF2FiAsG8pvOcqcotzv7vwoWI1VdxHJTjRloPwS3VUnouw1QyG-KJxrQg"}}]}},
+  "expect": {"outcome":"refused","code":"signer_table_invalid","document":"root","signer":null,"detail":"keys-shape"},
+  "twin": {"of":"verify.table/snapshot/one-signer","change":{"op":"member-removed","at":"/input/table/signers/0/keys/ML-DSA-87"},"follows":[]},
+  "mutations": ["M-verify-table-one-key-accepted"],
+  "seen_red": null
+}
