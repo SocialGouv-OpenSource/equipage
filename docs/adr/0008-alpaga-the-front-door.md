@@ -2,7 +2,9 @@
 
 Status: Accepted by the owner on 2026-12-26, as written, on #103. Proposed on
 2026-12-25, issue #93; the owner's three answers of 2026-12-25, quoted in
-the context, are its premises.
+the context, are its premises. Amended on 2026-12-30: rules 1.4 and 2.3 and
+the Verification row on a handoff, by the owner's acceptance of decision
+record 0009 on #164.
 
 This record fixes how a user reaches the tools of the suite: through Alpaga,
 which becomes the front door, while Equipage stays the registrar of
@@ -87,6 +89,11 @@ is read again at the tag it ships before the work that relies on it starts
    never a credential, never a configuration, never a claim of trust. The
    receiving tool shows its own trust state and what it applied, and asks
    for its own import, consent and credential before it acts.
+
+   *Amended on 2026-12-30 by the owner's acceptance of
+   [decision record 0009](0009-installing-alpaga-the-entry-point.md),
+   rule 1.2:* "Its own import" reads "its own application of a verified
+   generation, imported there or already in the shared state".
 5. Every tool stays usable without Alpaga, as it stays usable without
    Equipage. Sepia is configured from the profile by its own path (lot 4 of
    decision record 0001). Nothing done for the front door makes Sepia or
@@ -128,6 +135,12 @@ is read again at the tag it ships before the work that relies on it starts
    where the tab is not qualified. Where Sepia does not run, a phone or a
    desktop without it, the front door says that Sepia is not available
    there and offers nothing that would act.
+
+   *Amended on 2026-12-30 by the owner's acceptance of
+   [decision record 0009](0009-installing-alpaga-the-entry-point.md),
+   section 3:* "A desktop without it" is a desktop where Sepia does not run.
+   Where Sepia can run and is not installed, the front door may offer to
+   install it, as that section says.
 4. The outcome of the trial, qualified or not, is recorded. A trial that
    fails leaves the linked mode as it was.
 
@@ -267,7 +280,7 @@ path. The live layer is "not re-proven" until a disposable install runs it.
 | Guarantee | Positive witness | Negative witness, red on its mutation |
 | --- | --- | --- |
 | No credential of another tool in Alpaga (rule 1.3) | Alpaga's handoff and, at the trial, its tab run; Sepia sends from its own store | Alpaga's processes run under a trace of the files they open, or with Sepia's store under a deny that records an attempt: any open of Sepia's store is red. Mutation: an adapter of Alpaga that reads Sepia's store and discards the value |
-| A handoff carries no credential and no trust (rules 1.3, 1.4 and 2.1) | "Open in Sepia" opens the expected draft | The captured handoff holds no marked key, token or one-time code; a Sepia with nothing applied that receives it shows its own state and sends nothing before its own import, consent and key. Mutations: the key added to the handoff; Sepia acting on the handoff alone |
+| A handoff carries no credential and no trust (rules 1.3, 1.4 and 2.1) | "Open in Sepia" opens the expected draft | The captured handoff holds no marked key, token or one-time code; a Sepia with nothing applied that receives it shows its own state and sends nothing before it applied a generation itself, with its own consent and key. Mutations: the key added to the handoff; Sepia acting on the handoff alone |
 | A tool without Alpaga (rule 1.5) | On a scratch home with no Alpaga, Sepia imports a bundle and sends to the fake gateway | After an import, what Alpaga writes is removed: Sepia still sends. Mutation: Sepia's adapter reads a path only Alpaga writes |
 | The instance's destination (rules 3.2 and 3.3) | Alpaga reaches the fake instance at the admitted destination, through its real `admit()` and HTTP client: on the desktop, and on each phone build before the slice reaches a phone | A profile whose instance host the delegation does not list is refused; a profile that moves the instance to the second delegated host: nothing sent before consent; a redirect is not followed. Mutation: the destination taken from the published generation instead of the applied record |
 | Consent before decrypted messages leave (rule 3.5) | After the consent, a run's request reaches the fake instance with the messages | Before it, or with the consent command driven from the page instead of the confirmation outside it, the fake instance receives nothing; the consent record is read back from Alpaga's store. Mutations: the consent check removed; the confirmation outside the page bypassed |
