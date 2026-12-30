@@ -33,7 +33,7 @@ another root and one of a later format: `admit`, `state.read/record`,
 | `org-a-5-10-11` | The pair of delegation 5, whose delegation expires first |
 | `org-a-host-not-listed`, `-host-around-a-listed-one`, `-standby-host`, `-other-path`, `-other-resource` | One entry altered. The second host begins and ends with a listed one; the third has a port and another path |
 | `org-a-host-over-its-bound` | A host of 255 bytes: the schema takes it, the endpoint constructor does not |
-| `org-a-4-fork-12-9-other-root`, `-later-format`, `-other-root-later-format` | The two faults of `root/before-the-format`, each alone and both |
+| `org-a-other-root`, `-later-format`, `-other-root-later-format` | The two faults of `root/before-the-format`, each alone and both. The second is also the one of the other paths |
 | `org-a-<fault>`, `test-root-1-<fault>` | One member away from `org-a` or `test-root-1`. The second has a verified binding, so an anchor |
 
 An altered record serves a refusal, but for two that prove a host: one
@@ -58,8 +58,8 @@ listed as standby, one that nothing authentic contradicts.
   carries the record refreshed.
 - **One date at a time.** `verdict/delegation-expired` stands at the second
   the applied delegation ends, five days before the applied profile does. A
-  later time gives the same answer, and lets through a core that never reads
-  the delegation's date. `verdict/delegation-before-profile` holds the order
+  later time gives the same answer, and lets through a core that names the
+  delegation but whose refusal rests on the profile. `verdict/delegation-before-profile` holds the order
   of the two once both have ended.
 - **A threshold is proven one second over it.** `verdict/over-the-maximum`
   holds a snapshot of 45 days and one second: ten years would let a wrong

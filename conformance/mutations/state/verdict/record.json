@@ -1,5 +1,5 @@
 { "mutations_format": 1, "entries": [
-  {"id":"M-state-verdict-record-format-later-read","record_mutation":"0002-V18","forbidden":"an applied record of a later format read as the current one","reddens":["state.verdict/record/later-format","state.verdict/record/later-format-reversed"]},
-  {"id":"M-state-verdict-record-invalid-as-none","record_mutation":"0002-V18","forbidden":"an applied record that is refused taken for none","reddens":["state.verdict/record/later-format","state.verdict/record/later-format-reversed"]},
-  {"id":"M-state-verdict-record-root-not-compared","record_mutation":"0002-V26","forbidden":"the root of the applied record handed in not compared with the compiled one","reddens":["state.verdict/record/other-root","state.verdict/record/other-root-reversed"]}
+  {"id":"M-state-verdict-record-format-later-read","record_mutation":"0002-V18","forbidden":"a record of a later format read as the current one","reddens":["state.verdict/record/later-format","state.verdict/record/later-format-reversed"]},
+  {"id":"M-state-verdict-record-invalid-as-none","record_mutation":"0002-V18","forbidden":"a refused record taken for none","reddens":["state.verdict/record/later-format","state.verdict/record/later-format-reversed"]},
+  {"id":"M-state-verdict-record-root-not-compared","record_mutation":"0002-V26","forbidden":"the root of the record handed in not compared","reddens":["state.verdict/record/other-root","state.verdict/record/other-root-reversed"]}
 ] }

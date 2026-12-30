@@ -12,9 +12,9 @@
   "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
   "tree": [],
   "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"}],
-  "input": {"applied":{"b64u":"eyJhcHBsaWVkX2Zvcm1hdCI6MSwicm9vdCI6IjcyYTVkYjRmNzU0N2ZmMjAyMjM2YTVmY2FmYzU5MzA1YjI0OThmMWVlYjc1NzkwNjFlNGUxZTY4YWUyZGQ5ZDcyODMwOWYyZjEyYzhhMGI1YmUwNGM1YmVmMTc4MzYxNSIsIm9yZyI6Im9yZy1hIiwicG9zaXRpb24iOnsiZGVsZWdhdGlvbl92ZXJzaW9uIjo0LCJwcm9maWxlX3ZlcnNpb24iOjEyLCJzbmE"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-01T23:59:59Z"},
+  "input": {"applied":{"b64u":"eyJhcHBsaWVkX2Zvcm1hdCI6MSwicm9vdCI6IjcyYTVkYjRmNzU0N2ZmMjAyMjM2YTVmY2FmYzU5MzA1"},"resource":"llm-main","identity":{"kind":"absent"},"time":"2027-02-01T23:59:59Z"},
   "expect": {"outcome":"refused","code":"applied_record_invalid","document":null,"signer":null,"detail":null},
-  "twin": {"of":"admit/record/by-its-bytes","change":{"op":"member-set","at":"/input/applied/b64u","value":"eyJhcHBsaWVkX2Zvcm1hdCI6MSwicm9vdCI6IjcyYTVkYjRmNzU0N2ZmMjAyMjM2YTVmY2FmYzU5MzA1YjI0OThmMWVlYjc1NzkwNjFlNGUxZTY4YWUyZGQ5ZDcyODMwOWYyZjEyYzhhMGI1YmUwNGM1YmVmMTc4MzYxNSIsIm9yZyI6Im9yZy1hIiwicG9zaXRpb24iOnsiZGVsZWdhdGlvbl92ZXJzaW9uIjo0LCJwcm9maWxlX3ZlcnNpb24iOjEyLCJzbmE"},"follows":[]},
+  "twin": {"of":"admit/record/by-its-bytes","change":{"op":"member-set","at":"/input/applied/b64u","value":"eyJhcHBsaWVkX2Zvcm1hdCI6MSwicm9vdCI6IjcyYTVkYjRmNzU0N2ZmMjAyMjM2YTVmY2FmYzU5MzA1"},"follows":[]},
   "mutations": ["M-admit-record-invalid-as-none"],
   "seen_red": null
 }
