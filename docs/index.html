@@ -223,8 +223,9 @@
           <p>Vous ouvrez Sepia séparément. À votre demande, cet agent IA relit le profil partagé, présente l’organisation comme déclarée faute d’identité vérifiée, puis demande votre accord et sa propre clé. Aucun réglage d’Alpaga ne vaut accord pour Sepia.</p>
           <a href="https://github.com/SocialGouv-OpenSource/sepia">Dépôt de Sepia ↗</a></li>
       </ol>
-      <div class="note"><strong>Sans profil</strong>Chaque outil conserve ses réglages manuels. Les modalités d’installation commune et la découverte automatique du profil restent à définir.</div>
-      <p class="sources">Références <a href="#adr-1">ADR 0001</a> <a href="#adr-8">ADR 0008</a></p>
+      <div class="note"><strong>Sans profil</strong>Chaque outil conserve ses réglages manuels. </div>
+      <div class="note"><strong>Après le pilote</strong>Alpaga pourra télécharger le fichier à partir d’un lien donné par l’organisation, puis le relire sans geste de votre part. Il pourra aussi proposer l’installation de Sepia, que le système effectue. Trouver le fichier sans lien et délivrer les clés sans saisie restent à définir.</div>
+      <p class="sources">Références <a href="#adr-1">ADR 0001</a> <a href="#adr-8">ADR 0008</a> <a href="#adr-9">ADR 0009</a></p>
     </article>
     <article id="architecture">
       <h1>Architecture</h1>
@@ -323,12 +324,12 @@
       </ol>
       <h2>Autres évolutions envisagées</h2>
       <dl>
-        <dt>H2 · Passer d’un outil à l’autre</dt><dd>Depuis Alpaga, ouvrir dans Sepia un brouillon choisi par l’utilisateur, sans transmettre de clé ni de consentement. Un essai en onglet dépend des capacités des deux applications.</dd>
-        <dt>H3 · Plusieurs organisations</dt><dd>Introduire une racine de production et retrouver le profil à partir d’une indication signée, puis d’une authentification.</dd>
+        <dt>H2 · Passer d’un outil à l’autre</dt><dd>Depuis Alpaga, ouvrir dans Sepia un brouillon choisi par l’utilisateur, sans transmettre de clé ni de consentement. Un essai en onglet dépend des capacités des deux applications. Alpaga pourra télécharger le fichier signé à partir d’un lien et proposer Sepia.</dd>
+        <dt>H3 · Plusieurs organisations</dt><dd>Introduire une racine de production et trouver sans lien l’adresse du fichier de l’organisation.</dd>
         <dt>H4 · Délivrer les clés</dt><dd>Étudier la délivrance d’une clé distincte pour chaque outil afin de remplacer la saisie manuelle.</dd>
       </dl>
       <p><a href="https://github.com/orgs/SocialGouv-OpenSource/projects/2">Consulter le tableau de suivi du projet ↗</a></p>
-      <p class="sources">Références <a href="#adr-1">ADR 0001</a> <a href="#adr-8">ADR 0008</a></p>
+      <p class="sources">Références <a href="#adr-1">ADR 0001</a> <a href="#adr-8">ADR 0008</a> <a href="#adr-9">ADR 0009</a></p>
     </article>
     <article id="decisions">
       <h1>Décisions techniques</h1>
@@ -342,6 +343,7 @@
         <a id="adr-6" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0006-shared-state-protocol.md"><span>0006</span><div><strong>État partagé</strong>Lecture, publication et reprise après interruption.</div><svg class="icon"><use href="#out"/></svg></a>
         <a id="adr-7" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0007-conformance-vectors-and-the-tools-of-lot-1.md"><span>0007</span><div><strong>Cas de conformité</strong>Exemples de référence, contrôles et traçabilité.</div><svg class="icon"><use href="#out"/></svg></a>
         <a id="adr-8" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0008-alpaga-the-front-door.md"><span>0008</span><div><strong>Alpaga comme point d’entrée</strong>Brouillon vers Sepia et exécution hébergée avec iterion.</div><svg class="icon"><use href="#out"/></svg></a>
+        <a id="adr-9" href="https://github.com/SocialGouv-OpenSource/equipage/blob/main/docs/adr/0009-installing-alpaga-the-entry-point.md"><span>0009</span><div><strong>Installer Alpaga</strong>Fichier signé à une adresse, installation de Sepia et délivrance des clés.</div><svg class="icon"><use href="#out"/></svg></a>
       </div>
       <p><a href="https://github.com/SocialGouv-OpenSource/equipage/tree/main/docs/adr">Toutes les décisions sur GitHub ↗</a></p>
     </article>
