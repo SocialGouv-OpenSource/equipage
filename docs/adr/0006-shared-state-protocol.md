@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007. Amended on 2026-12-29: section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13, by the owner's answers R1, R7, R8 and O3 on the plan of #60, recorded in decision record 0007. Amended on 2026-12-29: section 7, by the owner's answer on the review of #60, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007. Amended on 2026-12-29: section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13, by the owner's answers R1, R7, R8 and O3 on the plan of #60, recorded in decision record 0007. Amended on 2026-12-29: section 7, by the owner's answer on the review of #60, recorded in decision record 0007. Amended on 2026-12-30: section 7, the inputs of a publication, by the owner's acceptance of decision record 0009 on #164.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -458,6 +458,13 @@ caller is a tool that already applied something for this organisation, that
 tool's applied record (section 10). No input of the caller can make a
 publication accept what it would refuse without it: an input only adds
 refusals.
+
+*Amended on 2026-12-30 by the owner's acceptance of
+[decision record 0009](0009-installing-alpaga-the-entry-point.md),
+rule 2.5:* A host that fetches again from an accepted address hands one more
+input, the organisation it expects. A bundle that names another one is
+refused at step 1 and creates nothing. The code of that refusal enters the
+closed registry, with its vectors, in the change that builds that rule.
 
 1. Read the bundle whole, within its bound, authenticate it, and run the
    checks of 0002, rule 5.4, that need no state: `bind`, the dates, the
