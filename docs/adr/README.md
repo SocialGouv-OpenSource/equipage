@@ -14,3 +14,4 @@ says its status on its first lines.
 | [0006](0006-shared-state-protocol.md) | Accepted | You touch the shared state: its location, the generation file, reading, publishing, continuity. |
 | [0007](0007-conformance-vectors-and-the-tools-of-lot-1.md) | Accepted | You write, hold or judge a conformance vector in lot 1, or a tool or guard of that lot; its [traceability annex](0007-annex-traceability.md) maps every line of 0001 to 0006 to a ticket. |
 | [0008](0008-alpaga-the-front-door.md) | Accepted | You design how a user reaches the suite's tools from Alpaga: the front door, the handoff to Sepia and its tab, the hosted workflow instance of the second slice. |
+| [0009](0009-installing-alpaga-the-entry-point.md) | Proposed | You design how a user goes from installing Alpaga to a configured suite: the signed file at an address, the installation of Sepia, a key issued to each tool. |
