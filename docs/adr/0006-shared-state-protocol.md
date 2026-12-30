@@ -1,6 +1,6 @@
 # 0006 — Shared state protocol
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007. Amended on 2026-12-29: section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13, by the owner's answers R1, R7, R8 and O3 on the plan of #60, recorded in decision record 0007. Amended on 2026-12-29: section 7, by the owner's answer on the review of #60, recorded in decision record 0007. Amended on 2026-12-30: section 7, the inputs of a publication, by the owner's acceptance of decision record 0009 on #164.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: section 6 point 5 and one open question, by the owner's answers on #42. Amended on 2026-12-24: section 7 and section 13, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; section 3 and the Verification row "Strict file", by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, section 10, section 13 and the open item on the bound of the descriptor, by the owner's answers on #51, recorded in decision record 0007. Amended on 2026-12-26: section 6 point 5, by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: section 3 point 2 and section 6 point 4, by the owner's answer on the plan of #142, recorded in decision record 0007. Amended on 2026-12-28: section 7, by the owner's answers on the plan of #144, recorded in decision record 0007. Amended on 2026-12-29: section 2 point 2, section 3 points 2 and 6, section 7, section 10 and section 13, by the owner's answers R1, R7, R8 and O3 on the plan of #60, recorded in decision record 0007. Amended on 2026-12-29: section 7, by the owner's answer on the review of #60, recorded in decision record 0007. Amended on 2026-12-30: section 7, the inputs of a publication, by the owner's acceptance of decision record 0009 on #164. Amended on 2026-12-30: section 6 (points 7 and 8), section 10 and section 13, by the owner's answers on #173, recorded in decision record 0007.
 
 This record fixes how the verified bundle of an organisation and the trust
 state that goes with it are kept on a workstation, so that two processes of
@@ -449,6 +449,43 @@ the binary and for one made in process.
    one is said by the core alone, on a user's action, and its answer carries
    the record with a refreshed hint (0002, rule 5.7), so that the same bytes
    do not ask twice. The host decides nothing else from the file.
+7. **The list.** *Added on 2026-12-30 by the owner's answers on #173,
+   recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open".* One read answers every organisation of the shared
+   state, for a tool that does not know which one to ask for: `org list`, and
+   the same entry point in process. It takes no organisation, no applied
+   record and no identity.
+   - It enumerates `orgs/` of its own root, on the handle section 4 checked.
+     A name outside the grammar of section 2, point 4 is left alone. Every
+     other name is read as points 1 to 4 read one organisation, and judged
+     by the candidate verdict of 0002, rule 6.1. The time is read once for
+     the whole list.
+   - An organisation with no `generation.json` is `absent` and is not listed.
+     One whose read is refused, by a check of section 4 on its directory or
+     its file, by section 3, by the verification, by point 8 or because it
+     has no verdict, is listed with that refusal, and hides no other.
+   - A list is whole or refused. An absent base, or an absent directory down
+     to `orgs/`, is the empty list. A refusal of section 2, point 2, or of
+     section 4 down to `orgs/`, and an enumeration that does not reach its
+     end, refuse the list.
+   - The entries stand in the byte order of their identifiers. Each has
+     `org`; `name`, `email_domains` and `matrix_servers`, the delegation's;
+     the `generation` of section 10 and its `validity`; and `refusal`. All
+     seven are present, null where they do not apply: `refusal` in an entry
+     that was read, every other member but `org` in one that was refused,
+     and the three of the delegation where the verdict is `revoked`, since
+     no tool takes a value of it (0002, rule 5.8).
+   - The list is no verdict on what a tool applied and no continuity class:
+     a tool that applied something asks for its organisation, with its
+     record.
+8. **A read the system fails.** *Added on 2026-12-30 by the same answers.*
+   When the system refuses or fails a call that opens, inspects, enumerates
+   or reads what this section reads, and the cause is neither an absent name
+   (point 2) nor a check of section 4, the answer is `state_read_failed`. It
+   is never `absent`, never an empty list, and never the `state_io` of a
+   publication, whose steps are those of section 7. A publication whose own
+   read of the state fails so, before step 6, answers it too and writes
+   nothing.
 
 ### 7. Publishing
 
@@ -670,6 +707,10 @@ rule 5.7) and the answer of `bind` (rule 4.5 there) closed.
 *Amended on 2026-12-26 by the owner's answer on the plan of #51, recorded
 in decision record 0007:* the answers are open.
 
+*Amended on 2026-12-30 by the owner's answers on #173, recorded in decision
+record 0007:* so are the list of the organisations (section 6, point 7) and
+each of its entries; the refusal an entry carries is closed.
+
 A tool that applied a generation keeps the **applied record** the core
 returned for it, whose members decision record 0002 fixes once (rule 5.7):
 the position, the two `expires_at` of what it applied, the destinations,
@@ -787,6 +828,12 @@ final spelling is fixed:
 "What stays open":* The rows `state_org_invalid` and `document_too_large`
 are added; `document_too_large` is the code of decision record 0002, rule
 1.11, reused.
+
+*Amended on 2026-12-30 by the owner's answers on #173, recorded in
+[decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+"What stays open":* the row
+`state_read_failed` is added: a call of the system that reads the state
+failed (section 6, point 8). It carries no detail.
 
 *Amended on 2026-12-26 by the owner's answer on #51, recorded in
 [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
