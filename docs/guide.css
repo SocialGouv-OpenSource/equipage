@@ -1,17 +1,17 @@
 /* Layout and typography */
 :root {
-  color-scheme: light;
-  --paper: #fff;
-  --panel: #f9fafc;
-  --ink: #131d33;
-  --text: #414e65;
-  --muted: #606c81;
-  --line: #e1e6ef;
-  --active: #eaf1ff;
-  --blue: #255be6;
-  --violet: #8751db;
-  --dots: #dce3f2;
-  --wash: #f8faff;
+  color-scheme: light dark;
+  --paper: light-dark(#fff, #101623);
+  --panel: light-dark(#f9fafc, #141c2b);
+  --ink: light-dark(#131d33, #f1f5ff);
+  --text: light-dark(#414e65, #c1ccdf);
+  --muted: light-dark(#606c81, #a7b3cd);
+  --line: light-dark(#e1e6ef, #2e3b51);
+  --active: light-dark(#eaf1ff, #1d335f);
+  --blue: light-dark(#255be6, #8eb3ff);
+  --violet: light-dark(#8751db, #c19aff);
+  --dots: light-dark(#dce3f2, #2d3b53);
+  --wash: light-dark(#f8faff, #171f30);
   --bar: 72px;
   --side: 272px;
   --margin: clamp(32px, 5vw, 88px);
@@ -21,20 +21,8 @@
   scroll-padding: calc(var(--bar) + 32px) 0 32px;
   -webkit-text-size-adjust: 100%;
 }
-:root.dark {
-  color-scheme: dark;
-  --paper: #101623;
-  --panel: #141c2b;
-  --ink: #f1f5ff;
-  --text: #c1ccdf;
-  --muted: #a7b3cd;
-  --line: #2e3b51;
-  --active: #1d335f;
-  --blue: #8eb3ff;
-  --violet: #c19aff;
-  --dots: #2d3b53;
-  --wash: #171f30;
-}
+:root[data-theme="dark"] { color-scheme: dark }
+:root[data-theme="light"] { color-scheme: light }
 * { box-sizing: border-box }
 body, figure, h1, h2, h3, p, dd, ol { margin: 0 }
 body { font-size: 16px; line-height: 1.65 }
@@ -80,7 +68,13 @@ kbd { line-height: 21px; font-family: inherit; font-size: 12px; padding: 0 6px; 
 .github svg:last-child, .board svg { width: 16px; height: 16px; color: var(--muted) }
 .github:hover, .board:hover { color: var(--blue) }
 .icon-button { width: 36px; height: 36px; justify-content: center; border-radius: 8px; color: var(--text); flex-shrink: 0 }
-#theme { border: 1px solid var(--line) }
+.theme { display: flex; position: relative; align-items: center; color: var(--text) }
+.theme svg { position: absolute; left: 10px; width: 18px; pointer-events: none }
+#theme {
+  height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px 0 34px;
+  color: inherit; background: var(--paper); font: inherit; font-size: 14px; cursor: pointer;
+}
+.theme:hover { color: var(--blue) }
 html:not(.js) .github { margin-left: auto }
 .layout { display: grid; grid-template-columns: var(--side) minmax(0,1fr) }
 aside {
@@ -318,7 +312,8 @@ dialog input { flex: 1; min-width: 0; outline-offset: 4px }
   .github { margin: 0; width: 35px; height: 36px; justify-content: center }
   .brand { gap: 6px; font-size: 21px }
   .brand svg { width: 31px; height: 31px }
-  #theme { border: 0 }
+  #theme { width: 36px; padding: 0; opacity: 0 }
+  .theme:focus-within { outline: 3px solid var(--blue); border-radius: 8px }
   .toolbar { font-size: 13px; margin-bottom: 14px }
   .crumb { gap: 5px; flex-wrap: wrap }
   #share svg { width: 18px; height: 18px }
@@ -356,7 +351,7 @@ dialog input { flex: 1; min-width: 0; outline-offset: 4px }
   .crumb { font-size: 12px }
 }
 @media print {
-  :root, :root.dark { --ink: black; --text: #232323; --muted: #343434; --paper: white; --active: #e6ecff; --blue: #2049bd; --line: #bbb; --violet: #7132bc }
+  :root, :root[data-theme] { color-scheme: light; --ink: black; --text: #232323; --muted: #343434; --paper: white; --active: #e6ecff; --blue: #2049bd; --line: #bbb; --violet: #7132bc }
   header, aside, .enhanced, dialog { display: none !important }
   .layout { display: block }
   main { width: 100% }

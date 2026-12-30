@@ -101,16 +101,22 @@ document.addEventListener("click", event => {
 });
 
 const theme = get("#theme");
-function setTheme(dark) {
-  document.documentElement.classList.toggle("dark", dark);
-  theme.setAttribute("aria-pressed", String(dark));
-  theme.querySelector("use").setAttribute("href", dark ? "#sun" : "#moon");
+function renderTheme() {
+  const choice = document.documentElement.dataset.theme || "system";
+  theme.value = choice;
+  const icons = { system: "#monitor", light: "#sun", dark: "#moon" };
+  get(".theme use").setAttribute("href", icons[choice]);
 }
-try { setTheme(localStorage.getItem("equipage-guide-theme") === "dark"); } catch { setTheme(false); }
-theme.onclick = () => {
-  const dark = !document.documentElement.classList.contains("dark");
-  setTheme(dark);
-  try { localStorage.setItem("equipage-guide-theme", dark ? "dark" : "light"); } catch { /* Optional preference. */ }
+renderTheme();
+theme.onchange = () => {
+  const choice = theme.value;
+  if (choice === "system") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = choice;
+  renderTheme();
+  try {
+    if (choice === "system") localStorage.removeItem("equipage-guide-theme");
+    else localStorage.setItem("equipage-guide-theme", choice);
+  } catch { /* The selection still applies to this page. */ }
 };
 
 let copyTimer;
