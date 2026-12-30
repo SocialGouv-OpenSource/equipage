@@ -1,6 +1,6 @@
 # Equipage
 
-[<img src=".github/documentation.png" width="177" height="30" alt="Documentation (FR)">](https://socialgouv-opensource.github.io/equipage/) [<img src="https://img.shields.io/github/actions/workflow/status/SocialGouv-OpenSource/equipage/ci.yml?branch=main&amp;event=push&amp;style=for-the-badge&amp;label=CI&amp;labelColor=343b43&amp;logo=githubactions&amp;logoColor=white" width="148" height="30" alt="CI status on main">](https://github.com/SocialGouv-OpenSource/equipage/actions/workflows/ci.yml) [<img src=".github/license.png" width="129" height="30" alt="MIT licence">](LICENSE)
+[<img src="https://img.shields.io/badge/Documentation-FR-255be6?style=for-the-badge&amp;labelColor=343b43&amp;logo=readme&amp;logoColor=white" width="201" height="30" alt="Documentation (FR)">](https://socialgouv-opensource.github.io/equipage/) [<img src="https://img.shields.io/github/actions/workflow/status/SocialGouv-OpenSource/equipage/ci.yml?branch=main&amp;event=push&amp;style=for-the-badge&amp;label=CI&amp;labelColor=343b43&amp;logo=githubactions&amp;logoColor=white" width="148" height="30" alt="CI status on main">](https://github.com/SocialGouv-OpenSource/equipage/actions/workflows/ci.yml) [<img src="https://img.shields.io/badge/Licence-MIT-7042bd?style=for-the-badge&amp;labelColor=343b43&amp;logo=opensourceinitiative&amp;logoColor=white" width="152" height="30" alt="MIT licence">](LICENSE)
 
 Equipage is the parent component of the SocialGouv collaborative suite. A signed
 organisation profile configures the tools of the suite, so that nobody types a
