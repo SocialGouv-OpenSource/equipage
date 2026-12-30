@@ -2,7 +2,9 @@
 
 Status: Accepted by the owner on 2026-12-30, as written, on #164. Proposed the
 same day, on that issue; the target the owner stated, reported in the
-context, is its premise.
+context, is its premise. Answered on 2026-12-30: how a tool that applied
+nothing learns the organisation (rule 1.2 and "What stays open"), by the
+owner on #173, recorded in decision record 0007.
 
 This record fixes how a user goes from installing Alpaga to a configured
 suite: what that installation brings, how the organisation's signed file
@@ -93,8 +95,8 @@ address, never a product.
    bundle, the verified generation is in the shared state. Alpaga applies it,
    and any other tool of the suite finds it there, on the user's action, and
    applies it itself, with its own preview, its own consent and its own
-   credential. How a tool that applied nothing yet learns which organisation
-   to read is not settled by the accepted records ("What stays open").
+   credential. A tool that applied nothing yet learns which organisation to
+   read from the list of decision record 0006, section 6, point 7.
 3. Equipage stays what decision record 0001 makes it. It MUST NOT write a
    tool's files, install a tool, or obtain, hold or pass on a key.
 4. This holds where the shared state is built: Linux. On Mac, Windows and
@@ -220,7 +222,7 @@ a typed key, Linux, and the cross proof of lot 3b.
 | --- | --- | --- |
 | 1. Alpaga carries Equipage | One import for the workstation | Gate A; the answer on a state directory outside Alpaga's own data (decision record 0001, "What stays open") |
 | 2. The file at an address, by link | No file to pass around; renewals and revocations arrive alone | Step 1; Alpaga's own record |
-| 3. Sepia offered by Alpaga | No tool to look for | Step 1; how Sepia learns the organisation; the agreement of Alpaga's teams and of Sepia's maintainers |
+| 3. Sepia offered by Alpaga | No tool to look for | Step 1; the agreement of Alpaga's teams and of Sepia's maintainers |
 | 4. A key issued to each tool | No key to copy | The record of the kind; an issuer that issues a key to a named tool |
 | 5. The address found from the e-mail domain | No link to open | The record of the resolver; the e-mail address read from a real home server |
 | 6. Mac and Windows | The same entry point there | The record of those platforms |
@@ -291,7 +293,7 @@ the tool applies, the issuer gives the key.
 | Question | Answered by |
 | --- | --- |
 | Whether Alpaga accepts a state directory outside its own data. If not, one import per tool, said plainly to the user, and rule 1.2 falls | Alpaga's core team |
-| How a tool that applied nothing learns which organisation the shared state holds. `org status`, `resolve` and `org apply` take it as an operand, and no verb gives it; the light read is for a tool that already applied. The first slice meets this too, since Sepia is to announce a bundle imported once in Alpaga (decision record 0001, section 7). Proposed: a verb of `equipage.cli/1` that lists the organisations of the shared state, each authenticated as a read is, for the user to choose from | The owner, before a host is built on it. `equipage.cli/1` is frozen, and no host implements it yet: the answer amends decision record 0001, section 3, rule 2, then the types, the schema and the vectors, in that major or in a new one |
+| How a tool that applied nothing learns which organisation the shared state holds. *Answered on 2026-12-30, on #173:* by `org list`, in `equipage.cli/1` (decision record 0001, section 3, rule 2; decision record 0006, section 6, point 7) | Answered |
 | Whether the servers of the messaging service give Alpaga the account's e-mail address. If not, step 5 needs another anchor, and the link stays | Alpaga's teams, on a real account |
 | What the lookup reads at an e-mail domain: a well-known location, which has to be registered (RFC 8615), or a DNS record | The record of the resolver |
 | Whether the signed profile names the address of its next versions, so that a file can move without a new link. A reader may ignore such a member, so it can be added later (decision record 0003, rule 14) | The change that builds rule 2.5 |
