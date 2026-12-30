@@ -1,0 +1,16 @@
+{
+  "vector_format": 1,
+  "id": "consent.cover/entry/no-class-declared",
+  "kind": "positive",
+  "operation": "consent.cover",
+  "layer": "semantic",
+  "rules": ["0003#41","0003#42"],
+  "coverage": ["0003-V09"],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "input": {"entry":{"root":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","organisation":{"id":"org-a","name":"Organisation A"},"resource":"llm-main","destination":"https://gateway.org-a.example/llm","network":"public","notice":{"id":"llm-content","version":1}},"consents":[{"entry":{"root":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","organisation":{"id":"org-a","name":"Organisation A"},"resource":"llm-main","destination":"https://gateway.org-a.example/llm","network":"public","notice":{"id":"llm-content","version":1}},"given_at":"2026-12-20T00:00:00Z","data_classes":[]}]},
+  "expect": {"outcome":"covered"},
+  "mutations": ["M-consent-cover-needs-classes"],
+  "seen_red": null
+}
