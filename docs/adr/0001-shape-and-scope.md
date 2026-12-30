@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: section 3 rules 2 and 4, by the owner's answers on the plan of #52, recorded in decision record 0007. Amended on 2026-12-26: section 1 rules 1 and 2, and section 2 rule 3, by the owner's answer on #130.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: section 3 rules 2 and 4, by the owner's answers on the plan of #52, recorded in decision record 0007. Amended on 2026-12-26: section 1 rules 1 and 2, and section 2 rule 3, by the owner's answer on #130. Amended on 2026-12-30: section 2 rule 2 (the row "Reading a profile bundle"), section 4 rule 2, section 8 and one open question, by the owner's acceptance of decision record 0009 on #164.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -172,7 +172,7 @@ values still live in three places and break together at the next move.
 
    | Effect | Who performs it | What the core receives or returns |
    | --- | --- | --- |
-   | Reading a profile bundle | The host: a file the user imports, whoever put it on the workstation; standard input for the binary | The exact bytes |
+   | Reading a profile bundle | The host: a file the user imports, whoever put it on the workstation, or the bytes it fetches from an address (decision record 0009, section 2); standard input for the binary | The exact bytes |
    | Time | `equipage-host-std`, which reads the system clock at each decision. A host's own code never supplies a time (decision record 0005, rule 5) | A time value: the core holds no clock, so its functions take one |
    | Shared state | `equipage-host-std`, the same code in process and in the binary (decision record 0006) | The previous state in, the next state out |
    | HTTP to the gateway | The host's own client | Nothing is sent by the core; it builds the only destination a host that links it may call (`admit()`, decision record 0003, rule 41). A host that starts the binary calls only the stand-in its adapter builds from the answer of `org admit`, after its own consent check (same rule) |
@@ -182,6 +182,11 @@ values still live in three places and break together at the next move.
 
    *Amended on 2026-12-23 by the owner's answers to decisions 10, 12 and 18
    of the design page of #42.*
+
+   *Amended on 2026-12-30 by the owner's acceptance of
+   [decision record 0009](0009-installing-alpaga-the-entry-point.md),
+   section 2:* The row "Reading a profile bundle" names the address. The host
+   fetches, with its own client; the core and the binary still reach nothing.
 
 3. Signature verification has **one implementation**: a private module of
    `equipage-core`. Inside the graph of an application, `equipage-core` is
@@ -268,6 +273,13 @@ values still live in three places and break together at the next move.
    or the IT department put it on the workstation. A resolver may come later as an untrusted transport
    (horizon H3); the file import stays.
 
+   *Amended on 2026-12-30 by the owner's acceptance of
+   [decision record 0009](0009-installing-alpaga-the-entry-point.md),
+   section 2:* The first untrusted transport is an address the host fetches
+   from, found by a link the organisation gives. It arrives ahead of the
+   resolver, which finds such an address. No tool needs it to start or to be
+   configured.
+
 ### 5. A registrar, never a broker
 
 Equipage verifies, resolves and plans. It then steps aside: each tool applies
@@ -340,7 +352,7 @@ contract, with its own record.
 | Resolver by e-mail domain; several organisations in use | H3 |
 | Cloud identity; an organisation's hosted workflow instance | The second slice (decision record 0008, section 3) |
 | Keys minted instead of typed | H4 |
-| An enforced tier of settings; a source tier for a bundle the IT department placed; a path a tool reads without a user's gesture | Its own record, no horizon assigned |
+| An enforced tier of settings; a source tier for a bundle the IT department placed; a path on the disk a tool reads without a user's gesture | Its own record, no horizon assigned |
 | macOS, Windows | Their own record, no horizon assigned |
 | Phones | Their own record. The first slice only cross-compiles the two pure crates for Android and iOS, apart from any application |
 
@@ -353,15 +365,24 @@ names.
 
 | Horizon | Delivers | Trigger |
 | --- | --- | --- |
-| H2 | Tool manifest and registry; a data-driven suite menu in Alpaga; two bridges: iterion's MCP server in Sepia, read-only with an explicit scope, and "open this thread in Sepia" as a visible draft; a trial of Sepia in a tab of Alpaga's shell, beside that handoff | The first slice merged in both tools |
-| H3 | Production root; a two-step resolver (a signed pointer holding no internal host, then the profile after authentication); several organisations | The first user outside the pilot, or a second organisation |
-| H4 | Minted keys, per tool; a Tchap tool server for agents | The gateway's version and licence known |
+| H2 | Tool manifest and registry; a data-driven suite menu in Alpaga; two bridges: iterion's MCP server in Sepia, read-only with an explicit scope, and "open this thread in Sepia" as a visible draft; a trial of Sepia in a tab of Alpaga's shell, beside that handoff; the signed file at an address, by link; Sepia offered by Alpaga | The first slice merged in both tools |
+| H3 | Production root; a resolver that finds the address of an organisation's file, in two steps for a file that holds internal hosts (a signed pointer holding none, then the file after authentication); several organisations | The first user outside the pilot, or a second organisation |
+| H4 | Minted keys, per tool; a Tchap tool server for agents | For minted keys, an issuer that issues a key to a named tool; for the tool server, the gateway's version and licence known |
 
 *Amended on 2026-12-26 by the owner's acceptance of
 [decision record 0008](0008-alpaga-the-front-door.md), sections 2 and 3:*
 An organisation's hosted workflow instance and the identity it needs leave
 H4 for the second slice, which arrives ahead of H4 behind the gates of that
 record's rule 3.8; H2 gains the trial of Sepia in a tab of Alpaga's shell.
+
+*Amended on 2026-12-30 by the owner's acceptance of
+[decision record 0009](0009-installing-alpaga-the-entry-point.md),
+section 7:* H2 gains the signed file at an address and the offer of Sepia by
+Alpaga; the resolver of H3 finds an address, and its two steps are for a file
+that holds internal hosts; the trigger of minted keys is an issuer that
+issues a key to a named tool. Fetching again from an accepted address needs
+no gesture (rule 2.5 there): what stays not built is a path on the disk read
+without one.
 
 ### 9. Non-goals
 
@@ -448,7 +469,7 @@ an adapter: the hosts never stopped working without it.
 | Question | Who answers | Until then |
 | --- | --- | --- |
 | Whether Alpaga accepts a state directory outside its own data | Alpaga's core team | If refused: one import per tool, said plainly to the user |
-| Whether a tool reads a bundle at a fixed path without a user's gesture, and the path of that file | The owner, with Alpaga's core team | Every import is a user's gesture; a placed file is imported like any other and gets no standing from its place (decision record 0005, rule 5) |
+| Whether a tool reads a bundle at a fixed path without a user's gesture, and the path of that file | The owner, with Alpaga's core team | Every import is a user's gesture, except fetching again from an accepted address (decision record 0009, rule 2.5); a placed file is imported like any other and gets no standing from its place (decision record 0005, rule 5) |
 | The form of the artefact Alpaga depends on (a pinned revision, or a published crate) | The owner and Alpaga's core team, in the dependency request | Gate A stays closed |
 | Whether `aws-lc-rs` builds on each of Alpaga's targets with the two features its graph enables, and what that graph becomes with the core in it | Alpaga's own build of each target, on the branch that brings the core in (T1); a target not built there stays open | The graph is resolved and nothing is compiled: [the probe](0002-trust-chain-and-signed-envelope.md#probe-of-the-dependency-graph-of-alpaga) and the "Not verified" of decision record 0002 |
 | The shape of the core's API beyond pure functions (whether a helper drives multi-step imports) | Lot 2, in review | Not a contract: hosts depend on the contracts, the adapter on the API of the version it pins |
