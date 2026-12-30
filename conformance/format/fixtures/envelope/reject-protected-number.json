@@ -1,0 +1,9 @@
+{
+  "payload": "e30",
+  "signatures": [
+    {
+      "protected": 1,
+      "signature": "AA"
+    }
+  ]
+}

@@ -140,6 +140,42 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
         "conformance/format/fixtures/envelope/reject-payload-repeated.json",
         &[("/payload", WRITTEN_TWICE)],
     ),
+    (
+        "conformance/format/fixtures/envelope/reject-note-added.json",
+        &[("/note", "additionalProperties")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-payload-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-payload-form.json",
+        &[("/payload", "pattern")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-payload-number.json",
+        &[("/payload", "type")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-signatures-object.json",
+        &[("/signatures", "type")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-entry-note-added.json",
+        &[("/signatures/0/note", "additionalProperties")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-protected-missing.json",
+        &[("/signatures/0", "required")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-protected-form.json",
+        &[("/signatures/0/protected", "pattern")],
+    ),
+    (
+        "conformance/format/fixtures/envelope/reject-protected-number.json",
+        &[("/signatures/0/protected", "type")],
+    ),
     // The protected header (rules 1.6 to 1.8, 2.3).
     (
         "conformance/format/fixtures/protected-header/accept.json",
@@ -194,6 +230,22 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     (
         "conformance/format/fixtures/bundle/reject-bytes-appended.json",
         &[("", BYTES_AFTER)],
+    ),
+    (
+        "conformance/format/fixtures/bundle/reject-bundle-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/format/fixtures/bundle/reject-root-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/format/fixtures/bundle/reject-delegation-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/format/fixtures/bundle/reject-profile-missing.json",
+        &[("", "required")],
     ),
     // The root (rules 2.1, 2.2, 3.1; the owner's answer R6).
     ("conformance/payloads/fixtures/root/accept.json", &[]),
