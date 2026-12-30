@@ -5,7 +5,8 @@
 //! - **lint-4** Twins, clear-file share. A negative names one valid twin
 //!   (a positive or a limit); an order vector names two, each a negative of
 //!   one of its faults, at two different places, whose own twin is valid;
-//!   no other vector names a twin. The change is one operation at one place
+//!   no other vector names a twin, and none lists a refused organisation
+//!   (`state/list`). The change is one operation at one place
 //!   of the vector or of one clear file it names; every other difference is
 //!   a dependent that `follows` declares and the lint recomputes (a derived
 //!   value of rule 8); anything else is a second difference. A change or a
@@ -150,6 +151,10 @@ pub const SHAPES: [FixedShape; 5] = [
         carried_by: &[
             ("state/import", "/expect/generation/bundle_sha384"),
             ("state/read", "/expect/generation/bundle_sha384"),
+            (
+                "state/list",
+                "/expect/organisations/*/generation/bundle_sha384",
+            ),
             ("state/tree", "/expect/generation/bundle_sha384"),
             ("state/apply", "/expect/applied/bundle_sha384"),
             ("state/verdict", "/expect/applied/bundle_sha384"),
@@ -715,6 +720,29 @@ fn carrier_of(operation: &str) -> Option<&'static str> {
         .strip_prefix("/expect")
 }
 
+/// The places of `expect` where the carrier `at` holds a string, each with
+/// the item of the array it stands in. The one `*` of a carrier stands for
+/// every item of an array (`state/list`): each item is a place of its own,
+/// so none is judged for another. A carrier without `*` is one place, of
+/// no item.
+fn carried_places<'a>(expect: &'a Json, at: &str) -> Vec<(String, Option<&'a Json>)> {
+    let places: Vec<(String, Option<&Json>)> = match at.split_once("/*/") {
+        None => vec![(at.to_string(), None)],
+        Some((array, member)) => expect
+            .pointer(array)
+            .and_then(Json::as_array)
+            .unwrap_or(&[])
+            .iter()
+            .enumerate()
+            .map(|(position, item)| (format!("{}/{member}", index(array, position)), Some(item)))
+            .collect(),
+    };
+    places
+        .into_iter()
+        .filter(|(place, _)| expect.pointer(place).and_then(Json::as_str).is_some())
+        .collect()
+}
+
 /// Resolve the root independently: directories and the lock precede any
 /// organisation-specific write. A missing organisation grants no such write.
 struct Target {
@@ -824,7 +852,10 @@ impl<'a> Transition<'a> {
         Some(format!("/tree/{place}/content"))
     }
 
-    fn stored(&self, vector: &Json) -> Result<String, String> {
+    /// The stored generation this operation reads: the one of its target,
+    /// or, for an item of a list, the one of the organisation the item
+    /// names at `org`.
+    fn stored(&self, vector: &Json, item: Option<&Json>) -> Result<String, String> {
         let before = self
             .before
             .as_ref()
@@ -832,6 +863,23 @@ impl<'a> Transition<'a> {
             .as_deref()
             .ok_or("the tree before the operation holds no generation")?;
         let target = self.target.as_ref().map_err(Clone::clone)?;
+        let named;
+        let target = match item {
+            None => target,
+            Some(item) => {
+                named = Target {
+                    root: target.root,
+                    directory: target.directory.clone(),
+                    org: match item.get("org").and_then(Json::as_str) {
+                        Some(org) if org.len() <= 63 && crate::trees::is_identifier(org) => {
+                            Ok(org.to_string())
+                        }
+                        _ => Err("the entry names no organisation at `org`".to_string()),
+                    },
+                };
+                &named
+            }
+        };
         let org = target.org.as_ref().map_err(Clone::clone)?;
         let (root, path) = target.key();
         let found: Vec<_> = vector
@@ -948,6 +996,15 @@ fn transition_rules(inputs: &Inputs<'_>, read: &ReadVector, out: &mut Outcome) {
         let run = Transition::new(inputs, vector, prefix, op);
         let prefix = &run.prefix;
         crate::projection::check(op, run.incoming.is_some(), state, prefix, &read.path, out);
+        for (place, org, before) in misplaced_entries(run.expect) {
+            out.violations.push(Violation::new(
+                &read.path,
+                crate::trees::RULE_CONSISTENCY,
+                format!(
+                    "{prefix}/expect{place}: `{org}` stands after `{before}`: a list gives each organisation once, in the byte order of the identifiers"
+                ),
+            ));
+        }
         if run.operation == "verify/bundle"
             && run.expect.get("publication").is_some()
             && let Some(org) = run.expect.get("org").and_then(Json::as_str)
@@ -999,53 +1056,52 @@ fn transition_rules(inputs: &Inputs<'_>, read: &ReadVector, out: &mut Outcome) {
         let Some(carrier) = carrier_of(run.operation) else {
             continue;
         };
-        if run.expect.pointer(carrier).and_then(Json::as_str).is_none() {
-            continue;
-        }
-        let place = format!("{prefix}/expect{carrier}");
-        let source = match run.incoming {
-            Some(at) if run.published() => Ok(format!("{prefix}{at}")),
-            _ => run.stored(vector),
-        };
-        let detail = match source {
-            Err(detail) => format!(
-                "{place}: the target of the stored bundle's digest cannot be told: {detail}"
-            ),
-            Ok(target) => {
-                let declared = vector
-                    .get("derived")
-                    .and_then(Json::as_array)
-                    .unwrap_or(&[])
-                    .iter()
-                    .filter(|derived| {
-                        derived.get("at").and_then(Json::as_str) == Some(place.as_str())
-                            && derived.get("file").is_none()
-                    });
-                let mut count = 0;
-                let mut correct = true;
-                for derived in declared {
-                    count += 1;
-                    correct &= matches!(derived.get("parts").and_then(Json::as_array), Some([part])
+        for (carried, item) in carried_places(run.expect, carrier) {
+            let place = format!("{prefix}/expect{carried}");
+            let source = match run.incoming {
+                Some(at) if run.published() => Ok(format!("{prefix}{at}")),
+                _ => run.stored(vector, item),
+            };
+            let detail = match source {
+                Err(detail) => format!(
+                    "{place}: the target of the stored bundle's digest cannot be told: {detail}"
+                ),
+                Ok(target) => {
+                    let declared = vector
+                        .get("derived")
+                        .and_then(Json::as_array)
+                        .unwrap_or(&[])
+                        .iter()
+                        .filter(|derived| {
+                            derived.get("at").and_then(Json::as_str) == Some(place.as_str())
+                                && derived.get("file").is_none()
+                        });
+                    let mut count = 0;
+                    let mut correct = true;
+                    for derived in declared {
+                        count += 1;
+                        correct &= matches!(derived.get("parts").and_then(Json::as_array), Some([part])
                         if part.get("assembled").and_then(Json::as_str)==Some(target.as_str())
                         && if run.published() {part.get("nested").is_none()} else {part.get("nested").and_then(Json::as_str)==Some("/bundle")});
+                    }
+                    // Rule 8 alone reports a missing declaration.
+                    if correct && count <= 1 {
+                        continue;
+                    }
+                    if run.published() {
+                        format!(
+                            "{place}: the published bundle's digest is derived directly from `{target}`"
+                        )
+                    } else {
+                        format!(
+                            "{place}: the stored bundle's digest is derived from `{target}`, the generation of the tree before the operation at its target, nested at `/bundle`"
+                        )
+                    }
                 }
-                // Rule 8 alone reports a missing declaration.
-                if correct && count <= 1 {
-                    continue;
-                }
-                if run.published() {
-                    format!(
-                        "{place}: the published bundle's digest is derived directly from `{target}`"
-                    )
-                } else {
-                    format!(
-                        "{place}: the stored bundle's digest is derived from `{target}`, the generation of the tree before the operation at its target, nested at `/bundle`"
-                    )
-                }
-            }
-        };
-        out.violations
-            .push(Violation::new(&read.path, RULE_ORDER, detail));
+            };
+            out.violations
+                .push(Violation::new(&read.path, RULE_ORDER, detail));
+        }
     }
 }
 
@@ -1104,10 +1160,14 @@ fn expectation_differences(inputs: &Inputs<'_>, mine: &Json, theirs: &Json) -> V
         }
         differences(&without_tree(a.expect), &without_tree(b.expect), &mut found);
         for place in found {
-            if carrier_of(a.operation) == Some(place.as_str())
-                && a.expect.pointer(&place).and_then(Json::as_str).is_some()
-                && b.expect.pointer(&place).and_then(Json::as_str).is_some()
-            {
+            let carries = |expect: &Json| {
+                carrier_of(a.operation).is_some_and(|carrier| {
+                    carried_places(expect, carrier)
+                        .iter()
+                        .any(|(carried, _)| *carried == place)
+                })
+            };
+            if carries(a.expect) && carries(b.expect) {
                 continue;
             }
             findings.push(format!("holds another `expect` at `{prefix}/expect{place}`: two siblings in the other order hold the same, but at the stored bundle's digest and at a generation each leaves in place"));
@@ -1458,22 +1518,23 @@ fn derived_values(
                 let Some(member) = at.strip_prefix("/expect") else {
                     continue;
                 };
-                let place = format!("{prefix}/expect{member}");
-                let carried = declared.iter().any(|value| {
-                    value.get("derivation").and_then(Json::as_str) == Some(name)
-                        && value.get("file").is_none()
-                        && value.get("at").and_then(Json::as_str) == Some(place.as_str())
-                });
-                let holds = expect
-                    .and_then(|expect| expect.pointer(member))
-                    .and_then(Json::as_str)
-                    .is_some();
-                if carrier == operation && holds && !carried {
-                    out.violations.push(Violation::new(
-                        &read.path,
-                        RULE_ASSEMBLY,
-                        format!("a vector of `{operation}` declares the derivation `{name}` of its literal at `{place}`"),
-                    ));
+                let Some(expect) = expect.filter(|_| carrier == operation) else {
+                    continue;
+                };
+                for (held, _) in carried_places(expect, member) {
+                    let place = format!("{prefix}/expect{held}");
+                    let carried = declared.iter().any(|value| {
+                        value.get("derivation").and_then(Json::as_str) == Some(name)
+                            && value.get("file").is_none()
+                            && value.get("at").and_then(Json::as_str) == Some(place.as_str())
+                    });
+                    if !carried {
+                        out.violations.push(Violation::new(
+                            &read.path,
+                            RULE_ASSEMBLY,
+                            format!("a vector of `{operation}` declares the derivation `{name}` of its literal at `{place}`"),
+                        ));
+                    }
                 }
             }
         }
@@ -1892,6 +1953,48 @@ pub(crate) fn under(place: &str, at: &str) -> bool {
             .is_some_and(|rest| rest.starts_with('/'))
 }
 
+/// The entries of a list out of the byte order of their identifiers, or
+/// there twice (record 0006, section 6, point 7), each by its place with
+/// the identifier before it. No schema states the order, and two entries of
+/// one organisation would both derive from its one generation.
+fn misplaced_entries(expect: &Json) -> Vec<(String, String, String)> {
+    let orgs: Vec<&str> = expect
+        .get("organisations")
+        .and_then(Json::as_array)
+        .unwrap_or(&[])
+        .iter()
+        .map(|entry| entry.get("org").and_then(Json::as_str).unwrap_or(""))
+        .collect();
+    orgs.windows(2)
+        .enumerate()
+        .filter(|(_, pair)| pair[0].as_bytes() >= pair[1].as_bytes())
+        .map(|(position, pair)| {
+            (
+                format!("{}/org", index("/organisations", position + 1)),
+                pair[1].to_string(),
+                pair[0].to_string(),
+            )
+        })
+        .collect()
+}
+
+/// The place of the first refused entry of a list a vector expects
+/// (`state/list`, record 0006, section 6, point 7): the operation answers,
+/// and the entry is a refusal all the same.
+fn refused_entry(vector: &Json) -> Option<String> {
+    lint::operations(vector)
+        .into_iter()
+        .find_map(|(prefix, op)| {
+            let at = format!("{prefix}/expect/organisations");
+            let position = op
+                .pointer("/expect/organisations")?
+                .as_array()?
+                .iter()
+                .position(|entry| matches!(entry.get("refusal"), Some(Json::Object(_))))?;
+            Some(format!("{}/refusal", index(&at, position)))
+        })
+}
+
 fn twin_rule(
     inputs: &Inputs<'_>,
     read: &ReadVector,
@@ -1919,6 +2022,11 @@ fn twin_rule(
         ("positive" | "limit", true, _) => Some(format!(
             "a {kind} vector names no twin: only a negative or an order vector has one"
         )),
+        ("positive" | "limit", false, _) => refused_entry(vector).map(|at| {
+            format!(
+                "{at}: a {kind} vector lists no refused organisation: a negative proves the refusal by its twin, the list where that entry is sound"
+            )
+        }),
         _ => None,
     };
     if let Some(detail) = shape_finding {
@@ -3172,7 +3280,7 @@ fn recipe_twin(
                 if read.comes_from(inputs, vector).as_ref() != Some(holder) {
                     return None;
                 }
-                let content = vector.pointer(&read.stored(vector).ok()?)?;
+                let content = vector.pointer(&read.stored(vector, None).ok()?)?;
                 let recipe = content.get("assemble").and_then(Json::as_str)?;
                 let built = inputs.library.build(inputs.dir, recipe);
                 let trust = format!("/trust/{member}");

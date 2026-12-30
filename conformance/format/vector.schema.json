@@ -138,7 +138,7 @@
     "operation": {
       "enum": [
         "verify/bundle", "resolve", "endpoint.canonical", "endpoint.equal", "id.slug", "bind", "admit",
-        "consent.cover", "state/apply", "state/import", "state/read", "state/verdict", "state/continuity",
+        "consent.cover", "state/apply", "state/import", "state/read", "state/list", "state/verdict", "state/continuity",
         "state/tree", "cli.surface", "verify/table", "verify/primitive"
       ]
     },

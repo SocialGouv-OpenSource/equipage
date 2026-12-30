@@ -46,8 +46,8 @@ fn repository() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
-/// The contract schemas #49, #50, #51 and #52 write.
-const SCHEMAS: [&str; 20] = [
+/// The contract schemas #49, #50, #51, #52 and #173 write.
+const SCHEMAS: [&str; 21] = [
     "scalars",
     "envelope",
     "protected-header",
@@ -64,6 +64,7 @@ const SCHEMAS: [&str; 20] = [
     "bind-answer",
     "publication-answer",
     "read-answer",
+    "list-answer",
     "admission-answer",
     "consent-record",
     "cli",
@@ -80,7 +81,7 @@ const WIRE_FIXTURES: &str = "conformance/wire/fixtures";
 /// The schemas whose fixtures are containers, and those whose fixtures are
 /// wire documents; every other schema's lie under [`DOCUMENT_FIXTURES`].
 const CONTAINERS: [&str; 4] = ["envelope", "protected-header", "bundle", "generation-file"];
-const WIRES: [&str; 11] = [
+const WIRES: [&str; 12] = [
     "resolved",
     "consent",
     "identity",
@@ -88,6 +89,7 @@ const WIRES: [&str; 11] = [
     "bind-answer",
     "publication-answer",
     "read-answer",
+    "list-answer",
     "admission-answer",
     "consent-record",
     "cli",
@@ -964,6 +966,127 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
         "conformance/wire/fixtures/read-answer/reject-verdict-without-applied.json",
         &[("", "oneOf")],
     ),
+    // The answer that lists the organisations (record 0006, section 6, point 7; record 0002, section 4 and rule 5.8), #173.
+    (
+        "conformance/wire/fixtures/list-answer/accept-empty.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/accept-every-form.json",
+        &[],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/accept-forward-members.json",
+        &[],
+    ),
+    ("conformance/wire/fixtures/list-answer/accept-one.json", &[]),
+    (
+        "conformance/wire/fixtures/list-answer/reject-described-domains-null.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-described-name-null.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-described-servers-null.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-email-domain-grammar.json",
+        &[("/organisations/0/email_domains", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-email-domains-absent.json",
+        &[("/organisations/0", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-generation-absent.json",
+        &[("/organisations/0", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-matrix-servers-absent.json",
+        &[("/organisations/0", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-name-absent.json",
+        &[("/organisations/0", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-neither-read-nor-refused.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-org-grammar.json",
+        &[("/organisations/0/org", "pattern")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-organisations-missing.json",
+        &[("", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-read-generation-null.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-read-validity-null.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-read-with-refusal.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-refusal-absent.json",
+        &[("/organisations/0", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-refusal-detail-missing.json",
+        &[("/organisations/0/refusal", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-refusal-member-added.json",
+        &[("/organisations/0/refusal", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-refusal-step.json",
+        &[("/organisations/0/refusal", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-refused-with-generation.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-refused-with-name.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-refused-with-validity.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-revoked-with-domains.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-revoked-with-name.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-revoked-with-servers.json",
+        &[("/organisations/0", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-validity-absent.json",
+        &[("/organisations/0", "required")],
+    ),
+    (
+        "conformance/wire/fixtures/list-answer/reject-validity-superseded.json",
+        &[
+            ("/organisations/0", "oneOf"),
+            ("/organisations/0/validity", "oneOf"),
+        ],
+    ),
     // The answer of an admission (record 0003, rule 41; record 0002, rules 5.7 and 6.3).
     (
         "conformance/wire/fixtures/admission-answer/accept.json",
@@ -1054,6 +1177,12 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
         "conformance/wire/fixtures/cli/accept-import-unchanged.json",
         &[],
     ),
+    ("conformance/wire/fixtures/cli/accept-list.json", &[]),
+    ("conformance/wire/fixtures/cli/accept-list-empty.json", &[]),
+    (
+        "conformance/wire/fixtures/cli/accept-list-forward-members.json",
+        &[],
+    ),
     (
         "conformance/wire/fixtures/cli/accept-refusal-conflict.json",
         &[],
@@ -1112,6 +1241,18 @@ const FIXTURES: &[(&str, &[(&str, &str)])] = &[
     ),
     (
         "conformance/wire/fixtures/cli/reject-import-unchanged-first-import.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-list-organisations-missing.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-list-refusal-member-added.json",
+        &[("", "oneOf")],
+    ),
+    (
+        "conformance/wire/fixtures/cli/reject-list-revoked-with-name.json",
         &[("", "oneOf")],
     ),
     (
@@ -1459,13 +1600,15 @@ fn the_member_names_of_the_schemas_are_the_pinned_inventory() {
 /// refused, the same name under another object of the same schema
 /// included. No stored or signed document, the applied record and the
 /// consent record included, holds one.
-const VERDICT_MEMBERS: [&str; 12] = [
+const VERDICT_MEMBERS: [&str; 14] = [
     "resolved/properties/validity",
     "publication-answer/properties/validity",
     "read-answer/properties/validity",
     "read-answer/oneOf/*/properties/validity",
     "read-answer/properties/applied_verdict",
     "read-answer/oneOf/*/properties/applied_verdict",
+    "list-answer/$defs/entry/properties/validity",
+    "list-answer/$defs/entry/oneOf/*/properties/validity",
     "admission-answer/properties/applied_verdict",
     "admission-answer/oneOf/*/properties/applied_verdict",
     "cli/oneOf/*/properties/validity",
@@ -2021,6 +2164,28 @@ fn the_organisation_of_a_state_input_is_a_raw_string_the_state_layer_judges() {
     }
 }
 
+/// A list takes neither an organisation, nor what a tool applied, nor an
+/// identity (record 0006, section 6, point 7).
+#[test]
+fn the_input_of_a_list_is_the_time_alone() {
+    let time = r#""time": "2027-01-01T00:00:00Z""#;
+    assert!(operation_accepts(
+        "state/list:input",
+        &format!("{{ {time} }}")
+    ));
+    assert!(!operation_accepts("state/list:input", "{}"));
+    for member in [
+        r#""organisation": "org-a""#,
+        r#""applied": null"#,
+        r#""identity": { "kind": "absent" }"#,
+    ] {
+        assert!(
+            !operation_accepts("state/list:input", &format!("{{ {time}, {member} }}")),
+            "{member}"
+        );
+    }
+}
+
 #[test]
 fn the_three_operations_of_org_status_share_one_input() {
     let read = |operation: &str| {
@@ -2080,6 +2245,18 @@ fn successes() -> Vec<(&'static str, String)> {
         ),
         ("state/import:expect", publication.clone()),
         ("state/read:expect", read.clone()),
+        (
+            "state/list:expect",
+            fixture_text("list-answer/accept-every-form").replacen(
+                '{',
+                r#"{ "outcome": "listed","#,
+                1,
+            ),
+        ),
+        (
+            "state/list:expect",
+            r#"{ "outcome": "listed", "organisations": [] }"#.to_string(),
+        ),
         (
             "state/verdict:expect",
             format!(
@@ -2155,6 +2332,7 @@ fn the_object_of_state_io_is_the_refusal_of_a_publication_alone() {
     }
     for operation in [
         "state/read:expect",
+        "state/list:expect",
         "state/verdict:expect",
         "state/continuity:expect",
         "state/apply:expect",
@@ -2715,6 +2893,7 @@ fn each_document_of_an_answer_is_the_answer_plus_its_envelope() {
         .expect("the command surface");
     for (word, answer, envelope) in [
         ("published", "publication-answer", &[][..]),
+        ("list", "list-answer", &["outcome"][..]),
         ("status", "read-answer", &["outcome"][..]),
         ("checked", "admission-answer", &["outcome", "entry"][..]),
     ] {
@@ -2886,6 +3065,7 @@ fn the_release_grammar_is_pinned_whole() {
     let pinned = format!(
         r#"[
   {{ "verb": "org import", "operand": "-", "options": [{optional}] }},
+  {{ "verb": "org list", "operand": null, "options": [] }},
   {{ "verb": "org status", "operand": "<org-id>", "options": [{optional}] }},
   {{ "verb": "resolve", "operand": "<org-id>", "options": [] }},
   {{ "verb": "org admit", "operand": "<resource>", "options": [{required}] }},
@@ -3071,14 +3251,15 @@ fn every_detail_word_pattern_admits_every_word_of_the_detail_vocabularies() {
             "urn:equipage:conformance:operation:resolve:expect#/oneOf/0/properties/detail",
             "urn:equipage:conformance:operation:verify/bundle:expect#/oneOf/0/properties/detail",
             "urn:equipage:conformance:operation:verify/table:expect#/oneOf/0/properties/detail",
-            "urn:equipage:contract:cli:1#/oneOf/5/properties/detail",
+            "urn:equipage:contract:cli:1#/oneOf/6/properties/detail",
+            "urn:equipage:contract:list-answer:1#/$defs/refusal/properties/detail",
         ]
     );
 }
 
 /// The release grammar lists the surface, and no option of it names an
 /// input a release build refuses (record 0002, Verification row "No way
-/// past a refusal"; record 0005, section 5): the six verbs, the descriptor
+/// past a refusal"; record 0005, section 5): the seven verbs, the descriptor
 /// of the applied record, `--json`, and the six members of the position.
 #[test]
 fn the_release_grammar_names_no_input_a_release_build_refuses() {
@@ -3101,6 +3282,7 @@ fn the_release_grammar_names_no_input_a_release_build_refuses() {
         verbs,
         [
             "org import",
+            "org list",
             "org status",
             "resolve",
             "org admit",

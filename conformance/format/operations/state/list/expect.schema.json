@@ -1,0 +1,8 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/list:expect",
+  "$comment": "0006#6.7 The projection of state/list: every organisation of the shared state, the whole of urn:equipage:contract:list-answer:1, which a runner validates the actual answer against, in the order it gives them; or the refusal of the list whole; each with the tree it leaves, its starting tree. An organisation refused inside a list is no refusal of the operation.",
+  "oneOf": [
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/list" },
+    { "$ref": "urn:equipage:conformance:host-operations:1#/$defs/state_refusal" }
+  ]
+}

@@ -23,7 +23,7 @@
       "properties": {
         "tree": { "$comment": "0007#3.2 In a state vector, a non-importing execution leaves this tree unchanged (lint rule 9).", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" },
         "publication": { "$comment": "0007#3.2 In a state vector, the test projection of the import through org import -, including its tree; never part of the wire answer (lint rule 9).", "$ref": "urn:equipage:conformance:operation:state/import:expect" },
-        "outcome": { "$comment": "0001#3.2 The verb answered: the outcome of its document, or resolved for the view resolve prints.", "enum": ["published", "unchanged", "status", "checked", "applied", "resolved"] }
+        "outcome": { "$comment": "0001#3.2 The verb answered: the outcome of its document, or resolved for the view resolve prints.", "enum": ["published", "unchanged", "list", "status", "checked", "applied", "resolved"] }
       }
     },
     {

@@ -485,7 +485,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[14],
-        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 191 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled place(s), no bundle; 2 record(s) locked, 336 annex line(s) in 70 shard(s), 117 row(s), 120 (code, detail) pair(s) and 96 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 194 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled place(s), no bundle; 2 record(s) locked, 339 annex line(s) in 71 shard(s), 118 row(s), 121 (code, detail) pair(s) and 97 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -5608,8 +5608,8 @@ fn a_pair_in_two_shards_is_red() {
     let mini = Mini::new("pair-twice");
     mini.edit(
         SHARD_0006_47,
-        "\"pairs\": [],",
-        &format!("\"pairs\": [\n    {PAIR_STATE_LOCKED}\n  ],"),
+        "\"pairs\": [\n",
+        &format!("\"pairs\": [\n    {PAIR_STATE_LOCKED},\n"),
     );
     assert_eq!(
         one(&mini.check()),
@@ -6798,7 +6798,7 @@ fn a_share_on_a_line_with_no_disposition_is_red() {
         (
             "share-deliverable",
             "conformance/records/coverage/0001/52.json",
-            r##"{"line": "0001-D05", "ticket": "#52"}"##,
+            r##"{"line": "0001-D05", "ticket": "#52, #173"}"##,
             "0001-D05",
         ),
         (
@@ -15345,6 +15345,209 @@ fn a_read_that_types_its_digest_is_red() {
         format!(
             "{READ_FILE}: lint-8: a vector of `state/read` declares the derivation `bundle-sha384` of its literal at `/expect/generation/bundle_sha384`"
         )
+    );
+}
+
+// The list of the organisations (record 0006, section 6, point 7): its
+// expectation holds one digest per entry that was read, each derived from
+// the generation of the organisation that entry names (record 0007, section
+// 3, rule 2, row `permutation_of`, as the owner's answers on #173 amend it).
+
+const LIST_FILE: &str = "conformance/vectors/state.list/digest/list.json";
+const LIST_REVERSED: &str = "conformance/vectors/state.list/digest/list-reversed.json";
+
+/// The derivation of the digest at entry `entry`, from the file at `tree`.
+fn list_derived(entry: usize, tree: usize) -> String {
+    format!(
+        r#"{{ "derivation": "bundle-sha384", "at": "/expect/organisations/{entry}/generation/bundle_sha384", "parts": [{{ "assembled": "/tree/{tree}/content", "nested": "/bundle" }}] }}"#
+    )
+}
+
+/// The recipe miniature with `list.json` and its sibling in the other
+/// order: a list over a tree that holds a generation under `org-b`, then
+/// the same bytes under `org-a`. The two digests are equal,
+/// so only the place each is derived from tells the organisations apart.
+fn with_list(name: &str, derived: &[String]) -> Mini {
+    let mini = with_generation(name, "w");
+    copy_into(&mini, "conformance/format/host-operations.schema.json");
+    copy_into(&mini, "conformance/format/operations/state/list");
+    copy_into(&mini, "crates/equipage-contract/schemas");
+    for (file, id, other, order) in [
+        (LIST_FILE, "list", "list-reversed", ""),
+        (LIST_REVERSED, "list-reversed", "list", "-reversed"),
+    ] {
+        let digest = sha384_hex(
+            &mini,
+            &assembled_bytes(&mini, &format!("org-a/bundle{order}")),
+        );
+        let read = read_expect(&mini, &digest);
+        let generation = read
+            .split_once(r#""generation": "#)
+            .and_then(|(_, rest)| rest.split_once(r#", "tree""#))
+            .expect("the generation of a read")
+            .0;
+        let entry = |org: &str| {
+            format!(
+                r#"{{ "org": "{org}", "name": "{org}", "email_domains": [], "matrix_servers": [], "generation": {generation}, "validity": {{ "state": "valid", "cause": null, "valid_until": "2027-02-02T00:00:00Z" }}, "refusal": null }}"#
+            )
+        };
+        let held = generation_tree(&generation_content(
+            &mini,
+            &format!("org-a/generation{order}"),
+        ));
+        let held = held
+            .trim()
+            .trim_start_matches('[')
+            .trim_end_matches(']')
+            .trim();
+        let tree = format!(
+            "[ {}, {held} ]",
+            held.replace("/orgs/org-a/", "/orgs/org-b/")
+        );
+        mini.write(
+            file,
+            &format!(
+                r#"{{
+  "vector_format": 1, "id": "state.list/digest/{id}", "kind": "positive",
+  "operation": "state/list", "layer": "state",
+  "rules": ["0006#6.7"], "coverage": [], "provisional": null, "requires": ["time"],
+  "build": "test-root-1", "seen_red": null, "mutations": [],
+  "environment": {{ "HOME": "scratch" }},
+  "tree": {tree},
+  "input": {{ "time": "2027-01-01T00:00:00Z" }},
+  "expect": {{ "outcome": "listed", "organisations": [ {}, {} ], "tree": {tree} }},
+  "permutation_of": "state.list/digest/{other}",
+  "derived": [ {} ]
+}}
+"#,
+                entry("org-a"),
+                entry("org-b"),
+                derived.join(", ")
+            ),
+        );
+    }
+    mini
+}
+
+/// The findings on `list.json`; its sibling holds the same faults.
+fn of_list(mini: &Mini) -> Vec<String> {
+    let found: Vec<String> = red(&mini.check())
+        .into_iter()
+        .filter(|line| line.starts_with(LIST_FILE))
+        .collect();
+    assert!(!found.is_empty(), "nothing on {LIST_FILE}");
+    found
+}
+
+#[test]
+fn a_list_that_derives_the_digest_of_each_organisation_passes() {
+    let run = with_list("list", &[list_derived(0, 1), list_derived(1, 0)]).check();
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+#[test]
+fn a_list_that_crosses_the_generations_of_two_organisations_is_red() {
+    let mini = with_list("list-crossed", &[list_derived(0, 0), list_derived(1, 1)]);
+    assert_eq!(
+        of_list(&mini),
+        [(0, 1), (1, 0)].map(|(entry, tree)| format!(
+            "{LIST_FILE}: lint-7: /expect/organisations/{entry}/generation/bundle_sha384: the stored bundle's digest is derived from `/tree/{tree}/content`, the generation of the tree before the operation at its target, nested at `/bundle`"
+        ))
+    );
+}
+
+#[test]
+fn a_list_that_types_the_digest_of_one_entry_is_red() {
+    for (name, kept, typed) in [
+        ("list-types-first", list_derived(1, 0), 0),
+        ("list-types-second", list_derived(0, 1), 1),
+    ] {
+        assert_eq!(
+            of_list(&with_list(name, &[kept])),
+            [format!(
+                "{LIST_FILE}: lint-8: a vector of `state/list` declares the derivation `bundle-sha384` of its literal at `/expect/organisations/{typed}/generation/bundle_sha384`"
+            )]
+        );
+    }
+}
+
+#[test]
+fn a_list_entry_with_no_generation_in_the_tree_is_red() {
+    let mini = with_list("list-unheld", &[list_derived(0, 1), list_derived(1, 0)]);
+    for file in [LIST_FILE, LIST_REVERSED] {
+        mini.edit(file, r#""org": "org-b""#, r#""org": "org-c""#);
+    }
+    let found = of_list(&mini);
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert!(
+        found[0].contains("lint-7: /expect/organisations/1/generation/bundle_sha384: ")
+            && found[0].contains("holds 0 generation(s) of the root of the build for `org-c`"),
+        "{found:#?}"
+    );
+}
+
+/// No schema states the order of a list, and a digest derived twice from
+/// the one generation of an organisation is right each time.
+#[test]
+fn a_list_out_of_order_or_with_an_organisation_twice_is_red() {
+    for (name, second, stands, derived) in [
+        (
+            "list-twice",
+            "org-a",
+            "`org-a` stands after `org-a`",
+            [list_derived(0, 1), list_derived(1, 1)],
+        ),
+        (
+            "list-unordered",
+            "org--z",
+            "`org--z` stands after `org-a`",
+            [list_derived(0, 1), list_derived(1, 0)],
+        ),
+    ] {
+        let mini = with_list(name, &derived);
+        for file in [LIST_FILE, LIST_REVERSED] {
+            mini.edit(file, r#""org": "org-b""#, &format!(r#""org": "{second}""#));
+            let text = mini.read(file);
+            mini.write(
+                file,
+                &text.replace(
+                    "/orgs/org-b/",
+                    &format!(
+                        "/orgs/{}/",
+                        if second == "org-a" { "org-b" } else { second }
+                    ),
+                ),
+            );
+        }
+        assert_eq!(
+            of_list(&mini),
+            [format!(
+                "{LIST_FILE}: lint-9: /expect/organisations/1/org: {stands}: a list gives each organisation once, in the byte order of the identifiers"
+            )]
+        );
+    }
+}
+
+/// A refused entry holds no digest, and a list that holds one is a
+/// negative: as a positive, nothing would show what the refusal comes from.
+#[test]
+fn a_positive_list_with_a_refused_entry_is_red() {
+    let mini = with_list("list-refused", &[list_derived(0, 1)]);
+    for file in [LIST_FILE, LIST_REVERSED] {
+        let text = mini.read(file);
+        let (before, entry) = text
+            .split_once(r#"{ "org": "org-b""#)
+            .expect("the entry of org-b");
+        let (_, after) = entry
+            .split_once(r#""refusal": null }"#)
+            .expect("its refusal");
+        mini.write(file, &format!(r#"{before}{{ "org": "org-b", "name": null, "email_domains": null, "matrix_servers": null, "generation": null, "validity": null, "refusal": {{ "code": "state_corrupt", "document": null, "signer": null, "detail": null }} }}{after}"#));
+    }
+    assert_eq!(
+        of_list(&mini),
+        [format!(
+            "{LIST_FILE}: lint-4: /expect/organisations/1/refusal: a positive vector lists no refused organisation: a negative proves the refusal by its twin, the list where that entry is sound"
+        )]
     );
 }
 

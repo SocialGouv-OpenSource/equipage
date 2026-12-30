@@ -3430,3 +3430,29 @@ then restored.
 | --- | --- |
 | Another order of the curve; the first signature again; write it over the first; put it before every entry | `test_a_second_signature_is_an_entry_more_that_verifies` |
 | Take an ML-DSA-87 signature | `test_a_second_signature_is_asked_of_es384_alone` |
+
+### The list of the organisations (#173)
+
+Each alone on a copy of the workspace, on the test target named, then
+restored: a comparison of values in memory, or a schema the tests read.
+
+| Mutation in `equipage-conformance` | Test |
+| --- | --- |
+| `relational.rs`: read the generation of the operation's target for every entry of a list | `a_list_that_crosses_the_generations_of_two_organisations_is_red`, `a_list_that_derives_the_digest_of_each_organisation_passes` |
+| `relational.rs`: follow the first entry of a list alone | `a_list_that_crosses_the_generations_of_two_organisations_is_red`, `a_list_that_types_the_digest_of_one_entry_is_red`, `a_list_entry_with_no_generation_in_the_tree_is_red` |
+| `relational.rs`: accept a digest typed in an entry | `a_list_that_types_the_digest_of_one_entry_is_red` |
+| `relational.rs`: count the digest of an entry as a difference between two siblings | `a_list_that_derives_the_digest_of_each_organisation_passes` |
+| `relational.rs`: accept a refused entry in a positive | `a_positive_list_with_a_refused_entry_is_red` |
+| `relational.rs`: do not compare the order of the entries; accept an organisation twice | `a_list_out_of_order_or_with_an_organisation_twice_is_red` |
+
+| Mutation in `equipage-contract` | Test |
+| --- | --- |
+| `list.rs`: `present` removed from `refusal`; from `generation`; from `matrix_servers` | `a_required_nullable_member_of_an_answer_is_never_read_from_its_absence` |
+| `list-answer.schema.json`: a null name in the form that was read; a name in the withdrawn form; a generation in the refused form; `refusal` no longer required; the refusal opened | `every_fixture_gets_the_verdict_its_table_states` |
+| `cli.schema.json`: an operand after `org list` | `the_release_grammar_is_pinned_whole` |
+
+| Mutation in `conformance/format` | Test |
+| --- | --- |
+| `state/list/input.schema.json` opened | `the_input_of_a_list_is_the_time_alone` |
+| `state/list/expect.schema.json`: the refusal of a publication accepted | `the_object_of_state_io_is_the_refusal_of_a_publication_alone` |
+| `host-operations.schema.json`: a list without the tree it leaves | `every_state_expectation_gives_the_tree_it_leaves_refusals_included` |

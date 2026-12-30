@@ -1463,12 +1463,12 @@ pub const PRIMITIVE: [&str; 2] = ["verify/table", "verify/primitive"];
 pub type FixedCell = (&'static str, Option<&'static str>);
 
 /// The binding matrix record 0007, section 3, rule 6 fixes, as the
-/// owner's answers C1 (every cell of a host operation) and A6 (the class
-/// `primitive`) fix it: per operation, the cells of `in-process`, `binary`
+/// owner's answers C1 (every cell of a host operation), N1 (those of
+/// `state/list`, #173) and A6 (the class `primitive`) fix it: per operation, the cells of `in-process`, `binary`
 /// and `core-test`, each with the rule or answer that empties a
 /// `not-assigned` cell. It changes only with an owner's amendment of that
 /// rule, in the same change as `bindings.json`.
-pub const MATRIX: [(&str, [FixedCell; 3]); 17] = [
+pub const MATRIX: [(&str, [FixedCell; 3]); 18] = [
     (
         "verify/bundle",
         [("must-run", None), ("must-run", None), ("must-run", None)],
@@ -1542,6 +1542,14 @@ pub const MATRIX: [(&str, [FixedCell; 3]); 17] = [
         ],
     ),
     (
+        "state/list",
+        [
+            ("must-run", None),
+            ("must-run", None),
+            ("not-assigned", Some("0001#2.1")),
+        ],
+    ),
+    (
         "state/verdict",
         [("must-run", None), ("must-run", None), ("must-run", None)],
     ),
@@ -1584,10 +1592,13 @@ pub const MATRIX: [(&str, [FixedCell; 3]); 17] = [
 ];
 
 /// The answer that fixes the cells of an operation: A6 for the class
-/// `primitive`, C1 for a host operation.
+/// `primitive`, N1 for `state/list` (#173), C1 for every other host
+/// operation.
 fn source_of(operation: &str) -> &'static str {
     if PRIMITIVE.contains(&operation) {
         "A6"
+    } else if operation == "state/list" {
+        "N1"
     } else {
         "C1"
     }

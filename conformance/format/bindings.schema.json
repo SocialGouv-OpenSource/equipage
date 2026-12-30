@@ -28,6 +28,7 @@
         "state/apply",
         "state/import",
         "state/read",
+        "state/list",
         "state/verdict",
         "state/continuity",
         "state/tree",
@@ -77,6 +78,10 @@
           "$ref": "#/$defs/row"
         },
         "state/read": {
+          "$comment": "0007#3.6 The three cells of the operation.",
+          "$ref": "#/$defs/row"
+        },
+        "state/list": {
           "$comment": "0007#3.6 The three cells of the operation.",
           "$ref": "#/$defs/row"
         },
@@ -164,7 +169,7 @@
               "minLength": 1
             },
             "source": {
-              "$comment": "0007#3.6 The answer that fixes the cell: C1 for a host operation (decision 10 of #42), A6 for the class primitive.",
+              "$comment": "0007#3.6 The answer that fixes the cell: C1 for a host operation (decision 10 of #42), N1 for state/list (#173), A6 for the class primitive.",
               "type": "string",
               "pattern": "^[A-Z][0-9]+[a-z]?$"
             }
@@ -189,7 +194,7 @@
               "pattern": "^([0-9]{4}#[0-9]+(\\.[0-9a-z]+)*|[A-Z][0-9]+[a-z]?)$"
             },
             "source": {
-              "$comment": "0007#3.6 The answer that fixes the cell: C1 for a host operation (decision 10 of #42), A6 for the class primitive.",
+              "$comment": "0007#3.6 The answer that fixes the cell: C1 for a host operation (decision 10 of #42), N1 for state/list (#173), A6 for the class primitive.",
               "type": "string",
               "pattern": "^[A-Z][0-9]+[a-z]?$"
             }

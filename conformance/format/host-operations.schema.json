@@ -122,6 +122,21 @@
           }
         }
       ]
+    },
+    "list": {
+      "$comment": "0006#6.7 The projection of the list: every organisation of the shared state, each entry as urn:equipage:contract:list-answer:1 writes it, in the order of the answer (a runner compares the seven members of an entry and ignores a later one), and the tree the read leaves, which is its starting tree (0006#6.1).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outcome", "organisations", "tree"],
+      "properties": {
+        "outcome": { "$comment": "0006#6.7 A list that answers, whatever its entries.", "const": "listed" },
+        "organisations": {
+          "$comment": "0006#6.7 One entry per organisation; empty when none is stored.",
+          "type": "array",
+          "items": { "$ref": "urn:equipage:contract:list-answer:1#/$defs/entry" }
+        },
+        "tree": { "$comment": "0006#6.1 The tree the read leaves: its starting tree.", "$ref": "urn:equipage:conformance:vector:1#/$defs/tree" }
+      }
     }
   }
 }

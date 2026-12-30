@@ -108,8 +108,9 @@
           "$ref": "urn:equipage:conformance:vector:1#/$defs/operation"
         },
         "at": {
-          "$comment": "0007#2.6 The place of the literal in each vector of the operation.",
-          "$ref": "urn:equipage:conformance:vector:1#/$defs/pointer"
+          "$comment": "0007#2.6 The place of the literal in each vector of the operation. One `*` stands for each item of an array: each item that holds the literal declares its own.",
+          "type": "string",
+          "pattern": "^(/[A-Za-z0-9._~-]+)+(/[*](/[A-Za-z0-9._~-]+)+)?$"
         }
       }
     }

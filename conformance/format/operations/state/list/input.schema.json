@@ -1,0 +1,10 @@
+{
+  "$id": "urn:equipage:conformance:operation:state/list:input",
+  "$comment": "0006#6.7 The input of state/list, org list through the binary: the time alone. It takes no organisation, no applied record and no identity. A reader creates nothing (0006#6.1).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["time"],
+  "properties": {
+    "time": { "$comment": "0006#6.7 The time of the list, read once for every organisation.", "$ref": "urn:equipage:contract:scalars:1#/$defs/time" }
+  }
+}
