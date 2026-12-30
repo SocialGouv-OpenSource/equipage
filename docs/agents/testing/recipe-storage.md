@@ -16,6 +16,11 @@ from directory contents: restore it from the revision of its outputs. A
 planned payload sits at `payloads/<directory>/<file>.json`, one directory
 deep; `golden`, `fixtures`, `controls` and `applied` are hand-written.
 
+`segments/protected/` and `segments/signature/` are the generator's alone: a
+file it does not own there makes every later generation refuse. A segment
+written by hand stands in another directory, under the name of its case
+(`segments/verify/<group>/<case>.b64u`).
+
 Measure all regular files under `conformance/`, including the inventory and
 the index, against 12 000 000 bytes: `delta.json` gives that total. Keep
 candidates and backups outside the tree.
