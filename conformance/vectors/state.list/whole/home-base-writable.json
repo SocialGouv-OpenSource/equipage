@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "state.list/whole/home-base-writable",
+  "kind": "negative",
+  "operation": "state/list",
+  "layer": "state",
+  "rules": ["0006#6.7", "0006#4", "0006#2.1"],
+  "coverage": ["0006-D21", "0006-V25"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"unset","HOME":"scratch"},
+  "tree": [{"root":"HOME","path":".","type":"directory","mode":"0700"},{"root":"HOME","path":".local","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state","type":"directory","mode":"0702"}],
+  "input": {"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_dir_untrusted","document":null,"signer":null,"detail":null,"tree":[{"root":"HOME","path":".","type":"directory","mode":"0700"},{"root":"HOME","path":".local","type":"directory","mode":"0700"},{"root":"HOME","path":".local/state","type":"directory","mode":"0702"}]},
+  "twin": {"of":"state.list/empty/home-base","change":{"op":"member-set","at":"/tree/2/mode","value":"0702"},"follows":[]},
+  "mutations": ["M-state-list-home-ignored", "M-state-list-home-itself-the-base", "M-state-list-mode-ignored", "M-state-list-others-write-ignored", "M-state-list-untrusted-as-empty"],
+  "seen_red": null
+}

@@ -1,0 +1,17 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/accepted/org-list",
+  "kind": "positive",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "list"]},
+  "expect": {"outcome": "list"},
+  "mutations": ["M-cli-org-list-refused"],
+  "seen_red": null
+}

@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "state.list/whole/equipage-link",
+  "kind": "negative",
+  "operation": "state/list",
+  "layer": "state",
+  "rules": ["0006#6.7", "0006#4"],
+  "coverage": ["0006-D21", "0006-V25"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"symlink","target":"elsewhere"}],
+  "input": {"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_dir_untrusted","document":null,"signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":".","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage","type":"symlink","target":"elsewhere"}]},
+  "twin": {"of":"state.list/empty/no-equipage","change":{"op":"item-added","at":"/tree/1","value":{"root":"XDG_STATE_HOME","path":"equipage","type":"symlink","target":"elsewhere"}},"follows":[]},
+  "mutations": ["M-state-list-link-followed", "M-state-list-untrusted-as-empty"],
+  "seen_red": null
+}

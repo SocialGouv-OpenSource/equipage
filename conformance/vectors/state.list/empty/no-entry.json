@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "state.list/empty/no-entry",
+  "kind": "positive",
+  "operation": "state/list",
+  "layer": "state",
+  "rules": ["0006#6.7", "0006#6.2"],
+  "coverage": ["0006-D21", "0006-V25"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "input": {"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"listed","organisations":[],"tree":[]},
+  "mutations": ["M-state-list-absent-refused", "M-state-list-reader-creates"],
+  "seen_red": null
+}

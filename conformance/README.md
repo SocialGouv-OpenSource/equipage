@@ -20,7 +20,7 @@ vector.
 | `scalars/<grammar>.json` | One scalar table each |
 | `mutations/<operation>/<group>.json` | One shard of the mutation list each: entries that vectors cite, each with every vector it reddens |
 | `payloads/fixtures/<schema>/` | The accept and reject fixtures of the document schemas (root, delegation, snapshot, profile, generation file); `tests/schemas.rs` of the conformance crate judges every fixture against its schema, in the place its table states |
-| `wire/fixtures/<schema>/` | The accept and reject fixtures of the wire documents a host reads or hands to the core (the resolved view, the consent entry, the identity input, the applied record, the answer of `bind`, the answers of a publication, a read and an admission, the consent record, the documents of the command surface and the version document of the test binary); `tests/schemas.rs` judges each against its schema and `tests/wire.rs` reads each through its wire type |
+| `wire/fixtures/<schema>/` | The accept and reject fixtures of the wire documents a host reads or hands to the core (the resolved view, the consent entry, the identity input, the applied record, the answer of `bind`, the answers of a publication, a read, a list of the organisations and an admission, the consent record, the documents of the command surface and the version document of the test binary); `tests/schemas.rs` judges each against its schema and `tests/wire.rs` reads each through its wire type |
 | `keys/test/` | The test signing keys: the manifest, the private halves, each key's control, the declared triples, the bytes of the golden envelope; judged by `task conformance:crypto` ([the page](../docs/agents/testing/test-keys.md)) |
 | `recipes/<id>.json`, `segments/<role>/` | The recipes, each a template and its segments, or that and one structural operation, with its sibling in the other order; the stored segments they name. Normal payload slots encode the exact bytes of `clear` as unpadded base64url. Written by `task conformance:apply` from `gen/plan.json` ([the page](../docs/agents/testing/recipe-storage.md)) |
 | `corpora/` | The foreign test vectors of record 0002 rule 9.1, the Wycheproof files copied unchanged and the ACVP ones an extract that keeps whole test groups, each source with its source record, the licence texts, and `mapping.json`; judged by `task conformance:corpora` ([the page](../docs/agents/testing/corpora.md)) |
@@ -66,8 +66,8 @@ and one that counts a double. A runner:
    `format/bindings.json`, as record 0007, section 3, rule 6 fixes it: a
    cell `must-run` assigns the operation to the binding; `not-assigned`
    says by which rule or answer it does not; each names in `source` the
-   answer that fixes it, C1 for a host operation and A6 for the class
-   `primitive`. No cell is `open`: lint rule 9 compares every cell, its
+   answer that fixes it, C1 for a host operation, N1 for `state/list`
+   and A6 for the class `primitive`. No cell is `open`: lint rule 9 compares every cell, its
    `by` and its `source` with the matrix the record fixes, whatever the
    vectors; that matrix changes only with an owner's amendment of the
    rule.

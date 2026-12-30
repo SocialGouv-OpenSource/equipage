@@ -1,0 +1,18 @@
+{
+  "vector_format": 1,
+  "id": "cli.surface/grammar/org-list-with-fd",
+  "kind": "negative",
+  "operation": "cli.surface",
+  "layer": "semantic",
+  "rules": ["0001#3.2", "0001#3.4"],
+  "coverage": [],
+  "provisional": null,
+  "requires": [],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME": "scratch", "HOME": "unset"},
+  "input": {"arguments": ["org", "list", "--applied-record-fd", "3"]},
+  "expect": {"outcome": "refused", "code": "usage_invalid", "document": null, "signer": null, "detail": null},
+  "twin": {"of": "cli.surface/accepted/org-list", "change": {"op": "option-added", "at": "/input/arguments/2", "value": ["--applied-record-fd", "3"]}, "follows": []},
+  "mutations": ["M-cli-org-list-with-fd-accepted"],
+  "seen_red": null
+}

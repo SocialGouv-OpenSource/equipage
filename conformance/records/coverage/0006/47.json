@@ -15,13 +15,17 @@
     {"line": "0006-C12", "ticket": "#47", "witness": "#60"},
     {"line": "0006-C13", "ticket": "#47", "witness": "#60"},
     {"line": "0006-C14", "ticket": "#47", "witness": "#60"},
+    {"line": "0006-C15", "ticket": "#47", "witness": "waiver: lot 2"},
     {"line": "0006-D08", "ticket": "#47"},
     {"line": "0006-D16", "ticket": "#47"},
     {"line": "0006-D17", "ticket": "#47, #60"},
     {"line": "0006-V21", "ticket": "#47", "disposition": {"guard": ["lint-6", "test"]}}
   ],
-  "pairs": [],
+  "pairs": [
+    {"code": "state_read_failed", "detail": null, "disposition": {"waiver": "lot 2", "reason": "Fault injection"}}
+  ],
   "rules": [
+    {"rule": "0006#6.8", "disposition": {"waiver": "lot 2", "reason": "Fault injection"}},
     {"rule": "0006#13", "disposition": {"guard": ["lint-6", "test"]}}
   ]
 }

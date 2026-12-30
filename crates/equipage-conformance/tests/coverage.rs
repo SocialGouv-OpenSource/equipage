@@ -32,15 +32,15 @@ fn count(lines: &[AnnexLine], kind: char, test: impl Fn(&AnnexLine) -> bool) -> 
 }
 
 #[test]
-fn the_annex_holds_336_lines_as_its_counts_state() {
+fn the_annex_holds_339_lines_as_its_counts_state() {
     let lines = lines();
     let text = annex_text();
-    assert_eq!(lines.len(), 336);
-    assert_eq!(count(&lines, 'D', |_| true), 130);
-    assert_eq!(count(&lines, 'C', |_| true), 89);
-    assert_eq!(count(&lines, 'V', |_| true), 117);
+    assert_eq!(lines.len(), 339);
+    assert_eq!(count(&lines, 'D', |_| true), 131);
+    assert_eq!(count(&lines, 'C', |_| true), 90);
+    assert_eq!(count(&lines, 'V', |_| true), 118);
     assert!(
-        text.contains("| Total | 130 | 89 | 117 | 336 |"),
+        text.contains("| Total | 131 | 90 | 118 | 339 |"),
         "the totals the annex states"
     );
 }
@@ -50,11 +50,11 @@ fn the_dispositions_of_the_annex_point_at_tickets_as_its_counts_state() {
     let lines = lines();
     let ticket = |line: &AnnexLine| line.ticket.starts_with('#');
     let later = |line: &AnnexLine| line.ticket.starts_with("not lot 1: ");
-    assert_eq!(count(&lines, 'D', ticket), 118);
+    assert_eq!(count(&lines, 'D', ticket), 119);
     assert_eq!(count(&lines, 'D', later), 12);
-    assert_eq!(count(&lines, 'V', ticket), 79);
+    assert_eq!(count(&lines, 'V', ticket), 80);
     assert_eq!(count(&lines, 'V', later), 38);
-    assert_eq!(count(&lines, 'C', |line| line.ticket == "#47"), 89);
+    assert_eq!(count(&lines, 'C', |line| line.ticket == "#47"), 90);
     let witness = |prefix: &'static str| {
         move |line: &AnnexLine| {
             line.witness
@@ -64,9 +64,9 @@ fn the_dispositions_of_the_annex_point_at_tickets_as_its_counts_state() {
     };
     assert_eq!(count(&lines, 'C', witness("#")), 80);
     assert_eq!(count(&lines, 'C', witness("host-data: #")), 1);
-    assert_eq!(count(&lines, 'C', witness("waiver: ")), 8);
+    assert_eq!(count(&lines, 'C', witness("waiver: ")), 9);
     assert!(
-        annex_text().contains("| Total | 118 | 12 | 79 | 38 | 89 | 0 | 80 | 1 | 8 | 0 |"),
+        annex_text().contains("| Total | 119 | 12 | 80 | 38 | 90 | 0 | 80 | 1 | 9 | 0 |"),
         "the totals by disposition the annex states"
     );
 }
@@ -101,7 +101,7 @@ fn dispositions() -> BTreeMap<(&'static str, String), usize> {
             }
         }
     }
-    assert_eq!(shards, 70, "the shards of the repository");
+    assert_eq!(shards, 71, "the shards of the repository");
     found
 }
 
@@ -112,16 +112,16 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
         (("row", "guard"), 7),
         (("row", "vectors"), 29),
         (("row", "planned"), 21),
-        (("row", "not-data"), 60),
+        (("row", "not-data"), 61),
         (("pair", "planned"), 55),
         (("pair", "vectors"), 53),
-        (("pair", "waiver"), 12),
+        (("pair", "waiver"), 13),
         (("rule", "guard"), 20),
         (("rule", "vectors"), 34),
         (("rule", "planned"), 27),
         (("rule", "not-data"), 8),
-        (("rule", "waiver"), 7),
-        (("row", "share"), 24),
+        (("rule", "waiver"), 8),
+        (("row", "share"), 25),
         (("pair", "share"), 4),
         (("rule", "share"), 14),
     ]
@@ -136,9 +136,9 @@ fn the_shards_give_each_row_pair_and_rule_its_disposition_as_pinned() {
             .map(|(_, number)| number)
             .sum()
     };
-    assert_eq!(total("row"), 117);
-    assert_eq!(total("pair"), 120);
-    assert_eq!(total("rule"), 96);
+    assert_eq!(total("row"), 118);
+    assert_eq!(total("pair"), 121);
+    assert_eq!(total("rule"), 97);
 }
 
 #[test]

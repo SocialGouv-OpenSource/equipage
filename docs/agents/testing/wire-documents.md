@@ -49,7 +49,7 @@ the bytes a tool stored. Read it with
   read or a reader's refusal.
 - **Wire fixtures** under `wire/fixtures/<schema>/` (`resolved`,
   `consent`, `identity`, `applied-record`, `bind-answer`,
-  `publication-answer`, `read-answer`, `admission-answer`,
+  `publication-answer`, `read-answer`, `list-answer`, `admission-answer`,
   `consent-record`, `cli`, `cli-test`) are also read by the wire types of the contract
   crate in `tests/wire.rs`: a known accept fixture round-trips to an equal
   value, a forward one adds members and loses exactly those, and a reject
@@ -67,13 +67,14 @@ the bytes a tool stored. Read it with
   | `resolved` | `validity` |
   | `publication-answer` | `validity` |
   | `read-answer` | `validity`, `applied_verdict` |
+  | `list-answer` | `validity`, in an entry and its forms |
   | `admission-answer` | `applied_verdict` |
   | `cli` | `validity`, `applied_verdict`, in a document and its forms |
 
   The same name anywhere else, under another object of the same schema
   included, is red, and a row no schema defines is stale and red.
 - **Open answers, closed documents.** The answers of a publication, a
-  read and an admission are open, as the view is: their types have no
+  read, a list and an admission are open, as the view is: their types have no
   `deny_unknown_fields`, and each has a forward fixture. The applied
   record, the answer of `bind`, the consent entry and the consent record
   are closed at every depth. A required member that may be null is read
@@ -84,8 +85,9 @@ the bytes a tool stored. Read it with
 - **The host operations** share
   `conformance/format/host-operations.schema.json`: `state/import`,
   `admit` and `state/apply` hold the stated absence, and `bind` an
-  identity in one form per entry point; every state input holds
-  `applied`, null or a byte input; every state expectation gives the
+  identity in one form per entry point; every state input but that of
+  `state/list`, the time alone, holds `applied`, null or a byte input;
+  every state expectation gives the
   tree it leaves, refusals included.
 - **The command surface.** A document of `cli.schema.json` is an
   answer plus `schema` and `outcome` (and `entry` for `org admit`), its

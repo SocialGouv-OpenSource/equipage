@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "state.list/whole/no-base",
+  "kind": "negative",
+  "operation": "state/list",
+  "layer": "state",
+  "rules": ["0006#6.7", "0006#2.2"],
+  "coverage": ["0006-D21", "0006-V25"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"empty","HOME":"unset"},
+  "tree": [],
+  "input": {"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"state_dir_unavailable","document":null,"signer":null,"detail":null,"tree":[]},
+  "twin": {"of":"state.list/empty/no-entry","change":{"op":"member-set","at":"/environment/XDG_STATE_HOME","value":"empty"},"follows":[]},
+  "mutations": ["M-state-list-no-base-as-empty"],
+  "seen_red": null
+}
