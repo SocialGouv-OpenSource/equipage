@@ -1,6 +1,6 @@
 # 0002 — Trust chain, signed envelope, freshness and exit from the pilot
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007. Amended on 2026-12-29: rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answer on #152, recorded in decision record 0007. Amended on 2026-12-29: rules 5.8 and 6.3, by the owner's answers on the second plan review of #59, recorded in decision record 0007. Amended on 2026-12-29: rule 5.7, by the owner's answers on the plan of #61, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rule 9.3, by decision record 0007; rules 4.1, 5.7, 6.3 and 9.3, the row `identity_mismatch` of section 11, the Verification row "Identity" and one open question, by the owner's answers on #42; rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answers E1 and E2 on the report of step 1 of #55, recorded in decision record 0007. Amended on 2026-12-24: rules 1.10, 3.7 and 7.5 and section 11, by the owner's answers B1 and B2 on #78, recorded in decision record 0007; rules 2.1 and 3.2, by the owner's answers R6 and R3 on #85, recorded in decision record 0007. Amended on 2026-12-25: section 4, by the owner's answer O2 on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.1, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: rule 4.5, rule 5.7, the open item on the bound of the applied record's transport and the Verification row "Applied record", by the owner's answers on the plan of #51, recorded in decision record 0007. Amended on 2026-12-26: rule 5.7, section 11 and the Verification row "Applied record", by the owner's answer on the plan of #52, recorded in decision record 0007. Amended on 2026-12-27: rule 5.7 and the Verification row "Applied record", by the owner's answers on #136, recorded in decision record 0007. Amended on 2026-12-27: rules 6.2 and 7.5, by the owner's answers on the plan review of #59 and on the plan of #142, recorded in decision record 0007. Amended on 2026-12-29: rules 9.1 and 9.4 and the Verification row "Independent vectors", by the owner's answer on #152, recorded in decision record 0007. Amended on 2026-12-29: rules 5.8 and 6.3, by the owner's answers on the second plan review of #59, recorded in decision record 0007. Amended on 2026-12-29: rule 5.7, by the owner's answers on the plan of #61, recorded in decision record 0007. Answered on 2026-12-30: the plan of #56, by the owner on #56, which amends rules 2.4, 3.7 and 7.5, recorded in decision record 0007.
 
 This record is what an implementer of the verifier works from. It fixes the
 single envelope of every signed document, the hybrid signature rule, the
@@ -418,6 +418,18 @@ never accepted "as well" inside version 1.
    that fails refuses the document even when other signers meet the
    threshold: a document is whole or refused. The result MUST NOT depend on
    the order of the entries.
+
+   *Amended on 2026-12-30 by the owner's answers on the plan of #56,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":*
+
+   - Rules 1.2 to 1.8 are judged for every entry of the envelope before
+     step a: an envelope that breaks one of them and step e too earns the
+     refusal of section 1. No order is set among rules 1.2 to 1.8.
+   - When a step refuses the entries of several signers, the refusal names
+     the first of them in the order of the table, never in that of the
+     entries: the signer named is part of the result.
 5. The threshold and the table are never taken from the document being
    verified, from the bundle's container or from the caller.
 6. Keys are generated for this use and for nothing else. A component key
@@ -549,6 +561,13 @@ never accepted "as well" inside version 1.
    [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
    "What stays open":* A malformed `root` is refused with `bundle_invalid`,
    at the step `root` of this order.
+
+   *Amended on 2026-12-30 by the owner's answers on the plan of #56,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* the profile's envelope is judged before
+   the snapshot's, in the order of the chain: a bundle with a fault in each
+   names `profile`.
 8. Size. A signer costs about 6.7 KB for each document it signs and about
    4.9 KB in each envelope whose payload lists it. A profile at the bound of
    0003 (32 768 bytes) gives a bundle of about 77 KB with two root signers,
@@ -1008,6 +1027,13 @@ one on another server: the next admission is refused".
    differs from that of the document of the same version it is compared
    with. `rollback` names `bundle`. `revoked` names `snapshot`, whose floor
    refuses the pair.
+
+   *Amended on 2026-12-30 by the owner's answers on the plan of #56,
+   recorded in
+   [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* `signer_table_invalid` names no signer. The
+   identifiers of a refused table stand in the refused document, not in its
+   verified parent: the refusal gives the document and the bound.
 
 ### 8. Leaving the pilot
 

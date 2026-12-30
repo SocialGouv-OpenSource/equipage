@@ -2,13 +2,13 @@
   "lock_format": 1,
   "records": [
     { "path": "0001-shape-and-scope.md", "sha384": "45306996c01390506ee92bbea67eaea8bf571e18f10862c14883e7161a1f17610987f41fb61d32e008d415874403c8b8", "len": 39073 },
-    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "a4d73bb2cd908f10a8beaf4e1b5347ce95f9743b4f2eb0a3a813b4543eddf9917170dcca764550198706f4e53419a066", "len": 99647 },
+    { "path": "0002-trust-chain-and-signed-envelope.md", "sha384": "24b8568fc316fdb73bc84ba29a18f03a53996eac1390e44776b8831c256daed8aa2c63741e56471cc9acbd669d3809a8", "len": 101077 },
     { "path": "0003-organisation-profile-and-resolved-view.md", "sha384": "85b5d7ef016bae6dff22e6148fbbc17051319065ad2f8d0a9888083e3730b29ffce4d0aecf27fa52cd9bd52b4012737b", "len": 67496 },
     { "path": "0004-one-key-per-tool.md", "sha384": "164e355119c114faddb3644d441653c02a5a7d4d346538dd1cde3598c931c89a45193f1fe52e463dae725b2fc4c845b5", "len": 26878 },
     { "path": "0005-threat-model.md", "sha384": "a70297f7f65af450145c415008545be96b7f616f95e02d94e016ef34ffb877935533c1a764518e8a2596f6917053d0ae", "len": 56393 },
     { "path": "0006-shared-state-protocol.md", "sha384": "a3c444f53244377895efc4a9d78b5a4cee3c22055d07f25cd6f6d31efa36c26546c8485df90cbb80a2dbceff48cbbdc5", "len": 70722 },
     { "path": "0007-annex-traceability.md", "sha384": "0a4f2cfd48731ec28a9cca34521989f3e09fc3e13a4ba468fe0369c2a709b087711f79b1ea39a6e6bf053cabc8324cc6", "len": 53106 },
-    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "c3c7d92d88dbb6b22189700dc4cce8437e4edc9ca01e6049705f26ff2f039dae8836cecc86dcf2e9f9894c4f7c26dfc6", "len": 160580 },
+    { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "46191e2e345f9f9424925b940d198001b0e91a2bccc4716403156da2424f57e9c8f960c605339648d3546432941ab801", "len": 166050 },
     { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 }
   ]
 }
