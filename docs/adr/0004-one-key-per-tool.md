@@ -1,6 +1,6 @@
 # 0004 — One key per tool
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 6 and 8, by the owner's answers on #42. Amended on 2026-12-24: rules 6 and 8, by the owner's answer B1 on #78, recorded in decision record 0007.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 6 and 8, by the owner's answers on #42. Amended on 2026-12-24: rules 6 and 8, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-30: rule 11 and one open question, by the owner's acceptance of decision record 0009 on #164.
 
 ## Context
 
@@ -291,6 +291,12 @@ asked for.
     `typed-key`, and a tool tries only kinds the signed profile names. Rules
     5 to 10 apply to a minted key unchanged.
 
+    *Amended on 2026-12-30 by the owner's acceptance of
+    [decision record 0009](0009-installing-alpaga-the-entry-point.md),
+    section 4:* "By a browser sign-in at the gateway" reads "by a browser
+    sign-in at the service that issues the gateway's keys, which need not be
+    the gateway": a gateway may have no accounts of its own.
+
 ## Consequences
 
 **What it costs.** What option C loses, and this: no status can say "the
@@ -332,7 +338,7 @@ on a desktop without a Secret Service exactly as it does today.
 | Whether a key typed by hand is adopted, without typing it again, by a profile's resource whose destination is exactly equal | Alpaga's ticket, under rule 9 |
 | Refusing the change or removing the key in `saveProvider` | Sepia's own decision record |
 | The open session of rule 6: whether it checks the binding and the verdict again before a request, is restarted, or has a maximum age | Sepia's own decision record |
-| The sign-in protocol of minted keys and its primitives: **not verified** here; it depends on the gateway's version and licence, and goes through the pq-crypto skill | the record that opens that horizon |
+| The sign-in protocol of minted keys and its primitives: **not verified** here; it depends on the service that issues the gateway's keys (decision record 0009, section 4), and goes through the pq-crypto skill | the record that opens that horizon |
 
 ## Verification
 
