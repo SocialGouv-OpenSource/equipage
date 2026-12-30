@@ -6,7 +6,7 @@
 //! that point at it. The published form is `registry/errors.json`, which
 //! lint rule 6 of record 0007, section 6, compares with this one both ways.
 //!
-//! The 64 codes are those records 0002 (section 11), 0003 (rule 40) and
+//! The 65 codes are those records 0002 (section 11), 0003 (rule 40) and
 //! 0006 (section 13) name, and the five the owner's answer B1 of record
 //! 0007 adds to records 0001, 0002, 0003, 0004 and 0006; their spellings
 //! are accepted with those records and that answer. A refusal a record
@@ -621,6 +621,13 @@ codes! {
         witness: Witness::Vector(&[60]),
         entries: ["0006-C14"],
     },
+    StateReadFailed = "state_read_failed" {
+        class: Refusal, emitter: [StateLayer], detail: [],
+        status: Status::Confirmed,
+        rules: ["0006#6.8", "0006#13"],
+        witness: Witness::Waiver(&[2]),
+        entries: ["0006-C15"],
+    },
     UsageInvalid = "usage_invalid" {
         class: Refusal, emitter: [Binary], detail: [],
         status: Status::Confirmed,
@@ -677,8 +684,8 @@ mod tests {
     }
 
     #[test]
-    fn the_registry_holds_the_64_codes_of_the_records() {
-        assert_eq!(ErrorCode::ALL.len(), 64);
+    fn the_registry_holds_the_65_codes_of_the_records() {
+        assert_eq!(ErrorCode::ALL.len(), 65);
         for (position, code) in ErrorCode::ALL.iter().enumerate() {
             assert_eq!(code.entry().code, *code);
             assert!(

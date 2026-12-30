@@ -1,0 +1,13 @@
+{
+  "organisations": [
+    {
+      "org": "org-d",
+      "name": null,
+      "email_domains": null,
+      "matrix_servers": null,
+      "generation": null,
+      "validity": null,
+      "refusal": null
+    }
+  ]
+}

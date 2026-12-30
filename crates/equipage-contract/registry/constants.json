@@ -61,7 +61,7 @@
     { "name": "publication_outcome", "words": ["published", "unchanged"], "ordered": false, "rules": ["0002#5.4", "0006#7"], "status": "confirmed", "decision": null },
     { "name": "read_outcome", "words": ["absent", "present"], "ordered": false, "rules": ["0006#10"], "status": "confirmed", "decision": null },
     { "name": "continuity_class", "words": ["none", "available", "in-sync", "ahead"], "ordered": false, "rules": ["0006#10"], "status": "confirmed", "decision": null },
-    { "name": "cli_outcome", "words": ["published", "unchanged", "status", "checked", "applied", "version", "refused"], "ordered": false, "rules": ["0001#3.2"], "status": "confirmed", "decision": null }
+    { "name": "cli_outcome", "words": ["published", "unchanged", "list", "status", "checked", "applied", "version", "refused"], "ordered": false, "rules": ["0001#3.2"], "status": "confirmed", "decision": null }
   ],
   "identifiers": [
     { "identifier": "equipage.cli/1", "kind": "contract", "rules": ["0001#1.1", "0001#3.2"] },

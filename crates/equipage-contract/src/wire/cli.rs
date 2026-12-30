@@ -19,6 +19,7 @@
 //! [`Refusal`]: crate::refusal::Refusal
 
 use alloc::string::String;
+use alloc::vec::Vec;
 use core::fmt;
 
 use serde::de::{self, Deserializer, MapAccess, Visitor};
@@ -32,6 +33,7 @@ use crate::wire::admission::WireDestination;
 use crate::wire::applied::AppliedRecord;
 use crate::wire::binding::Binding;
 use crate::wire::consent::ConsentEntry;
+use crate::wire::list::ListEntry;
 use crate::wire::position::Generation;
 use crate::wire::present;
 use crate::wire::read::Continuity;
@@ -98,6 +100,11 @@ word! {
 word! {
     /// The `outcome` of `version --json`.
     VersionOutcome = "version"
+}
+
+word! {
+    /// The `outcome` of `org list`.
+    ListOutcome = "list"
 }
 
 word! {
@@ -172,6 +179,15 @@ pub struct ImportDocument {
     pub validity: Verdict,
     pub first_import: bool,
     pub binding: Binding,
+}
+
+/// `org list`: the organisations of the shared state, `schema` and
+/// `outcome`. Open; the refusal an entry carries is closed.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ListDocument {
+    pub schema: CliSchema,
+    pub outcome: ListOutcome,
+    pub organisations: Vec<ListEntry>,
 }
 
 /// `org status <org-id>`: the answer of a read, `schema` and `outcome`.
@@ -301,7 +317,6 @@ mod tests {
     use super::*;
     use crate::refusal::tests::Member::{self, Null, Text};
     use alloc::string::ToString;
-    use alloc::vec::Vec;
     use serde::de::value::{Error, MapDeserializer};
 
     fn read(members: &[(&'static str, Member)]) -> Result<RefusalDocument, Error> {

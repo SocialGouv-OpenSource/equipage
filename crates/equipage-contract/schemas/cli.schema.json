@@ -1,6 +1,6 @@
 {
   "$id": "urn:equipage:contract:cli:1",
-  "$comment": "0001#3.2 The command surface equipage.cli/1 of the binary equipage, frozen in lot 1 (0001#1.5). Each verb writes exactly one JSON document to standard output, refusals included: UTF-8 with no byte-order mark, no trailing line feed, compact, with no escaping beyond JSON's own (decision 17 of #42); standard error is free text a host never parses. Every document carries schema equipage.cli/1 and an outcome, a word of cli_outcome, which tells the documents apart and nothing else may hold: version for version --json, published or unchanged for org import -, status for org status, checked for org admit, applied for org apply, refused for a refusal. resolve prints the view, urn:equipage:contract:resolved:1, its bytes alone, and no document of this schema (P1 of #42). A document of an answer is the answer in process plus schema and outcome, its members restated as references (P1 of #42): open, as the answer is, while the documents it carries keep their closedness. The exit status is 0 for an answer, 1 for a refusal with a code of the registry and 2 for usage_invalid (decision 15 of #42): the code, not the status, says why. The applied record reaches org import -, org status, org admit and org apply on an inherited descriptor named by --applied-record-fd: over applied_record_descriptor_max_bytes, document_too_large; named but empty, closed, or not one JSON value, applied_record_invalid, never read as no record (0002#5.7). The binary has no identity and always states its absence: no verb, option, stream or variable carries one (0002#4.1). The release grammar is $defs/invocation.",
+  "$comment": "0001#3.2 The command surface equipage.cli/1 of the binary equipage, frozen in lot 1 (0001#1.5). Each verb writes exactly one JSON document to standard output, refusals included: UTF-8 with no byte-order mark, no trailing line feed, compact, with no escaping beyond JSON's own (decision 17 of #42); standard error is free text a host never parses. Every document carries schema equipage.cli/1 and an outcome, a word of cli_outcome, which tells the documents apart and nothing else may hold: version for version --json, published or unchanged for org import -, list for org list, status for org status, checked for org admit, applied for org apply, refused for a refusal. resolve prints the view, urn:equipage:contract:resolved:1, its bytes alone, and no document of this schema (P1 of #42). A document of an answer is the answer in process plus schema and outcome, its members restated as references (P1 of #42): open, as the answer is, while the documents it carries keep their closedness. The exit status is 0 for an answer, 1 for a refusal with a code of the registry and 2 for usage_invalid (decision 15 of #42): the code, not the status, says why. The applied record reaches org import -, org status, org admit and org apply on an inherited descriptor named by --applied-record-fd: over applied_record_descriptor_max_bytes, document_too_large; named but empty, closed, or not one JSON value, applied_record_invalid, never read as no record (0002#5.7). The binary has no identity and always states its absence: no verb, option, stream or variable carries one (0002#4.1). The release grammar is $defs/invocation.",
   "type": "object",
   "additionalProperties": {},
   "required": ["schema", "outcome"],
@@ -66,6 +66,23 @@
           }
         }
       ]
+    },
+    {
+      "$comment": "0001#3.2 org list: the organisations of the shared state (urn:equipage:contract:list-answer:1) and outcome list, its member restated (P1 of #42). A refusal of one organisation stands in its entry; a refusal of the list is the refusal document. Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["outcome", "organisations"],
+      "properties": {
+        "outcome": {
+          "$comment": "0001#3.2 A list that answers, empty included.",
+          "const": "list"
+        },
+        "organisations": {
+          "$comment": "0006#6.7 One entry per organisation, in the byte order of its identifier.",
+          "type": "array",
+          "items": { "$ref": "urn:equipage:contract:list-answer:1#/$defs/entry" }
+        }
+      }
     },
     {
       "$comment": "0001#3.2 org status <org-id>: the answer of a read (urn:equipage:contract:read-answer:1) and outcome status, its members restated (P1 of #42). When a record was handed in, applied is the refreshed record the core wrote, its exact bytes as a raw sub-value of the document: a host extracts it by its span and stores those bytes, never a value parsed and written again (0002#5.7). Open.",
@@ -379,6 +396,24 @@
                   "presence": "optional"
                 }
               ]
+            }
+          }
+        },
+        {
+          "$comment": "0001#3.2 org list: every organisation of the shared state under the pinned root (0006#6.7). It takes no organisation, no record and no option.",
+          "additionalProperties": {},
+          "properties": {
+            "verb": {
+              "$comment": "0001#3.2 The words of the verb.",
+              "const": "org list"
+            },
+            "operand": {
+              "$comment": "0001#3.2 What the operand names.",
+              "const": null
+            },
+            "options": {
+              "$comment": "0001#3.2 Its options, in the order written.",
+              "const": []
             }
           }
         },

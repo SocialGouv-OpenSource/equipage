@@ -282,11 +282,13 @@ vocab! {
     /// The `outcome` of a document of the command surface
     /// `equipage.cli/1` (record 0001, section 3, rule 2): the publication's
     /// own two words for `org import -`, then one word per verb that
-    /// answers (`org status`, `org admit`, `org apply`, `version --json`),
-    /// and the refusal. `resolve` prints the view, which has none.
+    /// answers (`org list`, `org status`, `org admit`, `org apply`,
+    /// `version --json`), and the refusal. `resolve` prints the view, which
+    /// has none.
     CliOutcome {
         Published = "published",
         Unchanged = "unchanged",
+        List = "list",
         Status = "status",
         Checked = "checked",
         Applied = "applied",
@@ -638,6 +640,7 @@ mod tests {
             [
                 "published",
                 "unchanged",
+                "list",
                 "status",
                 "checked",
                 "applied",

@@ -19,10 +19,11 @@
 //!   rule 5.7), closed at every depth, with its format read as the integer
 //!   1 alone.
 //! - [`binding`]: the answer of `bind` (record 0002, rule 4.5), closed.
-//! - [`publication`], [`read`], [`admission`]: the answers of a
-//!   publication, of a read and of an admission (record 0006, sections 7
-//!   and 10; record 0003, rule 41), open as the view is; the documents they
-//!   carry keep their own closedness.
+//! - [`publication`], [`read`], [`list`], [`admission`]: the answers of a
+//!   publication, of a read, of the list of the organisations and of an
+//!   admission (record 0006, sections 6, 7 and 10; record 0003, rule 41),
+//!   open as the view is; the documents they carry keep their own
+//!   closedness.
 //! - [`consent`] also holds the consent record (rule 42), closed.
 //! - [`cli`]: the documents of the command surface `equipage.cli/1`
 //!   (record 0001, section 3, rule 2), each an answer plus `schema` and
@@ -46,6 +47,7 @@ pub mod binding;
 pub mod cli;
 pub mod consent;
 pub mod identity;
+pub mod list;
 pub mod position;
 pub mod publication;
 pub mod read;

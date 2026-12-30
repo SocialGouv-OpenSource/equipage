@@ -1,0 +1,218 @@
+{
+  "$id": "urn:equipage:contract:list-answer:1",
+  "$comment": "0006#6.7 The organisations of the shared state under the pinned root, for a tool that does not know which one to ask for. A list is whole or refused: an enumeration that does not reach its end, or a check that fails down to orgs/, is a refusal and never an answer; an absent directory is the empty list. The byte order of the identifiers, each once, is the state layer's: no keyword here states it. Open, as every answer is. Every member of an entry is required and none is read from its absence.",
+  "type": "object",
+  "additionalProperties": {},
+  "required": ["organisations"],
+  "properties": {
+    "organisations": {
+      "$comment": "0006#6.7 One entry per organisation, in the byte order of its identifier; empty when none is stored.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "$comment": "0006#6.7 One organisation: described, with its generation, its verdict and what the delegation says of it; withdrawn, its verdict revoked, with nothing of the delegation; or refused, with the refusal alone. It is no identity and no consent (0002#4). Open.",
+      "type": "object",
+      "additionalProperties": {},
+      "required": ["org", "name", "email_domains", "matrix_servers", "generation", "validity", "refusal"],
+      "properties": {
+        "org": {
+          "$comment": "0006#2.4 The organisation identifier, the name of its directory and the operand of the other verbs.",
+          "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier"
+        },
+        "name": {
+          "$comment": "0002#3.2 The delegation's name, or null.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "urn:equipage:contract:scalars:1#/$defs/name" }
+          ]
+        },
+        "email_domains": {
+          "$comment": "0002#3.2 The delegation's e-mail domains, which may be empty, or null.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/host" }
+            }
+          ]
+        },
+        "matrix_servers": {
+          "$comment": "0002#3.2 The delegation's Matrix server names, which may be empty, or null.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "items": { "$ref": "urn:equipage:contract:scalars:1#/$defs/matrix_server" }
+            }
+          ]
+        },
+        "generation": {
+          "$comment": "0006#10 The generation stored, or null when it was refused.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "urn:equipage:contract:resolved:1#/$defs/generation" }
+          ]
+        },
+        "validity": {
+          "$comment": "0002#6.1 The candidate verdict of the generation stored, never superseded, or null when it was refused.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "urn:equipage:contract:resolved:1#/$defs/verdict" }
+          ]
+        },
+        "refusal": {
+          "$comment": "0006#6.7 Why this organisation could not be read, or null.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "#/$defs/refusal" }
+          ]
+        }
+      },
+      "oneOf": [
+        {
+          "additionalProperties": {},
+          "properties": {
+            "name": {
+              "$comment": "0002#4 What a host without an identity shows, so that the user chooses.",
+              "type": "string"
+            },
+            "email_domains": {
+              "$comment": "0002#4 Shown beside the name.",
+              "type": "array"
+            },
+            "matrix_servers": {
+              "$comment": "0002#4 Shown beside the name.",
+              "type": "array"
+            },
+            "generation": {
+              "$comment": "0006#10 The generation stored.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "validity": {
+              "$comment": "0002#6.3 The state is visible wherever a tool shows the organisation.",
+              "type": "object",
+              "additionalProperties": {},
+              "properties": {
+                "state": {
+                  "$comment": "0002#6.1 Valid, or expired and shown as such.",
+                  "enum": ["valid", "expired"]
+                }
+              }
+            },
+            "refusal": {
+              "$comment": "0006#6.7 The organisation was read.",
+              "type": "null"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "name": {
+              "$comment": "0002#5.8 No tool takes a value of the delegation of a withdrawn generation.",
+              "type": "null"
+            },
+            "email_domains": {
+              "$comment": "0002#5.8 As the name.",
+              "type": "null"
+            },
+            "matrix_servers": {
+              "$comment": "0002#5.8 As the name.",
+              "type": "null"
+            },
+            "generation": {
+              "$comment": "0006#10 The generation stored.",
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "validity": {
+              "$comment": "0002#6.1 The verdict that says the withdrawal.",
+              "type": "object",
+              "additionalProperties": {},
+              "properties": {
+                "state": {
+                  "$comment": "0002#6.7 Revoked: the pair is under the floor of its snapshot.",
+                  "const": "revoked"
+                }
+              }
+            },
+            "refusal": {
+              "$comment": "0006#6.7 The organisation was read.",
+              "type": "null"
+            }
+          }
+        },
+        {
+          "additionalProperties": {},
+          "properties": {
+            "name": {
+              "$comment": "0006#6.7 Nothing read is trusted.",
+              "type": "null"
+            },
+            "email_domains": {
+              "$comment": "0006#6.7 As the name.",
+              "type": "null"
+            },
+            "matrix_servers": {
+              "$comment": "0006#6.7 As the name.",
+              "type": "null"
+            },
+            "generation": {
+              "$comment": "0006#6.7 As the name.",
+              "type": "null"
+            },
+            "validity": {
+              "$comment": "0002#6.1 No verdict.",
+              "type": "null"
+            },
+            "refusal": {
+              "$comment": "0006#6.7 The refusal of a read of this organisation; it hides no other.",
+              "type": "object",
+              "additionalProperties": {}
+            }
+          }
+        }
+      ]
+    },
+    "refusal": {
+      "$comment": "0002#7.5 A refusal: the code of the closed registry, the kind of the document it concerns, the signer's identifier when one is concerned, and the detail the registry ties to the code. It quotes no content of a document that did not verify. Closed.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "document", "signer", "detail"],
+      "properties": {
+        "code": {
+          "$comment": "0001#1.3 A code of the closed registry.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "document": {
+          "$comment": "0002#7.5 The kind of the document, a word of document_kind but release, or null for none.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "enum": ["root", "delegation", "profile", "snapshot", "bundle"]
+            }
+          ]
+        },
+        "signer": {
+          "$comment": "0002#7.5 The signer's id, read from the verified parent, when one is concerned; null otherwise.",
+          "oneOf": [
+            { "type": "null" },
+            { "$ref": "urn:equipage:contract:scalars:1#/$defs/identifier" }
+          ]
+        },
+        "detail": {
+          "$comment": "0002#11 The detail of the code, a word of the vocabulary its entry of the registry names, or null for a code that names none. A read has no step: state_io is a publication's (0006#7).",
+          "oneOf": [
+            { "type": "null" },
+            { "type": "string", "pattern": "^[A-Za-z0-9#_-]+$" }
+          ]
+        }
+      }
+    }
+  }
+}

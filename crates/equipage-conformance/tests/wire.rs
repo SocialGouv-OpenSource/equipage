@@ -6,7 +6,7 @@
 //! The fixtures lie under `conformance/wire/fixtures/<schema>/`, the
 //! directory naming the schema (`resolved`, `consent`, `identity`,
 //! `applied-record`, `bind-answer`, `publication-answer`, `read-answer`,
-//! `admission-answer`, `consent-record`), and
+//! `list-answer`, `admission-answer`, `consent-record`), and
 //! `tests/schemas.rs` gives each its verdict from the schema. Here each is
 //! read by the type as well:
 //!
@@ -38,11 +38,12 @@ use equipage_contract::wire::admission::AdmissionAnswer;
 use equipage_contract::wire::applied::AppliedRecord;
 use equipage_contract::wire::binding::{Anchor, Binding};
 use equipage_contract::wire::cli::{
-    AdmitDocument, ApplyDocument, ImportDocument, RefusalDocument, StatusDocument,
+    AdmitDocument, ApplyDocument, ImportDocument, ListDocument, RefusalDocument, StatusDocument,
     TestVersionDocument, VersionDocument,
 };
 use equipage_contract::wire::consent::{ConsentEntry, ConsentRecord};
 use equipage_contract::wire::identity::Identity;
+use equipage_contract::wire::list::ListAnswer;
 use equipage_contract::wire::position::{ClosedPosition, Position};
 use equipage_contract::wire::publication::PublicationAnswer;
 use equipage_contract::wire::read::ReadAnswer;
@@ -97,6 +98,7 @@ fn through_type(schema: &str, bytes: &[u8]) -> Result<Json, String> {
         "bind-answer" => round::<Binding>(bytes),
         "publication-answer" => round::<PublicationAnswer>(bytes),
         "read-answer" => round::<ReadAnswer>(bytes),
+        "list-answer" => round::<ListAnswer>(bytes),
         "admission-answer" => round::<AdmissionAnswer>(bytes),
         "consent-record" => round::<ConsentRecord>(bytes),
         "cli" => cli_document(bytes),
@@ -115,6 +117,7 @@ fn cli_document(bytes: &[u8]) -> Result<Json, String> {
     let word = value.get("outcome").and_then(Json::as_str);
     match word.and_then(CliOutcome::parse) {
         Some(CliOutcome::Published | CliOutcome::Unchanged) => round::<ImportDocument>(bytes),
+        Some(CliOutcome::List) => round::<ListDocument>(bytes),
         Some(CliOutcome::Status) => round::<StatusDocument>(bytes),
         Some(CliOutcome::Checked) => round::<AdmitDocument>(bytes),
         Some(CliOutcome::Applied) => round::<ApplyDocument>(bytes),
@@ -189,6 +192,9 @@ const KNOWN: &[&str] = &[
     "read-answer/accept-ahead-renewal",
     "read-answer/accept-available",
     "read-answer/accept-in-sync",
+    "list-answer/accept-empty",
+    "list-answer/accept-every-form",
+    "list-answer/accept-one",
     "admission-answer/accept",
     "admission-answer/accept-no-verdict",
     "admission-answer/accept-superseded",
@@ -200,6 +206,8 @@ const KNOWN: &[&str] = &[
     "cli/accept-apply",
     "cli/accept-import-published",
     "cli/accept-import-unchanged",
+    "cli/accept-list",
+    "cli/accept-list-empty",
     "cli/accept-refusal-conflict",
     "cli/accept-refusal-header-member",
     "cli/accept-refusal-signer",
@@ -236,6 +244,16 @@ const FORWARD: &[(&str, &[&str])] = &[
         ],
     ),
     (
+        "list-answer/accept-forward-members",
+        &[
+            "/future_member",
+            "/organisations/0/display",
+            "/organisations/0/generation/hint",
+            "/organisations/0/validity/note",
+            "/organisations/1/since",
+        ],
+    ),
+    (
         "admission-answer/accept-forward-members",
         &[
             "/entry",
@@ -244,6 +262,10 @@ const FORWARD: &[(&str, &[&str])] = &[
             "/destination/endpoint/websocket",
             "/applied_verdict/note",
         ],
+    ),
+    (
+        "cli/accept-list-forward-members",
+        &["/future_member", "/organisations/0/display"],
     ),
     (
         "cli/accept-status-forward-members",
@@ -374,6 +396,34 @@ const REJECTS: &[(&str, bool)] = &[
     ("read-answer/reject-renewal-with-in-sync", true),
     ("read-answer/reject-validity-superseded", true),
     ("read-answer/reject-verdict-without-applied", true),
+    // Which members go together is the schema's: the three forms of an
+    // entry, and a refusal that names a step of a publication.
+    ("list-answer/reject-described-domains-null", true),
+    ("list-answer/reject-described-name-null", true),
+    ("list-answer/reject-described-servers-null", true),
+    ("list-answer/reject-email-domain-grammar", true),
+    ("list-answer/reject-email-domains-absent", false),
+    ("list-answer/reject-generation-absent", false),
+    ("list-answer/reject-matrix-servers-absent", false),
+    ("list-answer/reject-name-absent", false),
+    ("list-answer/reject-neither-read-nor-refused", true),
+    ("list-answer/reject-org-grammar", true),
+    ("list-answer/reject-organisations-missing", false),
+    ("list-answer/reject-read-generation-null", true),
+    ("list-answer/reject-read-validity-null", true),
+    ("list-answer/reject-read-with-refusal", true),
+    ("list-answer/reject-refusal-absent", false),
+    ("list-answer/reject-refusal-detail-missing", false),
+    ("list-answer/reject-refusal-member-added", false),
+    ("list-answer/reject-refusal-step", true),
+    ("list-answer/reject-refused-with-generation", true),
+    ("list-answer/reject-refused-with-name", true),
+    ("list-answer/reject-refused-with-validity", true),
+    ("list-answer/reject-revoked-with-domains", true),
+    ("list-answer/reject-revoked-with-name", true),
+    ("list-answer/reject-revoked-with-servers", true),
+    ("list-answer/reject-validity-absent", false),
+    ("list-answer/reject-validity-superseded", true),
     ("admission-answer/reject-applied-format-2", false),
     ("admission-answer/reject-destination-member-missing", false),
     ("admission-answer/reject-endpoint-root-final-v1", true),
@@ -393,6 +443,9 @@ const REJECTS: &[(&str, bool)] = &[
     ("cli/reject-admit-entry-missing", false),
     ("cli/reject-apply-record-member-added", false),
     ("cli/reject-import-unchanged-first-import", true),
+    ("cli/reject-list-organisations-missing", false),
+    ("cli/reject-list-refusal-member-added", false),
+    ("cli/reject-list-revoked-with-name", true),
     ("cli/reject-outcome-unknown", false),
     // The binary refuses with no consent_required (org admit runs six
     // checks) and about no release manifest: the schema refuses both, the
@@ -452,6 +505,7 @@ fn the_tables_name_every_fixture_on_disk_once() {
         "bind-answer",
         "publication-answer",
         "read-answer",
+        "list-answer",
         "admission-answer",
         "consent-record",
         "cli",
@@ -799,6 +853,7 @@ fn an_unknown_member_is_refused_at_every_closed_depth_of_the_documents_of_51() {
         ("bind-answer/reject-declared-with-anchor", "anchor"),
         ("publication-answer/reject-binding-member-added", "account"),
         ("read-answer/reject-applied-member-added", "account"),
+        ("list-answer/reject-refusal-member-added", "path"),
         ("consent-record/reject-member-added", "account"),
         ("consent-record/reject-entry-member-added", "given_at"),
     ] {
@@ -901,6 +956,12 @@ fn a_required_nullable_member_of_an_answer_is_never_read_from_its_absence() {
         ("applied-record/reject-resource-notice-absent", "notice"),
         ("read-answer/reject-generation-absent", "generation"),
         ("read-answer/reject-renewal-absent", "renewal"),
+        ("list-answer/reject-name-absent", "name"),
+        ("list-answer/reject-email-domains-absent", "email_domains"),
+        ("list-answer/reject-matrix-servers-absent", "matrix_servers"),
+        ("list-answer/reject-generation-absent", "generation"),
+        ("list-answer/reject-validity-absent", "validity"),
+        ("list-answer/reject-refusal-absent", "refusal"),
     ] {
         let refusal = refusal_of(name);
         assert!(
@@ -1027,6 +1088,21 @@ fn the_schema_words_of_the_answers_are_the_words_of_the_vocabularies() {
     assert_eq!(
         branch_words(&schema("read-answer"), "/$defs/continuity/oneOf", "class"),
         words(ContinuityClass::WORDS)
+    );
+    // The forms of an entry of the list that hold a verdict hold every
+    // state but superseded, which judges what a tool applied.
+    let candidate: BTreeSet<String> = ValidityState::WORDS
+        .iter()
+        .filter(|word| **word != "superseded")
+        .map(|word| word.to_string())
+        .collect();
+    assert_eq!(
+        branch_words(
+            &schema("list-answer"),
+            "/$defs/entry/oneOf",
+            "validity/properties/state"
+        ),
+        candidate
     );
     assert_eq!(
         branch_words(&schema("bind-answer"), "/oneOf", "answer"),
@@ -1196,6 +1272,8 @@ fn a_document_less_its_envelope_is_its_answer_member_for_member() {
     for (name, envelope) in [
         ("cli/accept-import-published", &["schema"][..]),
         ("cli/accept-import-unchanged", &["schema"][..]),
+        ("cli/accept-list", &["schema", "outcome"][..]),
+        ("cli/accept-list-empty", &["schema", "outcome"][..]),
         ("cli/accept-status-absent", &["schema", "outcome"][..]),
         ("cli/accept-status-available", &["schema", "outcome"][..]),
         ("cli/accept-status-in-sync", &["schema", "outcome"][..]),
@@ -1215,6 +1293,7 @@ fn a_document_less_its_envelope_is_its_answer_member_for_member() {
         };
         let answer = match envelope.len() {
             1 => round::<PublicationAnswer>(&answer_bytes),
+            2 if name.starts_with("cli/accept-list") => round::<ListAnswer>(&answer_bytes),
             2 => round::<ReadAnswer>(&answer_bytes),
             _ => round::<AdmissionAnswer>(&answer_bytes),
         }
@@ -1376,12 +1455,15 @@ fn the_span_of_a_member_is_exact_whatever_its_spelling() {
 fn each_document_type_refuses_the_outcome_of_another() {
     use equipage_contract::vocab::CliOutcome;
     type Reads = fn(&[u8]) -> bool;
-    let types: [(&str, &[&str], Reads); 6] = [
+    let types: [(&str, &[&str], Reads); 7] = [
         (
             "cli/accept-import-published",
             PublicationOutcome::WORDS,
             |bytes| read_wire::<ImportDocument>(bytes).is_ok(),
         ),
+        ("cli/accept-list-empty", &["list"], |bytes| {
+            read_wire::<ListDocument>(bytes).is_ok()
+        }),
         ("cli/accept-status-absent", &["status"], |bytes| {
             read_wire::<StatusDocument>(bytes).is_ok()
         }),
@@ -1445,10 +1527,11 @@ fn a_refusal_document_refuses_a_detail_its_code_does_not_name() {
 fn the_outcome_words_of_the_document_types_are_the_words_of_cli_outcome() {
     use equipage_contract::vocab::CliOutcome;
     use equipage_contract::wire::cli::{
-        AppliedOutcome, CheckedOutcome, RefusedOutcome, StatusOutcome, VersionOutcome,
+        AppliedOutcome, CheckedOutcome, ListOutcome, RefusedOutcome, StatusOutcome, VersionOutcome,
     };
     let mut words: Vec<&str> = PublicationOutcome::WORDS.to_vec();
     words.extend([
+        ListOutcome::WORD,
         StatusOutcome::WORD,
         CheckedOutcome::WORD,
         AppliedOutcome::WORD,

@@ -9,7 +9,7 @@
 //! refusal.
 
 use crate::code::ErrorCode;
-use crate::id::{APPLIED_FORMAT, DELEGATION, PROFILE, RESOLVED, ROOT, SNAPSHOT, STATE_FORMAT};
+use crate::id::{APPLIED_FORMAT, CLI, DELEGATION, PROFILE, RESOLVED, ROOT, SNAPSHOT, STATE_FORMAT};
 
 /// Who the row binds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -428,6 +428,23 @@ pub const EVOLUTION: &[Row] = &[
         "member-changed",
         A::NeedsNewFormat,
         NoCode,
+    ),
+    // Record 0001, section 3, rule 2: a verb added to the command surface.
+    row(
+        CLI,
+        "0001#3.2",
+        Writer,
+        "verb-added",
+        A::NeedsNothing,
+        NoCode,
+    ),
+    row(
+        CLI,
+        "0001#3.2",
+        Reader,
+        "verb-unknown",
+        A::Refuse,
+        Code(C::UsageInvalid),
     ),
 ];
 

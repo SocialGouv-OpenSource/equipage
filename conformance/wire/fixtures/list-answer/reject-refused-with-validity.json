@@ -1,0 +1,22 @@
+{
+  "organisations": [
+    {
+      "org": "org-d",
+      "name": null,
+      "email_domains": null,
+      "matrix_servers": null,
+      "generation": null,
+      "validity": {
+        "state": "revoked",
+        "cause": "snapshot",
+        "valid_until": "2027-01-21T10:00:00Z"
+      },
+      "refusal": {
+        "code": "state_corrupt",
+        "document": null,
+        "signer": null,
+        "detail": null
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "organisations": [
+    {
+      "org": "org-a",
+      "name": "Organisation A",
+      "email_domains": [
+        "example.org"
+      ],
+      "matrix_servers": [
+        "matrix.example.org"
+      ],
+      "generation": null,
+      "validity": {
+        "state": "valid",
+        "cause": null,
+        "valid_until": "2027-01-21T10:00:00Z"
+      },
+      "refusal": null
+    }
+  ]
+}

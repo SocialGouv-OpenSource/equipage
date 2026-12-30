@@ -1,0 +1,21 @@
+{
+  "organisations": [
+    {
+      "org": "org-d",
+      "name": null,
+      "email_domains": null,
+      "matrix_servers": null,
+      "generation": null,
+      "validity": null,
+      "refusal": {
+        "code": "state_io",
+        "document": null,
+        "signer": null,
+        "detail": {
+          "step": 3,
+          "uncertain": false
+        }
+      }
+    }
+  ]
+}
