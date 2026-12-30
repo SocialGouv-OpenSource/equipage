@@ -1,0 +1,19 @@
+{
+  "vector_format": 1,
+  "id": "state.read/record/handed",
+  "kind": "positive",
+  "operation": "state/read",
+  "layer": "state",
+  "rules": ["0002#5.7","0006#6.2"],
+  "coverage": ["0002-V18","0002-V26"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a.json","schema":"urn:equipage:contract:applied-record:1"},{"file":"payloads/applied/org-a-root-2.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"organisation":"org-a","applied":{"file":"payloads/applied/org-a.json"},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"read","read":"absent","generation":null,"tree":[]},
+  "mutations": [],
+  "seen_red": null
+}

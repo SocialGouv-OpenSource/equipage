@@ -1,0 +1,5 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-state-import-record-format-later-read","record_mutation":"0002-V18","forbidden":"an applied record of a later format read as the current one","reddens":["state.import/record/record-later-format","state.import/record/record-later-format-reversed","state.import/revocation/record-later-format","state.import/revocation/record-later-format-reversed"]},
+  {"id":"M-state-import-record-invalid-as-none","record_mutation":"0002-V18","forbidden":"an applied record that is refused taken for none","reddens":["state.import/record/record-later-format","state.import/record/record-later-format-reversed","state.import/revocation/record-later-format","state.import/revocation/record-later-format-reversed"]},
+  {"id":"M-state-import-record-root-not-compared","record_mutation":"0002-V26","forbidden":"the root of the applied record handed in not compared with the compiled one","reddens":["state.import/record/record-other-root","state.import/record/record-other-root-reversed","state.import/revocation/record-other-root","state.import/revocation/record-other-root-reversed"]}
+] }

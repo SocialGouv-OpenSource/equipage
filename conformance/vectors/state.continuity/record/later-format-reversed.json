@@ -1,0 +1,21 @@
+{
+  "vector_format": 1,
+  "id": "state.continuity/record/later-format-reversed",
+  "kind": "negative",
+  "operation": "state/continuity",
+  "layer": "state",
+  "rules": ["0002#5.7","0006#10"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-10-reversed","sha384":"a5bbcaade7ed78396cfa29c9c636ab0e0c64d90bad07f8684eea51b2ed92c7a10dd2a12bcccde241754659ceb5bb2861","len":69911}}],
+  "clear": [{"file":"payloads/applied/org-a-later-format.json","schema":"urn:equipage:contract:applied-record:1","fails_at":"/applied_format"},{"file":"payloads/applied/org-a-root-2.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"organisation":"org-a","applied":{"file":"payloads/applied/org-a-later-format.json"},"time":"2027-01-10T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"applied_record_invalid","document":null,"signer":null,"detail":null,"tree":[{"root":"XDG_STATE_HOME","path":"equipage","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/lock","type":"file","mode":"0600","content":{"empty":true}},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a","type":"directory","mode":"0700"},{"root":"XDG_STATE_HOME","path":"equipage/roots/72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615/orgs/org-a/generation.json","type":"file","mode":"0600","content":{"assemble":"org-a/generation-4-13-10-reversed","sha384":"a5bbcaade7ed78396cfa29c9c636ab0e0c64d90bad07f8684eea51b2ed92c7a10dd2a12bcccde241754659ceb5bb2861","len":69911}}]},
+  "twin": {"of":"state.continuity/class/ahead-profile-reversed","change":{"op":"member-set","file":"payloads/applied/org-a-later-format.json","at":"/applied_format","value":2},"follows":[]},
+  "permutation_of": "state.continuity/record/later-format",
+  "mutations": ["M-state-continuity-record-format-later-read","M-state-continuity-record-invalid-as-none"],
+  "seen_red": null
+}

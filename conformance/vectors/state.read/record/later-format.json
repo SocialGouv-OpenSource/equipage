@@ -1,0 +1,20 @@
+{
+  "vector_format": 1,
+  "id": "state.read/record/later-format",
+  "kind": "negative",
+  "operation": "state/read",
+  "layer": "state",
+  "rules": ["0002#5.7"],
+  "coverage": ["0002-V18"],
+  "provisional": null,
+  "requires": ["time"],
+  "build": "test-root-1",
+  "environment": {"XDG_STATE_HOME":"scratch","HOME":"unset"},
+  "tree": [],
+  "clear": [{"file":"payloads/applied/org-a-later-format.json","schema":"urn:equipage:contract:applied-record:1","fails_at":"/applied_format"},{"file":"payloads/applied/org-a-root-2.json","schema":"urn:equipage:contract:applied-record:1"}],
+  "input": {"organisation":"org-a","applied":{"file":"payloads/applied/org-a-later-format.json"},"time":"2027-01-01T00:00:00Z"},
+  "expect": {"outcome":"refused","code":"applied_record_invalid","document":null,"signer":null,"detail":null,"tree":[]},
+  "twin": {"of":"state.read/record/handed","change":{"op":"member-set","file":"payloads/applied/org-a-later-format.json","at":"/applied_format","value":2},"follows":[]},
+  "mutations": ["M-state-read-record-format-later-read","M-state-read-record-invalid-as-none"],
+  "seen_red": null
+}

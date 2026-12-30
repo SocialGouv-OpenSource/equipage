@@ -1,0 +1,5 @@
+{ "mutations_format": 1, "entries": [
+  {"id":"M-state-continuity-record-format-later-read","record_mutation":"0002-V18","forbidden":"an applied record of a later format read as the current one","reddens":["state.continuity/record/later-format","state.continuity/record/later-format-reversed"]},
+  {"id":"M-state-continuity-record-invalid-as-none","record_mutation":"0002-V18","forbidden":"an applied record that is refused taken for none","reddens":["state.continuity/record/later-format","state.continuity/record/later-format-reversed"]},
+  {"id":"M-state-continuity-record-root-not-compared","record_mutation":"0002-V26","forbidden":"the root of the applied record handed in not compared with the compiled one","reddens":["state.continuity/record/other-root","state.continuity/record/other-root-reversed"]}
+] }

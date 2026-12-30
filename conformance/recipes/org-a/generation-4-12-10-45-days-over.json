@@ -1,0 +1,13 @@
+{
+  "recipe_format": 1,
+  "template": "generation/1",
+  "permutation_of": "org-a/generation-4-12-10-45-days-over-reversed",
+  "fill": {
+    "root": {"literal":"72a5db4f7547ff202236a5fcafc59305b2498f1eeb7579061e4e1e68ae2dd9d728309f2f12c8a0b5be04c5bef1783615","derivation":"root-fingerprint","parts":[{"file":"payloads/roots/test-root-1.json"}]},
+    "org": {"text":"org-a"},
+    "bundle": {"recipe":"org-a/bundle-4-12-10-45-days-over"},
+    "bundle_sha384": {"literal":"2de9015feaa016f975f3b958dd92a2354fe2f309c97a24757126fcc210f953945ea7f8b13917728197e26a5f21076a65"},
+    "trust": {"delegation_version":{"integer":4},"profile_version":{"integer":12},"snapshot_version":{"integer":10},"delegation_sha384":{"literal":"10cd829ed6d4c746ebbefdb987334fb35e6badc246d1aff5f1c6b4d5fc7bdaf65e957fb2c35e4ad5334513d90b414b14","source":"own"},"profile_sha384":{"literal":"21d1052b50df0f9458164a065c0683b1daba5e686439b1e202bab5f4fba2b7fdb703eb93f87d492d2819c1489594fe99","source":"own"},"snapshot_sha384":{"literal":"4fe812ac0ff6b0acc04dd806914ca998abc13e545b83d7132d0ad040f00dbf3c13c7dcee8c62abaeb107af26dedabd06","source":"own"}},
+    "writer": {"text":"equipage 0.1.0"}
+  }
+}
