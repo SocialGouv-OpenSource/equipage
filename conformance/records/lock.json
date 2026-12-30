@@ -10,6 +10,6 @@
     { "path": "0007-annex-traceability.md", "sha384": "0a4f2cfd48731ec28a9cca34521989f3e09fc3e13a4ba468fe0369c2a709b087711f79b1ea39a6e6bf053cabc8324cc6", "len": 53106 },
     { "path": "0007-conformance-vectors-and-the-tools-of-lot-1.md", "sha384": "46191e2e345f9f9424925b940d198001b0e91a2bccc4716403156da2424f57e9c8f960c605339648d3546432941ab801", "len": 166050 },
     { "path": "0008-alpaga-the-front-door.md", "sha384": "212ecd2e6bb76d812a4d1889393ca5e55507c097bccda90968542fbe1fcd2f13a70998d0fa03717d9ad08db10100af7d", "len": 27496 },
-    { "path": "0009-installing-alpaga-the-entry-point.md", "sha384": "714de8aa4b798bfd924cbdf328d152dfbfa58525fbd51ce42ac4fd65b815c96a27c013152561658c61f5586b870a3d71", "len": 29161 }
+    { "path": "0009-installing-alpaga-the-entry-point.md", "sha384": "0b6b2887729859eac4979458e65e551e54c2bc914a8925e5bbd04747ab361485315b1b8fa1735095f03c0b492f699ead", "len": 29158 }
   ]
 }

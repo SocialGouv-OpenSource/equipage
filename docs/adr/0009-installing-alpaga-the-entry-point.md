@@ -1,8 +1,8 @@
 # 0009 — Installing Alpaga, the entry point of the suite
 
-Status: Proposed on 2026-12-30, issue #164. The target the owner stated that
-day, reported in the context, is its premise. Nothing here is in force before
-the owner accepts it.
+Status: Accepted by the owner on 2026-12-30, as written, on #164. Proposed the
+same day, on that issue; the target the owner stated, reported in the
+context, is its premise.
 
 This record fixes how a user goes from installing Alpaga to a configured
 suite: what that installation brings, how the organisation's signed file
