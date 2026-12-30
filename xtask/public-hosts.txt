@@ -27,6 +27,8 @@
 github.com
 # Public GitHub Pages origin of this organisation, serving the Equipage guide.
 socialgouv-opensource.github.io
+# Shields renders the public CI status badge in the README.
+img.shields.io
 # GitHub's documentation, cited for markdown, actions and repository settings.
 docs.github.com
 # Raw files of public GitHub repositories, such as the devbox JSON schema.
