@@ -1,6 +1,6 @@
 # 0001 — Shape and scope
 
-Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: section 3 rules 2 and 4, by the owner's answers on the plan of #52, recorded in decision record 0007. Amended on 2026-12-26: section 1 rules 1 and 2, and section 2 rule 3, by the owner's answer on #130. Amended on 2026-12-30: section 2 rule 2 (the row "Reading a profile bundle"), section 4 rule 2, section 8 and one open question, by the owner's acceptance of decision record 0009 on #164.
+Status: Accepted by the owner on 2026-12-23, as written: what this record marks as proposed is accepted with it. Amended on 2026-12-23: rules 1.4, 1.5, 2.2 (the rows "HTTP to the gateway", "Consent" and "Identity") and 3.2, and the Verification rows "One verifier" and "No time from a host", by the owner's answers on #42. Amended on 2026-12-24: section 3 rule 4, by the owner's answer B1 on #78, recorded in decision record 0007. Amended on 2026-12-26: section 1 rule 2, by the owner's answer A5 on #50, recorded in decision record 0007. Amended on 2026-12-26: sections 7 and 8, by the owner's acceptance of decision record 0008 on #103. Amended on 2026-12-26: section 1 rule 5 and section 6, by the owner's answer on the identity input on #50, recorded in decision record 0007. Amended on 2026-12-26: section 3 rules 2 and 4, by the owner's answers on the plan of #52, recorded in decision record 0007. Amended on 2026-12-26: section 1 rules 1 and 2, and section 2 rule 3, by the owner's answer on #130. Amended on 2026-12-30: section 2 rule 2 (the row "Reading a profile bundle"), section 4 rule 2, section 8 and one open question, by the owner's acceptance of decision record 0009 on #164. Amended on 2026-12-30: section 3 rule 2, by the owner's answers on #173, recorded in decision record 0007.
 
 This record fixes what Equipage is made of, what its first slice builds, and
 what it refuses to build or to promise. The key words MUST and MUST NOT are
@@ -208,8 +208,8 @@ values still live in three places and break together at the next move.
 
 1. `equipage-cli` builds the binary `equipage`: the core, `equipage-host-std`
    and an argument parser. It adds no behaviour of its own.
-2. Verbs of the first slice: `org import -`, `org status <org-id>`,
-   `resolve <org-id>`, `org admit <resource>`, `org apply <org-id>`,
+2. Verbs of the first slice: `org import -`, `org list`,
+   `org status <org-id>`, `resolve <org-id>`, `org admit <resource>`, `org apply <org-id>`,
    `version --json`. The operand `<org-id>` names the organisation, and the
    state layer checks it whatever the caller checked (decision record 0006,
    section 2, point 4). `org admit` reads the applied record and no
@@ -237,6 +237,16 @@ values still live in three places and break together at the next move.
    grammar is `usage_invalid` before any read; a well-formed position that
    changed is `state_position_changed` (decision record 0006, section 6,
    point 5).
+
+   *Amended on 2026-12-30 by the owner's answers on #173,
+   recorded in [decision record 0007](0007-conformance-vectors-and-the-tools-of-lot-1.md),
+   "What stays open":* `org list` takes no operand and no option. It answers
+   the organisations of the shared state (decision record 0006, section 6,
+   point 7), so that a tool that applied nothing learns which `<org-id>` to
+   hand to the other verbs. It enters `equipage.cli/1`: every other verb and
+   its document are unchanged, and a binary released before it answers
+   `usage_invalid`, as to any verb it does not know. A host pins the binary
+   it carries, so it knows which verbs that binary has.
 3. The binary MUST NOT connect to anything and MUST NOT read or write a
    secret store. It links no HTTP client and no secret-store client.
 4. A **release build** is every build but the test binary, whichever root
