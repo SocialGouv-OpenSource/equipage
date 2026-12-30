@@ -1,7 +1,7 @@
 {
   "coverage_format": 1, "record": "0005", "ticket": "#56",
   "lines": [
-    {"line": "0005-V01", "ticket": "#56", "disposition": {"planned": "#56"}}
+    {"line": "0005-V01", "ticket": "#56", "disposition": {"vectors": ["verify.bundle/counting/entry-repeated-delegation", "verify.bundle/counting/entry-repeated-snapshot", "verify.bundle/counting/es384-invalid-on-delegation", "verify.bundle/counting/es384-invalid-on-profile", "verify.bundle/counting/es384-invalid", "verify.bundle/counting/first-signer-incomplete", "verify.bundle/counting/halves-of-two-signers", "verify.bundle/counting/header-respelled", "verify.bundle/counting/one-signer-and-a-half", "verify.bundle/counting/one-signer-of-two-on-profile", "verify.bundle/counting/one-signer-of-two", "verify.bundle/counting/order-c-d", "verify.bundle/counting/order-c-f", "verify.bundle/counting/order-d-e", "verify.bundle/counting/order-e-f", "verify.bundle/counting/second-signature-of-one-key", "verify.bundle/counting/second-signer-incomplete", "verify.bundle/counting/spare-signer-invalid", "verify.bundle/counting/two-signers-interleaved", "verify.bundle/counting/without-es384", "verify.bundle/counting/without-ml-dsa", "verify.bundle/envelope/valid"]}}
   ],
   "pairs": [],
   "rules": []
