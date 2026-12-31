@@ -709,7 +709,7 @@ fn permutation_rule(inputs: &Inputs<'_>, read: &ReadVector, known: &Known<'_>, o
     }
 }
 
-fn carrier_of(operation: &str) -> Option<&'static str> {
+pub(crate) fn carrier_of(operation: &str) -> Option<&'static str> {
     SHAPES
         .iter()
         .find(|shape| shape.name == "bundle-sha384")?
@@ -725,7 +725,7 @@ fn carrier_of(operation: &str) -> Option<&'static str> {
 /// every item of an array (`state/list`): each item is a place of its own,
 /// so none is judged for another. A carrier without `*` is one place, of
 /// no item.
-fn carried_places<'a>(expect: &'a Json, at: &str) -> Vec<(String, Option<&'a Json>)> {
+pub(crate) fn carried_places<'a>(expect: &'a Json, at: &str) -> Vec<(String, Option<&'a Json>)> {
     let places: Vec<(String, Option<&Json>)> = match at.split_once("/*/") {
         None => vec![(at.to_string(), None)],
         Some((array, member)) => expect
@@ -761,18 +761,18 @@ impl Target {
     }
 }
 
-struct Transition<'a> {
-    prefix: String,
-    operation: &'a str,
-    expect: &'a Json,
+pub(crate) struct Transition<'a> {
+    pub(crate) prefix: String,
+    pub(crate) operation: &'a str,
+    pub(crate) expect: &'a Json,
     effect: &'a Json,
-    incoming: Option<&'static str>,
+    pub(crate) incoming: Option<&'static str>,
     target: Result<Target, String>,
     before: Result<Option<String>, String>,
 }
 
 impl<'a> Transition<'a> {
-    fn new(inputs: &Inputs<'_>, vector: &Json, prefix: String, op: &'a Json) -> Self {
+    pub(crate) fn new(inputs: &Inputs<'_>, vector: &Json, prefix: String, op: &'a Json) -> Self {
         let operation = op.get("operation").and_then(Json::as_str).unwrap_or("");
         let expect = op.get("expect").unwrap_or(&Json::Null);
         let incoming = crate::projection::incoming(op, vector.get("environment"));
@@ -807,7 +807,7 @@ impl<'a> Transition<'a> {
         }
     }
 
-    fn published(&self) -> bool {
+    pub(crate) fn published(&self) -> bool {
         self.effect.get("outcome").and_then(Json::as_str) == Some("published")
     }
 
@@ -855,7 +855,7 @@ impl<'a> Transition<'a> {
     /// The stored generation this operation reads: the one of its target,
     /// or, for an item of a list, the one of the organisation the item
     /// names at `org`.
-    fn stored(&self, vector: &Json, item: Option<&Json>) -> Result<String, String> {
+    pub(crate) fn stored(&self, vector: &Json, item: Option<&Json>) -> Result<String, String> {
         let before = self
             .before
             .as_ref()
@@ -963,18 +963,23 @@ fn organisation_of(
             "/input/applied: the input carries no applied record, and its carrier names no organisation"
                 .to_string()
         })?;
+    organisation_in("/input/applied", &record_bytes(inputs, held)?)
+}
+
+/// The bytes of the applied record an input carries at `/input/applied`: a
+/// payload file, or the bytes the vector holds.
+pub(crate) fn record_bytes(inputs: &Inputs<'_>, held: &Json) -> Result<Vec<u8>, String> {
     if let Some(file) = held.get("file").and_then(Json::as_str) {
         let full = payload_file(inputs, file).ok_or_else(|| {
             format!("/input/applied/file: `{file}` is no file under payloads/ the index holds")
         })?;
-        let bytes = std::fs::read(&full)
-            .map_err(|error| format!("/input/applied/file: cannot read `{file}`: {error}"))?;
-        return organisation_in("/input/applied", &bytes);
+        return std::fs::read(&full)
+            .map_err(|error| format!("/input/applied/file: cannot read `{file}`: {error}"));
     }
-    let Some((_, bytes)) = lint::carried_bytes(Some(held)) else {
-        return Err("/input/applied: the record is carried in no form the lint reads".to_string());
-    };
-    organisation_in("/input/applied", &bytes)
+    match lint::carried_bytes(Some(held)) {
+        Some((_, bytes)) => Ok(bytes),
+        None => Err("/input/applied: the record is carried in no form the lint reads".to_string()),
+    }
 }
 
 /// The `org` of the document `bytes` hold, at `at`.

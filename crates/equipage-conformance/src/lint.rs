@@ -151,6 +151,9 @@ pub struct Summary {
     pub mutation_entries: usize,
     /// Derived values assembled, hashed and compared by lint rule 8.
     pub derived_recomputed: usize,
+    /// Values an answer derives compared with the generation it read, and
+    /// the roots it holds with the one of its build (lint rule 8).
+    pub answer_values: usize,
     /// What lint rules 10 and 11 (b) judged.
     pub coverage: crate::coverage::Judged,
 }
@@ -323,19 +326,16 @@ pub fn check(repo: &Repo, digester: &mut dyn Digester) -> Result<Outcome, String
         });
     }
     judged.order_seeds(&mut read_vectors, &mut out);
-    relational::check(
-        &relational::Inputs {
-            dir: &dir,
-            in_roots: &in_roots,
-            registry: &registry,
-            complete,
-            library: &library,
-            builds: builds.as_ref(),
-        },
-        &read_vectors,
-        digester,
-        &mut out,
-    )?;
+    let inputs = relational::Inputs {
+        dir: &dir,
+        in_roots: &in_roots,
+        registry: &registry,
+        complete,
+        library: &library,
+        builds: builds.as_ref(),
+    };
+    relational::check(&inputs, &read_vectors, digester, &mut out)?;
+    crate::answers::check(&inputs, &read_vectors, digester, &mut out)?;
     let mut by_id = BTreeMap::new();
     let mut assembling = Vec::new();
     for read in &read_vectors {

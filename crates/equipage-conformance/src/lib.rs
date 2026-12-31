@@ -22,6 +22,7 @@
 //! oracle of the `crypto` layer: only the `openssl` command line says
 //! whether one signature verifies.
 
+mod answers;
 pub mod assembled;
 pub mod coverage;
 pub mod crypto;

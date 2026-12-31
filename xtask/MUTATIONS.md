@@ -3456,3 +3456,23 @@ restored: a comparison of values in memory, or a schema the tests read.
 | `state/list/input.schema.json` opened | `the_input_of_a_list_is_the_time_alone` |
 | `state/list/expect.schema.json`: the refusal of a publication accepted | `the_object_of_state_io_is_the_refusal_of_a_publication_alone` |
 | `host-operations.schema.json`: a list without the tree it leaves | `every_state_expectation_gives_the_tree_it_leaves_refusals_included` |
+
+### The values an answer derives (#188)
+
+Each alone on a copy of the workspace, on the tests of `tests/lint.rs` whose
+names follow, then restored: a comparison of values in memory. The copy with no
+mutation passes.
+
+| Mutation in `equipage-conformance` | Test |
+| --- | --- |
+| `lint.rs`: the check not run | `a_read_that_misstates_the_position_it_read_is_red` (+10 more) |
+| `answers.rs`: the versions not compared; one document judged as another | `a_read_that_misstates_the_position_it_read_is_red` (+8 more) |
+| `answers.rs`: the digests not compared | `a_read_that_misstates_the_position_it_read_is_red` (+5 more) |
+| `answers.rs`: a published import judged by the generation before it | `an_import_answers_the_position_of_the_bundle_it_published`, `a_publication_through_another_operation_answers_its_position` |
+| `answers.rs`: the publications of `bind`, `cli.surface` and `verify/bundle` not judged | `a_publication_through_another_operation_answers_its_position` |
+| `answers.rs`: a generation another operation published not found again by the read that follows | `a_read_after_a_publication_answers_the_position_that_was_published` |
+| `answers.rs`: every entry of a list judged by one generation | `each_entry_of_a_list_answers_its_own_position` |
+| `answers.rs`: a finding without the place of its step | `a_step_that_misstates_the_position_it_read_is_red_at_its_place` |
+| `answers.rs`: the view not judged beyond its position; its pair not judged; the zero byte of the slug left out; a slug of 19 characters | `a_view_that_misstates_what_it_derives_is_red` |
+| `answers.rs`: a refreshed record not judged, or judged by the generation read; its position taken for refreshed; its binding not | `a_verdict_answers_the_record_it_was_handed_but_what_it_refreshes` |
+| `answers.rs`: each of the eight places of a root left out; no root judged | `a_record_answered_holds_the_root_of_the_build`, `an_entry_admitted_without_a_verdict_holds_the_root_of_the_build`, `a_view_that_misstates_what_it_derives_is_red` |

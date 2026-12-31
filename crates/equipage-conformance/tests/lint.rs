@@ -494,7 +494,7 @@ fn the_miniature_as_built_passes_and_names_what_it_judged() {
     }
     assert_eq!(
         lines[14],
-        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 194 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled place(s), no bundle; 2 record(s) locked, 339 annex line(s) in 71 shard(s), 118 row(s), 121 (code, detail) pair(s) and 97 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
+        "conformance: ok (33 indexed file(s), 22 schema(s), 4 vector(s) of which 1 blocked, 0 container fixture(s) of their class, 2 scalar table(s): 5 row(s) judged, 1 with no lot 1 oracle; 194 registry entries compared both ways, 0 host table(s), 0 bound(s) measured; 2 twin pair(s) compared, 2 mutation entr(y/ies), 0 derived value(s) recomputed; 0 value(s) of an answer compared with what it read; 0 template(s), 0 recipe(s), 0 signature entr(y/ies), 0 sibling(s) in the other order, 0 assembled place(s), no bundle; 2 record(s) locked, 339 annex line(s) in 71 shard(s), 118 row(s), 121 (code, detail) pair(s) and 97 cited rule(s) with one disposition each, 0 of them by vectors; 13 contract(s) of which 0 frozen, 0 reduction(s))"
     );
 }
 
@@ -15682,6 +15682,552 @@ fn a_refusal_needs_no_digest() {
     );
     let run = mini.check();
     assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+}
+
+// What an answer derives from the generation it read (lint rule 8,
+// `answers.rs`): the position beside a carried digest, what the resolved
+// view repeats of it, a slug, a compiled root. No vector declares them.
+
+/// The findings of lint rule 8 on the first of two siblings once `from` is
+/// `to` in both. The position of a published generation has another judge
+/// beside it, lint rule 9, which reads the file written.
+fn restated(mini: &Mini, files: [&str; 2], from: &str, to: &str) -> Vec<String> {
+    for file in files {
+        mini.edit(file, from, to);
+    }
+    let mut lines = lines_of(mini, files[0]);
+    lines.retain(|line| line.contains(": lint-8: "));
+    for file in files {
+        mini.edit(file, to, from);
+    }
+    lines
+}
+
+/// The digest of the payload `kind` of `org-a`.
+fn payload_sha384(mini: &Mini, kind: &str) -> String {
+    let file = format!("conformance/payloads/org-a/{kind}.json");
+    sha384_hex(mini, mini.read(&file).as_bytes())
+}
+
+/// Each member of the position at `at`, falsified alone, is the one finding
+/// of its answer; `source` is where the generation it read stands.
+fn each_member_of_the_position_is_judged(mini: &Mini, files: [&str; 2], at: &str, source: &str) {
+    publication_green(mini, "the sound answer");
+    for (kind, version) in [("delegation", 4), ("profile", 12), ("snapshot", 9)] {
+        assert_eq!(
+            restated(
+                mini,
+                files,
+                &format!(r#""{kind}_version": {version}"#),
+                &format!(r#""{kind}_version": 77"#)
+            ),
+            [format!(
+                "{}: lint-8: {at}/{kind}_version: 77 is not {version}, the version of the {kind} `{source}` holds",
+                files[0]
+            )]
+        );
+        let digest = payload_sha384(mini, kind);
+        let other = "7".repeat(96);
+        assert_eq!(
+            restated(
+                mini,
+                files,
+                &format!(r#""{kind}_sha384": "{digest}""#),
+                &format!(r#""{kind}_sha384": "{other}""#)
+            ),
+            [format!(
+                "{}: lint-8: {at}/{kind}_sha384: `{other}` is not `{digest}`, the digest of the {kind} `{source}` holds",
+                files[0]
+            )]
+        );
+    }
+}
+
+#[test]
+fn a_read_that_misstates_the_position_it_read_is_red() {
+    let digest = nested_digest("answers-read-digest");
+    let probe = with_generation("answers-read-probe", "w");
+    let mini = with_read(
+        "answers-read",
+        &read_expect(&probe, &digest),
+        DERIVED_NESTED,
+    );
+    each_member_of_the_position_is_judged(
+        &mini,
+        [READ_FILE, READ_REVERSED],
+        "/expect/generation/position",
+        "/tree/0/content",
+    );
+}
+
+#[test]
+fn a_step_that_misstates_the_position_it_read_is_red_at_its_place() {
+    let digest = nested_digest("answers-step-digest");
+    let probe = with_generation("answers-step-probe", "w");
+    let derived = DERIVED_NESTED.replace("\"/expect", "\"/steps/0/expect");
+    let mini = with_read_form(
+        "answers-step",
+        &read_expect(&probe, &digest),
+        &derived,
+        true,
+    );
+    each_member_of_the_position_is_judged(
+        &mini,
+        [READ_FILE, READ_REVERSED],
+        "/steps/0/expect/generation/position",
+        "/tree/0/content",
+    );
+}
+
+#[test]
+fn an_import_answers_the_position_of_the_bundle_it_published() {
+    each_member_of_the_position_is_judged(
+        &with_publication("answers-import", "published", false),
+        [IMPORT_FILE, IMPORT_REVERSED],
+        "/expect/generation/position",
+        "/input/bundle",
+    );
+}
+
+#[test]
+fn an_import_that_changes_nothing_answers_the_position_stored() {
+    each_member_of_the_position_is_judged(
+        &with_unchanged("answers-unchanged", "/tree/1/content"),
+        [IMPORT_FILE, IMPORT_REVERSED],
+        "/expect/generation/position",
+        "/tree/1/content",
+    );
+}
+
+#[test]
+fn a_publication_through_another_operation_answers_its_position() {
+    for (operation, member) in [
+        ("bind", "bundle"),
+        ("cli.surface", "stdin"),
+        ("verify/bundle", "bundle"),
+    ] {
+        each_member_of_the_position_is_judged(
+            &indirect_publication(operation, "published", true),
+            [IMPORT_FILE, IMPORT_REVERSED],
+            "/steps/0/expect/publication/generation/position",
+            &format!("/steps/0/input/{member}"),
+        );
+    }
+}
+
+#[test]
+fn a_read_after_a_publication_answers_the_position_that_was_published() {
+    for operation in ["bind", "cli.surface", "verify/bundle"] {
+        for version in [9, 77] {
+            let mini = indirect_publication(operation, "published", true);
+            copy_into(&mini, "conformance/format/operations/state/read");
+            for (file, order, _) in PUBLICATION_ORDERS {
+                let content = generation_content(&mini, &format!("org-a/generation{order}"));
+                let digest = sha384_hex(
+                    &mini,
+                    &assembled_bytes(&mini, &format!("org-a/bundle{order}")),
+                );
+                let read = read_expect(&mini, &digest)
+                    .replace("TREE", &publication_tree(&content, "GberfoLO"))
+                    .replace(
+                        r#""snapshot_version": 9"#,
+                        &format!(r#""snapshot_version": {version}"#),
+                    );
+                mini.edit(
+                    file,
+                    " } ],\n  \"permutation_of\"",
+                    &format!(
+                        r#" }}, {{ "operation": "state/read", "input": {{ "organisation": "org-a", "applied": null, "time": "2027-01-01T00:00:00Z" }}, "expect": {read} }} ],
+  "permutation_of""#
+                    ),
+                );
+                mini.edit(
+                    file,
+                    "\"derived\": [",
+                    r#""derived": [{ "derivation": "bundle-sha384", "at": "/steps/1/expect/generation/bundle_sha384", "parts": [{ "assembled": "/steps/0/expect/publication/tree/0/content", "nested": "/bundle" }] }, "#,
+                );
+            }
+            if version == 9 {
+                publication_green(&mini, operation);
+                continue;
+            }
+            assert_eq!(
+                lines_of(&mini, IMPORT_FILE),
+                [format!(
+                    "{IMPORT_FILE}: lint-8: /steps/1/expect/generation/position/snapshot_version: 77 is not 9, the version of the snapshot `/steps/0/expect/publication/tree/0/content` holds"
+                )],
+                "{operation}"
+            );
+        }
+    }
+}
+
+#[test]
+fn each_entry_of_a_list_answers_its_own_position() {
+    let derived = |entry: usize| {
+        format!(
+            r#"{{ "derivation": "bundle-sha384", "at": "/expect/organisations/{entry}/generation/bundle_sha384", "parts": [{{ "assembled": "/tree/{}/content", "nested": "/bundle" }}] }}"#,
+            1 - entry
+        )
+    };
+    let mini = with_list("answers-list", &[derived(0), derived(1)]);
+    let second = |to: u32| {
+        for file in [LIST_FILE, LIST_REVERSED] {
+            let text = mini.read(file);
+            let (first, last) = text
+                .split_once(r#""org": "org-b""#)
+                .expect("the second entry");
+            let last = if to == 9 {
+                last.replace(r#""snapshot_version": 77"#, r#""snapshot_version": 9"#)
+            } else {
+                last.replace(r#""snapshot_version": 9"#, r#""snapshot_version": 77"#)
+            };
+            mini.write(file, &format!("{first}\"org\": \"org-b\"{last}"));
+        }
+    };
+    publication_green(&mini, "two sound entries");
+    second(77);
+    assert_eq!(
+        lines_of(&mini, LIST_FILE),
+        [format!(
+            "{LIST_FILE}: lint-8: /expect/organisations/1/generation/position/snapshot_version: 77 is not 9, the version of the snapshot `/tree/0/content` holds"
+        )]
+    );
+}
+
+/// The two siblings of an answer of `operation` over the stored generation
+/// of `org-a`: `expect` gives the answer for the digest of the stored
+/// bundle, and `carrier` is where it holds that digest.
+fn with_answer(
+    mini: &Mini,
+    operation: &str,
+    input: &str,
+    expect: &dyn Fn(&str, &str) -> String,
+    carrier: &str,
+) -> [String; 2] {
+    copy_into(mini, "conformance/format/host-operations.schema.json");
+    copy_into(mini, &format!("conformance/format/operations/{operation}"));
+    copy_into(mini, "crates/equipage-contract/schemas");
+    let name = operation.replace('/', ".");
+    let clear = if input.contains(RECORD_FILE) {
+        format!(
+            "\n  \"clear\": [{{ \"file\": \"{RECORD_FILE}\", \"schema\": \"{RECORD_SCHEMA}\" }}],"
+        )
+    } else {
+        String::new()
+    };
+    [("answer", "answer-reversed", ""), ("answer-reversed", "answer", "-reversed")].map(
+        |(id, other, order)| {
+            let digest = sha384_hex(mini, &assembled_bytes(mini, &format!("org-a/bundle{order}")));
+            let tree = generation_tree(&generation_content(
+                mini,
+                &format!("org-a/generation{order}"),
+            ));
+            let file = format!("conformance/vectors/{name}/answers/{id}.json");
+            mini.write(
+                &file,
+                &format!(
+                    r#"{{
+  "vector_format": 1, "id": "{name}/answers/{id}", "kind": "positive",
+  "operation": "{operation}", "layer": "state",
+  "rules": ["0002#5.7"], "coverage": [], "provisional": null, "requires": ["time"],
+  "build": "test-root-1", "seen_red": null, "mutations": [],
+  "environment": {{ "HOME": "scratch" }},{clear}
+  "tree": {tree},
+  "input": {input},
+  "expect": {},
+  "permutation_of": "{name}/answers/{other}",
+  "derived": [{{ "derivation": "bundle-sha384", "at": "/expect{carrier}", "parts": [{{ "assembled": "/tree/0/content", "nested": "/bundle" }}] }}]
+}}
+"#,
+                    expect(&digest, &tree)
+                ),
+            );
+            file
+        },
+    )
+}
+
+/// A resolved view of the generation of `org-a`.
+fn with_view(name: &str) -> (Mini, [String; 2]) {
+    let mini = with_generation(name, "w");
+    let position = position_of(&mini);
+    let profile = payload_sha384(&mini, "profile");
+    let slug = &sha384_hex(&mini, b"org-a\0llm-main")[..20];
+    let files = with_answer(
+        &mini,
+        "resolve",
+        r#"{ "organisation": "org-a", "time": "2027-01-01T00:00:00Z" }"#,
+        &|digest, _| {
+            format!(
+                r#"{{ "outcome": "resolved", "view": {{ "schema": "equipage.resolved/1", "organisation": {{ "id": "org-a", "name": "Organisation A" }}, "profile": {{ "delegation_version": 4, "version": 12, "sha384": "{profile}" }}, "validity": {ADMIT_VERDICT}, "generation": {{ "bundle_sha384": "{digest}", "position": {position} }}, "resources": [ {{ "id": "llm-main", "slug": "{slug}", "capability": {{ "id": "llm.gateway", "v": 1 }}, "label": "Model gateway", "endpoint": {{ "origin": "https://gateway.org-a.example", "root": "https://gateway.org-a.example/llm", "openai_v1": "https://gateway.org-a.example/llm/v1" }}, "network": "public", "auth": [ {{ "kind": "typed-key" }} ], "notice": null }} ], "models": [], "roles": {{}}, "aliases": [], "notices": [], "consents_required": [ {{ "root": "{MINI_ROOT_SHA384}", "organisation": {{ "id": "org-a", "name": "Organisation A" }}, "resource": "llm-main", "destination": "https://gateway.org-a.example/llm", "network": "public", "notice": null }} ], "reports": [] }} }}"#
+            )
+        },
+        "/view/generation/bundle_sha384",
+    );
+    (mini, files)
+}
+
+#[test]
+fn a_view_that_misstates_what_it_derives_is_red() {
+    let (mini, files) = with_view("answers-view");
+    let files = [files[0].as_str(), files[1].as_str()];
+    publication_green(&mini, "the sound view");
+    let profile = payload_sha384(&mini, "profile");
+    let slug = sha384_hex(&mini, b"org-a\0llm-main")[..20].to_string();
+    let (digest, short, root) = ("7".repeat(96), "7".repeat(20), "7".repeat(96));
+    let view = format!("{}: lint-8: /expect/view", files[0]);
+    let held = "`/tree/0/content` holds";
+    for (from, to, finding) in [
+        (
+            r#""profile": { "delegation_version": 4"#.to_string(),
+            r#""profile": { "delegation_version": 77"#.to_string(),
+            format!(
+                "{view}/profile/delegation_version: 77 is not 4, the version of the delegation {held}"
+            ),
+        ),
+        (
+            r#""version": 12,"#.to_string(),
+            r#""version": 77,"#.to_string(),
+            format!("{view}/profile/version: 77 is not 12, the version of the profile {held}"),
+        ),
+        (
+            format!(r#""sha384": "{profile}" }}, "validity""#),
+            format!(r#""sha384": "{digest}" }}, "validity""#),
+            format!(
+                "{view}/profile/sha384: `{digest}` is not `{profile}`, the digest of the profile {held}"
+            ),
+        ),
+        (
+            format!(r#""slug": "{slug}""#),
+            format!(r#""slug": "{short}""#),
+            format!(
+                "{view}/resources/0/slug: `{short}` is not `{slug}`, the slug of `llm-main` in `org-a` (0003#17)"
+            ),
+        ),
+        (
+            r#""snapshot_version": 9"#.to_string(),
+            r#""snapshot_version": 77"#.to_string(),
+            format!(
+                "{view}/generation/position/snapshot_version: 77 is not 9, the version of the snapshot {held}"
+            ),
+        ),
+        (
+            format!(r#""root": "{MINI_ROOT_SHA384}""#),
+            format!(r#""root": "{root}""#),
+            format!(
+                "{view}/consents_required/0/root: `{root}` is not `{MINI_ROOT_SHA384}`, the root the build pins"
+            ),
+        ),
+    ] {
+        assert_eq!(restated(&mini, files, &from, &to), [finding]);
+    }
+}
+
+/// A verdict on the record `payloads/applied.json`, answered refreshed.
+fn with_verdict(name: &str) -> (Mini, [String; 2]) {
+    let mini = with_generation(name, "w");
+    mini.write(
+        &format!("conformance/{RECORD_FILE}"),
+        &admit_record("org-a", &"1".repeat(96)),
+    );
+    let files = with_answer(
+        &mini,
+        "state/verdict",
+        r#"{ "organisation": "org-a", "applied": { "file": "payloads/applied.json" }, "time": "2027-01-01T00:00:00Z" }"#,
+        &|digest, tree| {
+            format!(
+                r#"{{ "outcome": "judged", "validity": {ADMIT_VERDICT}, "applied_verdict": {ADMIT_VERDICT}, "applied": {}, "tree": {tree} }}"#,
+                admit_record("org-a", digest)
+            )
+        },
+        "/applied/bundle_sha384",
+    );
+    (mini, files)
+}
+
+#[test]
+fn a_verdict_answers_the_record_it_was_handed_but_what_it_refreshes() {
+    let (mini, files) = with_verdict("answers-verdict");
+    let files = [files[0].as_str(), files[1].as_str()];
+    publication_green(&mini, "a record refreshed at its hint");
+    for (from, to) in [
+        (
+            r#""valid_until":"2027-01-21T10:00:00Z","bundle_sha384""#,
+            r#""valid_until":"2027-01-20T10:00:00Z","bundle_sha384""#,
+        ),
+        (
+            r#""binding":{"answer":"verified","anchor":{"kind":"email_domain","value":"example.org"}}"#,
+            r#""binding":{"answer":"declared"}"#,
+        ),
+    ] {
+        for file in files {
+            mini.edit(file, from, to);
+        }
+        publication_green(&mini, to);
+        for file in files {
+            mini.edit(file, to, from);
+        }
+    }
+    let refreshes =
+        "which a verdict refreshes at `binding`, `bundle_sha384`, `valid_until` alone (0002#5.7)";
+    for (from, to, at) in [
+        (
+            r#""snapshot_version":9"#,
+            r#""snapshot_version":10"#,
+            "/position/snapshot_version",
+        ),
+        (
+            r#""profile_expires_at":"2027-03-01T00:00:00Z""#,
+            r#""profile_expires_at":"2027-03-02T00:00:00Z""#,
+            "/profile_expires_at",
+        ),
+        (
+            r#""network":"public""#,
+            r#""network":"private""#,
+            "/resources/0/network",
+        ),
+    ] {
+        assert_eq!(
+            restated(&mini, files, from, to),
+            [format!(
+                "{}: lint-8: /expect/applied{at}: differs from the record of the input, {refreshes}",
+                files[0]
+            )]
+        );
+    }
+}
+
+#[test]
+fn an_entry_admitted_without_a_verdict_holds_the_root_of_the_build() {
+    const FILE: &str = "conformance/vectors/admit/answers/no-verdict.json";
+    let mini = with_admit_schemas("answers-entry");
+    let write = |root: &str| {
+        let of = |text: String| text.replace(MINI_ROOT_SHA384, root);
+        mini.write(
+            &format!("conformance/{RECORD_FILE}"),
+            &of(admit_record("org-a", &"1".repeat(96))),
+        );
+        mini.write(
+            FILE,
+            &format!(
+                r#"{{
+  "vector_format": 1, "id": "admit/answers/no-verdict", "kind": "positive",
+  "operation": "admit", "layer": "state",
+  "rules": ["0003#41"], "coverage": [], "provisional": null, "requires": ["time"],
+  "build": "test-root-1", "seen_red": null, "mutations": [],
+  "environment": {{ "HOME": "scratch" }},
+  "tree": [],
+  "clear": [{{ "file": "{RECORD_FILE}", "schema": "{RECORD_SCHEMA}" }}],
+  "input": {ADMIT_INPUT},
+  "expect": {{ "outcome": "admitted", "destination": {}, "applied_verdict": null, "applied": null, "entry": {} }}
+}}
+"#,
+                admit_destination("org-a"),
+                of(admit_entry("org-a"))
+            ),
+        );
+    };
+    write(MINI_ROOT_SHA384);
+    publication_green(&mini, "an admission on the record alone");
+    let other = "7".repeat(96);
+    write(&other);
+    assert_eq!(
+        lines_of(&mini, FILE),
+        [format!(
+            "{FILE}: lint-8: /expect/entry/root: `{other}` is not `{MINI_ROOT_SHA384}`, the root the build pins"
+        )]
+    );
+}
+
+/// The places of `files[0]` where another root than the build's is reported
+/// once the applied record the answer holds names another everywhere.
+fn places_of_another_root(mini: &Mini, files: [&str; 2]) -> Vec<String> {
+    let other = "7".repeat(96);
+    for file in files {
+        let text = mini.read(file);
+        let (before, after) = text.split_once("\"expect\"").expect("an expectation");
+        let (expect, rest) = after
+            .split_once("\"permutation_of\"")
+            .expect("a sibling after it");
+        // The entry of an admission has its own judge, lint rule 9, and the
+        // path of a stored generation names the root too: both stay.
+        let at = expect.find("\"entry\": ").unwrap_or(expect.len());
+        let (record, entry) = expect.split_at(at);
+        let record = record.replace(
+            &format!("\"root\":\"{MINI_ROOT_SHA384}\""),
+            &format!("\"root\":\"{other}\""),
+        );
+        mini.write(
+            file,
+            &format!("{before}\"expect\"{record}{entry}\"permutation_of\"{rest}"),
+        );
+    }
+    let end = format!(": `{other}` is not `{MINI_ROOT_SHA384}`, the root the build pins");
+    lines_of(mini, files[0])
+        .iter()
+        .filter_map(|line| line.split_once("lint-8: ")?.1.strip_suffix(&end))
+        .map(str::to_string)
+        .collect()
+}
+
+#[test]
+fn a_record_answered_holds_the_root_of_the_build() {
+    let record = ["/expect/applied/resources/0/root", "/expect/applied/root"];
+    let (mini, files) = with_verdict("answers-root-verdict");
+    assert_eq!(
+        places_of_another_root(&mini, [&files[0], &files[1]]),
+        record
+    );
+
+    let mini = with_admit_pair(
+        "answers-root-admit",
+        "org-a",
+        &|digest| admit_record("org-a", digest),
+        "/tree/0/content",
+        false,
+    );
+    publication_green(&mini, "a sound admission");
+    assert_eq!(
+        places_of_another_root(&mini, [ADMIT_FILE, ADMIT_REVERSED]),
+        record
+    );
+
+    let mini = with_generation("answers-root-apply", "w");
+    let position = position_of(&mini);
+    let compact = position.replace(": ", ":").replace(", ", ",");
+    let compact = compact.replace("{ ", "{").replace(" }", "}");
+    let files = with_answer(
+        &mini,
+        "state/apply",
+        &format!(
+            r#"{{ "organisation": "org-a", "position": {position}, "identity": {{ "kind": "absent" }}, "applied": null, "time": "2027-01-01T00:00:00Z" }}"#
+        ),
+        &|digest, tree| {
+            let record = admit_record("org-a", digest);
+            let (before, rest) = record.split_once(r#""position":"#).expect("a position");
+            let (_, after) = rest.split_once("},").expect("its end");
+            format!(
+                r#"{{ "outcome": "applied", "applied": {before}"position":{compact},{after}, "tree": {tree} }}"#
+            )
+        },
+        "/applied/bundle_sha384",
+    );
+    let files = [files[0].as_str(), files[1].as_str()];
+    publication_green(&mini, "a sound apply");
+    assert_eq!(
+        restated(
+            &mini,
+            files,
+            r#""snapshot_version":9"#,
+            r#""snapshot_version":77"#
+        ),
+        [format!(
+            "{}: lint-8: /expect/applied/position/snapshot_version: 77 is not 9, the version of the snapshot `/tree/0/content` holds",
+            files[0]
+        )]
+    );
+    assert_eq!(places_of_another_root(&mini, files), record);
 }
 
 // A twin under another build (record 0007, section 3, rule 2, row `twin`,
