@@ -36,5 +36,6 @@ pub mod relational;
 pub mod report;
 pub mod schema;
 pub mod seeds;
+mod spans;
 pub mod trees;
 pub mod value;

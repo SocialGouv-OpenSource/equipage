@@ -3681,12 +3681,12 @@ fn twin_findings(
                 .and_then(Json::as_str)
                 .unwrap_or("");
             let read = |path: &str| {
-                std::fs::read(dir.join(path))
-                    .ok()
-                    .and_then(|bytes| reader::parse_bytes(&bytes, Role::Payload).ok())
+                let bytes = std::fs::read(dir.join(path)).ok()?;
+                let document = reader::parse_bytes(&bytes, Role::Payload).ok()?;
+                Some((bytes, document))
             };
             match (read(file), read(twin_file)) {
-                (Some(left), Some(right)) => {
+                (Some((bytes, left)), Some((twin_bytes, right))) => {
                     // The one comparison of two clear documents, as the clear share
                     // judges a change; a clear payload of a recipe allows no other
                     // difference than the change: its dependents are the slots.
@@ -3697,6 +3697,13 @@ fn twin_findings(
                         at,
                         change.get("value"),
                     );
+                    // What is left once the members tell the change alone.
+                    if result.findings.is_empty() && result.real && result.outside.is_empty() {
+                        findings.extend(
+                            crate::relational::other_bytes(&bytes, &twin_bytes, Some((op, at)), &[])
+                                .map(|detail| format!("the clear payloads `{file}` and `{twin_file}` {detail}")),
+                        );
+                    }
                     findings.extend(result.findings);
                     if !result.real {
                         findings.push(format!(

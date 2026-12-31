@@ -2601,6 +2601,9 @@ fn compare_twin(
     let declared = change.get("value");
     let mut differences: Vec<(String, String)> = Vec::new();
     let mut judged: Option<ClearChange> = None;
+    // The pairs of files whose bytes differ, judged on them once every
+    // difference of their members is the change's or a dependent's.
+    let mut in_other_bytes = Vec::new();
     // An order vector and a twin may each hold a seed at one entry, and two
     // twins may each carry a record at one input: the two names differ there
     // with the change of the file.
@@ -2691,11 +2694,11 @@ fn compare_twin(
         ) else {
             continue;
         };
+        if let (false, Ok(bytes), Ok(twin_bytes)) = (same_bytes, bytes, twin_bytes) {
+            in_other_bytes.push((position, file, twin_file, bytes, twin_bytes));
+        }
         if is_changed {
             let result = clear_change(&document, &twin_document, op, change_at, declared);
-            if result.places.is_empty() && !same_bytes {
-                findings.push(format!("/clear/{position}: `{file}` and `{twin_file}` of `{of}` hold the same members in other bytes: a second difference"));
-            }
             differences.extend(
                 result
                     .outside
@@ -2706,9 +2709,6 @@ fn compare_twin(
         } else {
             let mut found = Vec::new();
             diff(Some(&document), Some(&twin_document), "", &mut found);
-            if found.is_empty() && !same_bytes {
-                findings.push(format!("/clear/{position}: `{file}` and `{twin_file}` of `{of}` hold the same members in other bytes: a second difference"));
-            }
             differences.extend(found.into_iter().map(|(place, _)| (file.clone(), place)));
         }
     }
@@ -2783,7 +2783,41 @@ fn compare_twin(
             "/follows: `{follow}` is declared, and no dependent of that kind differs"
         ));
     }
+    // Each member that differs is accounted for: what is left is the bytes.
+    if findings.is_empty() {
+        for (position, file, twin_file, bytes, twin_bytes) in in_other_bytes {
+            let change = (Some(file.as_str()) == change_file).then_some((op, change_at));
+            let dependents: Vec<&str> = differences
+                .iter()
+                .filter(|(held, _)| held == file)
+                .map(|(_, place)| place.as_str())
+                .collect();
+            findings.extend(
+                other_bytes(&bytes, &twin_bytes, change, &dependents).map(|detail| {
+                    format!("/clear/{position}: `{file}` and `{twin_file}` of `{of}` {detail}")
+                }),
+            );
+        }
+    }
     findings
+}
+
+/// What two clear files hold in other bytes than the change and its
+/// dependents: a clear file is signed, hashed and measured as it is written.
+pub(crate) fn other_bytes(
+    mine: &[u8],
+    theirs: &[u8],
+    change: Option<(&str, &str)>,
+    dependents: &[&str],
+) -> Option<String> {
+    match crate::spans::same_outside(mine, theirs, change, dependents) {
+        Ok(true) => None,
+        Ok(false) => Some(
+            "hold the same members in other bytes outside the declared change and its dependents: a second difference"
+                .to_string(),
+        ),
+        Err(error) => Some(format!("cannot be compared by their bytes: {error}")),
+    }
 }
 
 /// What the one comparison of two clear documents finds of a declared change.
@@ -2793,11 +2827,9 @@ pub(crate) struct ClearChange {
     /// Findings of the rules of the change: an array set whole, a member set
     /// above several places, the value declared.
     pub findings: Vec<String>,
-    /// Every place where the two documents differ.
-    pub places: Vec<String>,
-    /// The places of those outside the scope of the change (for an item
-    /// word, the array; for the others, the member): each caller decides what
-    /// such a place may be.
+    /// The places where the two documents differ outside the scope of the
+    /// change (for an item word, the array; for the others, the member): each
+    /// caller decides what such a place may be.
     pub outside: Vec<String>,
 }
 
@@ -2875,7 +2907,6 @@ pub(crate) fn clear_change(
     ClearChange {
         real,
         findings,
-        places,
         outside,
     }
 }
@@ -3122,8 +3153,7 @@ fn option_change(mine: &Json, theirs: &Json, change: &Json) -> ClearChange {
         return ClearChange {
             real: false,
             findings,
-            outside: places.clone(),
-            places,
+            outside: places,
         };
     };
     let outside = places
@@ -3171,7 +3201,6 @@ fn option_change(mine: &Json, theirs: &Json, change: &Json) -> ClearChange {
     ClearChange {
         real,
         findings,
-        places,
         outside,
     }
 }

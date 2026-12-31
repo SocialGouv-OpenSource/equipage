@@ -3476,3 +3476,21 @@ mutation passes.
 | `answers.rs`: the view not judged beyond its position; its pair not judged; the zero byte of the slug left out; a slug of 19 characters | `a_view_that_misstates_what_it_derives_is_red` |
 | `answers.rs`: a refreshed record not judged, or judged by the generation read; its position taken for refreshed; its binding not | `a_verdict_answers_the_record_it_was_handed_but_what_it_refreshes` |
 | `answers.rs`: each of the eight places of a root left out; no root judged | `a_record_answered_holds_the_root_of_the_build`, `an_entry_admitted_without_a_verdict_holds_the_root_of_the_build`, `a_view_that_misstates_what_it_derives_is_red` |
+
+### The bytes around a change in a clear file (#134)
+
+Each alone on a copy of the workspace, on the tests whose names follow, then
+restored: a comparison of values in memory. The copy with no mutation passes.
+The names under `spans::tests` are the unit tests of `spans.rs`, the others
+those of `tests/lint.rs`.
+
+| Mutation in `equipage-conformance` | Test |
+| --- | --- |
+| `relational.rs`: no byte compared once the members tell the change | `a_clear_file_changed_holds_no_other_byte_than_the_change`, `a_recomputed_dependent_in_a_clear_file_is_compared_by_what_stands_around_it` |
+| `relational.rs`: the changed file alone compared; the dependents of a file not told; the change looked for in every file | `a_recomputed_dependent_in_a_clear_file_is_compared_by_what_stands_around_it` |
+| `recipes.rs`: no byte compared once the members tell the change | `the_clear_payload_of_a_recipe_holds_no_other_byte_than_the_change` |
+| `spans.rs`: an entry that begins at its value; the comma after a unit not tried; the comma before it not tried; one side alone cut | `spans::tests::a_member_or_an_item_more_leaves_the_other_file_whole_wherever_it_stands` and the two tests of a change in `tests/lint.rs` |
+| `spans.rs`: the white space before the comma of an entry that stays taken with the unit; the white space between a unit and the comma after it | `spans::tests::a_unit_takes_one_comma_and_the_white_space_after_it_alone` |
+| `spans.rs`: a unit alone that leaves its white space; a string that ends at an escaped quote | `spans::tests::a_member_or_an_item_more_leaves_the_other_file_whole_wherever_it_stands` |
+| `spans.rs`: a value moved past other bytes; the cuts in the order given | `spans::tests::a_value_set_and_a_dependent_are_compared_by_what_stands_around_them` |
+| `spans.rs`: what follows the last cut left out | `spans::tests::a_value_set_and_a_dependent_are_compared_by_what_stands_around_them` (+4 more) |

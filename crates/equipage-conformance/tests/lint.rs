@@ -4229,6 +4229,55 @@ fn a_recomputed_dependent_declared_passes() {
 }
 
 #[test]
+fn a_recomputed_dependent_in_a_clear_file_is_compared_by_what_stands_around_it() {
+    let judged = |sound: bool| {
+        let mini = Mini::new("dependent-in-a-file");
+        derived_inputs(&mini, "\"follows\": [\"digest-recomputed\"]");
+        mini.write(
+            "crates/equipage-contract/schemas/list.schema.json",
+            LIST_SCHEMA,
+        );
+        for (name, vector) in [
+            ("one", SEMANTIC_FILE),
+            ("two", ACCEPTED_FILE),
+            ("two", BAD_FILE),
+        ] {
+            let content = mini.read(&format!("conformance/payloads/{name}.json"));
+            let digest = openssl_sha384(&mini, &format!("{name}.bin"), content.as_bytes());
+            let space = if sound || name == "two" { "" } else { " " };
+            mini.write(
+                &format!("conformance/payloads/of-{name}.json"),
+                &format!("{{ \"items\": [{space}\"{digest}\"] }}\n"),
+            );
+            let held = format!(
+                "{{ \"file\": \"payloads/{name}.json\", \"schema\": \"urn:mini:contract:endpoint\" }}"
+            );
+            mini.edit(
+                vector,
+                &held,
+                &format!("{held}, {{ \"file\": \"payloads/of-{name}.json\", \"schema\": \"urn:mini:contract:list\" }}"),
+            );
+            if vector != BAD_FILE {
+                mini.edit(
+                    vector,
+                    "\"derived\": [",
+                    &format!("\"derived\": [{{ \"derivation\": \"payload-sha384\", \"file\": \"payloads/of-{name}.json\", \"at\": \"/items/0\", \"parts\": [{{ \"file\": \"payloads/{name}.json\" }}] }}, "),
+                );
+            }
+        }
+        mini.check()
+    };
+    let run = judged(true);
+    assert_eq!(run.code, Some(0), "{}{}", run.stdout, run.stderr);
+    assert_eq!(
+        one(&judged(false)),
+        format!(
+            "{SEMANTIC_FILE}: lint-4: /twin: /clear/2: `payloads/of-one.json` and `payloads/of-two.json` of `endpoint/basic/accepted` hold the same members in other bytes outside the declared change and its dependents: a second difference"
+        )
+    );
+}
+
+#[test]
 fn a_recomputed_dependent_not_declared_is_red() {
     let mini = Mini::new("dependent-not-declared");
     derived_inputs(&mini, "\"follows\": []");
@@ -12510,6 +12559,115 @@ fn a_clear_file_changed_holds_no_other_difference_than_the_change() {
         "{}",
         run.stdout
     );
+}
+
+/// The findings of `pair` over the negative `sound`, then over the same with
+/// a second difference of bytes alone: a space, a member name escaped, two
+/// members in the other order, the last line end left out.
+fn in_other_bytes(sound: &str, pair: impl Fn(&str) -> Mini) -> (Vec<String>, Vec<Vec<String>>) {
+    let judged = |negative: &str| twin_findings(&pair(negative).check());
+    let others = [
+        (r#""x": 1"#, r#""x":  1"#),
+        (r#""x""#, r#""\u0078""#),
+        (r#""x": 1, "y": 2"#, r#""y": 2, "x": 1"#),
+        ("}\n", "}"),
+    ]
+    .map(|(from, to)| {
+        assert_eq!(sound.matches(from).count(), 1, "{sound}: `{from}`");
+        judged(&sound.replace(from, to))
+    });
+    (judged(sound), others.to_vec())
+}
+
+/// Each word of a change in a clear file, its place, the twin's document and
+/// the negative's.
+const CLEAR_CHANGES: [(&str, &str, &str, &str); 5] = [
+    (
+        "member-set",
+        "/version",
+        r#"{ "version": 1, "items": ["a"], "x": 1, "y": 2 }"#,
+        r#"{ "version": 200, "items": ["a"], "x": 1, "y": 2 }"#,
+    ),
+    (
+        "member-added",
+        "/note",
+        r#"{ "items": ["a"], "x": 1, "y": 2 }"#,
+        r#"{ "items": ["a"], "note": 0, "x": 1, "y": 2 }"#,
+    ),
+    (
+        "member-removed",
+        "/version",
+        r#"{ "version": 1, "items": ["a"], "x": 1, "y": 2 }"#,
+        r#"{ "items": ["a"], "x": 1, "y": 2 }"#,
+    ),
+    (
+        "item-added",
+        "/items/2",
+        r#"{ "items": ["a", "b"], "x": 1, "y": 2 }"#,
+        r#"{ "items": ["a", "b", "c"], "x": 1, "y": 2 }"#,
+    ),
+    (
+        "item-removed",
+        "/items/0",
+        r#"{ "items": ["first", "b"], "x": 1, "y": 2 }"#,
+        r#"{ "items": ["b"], "x": 1, "y": 2 }"#,
+    ),
+];
+
+#[test]
+fn a_clear_file_changed_holds_no_other_byte_than_the_change() {
+    for (op, at, twin, negative) in CLEAR_CHANGES {
+        let change =
+            format!(r#"{{ "op": "{op}", "file": "payloads/list-negative.json", "at": "{at}" }}"#);
+        let (sound, others) = in_other_bytes(&format!("{negative}\n"), |negative| {
+            let mini = list_twins("list-other-bytes", "[]", "[]", &change);
+            mini.edit(
+                "crates/equipage-contract/schemas/list.schema.json",
+                "\"additionalProperties\": false,",
+                "\"additionalProperties\": true,",
+            );
+            mini.write("conformance/payloads/list-twin.json", &format!("{twin}\n"));
+            mini.write("conformance/payloads/list-negative.json", negative);
+            mini
+        });
+        assert_eq!(sound, Vec::<String>::new(), "{op}");
+        for found in others {
+            assert_eq!(
+                found,
+                [format!(
+                    "{SEMANTIC_FILE}: lint-4: /twin: /clear/0: `payloads/list-negative.json` and `payloads/list-twin.json` of `endpoint/basic/accepted` hold the same members in other bytes outside the declared change and its dependents: a second difference"
+                )],
+                "{op}"
+            );
+        }
+    }
+}
+
+#[test]
+fn the_clear_payload_of_a_recipe_holds_no_other_byte_than_the_change() {
+    for (op, at, twin, negative) in CLEAR_CHANGES {
+        let change = format!(
+            r#"{{ "op": "{op}", "file": "payloads/golden/neg-items.json", "at": "{at}" }}"#
+        );
+        let (sound, others) = in_other_bytes(&format!("{negative}\n"), |negative| {
+            payload_documents(
+                "payload-other-bytes",
+                &format!("{twin}\n"),
+                negative,
+                &change,
+            )
+        });
+        assert_eq!(sound, Vec::<String>::new(), "{op}");
+        for found in others {
+            assert_eq!(
+                found,
+                [format!(
+                    "{SEMANTIC_FILE}: lint-4: /twin: the clear payloads `payloads/golden/neg-items.json` and `payloads/golden/twin-items.json` hold the same members in other bytes outside the declared change and its dependents: a second difference"
+                )],
+                "{op}"
+            );
+        }
+    }
 }
 
 // Lint rule 9 on the vectors of `cli.surface` (#52).
