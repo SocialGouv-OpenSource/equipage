@@ -140,8 +140,8 @@ request, never whatever the local `HEAD` happens to be:
 ```sh
 git fetch origin
 head=$(gh pr view <number> --json headRefOid --jq .headRefOid)
-checks=$(gh api "repos/{owner}/{repo}/commits/$head/check-runs" \
-  --jq '[.check_runs[] | select(.name == "check") | .conclusion] | join(",")')
+checks=$(gh api --paginate "repos/{owner}/{repo}/commits/$head/check-runs?check_name=check&per_page=100" \
+  --jq '[.check_runs[] | select(.name == "check") | .conclusion] - ["cancelled"] | unique | join(",")')
 if [ -z "$head" ]; then
   echo "refused: the forge gave no head commit for the pull request"
 elif [ "$(git rev-parse HEAD)" != "$head" ]; then
@@ -158,7 +158,9 @@ fi
 - The recipe refuses a local `HEAD` that is not the commit of the pull
   request (a commit made after CI went green, another checkout), and a
   commit whose `check` job, the job of the CI workflow, is absent, running
-  or red.
+  or red. A cancelled one says nothing: the forge may start the workflow
+  twice on one commit and cancel the first (#186). Every other one counts,
+  so a red one is never hidden by a green one.
 - `main` now points at the commits of the branch themselves: same hashes,
   same author, committer, signature and trailers.
 - The push is a fast-forward or it is rejected (`non-fast-forward`). A
