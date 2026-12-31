@@ -65,6 +65,25 @@ neighbours. Some are easy to take for doubles:
 - **Two refused addresses at once** have no answer in the records: which one is
   named is not written. Write no such vector.
 
+## What the lint compares in an answer
+
+An answer states values it derives from the generation it read, and a vector
+declares only the digest of the bundle. Lint rule 8 (`answers.rs`) computes the
+others again:
+
+| Where | What it must be |
+|---|---|
+| `position`, beside each `bundle_sha384`, steps and entries of a list included | The three versions and the three digests of the documents of that bundle |
+| A record answered by `state/verdict` or `admit` | The record of the input, but for `binding`, `bundle_sha384` and `valid_until`: its position is what the tool applied, not what was read (record 0002, rule 5.7) |
+| `profile` and each `slug` of a resolved view | The pair and the digest of the profile; the slug of the organisation and the resource |
+| The `root` of a record answered, of the entry of an admission and of a consent asked | The root the build pins |
+
+So a document signed again turns red every answer that still gives its former
+digest: write the value the finding names. Nothing compares the rest of what an
+operation makes of a document: the names, the resources, the catalogue and the
+validity of a view, the dates of a record an apply answers. They rest on the
+second model.
+
 ## The effort tables
 
 One row for each effort of the vocabulary: `sends`, the word of the host, or

@@ -10,10 +10,10 @@ traps. The runner contract and how to add a vector are in
 
 | Piece | Where | Why there |
 |---|---|---|
-| Restricted schema validator, lint rules 1 to 12, the index, the record lock | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, rules 4, 5, 7 and the derivations of 8 in `relational.rs`, the rest of 8 and the recipe shares of 4 and 7 in `recipes.rs` ([recipes.md](recipes.md)), rules 10 and 11 (b) in `coverage.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
+| Restricted schema validator, lint rules 1 to 12, the index, the record lock | `crates/equipage-conformance`, its binary (rules 6 and 12 in `registries.rs`, rules 4, 5, 7 and the derivations of 8 in `relational.rs`, `answers.rs`, the rest of 8 and the recipe shares of 4 and 7 in `recipes.rs` ([recipes.md](recipes.md)), rules 10 and 11 (b) in `coverage.rs`) | Record 0007, section 2, rule 8 makes the lint's JSON reader a module of this crate, the only caller of `serde_json`; `xtask` stays on the standard library |
 | Source rule of `conformance:check` (S1 to S3) | `xtask conformance-sources` | A text guard over the tree git lists, as `contract-sources` is |
 | Dependency set of the crate (D1 to D6, D9, D10) | `xtask deps` | One guard for both crates of lot 1; D7 and D8 stay the contract crate's |
-| The oracle of the `crypto` layer: test keys, controls, triples, the entries of the recipes | `crypto.rs`, `task conformance:crypto` ([test-keys.md](test-keys.md)) | Only the `openssl` command line says whether a signature verifies (record 0007, section 2) |
+| The oracle of the `crypto` layer: test keys, controls, triples, recipe entries | `crypto.rs`, `task conformance:crypto` ([test-keys.md](test-keys.md)) | Only the `openssl` command line says whether a signature verifies (record 0007, section 2) |
 | The foreign corpora, their source records and their mapping, judged case by case | `crypto/corpora.rs`, `task conformance:corpora` ([corpora.md](corpora.md)) | The same oracle as the test keys, with its own controls; record 0002 rules 9.1 and 9.4 |
 
 `task conformance:check` runs the lint, then the source rule; it is a

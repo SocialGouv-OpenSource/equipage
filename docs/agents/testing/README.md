@@ -12,7 +12,7 @@
 | [state-vectors.md](state-vectors.md) | Writing or reviewing a vector of an import, a verdict or an apply: the dated documents of `org-a`, what a mutation entry may claim, two faults at once, a file at its bound. |
 | [state-list.md](state-list.md) | Writing a vector of `state/list` (`org list`). |
 | [admission-vectors.md](admission-vectors.md) | Writing or reviewing a vector of `admit` or `consent.cover`, or one that hands an applied record with a fault. |
-| [resolve-vectors.md](resolve-vectors.md) | Writing a vector of an endpoint, or the effort table of a host. |
+| [resolve-vectors.md](resolve-vectors.md) | An endpoint, a host's effort table, a finding on a position or a slug. |
 | [verify-vectors.md](verify-vectors.md) | Writing or reviewing a vector of `verify`: its documents, its groups, its traps. |
 | [conformance-vectors.md](conformance-vectors.md) | Adding a vector, a scalar table or a schema under `conformance/` or the contract crate, meeting a finding of `conformance:check`, regenerating the index, mutating the conformance crate. |
 | [wire-documents.md](wire-documents.md) | Adding a wire type, a wire fixture or a contract schema an answer carries, writing a refusal's detail, carrying an applied record in a vector, meeting the NEVER check of `tests/schemas.rs`. |
