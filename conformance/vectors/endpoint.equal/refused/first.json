@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "endpoint.equal/refused/first", "kind": "negative",
+  "operation": "endpoint.equal", "layer": "semantic",
+  "rules": ["0003#22", "0003#20"], "coverage": ["0003-V07", "0004-V02"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"a": "http://llm.example.org/gateway", "b": "https://llm.example.org/gateway"},
+  "expect": {"outcome": "refused", "code": "endpoint_invalid", "input": "a"},
+  "twin": {"of": "endpoint.equal/same/as-typed", "change": {"op": "member-set", "at": "/input/a", "value": "http://llm.example.org/gateway"}, "follows": []},
+  "mutations": ["M-endpoint-equal-first-not-constructed", "M-endpoint-equal-refused-is-other", "M-endpoint-equal-second-always-named", "M-endpoint-equal-http-accepted"], "seen_red": null
+}

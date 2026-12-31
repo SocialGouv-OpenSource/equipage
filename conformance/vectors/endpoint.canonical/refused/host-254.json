@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/refused/host-254", "kind": "negative",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#20"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org/gateway"},
+  "expect": {"outcome": "refused", "code": "endpoint_invalid"},
+  "twin": {"of": "endpoint.canonical/bounds/host-253", "change": {"op": "member-set", "at": "/input/input", "value": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org/gateway"}, "follows": []},
+  "mutations": ["M-endpoint-canonical-host-unbounded"], "seen_red": null
+}

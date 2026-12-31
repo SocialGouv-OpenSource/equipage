@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/refused/nothing-after-the-scheme", "kind": "negative",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#20"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://"},
+  "expect": {"outcome": "refused", "code": "endpoint_invalid"},
+  "twin": {"of": "endpoint.canonical/accepted/no-path", "change": {"op": "member-set", "at": "/input/input", "value": "https://"}, "follows": []},
+  "mutations": ["M-endpoint-canonical-host-empty-accepted"], "seen_red": null
+}

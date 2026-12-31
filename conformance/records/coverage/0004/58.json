@@ -2,8 +2,8 @@
   "coverage_format": 1, "record": "0004", "ticket": "#58",
   "lines": [
     {"line": "0004-D02", "ticket": "#58"},
-    {"line": "0004-V02", "ticket": "#58", "disposition": {"planned": "#58"}},
-    {"line": "0004-V04", "ticket": "#58", "disposition": {"planned": "#58"}}
+    {"line": "0004-V02", "ticket": "#58", "disposition": {"vectors": ["endpoint.equal/other/name-ending-in-the-other", "endpoint.equal/other/path", "endpoint.equal/other/path-above", "endpoint.equal/other/path-below", "endpoint.equal/other/path-case", "endpoint.equal/other/path-v1-inside", "endpoint.equal/other/port", "endpoint.equal/other/sub-domain", "endpoint.equal/refused/first", "endpoint.equal/same/as-typed", "endpoint.equal/same/slash", "endpoint.equal/same/v1"]}},
+    {"line": "0004-V04", "ticket": "#58", "disposition": {"not-data": "lots 4 and 5", "reason": "What each host sends and asks again, two addresses typed by hand compared as they were typed, and the API Sepia stores beside one"}, "share": [{"vectors": ["endpoint.equal/typed/address-literal", "endpoint.equal/typed/host-capital", "endpoint.equal/typed/http", "endpoint.equal/typed/v1-slash"], "by": "#58"}], "note": "Landed: what the constructor makes of an address typed by hand"}
   ],
   "pairs": [],
   "rules": [

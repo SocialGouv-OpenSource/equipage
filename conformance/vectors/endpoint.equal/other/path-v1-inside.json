@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "endpoint.equal/other/path-v1-inside", "kind": "negative",
+  "operation": "endpoint.equal", "layer": "semantic",
+  "rules": ["0003#22"], "coverage": ["0003-V07", "0004-V02"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"a": "https://llm.example.org/gateway", "b": "https://llm.example.org/v1/gateway"},
+  "expect": {"outcome": "compared", "equal": false},
+  "twin": {"of": "endpoint.equal/same/as-typed", "change": {"op": "member-set", "at": "/input/b", "value": "https://llm.example.org/v1/gateway"}, "follows": []},
+  "mutations": ["M-endpoint-equal-by-origin", "M-endpoint-equal-by-host", "M-endpoint-equal-v1-left-out"], "seen_red": null
+}

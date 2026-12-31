@@ -1,0 +1,9 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/bounds/label-63", "kind": "limit",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#20"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org/gateway"},
+  "expect": {"outcome": "canonical", "canonical": {"origin": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org", "root": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org/gateway", "openai_v1": "https://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.example.org/gateway/v1"}},
+  "mutations": ["M-endpoint-canonical-label-bound-short", "M-endpoint-canonical-origin-is-root"], "seen_red": null
+}

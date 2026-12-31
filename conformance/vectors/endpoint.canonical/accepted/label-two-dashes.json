@@ -1,0 +1,9 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/accepted/label-two-dashes", "kind": "positive",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#19", "0003#20", "0003#21"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://x--y.example.org/gateway"},
+  "expect": {"outcome": "canonical", "canonical": {"origin": "https://x--y.example.org", "root": "https://x--y.example.org/gateway", "openai_v1": "https://x--y.example.org/gateway/v1"}},
+  "mutations": ["M-endpoint-canonical-label-two-dashes", "M-endpoint-canonical-origin-is-root"], "seen_red": null
+}

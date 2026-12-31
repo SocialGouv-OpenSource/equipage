@@ -1,0 +1,9 @@
+{
+  "vector_format": 1, "id": "endpoint.equal/same/v1", "kind": "positive",
+  "operation": "endpoint.equal", "layer": "semantic",
+  "rules": ["0003#22"], "coverage": ["0003-V07", "0004-V02"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"a": "https://llm.example.org/gateway", "b": "https://llm.example.org/gateway/v1"},
+  "expect": {"outcome": "compared", "equal": true},
+  "mutations": ["M-endpoint-equal-as-typed", "M-endpoint-equal-by-identity", "M-endpoint-equal-second-not-constructed"], "seen_red": null
+}

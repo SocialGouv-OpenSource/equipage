@@ -1,0 +1,13 @@
+{
+  "efforts_format": 1, "rules": ["0003#28", "0003#29"],
+  "absent": { "sends": null },
+  "efforts": [
+    { "effort": "none", "refused": "effort_unsupported_by_host" },
+    { "effort": "minimal", "refused": "effort_unsupported_by_host" },
+    { "effort": "low", "sends": "low" },
+    { "effort": "medium", "sends": "medium" },
+    { "effort": "high", "sends": "high" },
+    { "effort": "xhigh", "sends": "xhigh" },
+    { "effort": "max", "sends": "max" }
+  ]
+}

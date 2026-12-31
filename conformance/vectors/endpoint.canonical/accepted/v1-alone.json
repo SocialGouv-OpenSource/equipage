@@ -1,0 +1,9 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/accepted/v1-alone", "kind": "positive",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#19", "0003#20", "0003#21"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://llm.example.org/v1"},
+  "expect": {"outcome": "canonical", "canonical": {"origin": "https://llm.example.org", "root": "https://llm.example.org", "openai_v1": "https://llm.example.org/v1"}},
+  "mutations": ["M-endpoint-canonical-v1-kept", "M-endpoint-canonical-openai-from-input", "M-endpoint-canonical-root-with-a-slash"], "seen_red": null
+}

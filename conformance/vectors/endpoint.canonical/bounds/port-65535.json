@@ -1,0 +1,9 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/bounds/port-65535", "kind": "limit",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#20"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://llm.example.org:65535/gateway"},
+  "expect": {"outcome": "canonical", "canonical": {"origin": "https://llm.example.org:65535", "root": "https://llm.example.org:65535/gateway", "openai_v1": "https://llm.example.org:65535/gateway/v1"}},
+  "mutations": ["M-endpoint-canonical-port-signed-16", "M-endpoint-canonical-port-out-of-origin", "M-endpoint-canonical-origin-is-root"], "seen_red": null
+}

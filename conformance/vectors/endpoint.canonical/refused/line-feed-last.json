@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/refused/line-feed-last", "kind": "negative",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#20"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://llm.example.org/gateway\n"},
+  "expect": {"outcome": "refused", "code": "endpoint_invalid"},
+  "twin": {"of": "endpoint.canonical/accepted/prefix", "change": {"op": "member-set", "at": "/input/input", "value": "https://llm.example.org/gateway\n"}, "follows": []},
+  "mutations": ["M-endpoint-canonical-white-space-trimmed", "M-endpoint-canonical-line-feed-last"], "seen_red": null
+}

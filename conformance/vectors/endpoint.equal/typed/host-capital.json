@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "endpoint.equal/typed/host-capital", "kind": "negative",
+  "operation": "endpoint.equal", "layer": "semantic",
+  "rules": ["0004#9", "0003#22", "0003#20"], "coverage": ["0004-D02", "0004-V04"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"a": "https://llm.example.org/gateway", "b": "https://Llm.example.org/gateway"},
+  "expect": {"outcome": "refused", "code": "endpoint_invalid", "input": "b"},
+  "twin": {"of": "endpoint.equal/typed/v1-slash", "change": {"op": "member-set", "at": "/input/b", "value": "https://Llm.example.org/gateway"}, "follows": []},
+  "mutations": ["M-endpoint-equal-host-any-case", "M-endpoint-equal-second-not-constructed", "M-endpoint-equal-refused-is-other", "M-endpoint-equal-first-always-named"], "seen_red": null
+}

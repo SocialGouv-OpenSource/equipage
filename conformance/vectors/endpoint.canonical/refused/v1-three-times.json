@@ -1,0 +1,10 @@
+{
+  "vector_format": 1, "id": "endpoint.canonical/refused/v1-three-times", "kind": "negative",
+  "operation": "endpoint.canonical", "layer": "semantic",
+  "rules": ["0003#21"], "coverage": ["0003-D06", "0003-V06"], "provisional": null, "requires": [],
+  "build": "test-root-1",
+  "input": {"input": "https://llm.example.org/gateway/v1/v1/v1"},
+  "expect": {"outcome": "refused", "code": "endpoint_invalid"},
+  "twin": {"of": "endpoint.canonical/accepted/v1", "change": {"op": "member-set", "at": "/input/input", "value": "https://llm.example.org/gateway/v1/v1/v1"}, "follows": []},
+  "mutations": ["M-endpoint-canonical-v1-kept", "M-endpoint-canonical-v1-anywhere", "M-endpoint-canonical-v1-repeated", "M-endpoint-canonical-v1-twice-accepted", "M-endpoint-canonical-v1-exactly-two-refused"], "seen_red": null
+}

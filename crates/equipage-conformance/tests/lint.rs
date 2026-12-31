@@ -388,10 +388,10 @@ impl Mini {
     }
 }
 
-/// A shard of the repository as the miniature holds it, whose vectors it
-/// does not hold: a `vectors` disposition becomes the `planned` entry of
-/// the shard's own ticket, and a share item of vectors a guard item of
-/// `conformance:check` by the same ticket; the text stays as written
+/// A shard of the repository as the miniature holds it, whose vectors and
+/// host tables it does not hold: a `vectors` or `host-data` disposition
+/// becomes the `planned` entry of the shard's own ticket, and a share item of
+/// vectors a guard item of `conformance:check` by the same ticket; the text stays as written
 /// elsewhere, so that "0 of them by vectors" holds in the miniature and an
 /// edit of a test still finds its line.
 fn miniature_shard(text: &str) -> String {
@@ -420,7 +420,16 @@ fn miniature_shard(text: &str) -> String {
         }
     }
     out.push_str(rest);
-    out
+    let mut text = String::new();
+    let mut rest = out.as_str();
+    while let Some(start) = rest.find("{\"host-data\": \"") {
+        text.push_str(&rest[..start]);
+        text.push_str(&format!("{{\"planned\": \"{ticket}\"}}"));
+        let close = rest[start..].find('}').expect("a host table closes");
+        rest = &rest[start + close + 1..];
+    }
+    text.push_str(rest);
+    text
 }
 
 /// `bindings.json` as the repository holds it, the matrix record 0007,
