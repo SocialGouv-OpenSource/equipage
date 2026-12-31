@@ -132,7 +132,7 @@ segment encodes; a root slot its literal and the derivation
   added that the object holds already is a member repeated, and refused.
   The entries under the place of a member removed or of a value replaced ask
   no sibling. A clear payload of a recipe
-  and a clear file are judged by one comparison: the change alone differs,
+  and a clear file are judged by one comparison: the change alone differs, to the byte,
   its `value` is the one declared, an array changes by its items.
   A literal replaced (`at`: a member the template fixes as a literal, the
   `bundle` member of `bundle/1`; `value`: its JSON text) names a slot, a

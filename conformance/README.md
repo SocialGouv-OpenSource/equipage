@@ -245,7 +245,9 @@ binary's own `equipage.cli-test/1` (`cli-test.schema.json`), both under
    twins: `change` is one operation at one place of the vector's input,
    steps' input, tree or environment, or of one clear file of `clear`;
    every other difference is a derived value both declare, with
-   `digest-recomputed` in `follows` (lint rule 4). An array changes by
+   `digest-recomputed` in `follows` (lint rule 4). Outside them a clear
+   file and its twin's hold the same bytes: the same white space, the same
+   order of members. An array changes by
    one item (`item-added`, `item-removed`, a `member-set` of one item).
    In the argument list of `cli.surface`, an option and its value are one
    field: an option with its value changes by `option-added`,

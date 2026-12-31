@@ -47,18 +47,19 @@ index matches its roots.
 - **The relational rules** (`relational.rs`) judge twins on the members
   a runner hands the operation and the clear files of `clear`: one change,
   and every other difference a derived value both twins declare, with
-  `digest-recomputed` in `follows`. A member set names the one place
+  `digest-recomputed` in `follows`. Elsewhere a clear file has its
+  twin's bytes. A member set names the one place
   that differs, never an object above two. Mutation shards are
   `mutations/<operation>/<group>.json`, held both ways. Each derived value
   is assembled from its referenced parts in the shape of
   `format/derivations.json`, hashed by `openssl` (each preimage a scratch
-  file, since standard input is closed) and compared; a payload part is
+  file) and compared; a payload part is
   a file the vector names in `clear`, judged by the reader and a schema
   first; two part lists of one preimage of one shape are red, which keeps the zero byte of the slug visible
   even when a shape and its literals are edited together.
-  `derivations.json` is compared member by member with `SHAPES` in
-  `relational.rs`, as `bindings.json` is with `MATRIX`: an amendment of
-  the rule a shape cites changes both in one change.
+  `derivations.json` is held member by member to `SHAPES` in
+  `relational.rs`, as `bindings.json` is to `MATRIX`: an amendment of
+  the rule a shape cites changes both.
 - **Nothing judged is never "ok"**: no `conformance/`, no `openssl`, an
   `openssl` that is not 3.5 or that fails is exit 2. The last line names
   how many files, schemas, vectors, blocked vectors and scalar rows were
